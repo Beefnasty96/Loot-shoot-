@@ -346,14 +346,54 @@ func gable_roof(x0: float, z0: float, x1: float, z1: float, base_y: float, pitch
 	for side in [-1.0, 1.0]:
 		var body := box(Vector3(x1 - x0 + overhang * 2.0, 0.12, slope_len), Vector3((x0 + x1) / 2.0, base_y + rise / 2.0, mid_z + side * depth / 2.0), m, "exterior_sheathing")
 		body.rotation_degrees.x = side * pitch_deg
-	# Gable ends: triangles approximated with stacked boxes of siding.
+	# Gable ends: one solid triangle of siding under each end of the roof, its sloped
+	# edges just under the roof boards (stacked boxes used to poke their corners through).
 	var siding: Material = _mats["siding"] if _mats.has("siding") else flat("siding_flat", Color(0.85, 0.83, 0.75))
-	var steps := 6
-	for i in steps:
-		var y := base_y + rise * (i + 0.5) / steps
-		var half := (z1 - z0) / 2.0 * (1.0 - (i + 0.5) / steps)
-		for x in [x0, x1]:
-			box(Vector3(0.15, rise / steps, half * 2.0), Vector3(x, y, mid_z), siding, "exterior_sheathing", 0.0, false)
+	var p := deg_to_rad(pitch_deg)
+	var lift := tan(p) * overhang / 2.0 - 0.06 / cos(p) - 0.01    # roof underside above base_y at the wall line
+	var half := (z1 - z0) / 2.0
+	var poly := PackedVector2Array([Vector2(-half, -0.07), Vector2(half, -0.07), Vector2(half, lift), Vector2(0.0, rise + lift), Vector2(-half, lift)])
+	for x in [x0, x1]:
+		_gable_end(poly, Vector3(x, floor_y + base_y, mid_z), 0.15, siding)
+
+
+## A pentagon (z, y offsets) extruded `t` along x, with a matching collider.
+func _gable_end(poly: PackedVector2Array, at: Vector3, t: float, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := PackedVector3Array()
+	for v in poly:
+		pts.append(Vector3(-t / 2.0, v.y, v.x))
+		pts.append(Vector3(t / 2.0, v.y, v.x))
+	var n := poly.size()
+	for side in [-1.0, 1.0]:
+		var xx: float = side * t / 2.0
+		for i in range(1, n - 1):
+			var tri := [poly[0], poly[i], poly[i + 1]] if side > 0 else [poly[0], poly[i + 1], poly[i]]
+			for v: Vector2 in tri:
+				st.set_normal(Vector3(side, 0, 0))
+				st.add_vertex(Vector3(xx, v.y, v.x))
+	for i in n:
+		var a := poly[i]
+		var b := poly[(i + 1) % n]
+		var e := b - a
+		var nn := Vector3(0, -e.x, e.y).normalized()
+		for v in [Vector3(-t / 2.0, a.y, a.x), Vector3(t / 2.0, b.y, b.x), Vector3(t / 2.0, a.y, a.x), Vector3(-t / 2.0, a.y, a.x), Vector3(-t / 2.0, b.y, b.x), Vector3(t / 2.0, b.y, b.x)]:
+			st.set_normal(nn)
+			st.add_vertex(v)
+	var body := StaticBody3D.new()
+	body.set_meta("material", "exterior_sheathing")
+	body.position = at
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	body.add_child(mi)
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
 
 
 func label3d(text: String, pos: Vector3, size := 48) -> void:
