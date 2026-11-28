@@ -62,14 +62,22 @@ func spawn_candidates() -> Array[Vector3]:
 
 ## Can this occupant see someone standing at `pos` (head, chest or hips; any
 ## direction, since they turn round; through glass but not walls or closed doors)?
-func seen_by(e: Node, pos: Vector3) -> bool:
+## margin > 0 also tries the spot that far to each side and the occupant's eye
+## moved that far, so a spot right on the edge of a window's view doesn't count.
+func seen_by(e: Node, pos: Vector3, margin := 0.0) -> bool:
 	if not is_instance_valid(e) or e.dead:
 		return false
-	var eye: Vector3 = e._eye_pos()
-	for h in [1.55, 1.15, 0.6]:
-		var pt: Vector3 = pos + Vector3(0, h, 0)
-		if eye.distance_to(pt) < e.VIEW_RANGE and e._clear(eye, pt):
-			return true
+	var eye0: Vector3 = e._eye_pos()
+	var shifts: Array = [Vector3.ZERO]
+	if margin > 0.0:
+		shifts.append_array([Vector3(margin, 0, 0), Vector3(-margin, 0, 0), Vector3(0, 0, margin), Vector3(0, 0, -margin)])
+	for se: Vector3 in shifts:
+		var eye := eye0 + se * 0.6
+		for sp: Vector3 in shifts:
+			for h in [1.55, 1.15, 0.6]:
+				var pt: Vector3 = pos + sp + Vector3(0, h, 0)
+				if eye.distance_to(pt) < e.VIEW_RANGE and e._clear(eye, pt):
+					return true
 	return false
 
 
@@ -99,7 +107,7 @@ func _safe_start() -> void:
 			continue      # a tree, a fence, a mailbox
 		var seen := 0
 		for e in enemies:
-			if seen_by(e, c):
+			if seen_by(e, c, 0.5):      # with a margin: not on the edge of anyone's view
 				seen += 1
 		var score := seen * 1000.0 + c.distance_to(player_start)
 		if score < best_score:

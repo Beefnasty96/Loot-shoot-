@@ -41,6 +41,17 @@ func _load(seed_v: int, enemies := true) -> void:
 	wait = 0
 
 
+func _load_n(seed_v: int) -> void:
+	if rs:
+		rs.free()
+	rs = load(SCENE).instantiate()
+	rs.layout_seed = seed_v
+	rs.spawn_enemies = false
+	rs.bake_neighbours = true
+	root.add_child(rs)
+	wait = 0
+
+
 func _initialize() -> void:
 	_next_seed()
 
@@ -60,7 +71,17 @@ func _check_layout() -> void:
 	check(rs.rooms.size() >= 9, "%s: %d rooms" % [tag, rs.rooms.size()])
 	var doors := get_nodes_in_group("door")
 	var fronts := doors.filter(func(d): return d.label == "front door")
-	check(fronts.size() == 1 and not fronts[0].is_open, "%s: one front door, shut (%d doors)" % [tag, doors.size()])
+	var mine := fronts.filter(func(d): return Vector2(d.global_position.x - rs.front_door_pos.x, d.global_position.z - rs.front_door_pos.z).length() < 0.6)
+	check(fronts.size() == 3 and mine.size() == 1 and not mine[0].is_open, "%s: three houses with front doors, yours shut (%d doors)" % [tag, doors.size()])
+	var ok_n: bool = rs.neighbours.size() == 2
+	for h in rs.neighbours:
+		ok_n = ok_n and h.plan.size() >= 8
+		var hlo: float = minf(h.fx0, h.garage.get("x0", h.fx0))
+		var hhi: float = maxf(h.fx1, h.garage.get("x1", h.fx1))
+		var mlo: float = minf(rs.fx0, rs.garage.get("x0", rs.fx0))
+		var mhi: float = maxf(rs.fx1, rs.garage.get("x1", rs.fx1))
+		ok_n = ok_n and (hhi <= mlo - 9.9 or hlo >= mhi + 9.9)
+	check(ok_n, "%s: a furnished house either side, 10+ m away (%s)" % [tag, str(rs.neighbours.map(func(h): return "%s %d rooms" % [h.style, h.plan.size()]))])
 	var pp: Vector3 = rs.player.global_position
 	var outside: bool = pp.x < rs.fx0 - 0.5 or pp.x > rs.fx1 + 0.5 or pp.z < rs.fz0 - 0.5 or pp.z > rs.fz1 + 0.5
 	var seers := 0
@@ -129,6 +150,24 @@ func _process(_d: float) -> bool:
 		"same_c":
 			if wait == 3:
 				check(_plan_text(rs) != first_plan, "a different seed makes a different house")
+				phase = "next"
+				_load_n(SEEDS[2])
+		"next":
+			if wait == 5:
+				var map: RID = rs.get_world_3d().navigation_map
+				var bad: Array = []
+				for h in rs.neighbours:
+					var fd: Vector3 = h.front_door_pos
+					var street := Vector3(fd.x, 0, 13.0)
+					for name in rs.neighbour_rooms:
+						var t: Vector3 = rs.neighbour_rooms[name]
+						if absf(t.x - fd.x) > 30.0:
+							continue
+						var path: PackedVector3Array = NavigationServer3D.map_get_path(map, street, t, true)
+						var e: Vector3 = path[path.size() - 1] if path.size() else Vector3(INF, INF, INF)
+						if Vector2(e.x - t.x, e.z - t.z).length() > 0.6 or absf(e.y - t.y) > 0.6:
+							bad.append(name)
+				check(rs.neighbour_rooms.size() >= 16 and bad.is_empty(), "the neighbours' houses can be walked into, every room (%d rooms) %s" % [rs.neighbour_rooms.size(), "" if bad.is_empty() else str(bad)])
 				phase = "stairs"
 				_load(stair_seed, false)
 		"stairs":

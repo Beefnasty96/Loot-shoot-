@@ -49,3 +49,22 @@ The APK build runs `tools/textures/import_presets.py` so uploads are imported
 for 3D: mipmaps on, mobile compression, normal maps as normal maps. If you add
 files through the Godot editor, run it once yourself:
 `python3 tools/textures/import_presets.py`.
+
+## What's already here
+
+`suburban_house/` has 61 original textures (with normal maps for the bumpy
+ones) made by `tools/textures/make_textures.py`: run it again to rebuild them,
+or edit it to add more.
+
+## Where to get more
+
+Free CC0 texture libraries (no attribution needed, fine to ship in the game):
+
+- ambientCG — https://ambientcg.com
+- Poly Haven — https://polyhaven.com/textures
+- cgbookcase — https://www.cgbookcase.com
+
+Download the colour ("diffuse" / "albedo" / "color") map, and the normal map
+if there is one (use the "GL" / OpenGL normal if offered). Rename them to this
+folder's rules, e.g. `oak_floor@4ft.png` and `oak_floor_normal@4ft.png`, and
+drop them in the matching folder.

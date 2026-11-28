@@ -47,6 +47,14 @@ var garage := {}
 var stair := {}
 var front_door_pos := Vector3.ZERO
 var summary := ""
+## The houses either side (furnished, enterable, no occupants): saved house state, see _save_house().
+var neighbours: Array = []
+## Tests: bake the navmesh over the neighbours too (the AI only needs the mission house).
+var bake_neighbours := false
+## Neighbour room name -> free floor spot (like `rooms`, for tests).
+var neighbour_rooms := {}
+var _is_main := true
+var _house_rects: Array = []    ## Footprints (+eaves) of every house, to keep trees off the roofs.
 
 var _mirror := false
 var _conns: Array = []
@@ -64,24 +72,43 @@ func build() -> void:
 	clear_text = "HOUSE CLEAR"
 	if textures == null:
 		textures = TexturePool.new(MAP_ID)
-	_f = Furniture.new(self, _rng)
-	_materials()
 	_environment()
-	if _rng.randf() < 0.5:
-		_plan_ranch()
-	else:
-		_plan_colonial()
-	_resolve_connections()
-	_windows()
-	_build_structure()
-	_build_stair()
-	_furnish_all()
-	_lot()
-	_neighbours()
+	# The mission house, then a real (furnished, enterable) house on each side.
+	_is_main = true
+	_build_house()
+	var main := _save_house()
+	var lo := minf(fx0, garage.get("x0", fx0))
+	var hi := maxf(fx1, garage.get("x1", fx1))
+	_house_rects.append(Rect2(lo - 0.6, fz0 - 0.6, hi - lo + 1.2, fz1 - fz0 + 1.2))
+	_is_main = false
+	neighbours.clear()
+	for side in [-1.0, 1.0]:
+		_reset_house()
+		_build_house(side, lo if side < 0 else hi)
+		var nlo := minf(fx0, garage.get("x0", fx0))
+		var nhi := maxf(fx1, garage.get("x1", fx1))
+		_house_rects.append(Rect2(nlo - 0.6, fz0 - 0.6, nhi - nlo + 1.2, fz1 - fz0 + 1.2))
+		neighbours.append(_save_house())
+	_load_house(main)
+	_is_main = true
+	_street()
+	for h: Dictionary in [main] + neighbours:
+		_load_house(h)
+		_yard()
+	_load_house(main)
 	floor_y = 0.0
 	var gx0: float = garage.get("x0", fx0)
 	var gx1: float = garage.get("x1", fx1)
-	nav_aabb = AABB(Vector3(minf(fx0, gx0) - 4.0, -1.0, fz0 - 4.0), Vector3(maxf(fx1, gx1) - minf(fx0, gx0) + 8.0, stories * FH + 2.0, 15.0 - fz0 + 4.0))
+	var ax0 := minf(fx0, gx0) - 4.0
+	var ax1 := maxf(fx1, gx1) + 4.0
+	if bake_neighbours:
+		for h: Dictionary in neighbours:
+			ax0 = minf(ax0, minf(h.fx0, h.garage.get("x0", h.fx0)) - 4.0)
+			ax1 = maxf(ax1, maxf(h.fx1, h.garage.get("x1", h.fx1)) + 4.0)
+	var az0 := fz0
+	for h: Dictionary in neighbours:
+		az0 = minf(az0, h.fz0) if bake_neighbours else az0
+	nav_aabb = AABB(Vector3(ax0, -1.0, az0 - 4.0), Vector3(ax1 - ax0, 2.0 * FH + 2.0, 15.0 - az0 + 4.0))
 	player_start = Vector3(front_door_pos.x, 0.05, 15.0)
 	player_yaw = 0.0
 	look_target = Vector3((fx0 + fx1) / 2.0, 1.2, (fz0 + fz1) / 2.0)
@@ -91,6 +118,81 @@ func build() -> void:
 			beds += 1
 	summary = "%s, %d bed%s%s" % ["Two-storey colonial" if stories == 2 else "Ranch", beds, "s" if beds != 1 else "", ", attached garage" if not garage.is_empty() else ""]
 	label3d("SUBURBAN HOUSE  #%d\n%s" % [layout_seed, summary], Vector3(front_door_pos.x, 2.4, 12.4), 40)
+
+
+## One whole house: plan, walls, stairs, furniture. side = 0 for the mission house
+## (planned round x = 0); -1 / +1 for a neighbour, shifted to sit `GAP` past `edge`.
+func _build_house(side := 0.0, edge := 0.0) -> void:
+	_f = Furniture.new(self, _rng)
+	_materials()
+	if _rng.randf() < 0.5:
+		_plan_ranch()
+	else:
+		_plan_colonial()
+	if side != 0.0:
+		var lo := minf(fx0, garage.get("x0", fx0))
+		var hi := maxf(fx1, garage.get("x1", fx1))
+		var gap := _rng.randf_range(GAP_MIN, GAP_MAX)
+		_shift_house((edge - gap - hi) if side < 0.0 else (edge + gap - lo))
+	_resolve_connections()
+	_windows()
+	_build_structure()
+	_build_stair()
+	_furnish_all()
+
+
+const GAP_MIN := 10.0       ## Side yards between houses (wall to wall), m.
+const GAP_MAX := 13.0
+const HOUSE_KEYS := ["plan", "fx0", "fx1", "fz0", "fz1", "garage", "stair", "front_door_pos", "style", "stories", "_mirror", "_conns", "_ext_open", "_counts", "_paint", "_plain_paint", "_siding"]
+
+
+func _save_house() -> Dictionary:
+	var d := {}
+	for k: String in HOUSE_KEYS:
+		d[k] = get(k)
+	d.shingles = _mats.get("shingles")
+	return d
+
+
+func _load_house(d: Dictionary) -> void:
+	for k: String in HOUSE_KEYS:
+		set(k, d[k])
+	_mats["shingles"] = d.shingles
+	_mats["siding"] = d._siding
+
+
+func _reset_house() -> void:
+	plan = []
+	_conns = []
+	_ext_open = []
+	garage = {}
+	stair = {}
+	front_door_pos = Vector3.ZERO
+	_counts = {}
+	_paint = []
+
+
+## Slide a freshly planned house along the street by dx (before its openings are resolved).
+func _shift_house(dx: float) -> void:
+	fx0 += dx
+	fx1 += dx
+	for r: Dictionary in plan:
+		r.x0 += dx
+		r.x1 += dx
+	if not garage.is_empty():
+		garage.x0 += dx
+		garage.x1 += dx
+	if not stair.is_empty():
+		stair.x0 += dx
+		stair.x1 += dx
+	if front_door_pos != Vector3.ZERO:      # a ranch's front door isn't placed until _windows()
+		front_door_pos.x += dx
+	for o: Dictionary in _ext_open:
+		if o.side in ["zmin", "zmax"]:
+			o.c += dx
+	for cn: Dictionary in _conns:
+		if not is_nan(cn.at):
+			cn.at += dx          # only set on openings in walls that run along x
 
 
 # ================================================================== plan
@@ -1548,7 +1650,10 @@ func _spots(r: Dictionary) -> void:
 		spots.append(best)
 	r.spots = spots
 	if r.kind != "void":
-		rooms[r.name] = best
+		if _is_main:
+			rooms[r.name] = best
+		else:
+			neighbour_rooms["%s (%.0f)" % [r.name, fx0]] = best
 
 
 # ================================================================== outside
@@ -1576,25 +1681,33 @@ func _environment() -> void:
 	add_child(sun)
 
 
-func _lot() -> void:
+func _street() -> void:
 	floor_y = 0.0
 	var lawn: Material = textures.pick("ground/lawn", [textured("lawn", img_noise(Color(0.3, 0.45, 0.2), 0.06, 32, 7), 1.5, 1.0)], _rng)
 	var concrete: Material = textures.pick("ground/concrete", [textured("concrete", img_noise(Color(0.68, 0.67, 0.64), 0.04, 32, 8), 1.2, 0.95)], _rng)
 	var asphalt: Material = textures.pick("ground/asphalt", [textured("asphalt", img_noise(Color(0.22, 0.22, 0.23), 0.05, 32, 9), 1.0, 0.95)], _rng)
-	box(Vector3(120, 1, 80), Vector3(0, -0.5, -8), lawn, "concrete")
+	_mats["yard_concrete"] = concrete
+	var L := 240.0
+	box(Vector3(L, 1, 90), Vector3(0, -0.5, -12), lawn, "concrete")
+	# Ground layers sit 1 cm apart (street, sidewalk/driveway, walk, stoop) so their tops never share a plane.
+	box(Vector3(L, 0.02, 1.5), Vector3(0, 0.01, 12.0), concrete, "concrete", 0.0, false)
+	box(Vector3(L, 0.02, 8.0), Vector3(0, 0.0, 17.5), asphalt, "concrete", 0.0, false)
+	var yellow := flat("lane", Color(0.85, 0.7, 0.2))
+	for i in 35:
+		box(Vector3(2.0, 0.005, 0.12), Vector3(-119.0 + i * 7.0, 0.012, 17.5), yellow, "concrete", 0.0, false)
+	box(Vector3(L, 0.12, 0.2), Vector3(0, 0.06, 13.4), flat("curb", Color(0.6, 0.6, 0.58)), "concrete", 0.0, false)
+
+
+## One house's yard: driveway, front walk and stoop, back fence and deck, trees, mailbox, hedges.
+func _yard() -> void:
+	floor_y = 0.0
+	var concrete: Material = _mats["yard_concrete"]
 	if not garage.is_empty():
 		var gw: float = garage.x1 - garage.x0
 		box(Vector3(gw - 0.3, 0.02, 12.0 - fz1 - 0.75), Vector3((garage.x0 + garage.x1) / 2.0, 0.01, (fz1 + 11.25) / 2.0), concrete, "concrete", 0.0, false)
 	var fdx := front_door_pos.x
 	box(Vector3(1.0, 0.02, 12.0 - fz1 - 0.75), Vector3(fdx, 0.02, (fz1 + 11.25) / 2.0), concrete, "concrete", 0.0, false)
-	# Ground layers sit 1 cm apart (street, sidewalk/driveway, walk, stoop) so their tops never share a plane.
 	box(Vector3(1.6, 0.03, 1.4), Vector3(fdx, 0.025, fz1 + 0.7), concrete, "concrete", 0.0, false)
-	box(Vector3(120, 0.02, 1.5), Vector3(0, 0.01, 12.0), concrete, "concrete", 0.0, false)
-	box(Vector3(120, 0.02, 8.0), Vector3(0, 0.0, 17.5), asphalt, "concrete", 0.0, false)
-	var yellow := flat("lane", Color(0.85, 0.7, 0.2))
-	for i in 17:
-		box(Vector3(2.0, 0.005, 0.12), Vector3(-56.0 + i * 7.0, 0.012, 17.5), yellow, "concrete", 0.0, false)
-	box(Vector3(120, 0.12, 0.2), Vector3(0, 0.06, 13.4), flat("curb", Color(0.6, 0.6, 0.58)), "concrete", 0.0, false)
 	# Back yard: privacy fence, deck off the slider.
 	var lx0 := minf(fx0, garage.get("x0", fx0)) - 2.0
 	var lx1 := maxf(fx1, garage.get("x1", fx1)) + 2.0
@@ -1613,12 +1726,19 @@ func _lot() -> void:
 	var leaves := flat("leaves", Color(0.2, 0.38, 0.16), 1.0)
 	for i in _rng.randi_range(2, 4):
 		var t := Vector3(_rng.randf_range(lx0, lx1), 0, _rng.randf_range(back + 1.5, fz0 - 2.0)) if i % 2 == 0 else Vector3(_rng.randf_range(lx0, lx1), 0, _rng.randf_range(fz1 + 2.5, 10.5))
+		var crown_r := _rng.randf_range(1.6, 2.2)
 		if absf(t.x - fdx) < 2.0 or (not garage.is_empty() and t.x > garage.x0 - 1.5 and t.x < garage.x1 + 1.5 and t.z > fz1):
+			continue
+		var clear := true
+		for hr: Rect2 in _house_rects:      # the crown mustn't reach into any roof
+			if hr.grow(crown_r + 0.3).has_point(Vector2(t.x, t.z)):
+				clear = false
+		if not clear:
 			continue
 		cylinder(0.18, 3.0, t + Vector3(0, 1.5, 0), bark, "wood")
 		var crown := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = _rng.randf_range(1.6, 2.2)
+		sm.radius = crown_r
 		sm.height = 3.2
 		sm.radial_segments = 10
 		sm.rings = 6
@@ -1633,24 +1753,6 @@ func _lot() -> void:
 	for o: Dictionary in _ext_open:
 		if o.side == "zmax" and o.kind == "window" and o.room.floor == 0 and o.w > 0.8:
 			box(Vector3(o.w + 0.6, 0.8, 0.7), Vector3(o.c, 0.4, fz1 + 0.55), hedge, "upholstery")
-
-
-## Neighbouring houses as closed shells for a sense of street.
-func _neighbours() -> void:
-	var lx0 := minf(fx0, garage.get("x0", fx0))
-	var lx1 := maxf(fx1, garage.get("x1", fx1))
-	var cols := [Color(0.75, 0.78, 0.82), Color(0.82, 0.76, 0.62), Color(0.9, 0.9, 0.88), Color(0.6, 0.66, 0.58), Color(0.78, 0.7, 0.6)]
-	var i := 0
-	for side in [-1.0, 1.0]:
-		var w := _rng.randf_range(12.0, 18.0)
-		var x: float = (lx0 - 8.0 - w / 2.0) if side < 0 else (lx1 + 8.0 + w / 2.0)
-		var c: Color = cols[_rng.randi() % cols.size()]
-		var h := CEILING if _rng.randf() < 0.5 else FH + CEILING
-		var sid := textured("siding_n%d_%s" % [i, c.to_html()], img_boards(c, c.darkened(0.25), 8), 0.8, 0.7)
-		box(Vector3(w, h, 10.0), Vector3(x, h / 2.0, 0.0), sid, "exterior_sheathing")
-		gable_roof(x - w / 2.0, -5.0, x + w / 2.0, 5.0, h, 25.0, _mats["shingles"])
-		box(Vector3(0.95, DOOR_H, 0.05), Vector3(x, DOOR_H / 2.0, 5.02), flat("ndoor", Color(0.95, 0.94, 0.9)), "solid_door")
-		i += 1
 
 
 # ================================================================== occupants
