@@ -22,6 +22,8 @@ var start_seen_by := 0
 var clear_text := "CLEAR"
 ## What the navmesh is baked from (static colliders on layer 1 in here).
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
+## Navmesh cell size (big levels use a coarser one so the bake stays quick).
+var nav_cell := 0.1
 
 var _clock := 0.0
 var _cleared := false
@@ -160,7 +162,7 @@ func _bake_navigation() -> void:
 	nm.agent_radius = 0.15          # with 0.1 m cells, 30 in interior doors stay open (capsules slide past the frames)
 	nm.agent_height = 1.75
 	nm.agent_max_climb = 0.25
-	nm.cell_size = 0.1
+	nm.cell_size = nav_cell
 	nm.cell_height = 0.05
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = 1

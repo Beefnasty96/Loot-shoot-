@@ -22,6 +22,8 @@ var floor_y := 0.0
 var textures: TexturePool
 ## Ceiling finish for room(); null = popcorn.
 var ceiling_material: Material
+## Storey height batch_meshes() keeps apart (so a chunk is only lit by its own floor's lights).
+var batch_band := 2.7
 
 
 static func ft(v: float) -> float:
@@ -418,7 +420,7 @@ func batch_meshes(cell := 5.0) -> int:
 		var m := mi.material_override
 		var p := mi.global_position
 		# Storeys batch apart, so a chunk is only lit by the lights of its own floor (mobile: 8 per mesh).
-		var key := "%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / cell), floori(p.z / cell), floori((p.y + 0.2) / 2.7)]
+		var key := "%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / cell), floori(p.z / cell), floori((p.y + 0.2) / batch_band)]
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)

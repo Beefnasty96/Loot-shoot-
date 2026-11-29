@@ -37,6 +37,9 @@ const CATEGORIES := {
 	"furniture/wood": [0.6, 0.6],
 	"furniture/fabric": [0.5, 0.95],
 	"counters": [0.6, 0.4],
+	"exterior/brick": [1.2, 0.9],
+	"floors/terrazzo": [1.2, 0.35],
+	"walls/tile": [0.6, 0.3],
 }
 
 static var _cache := {}          ## file path -> Material (shared across level loads)

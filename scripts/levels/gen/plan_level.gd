@@ -55,6 +55,11 @@ func _connect(a: Dictionary, b: Dictionary, kind: String, w: float, door := {}, 
 func _shared(a: Dictionary, b: Dictionary) -> Dictionary:
 	if a.floor != b.floor:
 		return {}
+	return _edge(a, b)
+
+
+## The edge two rooms' footprints share, whatever floors they're on.
+func _edge(a: Dictionary, b: Dictionary) -> Dictionary:
 	for p in [[a.x1, b.x0, "xmax", "xmin"], [a.x0, b.x1, "xmin", "xmax"]]:
 		if absf(p[0] - p[1]) < EPS:
 			var lo := maxf(a.z0, b.z0)
@@ -74,12 +79,12 @@ func _resolve_connections() -> void:
 	for cn: Dictionary in _conns:
 		var s := _shared(cn.a, cn.b)
 		if s.is_empty():
-			push_warning("suburban house: %s and %s don't touch" % [cn.a.name, cn.b.name])
+			push_warning("%s: %s and %s don't touch" % [name, cn.a.name, cn.b.name])
 			continue
 		var span: float = s.hi - s.lo
 		var w: float = minf(cn.w, span - (0.0 if cn.door.get("edge", false) else 0.3))
 		if w < 0.6:
-			push_warning("suburban house: no room for a door between %s and %s" % [cn.a.name, cn.b.name])
+			push_warning("%s: no room for a door between %s and %s" % [name, cn.a.name, cn.b.name])
 			continue
 		var margin := 0.0 if cn.door.get("edge", false) else 0.15
 		var lo: float = s.lo + w / 2.0 + margin
