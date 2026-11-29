@@ -299,6 +299,16 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 - **Textures:** `assets/textures/school/` ships with 91 original textures made by `tools/textures/make_school_textures.py`: painted and glazed block in 15 colours, drywall, glazed and subway wall tile, pool mosaic, 9 bricks, 10 VCT patterns, 5 terrazzos, hex, quarry, ceramic and epoxy floors, pool-deck tile, 3 gym maples and a stage floor, 6 carpets, rubber stair treads, 6 lay-in ceilings (one water-stained), 4 flat roofs, lot asphalt, sidewalks, a worn lawn, counters, desk laminates and auditorium velour. Each kind of room gets what it would really have: hex or ceramic tile in restrooms, quarry tile in the kitchen, epoxy in locker rooms, mosaic round the pool, and the school colours (maroon, navy, gold) only in the halls. Drop more in to add to the pools (`assets/textures/README.md`).
 - **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
 
+## Loading screen
+
+Starting a level from the menu, restarting from the pause menu or going back to the menu shows a loading card (`scripts/ui/loader.gd`, autoload `Loader`). It has the level's name, a progress bar, what it's doing now ("Building walls (floor 2)", "Furnishing: Room 104", "Mapping routes for the AI"…) and a tip.
+
+- **File load:** the scene file loads on a background thread.
+- **Build steps:** the school and suburban house build in small steps, and each step hands a frame back so the bar keeps moving. Each floor's walls is one step, and so is every couple of rooms of furniture.
+- **When it closes:** the card fades out once you and the enemies are placed.
+- **One longer step:** the AI's navigation map still bakes in one go on the main thread. In Godot 4.7 a bake started on another thread never finishes. That step is about a quarter of a second on a desktop, longer on the Thor, and the card says "Mapping routes for the AI" while it runs.
+- **Direct loads:** levels opened without the loader (tests, the editor) still build all in one frame.
+
 ## Lights you can shoot out
 
 Ceiling lights in the generated levels and the shoot house are `LightFixture`s (`scripts/levels/light_fixture.gd`): the school's 2 x 4 ft troffers, hung lamps in the gym, pool, cafeteria and two-storey lobby, the stairwell wall packs, and the houses' ceiling domes.

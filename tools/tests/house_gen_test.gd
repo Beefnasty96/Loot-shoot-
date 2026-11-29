@@ -129,7 +129,7 @@ func _process(_d: float) -> bool:
 	wait += 1
 	match phase:
 		"seeds":
-			if wait == 4:
+			if wait == 10:      # give each navmesh time to sync before the path checks
 				_check_layout()
 				_next_seed()
 				if idx >= SEEDS.size():
