@@ -254,10 +254,10 @@ func _build_pause_panel() -> void:
 			["Settings", func(): _open_settings()],
 			["Restart", func():
 				_set_paused(false)
-				get_tree().reload_current_scene()],
+				_reload()],
 			["Main menu", func():
 				_set_paused(false)
-				get_tree().change_scene_to_file("res://scenes/main_menu.tscn")]]:
+				_to_menu()]]:
 		var b := Button.new()
 		b.text = spec[0]
 		b.custom_minimum_size = Vector2(240, 60)
@@ -317,9 +317,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if player and player.vitals and player.vitals.dead:
 		if event.is_action_pressed("interact"):
-			get_tree().reload_current_scene()
+			_reload()
 		elif event.is_action_pressed("switch_weapon"):
-			get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+			_to_menu()
 		return
 	if event.is_action_pressed("inventory") and not get_tree().paused:
 		var t := player.interact_target()
@@ -456,3 +456,30 @@ func _process(_delta: float) -> void:
 	var target := player.interact_target() if not inventory.is_open() else null
 	_prompt.text = target.prompt() if target and target.has_method("prompt") else ""
 	_hits.text = "\n".join(_hit_lines) if Ballistics.debug_enabled else ""
+
+
+## Restart (a fresh layout) and back to the menu go through the loading screen.
+func _reload() -> void:
+	var ld := get_node_or_null("/root/Loader")
+	if ld:
+		ld.reload(_level_title())
+	else:
+		get_tree().reload_current_scene()
+
+
+func _to_menu() -> void:
+	var ld := get_node_or_null("/root/Loader")
+	if ld:
+		ld.go("res://scenes/main_menu.tscn", "main menu")
+	else:
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
+func _level_title() -> String:
+	var s := get_tree().current_scene
+	if s == null:
+		return ""
+	for t: Dictionary in MapTypes.TYPES:
+		if t.scene == s.scene_file_path:
+			return String(t.name).to_lower()
+	return {"res://scenes/shoot_house.tscn": "1995 shoot house", "res://scenes/shooting_range.tscn": "the range"}.get(s.scene_file_path, "")

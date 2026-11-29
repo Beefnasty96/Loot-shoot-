@@ -79,18 +79,24 @@ func build() -> void:
 	_environment()
 	_materials()
 	_f.set("flag_mat", _m.flag)
+	await _step(0.02, "Planning the school")
 	_plan()
 	_resolve_connections()
 	_atrium_openings()
 	_make_pieces()
 	_exterior_openings()
-	_build_walls()
+	await _step(0.06, "Building walls")
+	await _build_walls()
+	await _step(0.32, "Floors, ceilings and lights")
 	_build_finishes()
+	await _step(0.42, "Stairs, gym, stage and pool")
 	_build_stairs()
 	_build_specials()
+	await _step(0.46, "Grounds and parking lot")
 	_ground()
 	_lot()
-	_furnish_all()
+	await _step(0.5, "Furnishing rooms")
+	await _furnish_all()
 	floor_y = 0.0
 	var top := floors * SH + 2.0
 	nav_aabb = AABB(Vector3(_bounds.position.x - 6.0, -POOL_DEPTH - 1.0, _bounds.position.y - 6.0), Vector3(_bounds.size.x + 12.0, top + POOL_DEPTH + 1.0, lot_rect.end.y - _bounds.position.y + 6.0))
@@ -738,7 +744,11 @@ func _expand(o: Dictionary) -> Array:
 
 func _build_walls() -> void:
 	var by := _bands()
+	var nb := by.size()
+	var k := 0
 	for b: int in by:
+		await _step(0.06 + 0.2 * k / nb, "Building walls (floor %d)" % (b + 1) if b < floors else "Building walls (upper gym and pool)")
+		k += 1
 		var here: Array = by[b]
 		floor_y = b * SH
 		for i in here.size():
@@ -1375,9 +1385,13 @@ const ROT := {zmin = 0.0, zmax = 180.0, xmin = 90.0, xmax = 270.0}
 
 
 func _furnish_all() -> void:
-	for r: Dictionary in plan:
+	var n := plan.size()
+	for i in n:
+		var r: Dictionary = plan[i]
 		if r.kind == "stair":
 			continue
+		if i % 2 == 0:
+			await _step(0.5 + 0.28 * i / n, "Furnishing: %s" % r.name)
 		_grid_setup(r)
 		floor_y = r.floor * SH
 		match r.kind:

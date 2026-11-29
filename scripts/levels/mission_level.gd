@@ -24,11 +24,18 @@ var clear_text := "CLEAR"
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
 ## Navmesh cell size (big levels use a coarser one so the bake stays quick).
 var nav_cell := 0.1
+var nav_bake_ms := 0                 ## How long the navmesh bake took (one main-thread step).
 
 var _clock := 0.0
 var _cleared := false
 var _hud: Node
 var _nav: NavigationRegion3D
+
+
+## Emitted when the level has finished building and everyone is placed (the
+## loading screen waits for it).
+signal loaded
+var is_loaded := false
 
 
 func _ready() -> void:
@@ -38,10 +45,13 @@ func _ready() -> void:
 		layout_seed = r.randi_range(1, 999999)
 	DisplayServer.screen_set_keep_on(true)
 	Ballistics.debug_enabled = false
-	build()
+	await build()
+	await _step(0.8, "Merging meshes")
 	floor_y = 0.0
 	batch_meshes()
+	await _step(0.84, "Mapping routes for the AI")
 	_bake_navigation()
+	await _step(0.97, "Placing people")
 
 	player = Player.new()
 	player.name = "Player"
@@ -54,7 +64,25 @@ func _ready() -> void:
 	_hud = hud
 	if spawn_enemies:
 		_spawn_enemies()
-		_safe_start()
+		await _safe_start()
+	is_loaded = true
+	loaded.emit()
+
+
+## A build step: when the loading screen is up, report progress (0..1 of the
+## level's build) and give a frame back so the bar redraws. Otherwise (tests,
+## scenes run directly) it returns at once and the build stays all in one frame.
+func _step(fraction: float, text: String) -> void:
+	var ld := get_node_or_null("/root/Loader")
+	if ld == null or not ld.active:
+		return
+	ld.level_progress(fraction, text)
+	await get_tree().process_frame
+
+
+func _loading() -> bool:
+	var ld := get_node_or_null("/root/Loader")
+	return ld != null and ld.active
 
 
 ## Places you could start (on the ground, outside). Empty = always player_start.
@@ -172,7 +200,13 @@ func _bake_navigation() -> void:
 	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
 	var src := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	# (Baking on a worker thread would keep the loading bar moving, but in Godot
+	# 4.7 a bake started off the main thread never finishes - neither the async
+	# call nor a WorkerThreadPool task - so it stays here; the loading screen
+	# shows "Mapping routes for the AI" for this one longer step.)
+	var t0 := Time.get_ticks_msec()
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
+	nav_bake_ms = Time.get_ticks_msec() - t0
 	_nav = NavigationRegion3D.new()
 	_nav.navigation_mesh = nm
 	add_child(_nav)

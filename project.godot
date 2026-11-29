@@ -15,6 +15,7 @@ config/features=PackedStringArray("4.7", "Mobile")
 InputSetup="*res://scripts/input_setup.gd"
 Ballistics="*res://scripts/ballistics/ballistics.gd"
 Settings="*res://scripts/settings.gd"
+Loader="*res://scripts/ui/loader.gd"
 
 [display]
 

@@ -76,7 +76,8 @@ func build() -> void:
 	_environment()
 	# The mission house, then a real (furnished, enterable) house on each side.
 	_is_main = true
-	_build_house()
+	await _step(0.02, "Building the house")
+	await _build_house(0.0, 0.0, 0.02, 0.3)
 	var main := _save_house()
 	var lo := minf(fx0, garage.get("x0", fx0))
 	var hi := maxf(fx1, garage.get("x1", fx1))
@@ -85,13 +86,16 @@ func build() -> void:
 	neighbours.clear()
 	for side in [-1.0, 1.0]:
 		_reset_house()
-		_build_house(side, lo if side < 0 else hi)
+		var base := 0.32 if side < 0.0 else 0.54
+		await _step(base, "Building the house next door")
+		await _build_house(side, lo if side < 0 else hi, base, 0.22)
 		var nlo := minf(fx0, garage.get("x0", fx0))
 		var nhi := maxf(fx1, garage.get("x1", fx1))
 		_house_rects.append(Rect2(nlo - 0.6, fz0 - 0.6, nhi - nlo + 1.2, fz1 - fz0 + 1.2))
 		neighbours.append(_save_house())
 	_load_house(main)
 	_is_main = true
+	await _step(0.77, "Street and yards")
 	_street()
 	for h: Dictionary in [main] + neighbours:
 		_load_house(h)
@@ -123,7 +127,7 @@ func build() -> void:
 
 ## One whole house: plan, walls, stairs, furniture. side = 0 for the mission house
 ## (planned round x = 0); -1 / +1 for a neighbour, shifted to sit `GAP` past `edge`.
-func _build_house(side := 0.0, edge := 0.0) -> void:
+func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
 	_f = Furniture.new(self, _rng)
 	_materials()
 	if _rng.randf() < 0.5:
@@ -137,8 +141,10 @@ func _build_house(side := 0.0, edge := 0.0) -> void:
 		_shift_house((edge - gap - hi) if side < 0.0 else (edge + gap - lo))
 	_resolve_connections()
 	_windows()
+	await _step(base + span * 0.15, "Walls and roof")
 	_build_structure()
 	_build_stair()
+	await _step(base + span * 0.5, "Furnishing")
 	_furnish_all()
 
 
