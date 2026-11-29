@@ -153,7 +153,8 @@ func _process(_d: float) -> bool:
 				phase = "next"
 				_load_n(SEEDS[2])
 		"next":
-			if wait == 5:
+			if wait == 30:      # a navmesh over the whole block takes a few frames to sync
+
 				var map: RID = rs.get_world_3d().navigation_map
 				var bad: Array = []
 				for h in rs.neighbours:
