@@ -55,7 +55,10 @@ func spawn(info: Dictionary) -> void:
 	if not person:
 		_puff(pos, normal, props, 1.0)
 	_sound("ricochet" if result == "ricochet" else String(props.fx), pos)
-	if props.get("breakable", false) and result != "ricochet":
+	var fixture: Object = info.collider.get_meta("light_fixture", null) if is_instance_valid(info.collider) else null
+	if fixture != null and is_instance_valid(fixture):
+		fixture.hit(info.collider, info)      # the light goes out (LightFixture)
+	elif props.get("breakable", false) and result != "ricochet":
 		if pane != null and is_instance_valid(pane):
 			pane.hit(info.collider, info)     # holes, then it breaks into pieces (GlassPane)
 		else:

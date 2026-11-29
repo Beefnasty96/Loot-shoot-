@@ -279,11 +279,12 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 - **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
 - **Plan:** a double-loaded corridor (10 ft wide, metal lockers down both walls) on every floor, with a row of rooms on each side.
   - **Ground floor front:** the lobby with glass double doors and a canopy, the main office, the principal's office (through the main office), the nurse and the counselor.
+  - **Two-storey lobby:** in most schools with more than one storey (about 6 in 10), the lobby is two storeys tall. It has a wall of glass up the front, a school banner and a flag, and lamps hung from the ceiling. The hall upstairs runs along a railing that looks down into it, so someone up there can watch the front doors.
   - **Back rows:** stairwells at both ends when there's more than one storey, plus boys' and girls' restrooms (on every floor), the janitor's closet and the locker rooms.
   - **Ends:** the gym (a 50 x 84 ft court, bleachers, hoops) and the auditorium (a stage with a curtain and steps, rows of seats). Both are two storeys tall.
   - **Behind:** the cafeteria and kitchen, and the pool: a 25 yd, 6-lane natatorium with starting blocks, a lifeguard chair and steps out of the shallow corner, reached past the boys' and girls' locker rooms.
   - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
-- **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
+- **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Each flight also has a navigation link from foot to head, so the AI always finds the stairs. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
 - **Furniture (`scripts/levels/gen/school_furniture.gd`):**
   - Classrooms: student desk-chairs in rows facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf, a flag on the wall, a CRT on a wall bracket or an AV cart, a pull-down screen, a bulletin board, posters, cubbies or coat hooks, a globe, a filing cabinet, a pencil sharpener, a wastebasket and a recycling bin.
   - Labs: black-top benches with sinks and stools, a counter, a fume hood, a skeleton, a display case, a periodic table and sometimes an aquarium. The art room has big tables, easels, a kiln and a drying rack. The computer lab has beige PCs and a copier. The music room has chairs with stands, a piano, a drum kit and a podium.
@@ -297,6 +298,15 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 - **Start:** in the parking lot out front (three rows of stalls, parked cars, light poles, a flag pole), at the spot nobody inside can see.
 - **Textures:** `assets/textures/school/` ships with 91 original textures made by `tools/textures/make_school_textures.py`: painted and glazed block in 15 colours, drywall, glazed and subway wall tile, pool mosaic, 9 bricks, 10 VCT patterns, 5 terrazzos, hex, quarry, ceramic and epoxy floors, pool-deck tile, 3 gym maples and a stage floor, 6 carpets, rubber stair treads, 6 lay-in ceilings (one water-stained), 4 flat roofs, lot asphalt, sidewalks, a worn lawn, counters, desk laminates and auditorium velour. Each kind of room gets what it would really have: hex or ceramic tile in restrooms, quarry tile in the kitchen, epoxy in locker rooms, mosaic round the pool, and the school colours (maroon, navy, gold) only in the halls. Drop more in to add to the pools (`assets/textures/README.md`).
 - **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
+
+## Lights you can shoot out
+
+Ceiling lights in the generated levels and the shoot house are `LightFixture`s (`scripts/levels/light_fixture.gd`): the school's 2 x 4 ft troffers, hung lamps in the gym, pool, cafeteria and two-storey lobby, the stairwell wall packs, and the houses' ceiling domes.
+
+- **Shooting one:** a bullet through the lens breaks it with a spark shower and the glass sound, and the fixture goes dark.
+- **Rooms go dark:** each room has a few real lights, and every fixture feeds the one nearest it. Shoot out some of a light's fixtures and it dims in proportion; shoot out the last one and it flickers and dies. A classroom with all its troffers gone is dark.
+- **Light stays in its room:** each light only reaches the corners of its own share of the room, so the rooms next door don't light it through the walls. The lights cast no shadows, which keeps them cheap on the Thor. The base (ambient) light indoors is low, so a dead room really is dim.
+- **The AI sees less in the dark:** enemies judge how lit you are: open sky is daylight, and indoors it's the working lights that can reach you. In the dark they see you from a quarter as far and take longer to be sure. Your weapon light gives you away.
 
 ## Glass
 

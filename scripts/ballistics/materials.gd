@@ -33,6 +33,7 @@ const TABLE := {
 	"cabinet": {gel_per_mm = 0.45, ricochet = 4.0, hard = false, clogs = true, deflect = 3.0, fx = "wood", color = Color(0.7, 0.55, 0.33)},
 	"porcelain": {gel_per_mm = 6.0, ricochet = 10.0, hard = true, clogs = false, deflect = 5.0, fx = "dust", color = Color(0.95, 0.95, 0.93)},
 	# --- School construction and contents.
+	"light_fixture": {gel_per_mm = 0.4, ricochet = 80.0, hard = false, clogs = false, deflect = 3.0, fx = "glass", color = Color(0.92, 0.95, 1.0), breakable = true},   # troffer lens / glass dome: it goes out
 	"cmu": {gel_per_mm = 4.4, ricochet = 16.0, hard = true, clogs = false, deflect = 2.0, fx = "dust", color = Color(0.75, 0.74, 0.7)},          # 8 in hollow concrete block (cores average in)
 	"steel_door": {gel_per_mm = 0.9, ricochet = 16.0, hard = true, clogs = false, deflect = 5.0, fx = "spark", color = Color(0.5, 0.52, 0.55)},   # hollow metal door: two 18 ga skins + honeycomb
 	"locker": {gel_per_mm = 0.25, ricochet = 18.0, hard = true, clogs = false, deflect = 6.0, fx = "spark", color = Color(0.3, 0.45, 0.6)},       # 16 ga steel box, mostly air and coats

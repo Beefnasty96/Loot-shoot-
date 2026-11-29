@@ -1218,7 +1218,7 @@ func _environment() -> void:
 	env.background_color = Color(0.58, 0.7, 0.86)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.6, 0.62, 0.68)
-	env.ambient_light_energy = 0.45
+	env.ambient_light_energy = 0.2       # low, so a room with its lights shot out goes dark
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.72, 0.85)

@@ -881,9 +881,13 @@ func _build_finishes() -> void:
 			var l := OmniLight3D.new()
 			l.position = Vector3((r.x0 + r.x1) / 2.0, floor_y + 2.6, (r.z1 - 0.8))
 			l.light_color = Color(0.95, 0.97, 1.0)
-			l.light_energy = 0.9
-			l.omni_range = 7.0
+			l.light_energy = 1.1
+			l.omni_range = 4.5
 			add_child(l)
+			# A wall pack over the door from the hall.
+			var wp := BoxMesh.new()
+			wp.size = Vector3(0.5, 0.14, 0.12)
+			LightFixture.make(self, wp, _m.troffer, Vector3(0.5, 0.14, 0.12), Vector3(l.position.x, floor_y + 2.75, r.z1 - INT_T / 2.0 - 0.07), [l])
 		else:
 			_ceiling(r, CEIL)
 	floor_y = 0.0
@@ -913,42 +917,62 @@ func _ceiling(r: Dictionary, h: float) -> void:
 	_lights(r, h, true)
 
 
+var _troffer_meshes := {}
+
+
+## A room's lights: a few real OmniLights (mobile lights are per mesh, so not
+## many), fed by fixtures you can shoot out: lay-in troffers (each feeds the
+## nearest light, so the room dims as you shoot them and goes dark with the last)
+## or, in tall rooms, a hung lamp per light.
 func _lights(r: Dictionary, h: float, troffers: bool) -> void:
 	var w: float = r.x1 - r.x0
 	var d: float = r.z1 - r.z0
-	if troffers:
-		var nx := maxi(1, roundi(w / 2.8))
-		var nz := maxi(1, roundi(d / 2.8))
-		for i in nx:
-			for j in nz:
-				var p := Vector3(r.x0 + w * (i + 0.5) / nx, h - 0.004, r.z0 + d * (j + 0.5) / nz)
-				box(Vector3(0.6, 0.012, 1.2) if d >= w or r.kind == "corridor" else Vector3(1.2, 0.012, 0.6), p, _m.troffer, "drywall", 0.0, false)
-	# A few real lights per room (mobile: they're per mesh, so not too many).
 	var long_x := w >= d
 	var L := w if long_x else d
 	var n := clampi(int(L / 9.0) + 1, 1, 6)
 	if r.nb > 1:
 		n = clampi(int(L / 8.0) + 1, 2, 4)
+	var lights: Array[OmniLight3D] = []
 	for i in n:
 		var t := (i + 0.5) / n
 		var l := OmniLight3D.new()
 		l.position = Vector3(r.x0 + w * t if long_x else (r.x0 + r.x1) / 2.0, floor_y + h - 0.35, (r.z0 + r.z1) / 2.0 if long_x else r.z0 + d * t)
 		l.light_color = Color(0.94, 0.97, 1.0)
-		l.light_energy = 1.0 if r.nb == 1 else 1.6
-		l.omni_range = clampf(maxf(L / n, minf(w, d)) * 0.9 + 2.0, 5.0, 14.0)
-		l.omni_attenuation = 1.1
+		# Reach just its own share of the room (out to the far corner), brighter in the
+		# middle to make up: these lights cast no shadows, so a long reach shines through
+		# the walls and a room with its own lights shot out wouldn't go dark.
+		var zone := Vector2(L / n, minf(w, d)) / 2.0
+		l.light_energy = 1.35 if r.nb == 1 else 2.0
+		l.omni_range = clampf(zone.length() + 0.4, 3.0, 16.0)
+		l.omni_attenuation = 0.9
+		l.add_to_group(LightFixture.GROUP)
 		add_child(l)
-		if r.nb > 1 or not troffers:
-			var lamp := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.2
-			cm.bottom_radius = 0.3
-			cm.height = 0.3
-			cm.radial_segments = 10
-			lamp.mesh = cm
-			lamp.material_override = _m.troffer
-			lamp.position = l.position + Vector3(0, 0.2, 0)
-			add_child(lamp)
+		lights.append(l)
+	if troffers:
+		var nx := maxi(1, roundi(w / 2.8))
+		var nz := maxi(1, roundi(d / 2.8))
+		var along_z: bool = d >= w or r.kind == "corridor"
+		var size := Vector3(0.6, 0.012, 1.2) if along_z else Vector3(1.2, 0.012, 0.6)
+		if not _troffer_meshes.has(along_z):
+			var bm := BoxMesh.new()
+			bm.size = size
+			_troffer_meshes[along_z] = bm
+		for i in nx:
+			for j in nz:
+				var p := Vector3(r.x0 + w * (i + 0.5) / nx, floor_y + h - 0.008, r.z0 + d * (j + 0.5) / nz)
+				var near: OmniLight3D = lights[0]
+				for l in lights:
+					if Vector2(l.position.x - p.x, l.position.z - p.z).length() < Vector2(near.position.x - p.x, near.position.z - p.z).length():
+						near = l
+				LightFixture.make(self, _troffer_meshes[along_z], _m.troffer, size + Vector3(0, 0.04, 0), p, [near])
+	else:
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.2
+		cm.bottom_radius = 0.3
+		cm.height = 0.3
+		cm.radial_segments = 10
+		for l in lights:
+			LightFixture.make(self, cm, _m.troffer, Vector3(0.6, 0.3, 0.6), l.position + Vector3(0, 0.2, 0), [l])
 
 
 # ================================================================== stairs
@@ -974,7 +998,7 @@ func _build_stairs() -> void:
 		if r.floor < floors - 1:
 			for i in FLIGHT:
 				var top := y0 + (i + 1) * RISE
-				var bot := y0 if r.floor == 0 else top - 0.45
+				var bot := y0 if r.floor == 0 else maxf(top - 0.45, y0 - SLAB)     # flush under the landing slab
 				var zz := zf - i * TREAD - TREAD / 2.0
 				box(Vector3(LANE, top - bot, TREAD), Vector3(a0 + LANE / 2.0, (top + bot) / 2.0, zz), _m.tread, "concrete")
 				var top2 := y0 + SH / 2.0 + (i + 1) * RISE
@@ -1003,6 +1027,24 @@ func _build_stairs() -> void:
 
 ## Invisible ramp (collision only) from (z_a, y_a) to (z_b, y_b) over x0..x1.
 func _ramp(x0: float, x1: float, z_a: float, y_a: float, z_b: float, y_b: float) -> void:
+	# Carry the slope 0.3 m on past both ends, down into the floor below and up
+	# into the floor above, so it meets each floor in an overlap instead of a seam
+	# (the navmesh sometimes didn't join a flight to its landing at a bare edge).
+	# And a navigation link foot to head, so pathfinding always has the flight even
+	# where the baked navmesh leaves a seam at a landing.
+	var link := NavigationLink3D.new()
+	link.bidirectional = true
+	var mx := (x0 + x1) / 2.0
+	var away := signf(z_b - z_a)
+	link.start_position = Vector3(mx, y_a, z_a - away * 0.35)
+	link.end_position = Vector3(mx, y_b, z_b + away * 0.35)
+	add_child(link)
+	var ext := 0.3
+	var dir := Vector2(z_b - z_a, y_b - y_a).normalized()
+	z_a -= dir.x * ext
+	y_a -= dir.y * ext
+	z_b += dir.x * ext
+	y_b += dir.y * ext
 	var dz := z_b - z_a
 	var dy := y_b - y_a
 	var L := Vector2(dz, dy).length()
@@ -1310,7 +1352,7 @@ func _environment() -> void:
 	env.background_color = Color(0.58, 0.7, 0.86)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.6, 0.62, 0.68)
-	env.ambient_light_energy = 0.45
+	env.ambient_light_energy = 0.13       # low, so a room with its lights shot out goes dark
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.72, 0.85)
