@@ -219,6 +219,10 @@ func _eye_pos() -> Vector3:
 
 
 ## Line of sight from `from` to `to` through glass (but not walls or closed doors).
+var _lit_t := 0.0
+var _target_lit := 1.0
+
+
 func _clear(from: Vector3, to: Vector3) -> bool:
 	var space := get_world_3d().direct_space_state
 	var ex: Array[RID] = [get_rid()]
@@ -228,7 +232,7 @@ func _clear(from: Vector3, to: Vector3) -> bool:
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			return true
-		if BallisticMaterials.of(hit.collider) == "glass":
+		if BallisticMaterials.of(hit.collider) in ["glass", "light_fixture"]:
 			ex.append((hit.collider as CollisionObject3D).get_rid())
 			continue
 		return false
@@ -255,13 +259,22 @@ func _perceive(dt: float) -> void:
 	var dist := to_t.length()
 	var fwd := -global_transform.basis.z
 	var cone := VIEW_COS_ALERT if awareness > 0.5 else VIEW_COS_RELAXED
-	if dist < VIEW_RANGE and (fwd.dot(to_t.normalized()) > cone or dist < 1.2):
+	# In the dark they see less far and take longer to make you out.
+	_lit_t -= dt
+	if _lit_t <= 0.0:
+		_lit_t = 0.25
+		_target_lit = LightFixture.level_at(self, target.global_position + Vector3(0, 1.0, 0))
+		if "firearm" in target and target.firearm and "light_on" in target.firearm and target.firearm.light_on:
+			_target_lit += 0.8           # your weapon light gives you away
+	var seen := clampf(_target_lit, 0.0, 1.0)
+	var reach := VIEW_RANGE * lerpf(0.25, 1.0, seen)
+	if dist < maxf(reach, 2.5) and (fwd.dot(to_t.normalized()) > cone or dist < 1.2):
 		for pt in _target_points():
 			if _clear(eye, pt):
 				can_see_target = true
 				break
 	if can_see_target:
-		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0)
+		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen)
 		if "crouching" in target and target.crouching:
 			rate *= 0.6
 		if awareness > 0.3:

@@ -22,6 +22,8 @@ var floor_y := 0.0
 var textures: TexturePool
 ## Ceiling finish for room(); null = popcorn.
 var ceiling_material: Material
+## Storey height batch_meshes() keeps apart (so a chunk is only lit by its own floor's lights).
+var batch_band := 2.7
 
 
 static func ft(v: float) -> float:
@@ -316,25 +318,24 @@ func room(x0: float, z0: float, x1: float, z1: float, floor_m: Material, ceiling
 		var l := OmniLight3D.new()
 		l.position = Vector3((x0 + x1) / 2.0, floor_y + CEILING - 0.25, (z0 + z1) / 2.0)
 		l.light_color = Color(1.0, 0.9, 0.75)      # incandescent bulbs
-		l.light_energy = light
-		l.omni_range = maxf(x1 - x0, z1 - z0) * 0.9 + 1.5
-		l.omni_attenuation = 1.2
+		# Out to the corners and not much further (no shadows: a longer reach lights the
+		# rooms next door through the walls, and shooting this one out wouldn't darken it).
+		l.light_energy = light * 1.25
+		l.omni_range = Vector2(x1 - x0, z1 - z0).length() / 2.0 + 0.4
+		l.omni_attenuation = 1.0
 		add_child(l)
-		# The fixture: a frosted dome.
-		var dome := MeshInstance3D.new()
+		# The fixture: a frosted dome you can shoot out.
 		var sm := SphereMesh.new()
 		sm.radius = 0.16
 		sm.height = 0.12
-		dome.mesh = sm
-		dome.material_override = mat("fixture", func():
+		var lit := mat("fixture", func():
 			var m := StandardMaterial3D.new()
 			m.albedo_color = Color(1, 0.97, 0.9)
 			m.emission_enabled = true
 			m.emission = Color(1, 0.92, 0.8)
 			m.emission_energy_multiplier = 0.8
 			return m)
-		dome.position = Vector3(l.position.x, floor_y + CEILING - 0.03, l.position.z)
-		add_child(dome)
+		LightFixture.make(self, sm, lit, Vector3(0.32, 0.1, 0.32), Vector3(l.position.x, floor_y + CEILING - 0.03, l.position.z), [l])
 
 
 ## Simple gable roof over a rectangle, ridge along X.
@@ -418,7 +419,7 @@ func batch_meshes(cell := 5.0) -> int:
 		var m := mi.material_override
 		var p := mi.global_position
 		# Storeys batch apart, so a chunk is only lit by the lights of its own floor (mobile: 8 per mesh).
-		var key := "%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / cell), floori(p.z / cell), floori((p.y + 0.2) / 2.7)]
+		var key := "%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / cell), floori(p.z / cell), floori((p.y + 0.2) / batch_band)]
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -442,7 +443,7 @@ func _batchable(mi: MeshInstance3D) -> bool:
 		return false
 	var n: Node = mi.get_parent()
 	while n and n != self:
-		if n is Door or n is GlassPane or n is AnimatableBody3D or n is RigidBody3D or n.has_meta("stay_broken") or n is CharacterBody3D:
+		if n is Door or n is GlassPane or n is LightFixture or n is AnimatableBody3D or n is RigidBody3D or n.has_meta("stay_broken") or n is CharacterBody3D:
 			return false
 		n = n.get_parent()
 	return true

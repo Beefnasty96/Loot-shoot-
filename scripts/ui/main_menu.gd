@@ -134,6 +134,7 @@ func _page_main() -> Control:
 	_button(box, "Play (range)", func(): get_tree().change_scene_to_file(RANGE_SCENE))
 	_button(box, "Play (random mission)", func(): get_tree().change_scene_to_file(MapTypes.pick().scene))
 	_button(box, "Play (suburban house)", func(): get_tree().change_scene_to_file(MapTypes.get_type("suburban_house").scene))
+	_button(box, "Play (school)", func(): get_tree().change_scene_to_file(MapTypes.get_type("school").scene))
 	_button(box, "Play (1995 shoot house)", func(): get_tree().change_scene_to_file(HOUSE_SCENE))
 	_button(box, "Settings", func(): _show("settings"))
 	_button(box, "Quit", func(): get_tree().quit())

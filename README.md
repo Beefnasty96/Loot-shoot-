@@ -244,7 +244,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > "Play (random mission)" picks a map type for the level; "Play (suburban house)" goes straight to that one. Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house is the first type. Bank, school, Capitol building, car shop, mall, museum and airplane are listed as coming soon.
+Main menu > "Play (random mission)" picks a map type for the level; "Play (suburban house)" and "Play (school)" go straight to one. Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house and school are ready. Bank, Capitol building, car shop, mall, museum and airplane are listed as coming soon. Both generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
@@ -273,6 +273,40 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 - **Your own textures:** image files dropped into `assets/textures/` join the pools the generator picks walls, floors, ceilings, siding, roofs, ground, fences, furniture wood/fabric and countertops from. `common/` is used by every map type and `<map type>/` by just that one. The folder list and naming rules (`@4ft` size tags, `_normal` maps) are in `assets/textures/README.md`; the code is `scripts/levels/texture_pool.gd`. `assets/textures/suburban_house/` ships with 61 original textures (wallpapers, paneling, beadboard, carpets, hardwood, tile, vinyl, siding, brick, shakes, shingles, lawn, concrete, asphalt, fences, veneers, fabrics, countertops) made by `tools/textures/make_textures.py`, most with normal maps.
 - **Start:** you start outside where none of the occupants can see you: the spot along the street (either side) or in a side yard nearest the front walk with no line of sight from any of them (through glass counts; walls and closed doors block). The 1995 shoot house does the same.
 - **Seeds:** the layout seed is shown on the sign by the sidewalk. Setting `layout_seed` before the level loads rebuilds that exact house (`0` means a new one).
+
+### School (`scripts/levels/gen/school_map.gd`)
+
+- **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
+- **Plan:** a double-loaded corridor (10 ft wide, metal lockers down both walls) on every floor, with a row of rooms on each side.
+  - **Ground floor front:** the lobby with glass double doors and a canopy, the main office, the principal's office (through the main office), the nurse and the counselor.
+  - **Two-storey lobby:** in most schools with more than one storey (about 6 in 10), the lobby is two storeys tall. It has a wall of glass up the front, a school banner and a flag, and lamps hung from the ceiling. The hall upstairs runs along a railing that looks down into it, so someone up there can watch the front doors.
+  - **Back rows:** stairwells at both ends when there's more than one storey, plus boys' and girls' restrooms (on every floor), the janitor's closet and the locker rooms.
+  - **Ends:** the gym (a 50 x 84 ft court, bleachers, hoops) and the auditorium (a stage with a curtain and steps, rows of seats). Both are two storeys tall.
+  - **Behind:** the cafeteria and kitchen, and the pool: a 25 yd, 6-lane natatorium with starting blocks, a lifeguard chair and steps out of the shallow corner, reached past the boys' and girls' locker rooms.
+  - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
+- **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Each flight also has a navigation link from foot to head, so the AI always finds the stairs. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
+- **Furniture (`scripts/levels/gen/school_furniture.gd`):**
+  - Classrooms: student desk-chairs in rows facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf, a flag on the wall, a CRT on a wall bracket or an AV cart, a pull-down screen, a bulletin board, posters, cubbies or coat hooks, a globe, a filing cabinet, a pencil sharpener, a wastebasket and a recycling bin.
+  - Labs: black-top benches with sinks and stools, a counter, a fume hood, a skeleton, a display case, a periodic table and sometimes an aquarium. The art room has big tables, easels, a kiln and a drying rack. The computer lab has beige PCs and a copier. The music room has chairs with stands, a piano, a drum kit and a podium.
+  - Library: book stacks, tables, the circulation desk, a card catalogue, a magazine rack, reading chairs, computers, a globe and a copier.
+  - Offices: a reception counter, desks, filing cabinets, teachers' mailboxes, a copier, waiting chairs, a water cooler and bulletin boards. The nurse has cots, a scale and a sink counter. The teachers' lounge has a vending machine, a copier and mailboxes.
+  - Cafeteria: lunch tables, the serving line, vending machines, a milk cooler and trash cans. The kitchen has steel counters, a range, a walk-in cooler, shelving and a fridge.
+  - Restrooms: toilet stalls, urinals, a sink counter with a mirror, a hand dryer and paper towels. Locker rooms: lockers, benches, showers and trash cans. Janitor's closet: a mop bucket, a janitor's cart and a floor buffer.
+  - Gym: bleachers, hoops, wall pads, a scoreboard, a flag, a ball cart, mats and a drinking fountain. Auditorium: a podium and a piano on the stage. Pool: lane ropes, starting blocks, two lifeguard chairs, a kickboard rack and benches.
+  - Halls: lockers, benches, drinking fountains, clocks, PA speakers, fire extinguishers, exit signs, and a trophy case, display case, aquarium and bulletin board in the lobby.
+- **Occupants:** 6 to 20, more in bigger schools, spread over every floor. One always watches the front doors.
+- **Start:** in the parking lot out front (three rows of stalls, parked cars, light poles, a flag pole), at the spot nobody inside can see.
+- **Textures:** `assets/textures/school/` ships with 91 original textures made by `tools/textures/make_school_textures.py`: painted and glazed block in 15 colours, drywall, glazed and subway wall tile, pool mosaic, 9 bricks, 10 VCT patterns, 5 terrazzos, hex, quarry, ceramic and epoxy floors, pool-deck tile, 3 gym maples and a stage floor, 6 carpets, rubber stair treads, 6 lay-in ceilings (one water-stained), 4 flat roofs, lot asphalt, sidewalks, a worn lawn, counters, desk laminates and auditorium velour. Each kind of room gets what it would really have: hex or ceramic tile in restrooms, quarry tile in the kitchen, epoxy in locker rooms, mosaic round the pool, and the school colours (maroon, navy, gold) only in the halls. Drop more in to add to the pools (`assets/textures/README.md`).
+- **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
+
+## Lights you can shoot out
+
+Ceiling lights in the generated levels and the shoot house are `LightFixture`s (`scripts/levels/light_fixture.gd`): the school's 2 x 4 ft troffers, hung lamps in the gym, pool, cafeteria and two-storey lobby, the stairwell wall packs, and the houses' ceiling domes.
+
+- **Shooting one:** a bullet through the lens breaks it with a spark shower and the glass sound, and the fixture goes dark.
+- **Rooms go dark:** each room has a few real lights, and every fixture feeds the one nearest it. Shoot out some of a light's fixtures and it dims in proportion; shoot out the last one and it flickers and dies. A classroom with all its troffers gone is dark.
+- **Light stays in its room:** each light only reaches the corners of its own share of the room, so the rooms next door don't light it through the walls. The lights cast no shadows, which keeps them cheap on the Thor. The base (ambient) light indoors is low, so a dead room really is dim.
+- **The AI sees less in the dark:** enemies judge how lit you are: open sky is daylight, and indoors it's the working lights that can reach you. In the dark they see you from a quarter as far and take longer to be sure. Your weapon light gives you away.
 
 ## Glass
 
