@@ -8,7 +8,8 @@ build picks them up.
 assets/textures/
   common/           used by every map type
   suburban_house/   only the suburban house
-  bank/  school/  capitol/  car_shop/  mall/  museum/  airplane/   (map types to come)
+  school/           only the school
+  bank/  capitol/  car_shop/  mall/  museum/  airplane/   (map types to come)
 ```
 
 Inside each, one folder per surface:
@@ -30,6 +31,9 @@ Inside each, one folder per surface:
 | `furniture/wood/` | wood finish on furniture and cabinets | 2 ft |
 | `furniture/fabric/` | sofas, chairs (upholstery) | 1.6 ft |
 | `counters/` | kitchen countertops | 2 ft |
+| `exterior/brick/` | brick outside walls (the school) | 4 ft |
+| `floors/terrazzo/` | terrazzo (school lobby and halls) | 4 ft |
+| `walls/tile/` | glazed wall tile (restrooms, locker rooms, kitchens, the pool) | 2 ft |
 
 Not every map type uses every folder yet (the suburban house uses all of them).
 
@@ -51,6 +55,12 @@ files through the Godot editor, run it once yourself:
 `python3 tools/textures/import_presets.py`.
 
 ## What's already here
+
+`school/` has 36 more (painted concrete block, wall tile, brick, VCT,
+terrazzo, quarry tile, gym maple, carpet, lay-in ceiling tile, flat roofs,
+lot asphalt, sidewalk) from `tools/textures/make_school_textures.py`. At school,
+`walls/` is the painted block, `floors/vinyl/` is VCT, `floors/wood/` is the
+gym floor and `ceilings/` is lay-in ceiling tile.
 
 `suburban_house/` has 61 original textures (with normal maps for the bumpy
 ones) made by `tools/textures/make_textures.py`: run it again to rebuild them,

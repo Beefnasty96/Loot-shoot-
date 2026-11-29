@@ -244,7 +244,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > "Play (random mission)" picks a map type for the level; "Play (suburban house)" goes straight to that one. Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house is the first type. Bank, school, Capitol building, car shop, mall, museum and airplane are listed as coming soon.
+Main menu > "Play (random mission)" picks a map type for the level; "Play (suburban house)" and "Play (school)" go straight to one. Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house and school are ready. Bank, Capitol building, car shop, mall, museum and airplane are listed as coming soon. Both generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
@@ -273,6 +273,29 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 - **Your own textures:** image files dropped into `assets/textures/` join the pools the generator picks walls, floors, ceilings, siding, roofs, ground, fences, furniture wood/fabric and countertops from. `common/` is used by every map type and `<map type>/` by just that one. The folder list and naming rules (`@4ft` size tags, `_normal` maps) are in `assets/textures/README.md`; the code is `scripts/levels/texture_pool.gd`. `assets/textures/suburban_house/` ships with 61 original textures (wallpapers, paneling, beadboard, carpets, hardwood, tile, vinyl, siding, brick, shakes, shingles, lawn, concrete, asphalt, fences, veneers, fabrics, countertops) made by `tools/textures/make_textures.py`, most with normal maps.
 - **Start:** you start outside where none of the occupants can see you: the spot along the street (either side) or in a side yard nearest the front walk with no line of sight from any of them (through glass counts; walls and closed doors block). The 1995 shoot house does the same.
 - **Seeds:** the layout seed is shown on the sign by the sidewalk. Setting `layout_seed` before the level loads rebuilds that exact house (`0` means a new one).
+
+### School (`scripts/levels/gen/school_map.gd`)
+
+- **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Bigger schools get more of the special rooms.
+- **Plan:** a double-loaded corridor (10 ft wide, metal lockers down both walls) on every floor, with a row of rooms on each side.
+  - **Ground floor front:** the lobby with glass double doors and a canopy, the main office, the principal's office (through the main office), the nurse and the counselor.
+  - **Back rows:** stairwells at both ends when there's more than one storey, plus boys' and girls' restrooms (on every floor), the janitor's closet and the locker rooms.
+  - **Ends:** the gym (a 50 x 84 ft court, bleachers, hoops) and the auditorium (a stage with a curtain and steps, rows of seats). Both are two storeys tall.
+  - **Behind:** the cafeteria and kitchen, and the pool: a 25 yd, 6-lane natatorium with starting blocks, a lifeguard chair and steps out of the shallow corner, reached past the boys' and girls' locker rooms.
+  - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
+- **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
+- **Furniture (`scripts/levels/gen/school_furniture.gd`):**
+  - Classrooms: student desk-chairs in rows facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf.
+  - Labs: black-top benches with sinks and stools, a counter. The art room has big tables, the computer lab has beige PCs, and the music room has chairs with stands and a piano.
+  - Library: book stacks, tables and the circulation desk.
+  - Offices: a reception counter, desks and filing cabinets. The nurse has cots.
+  - Cafeteria: lunch tables and the serving line. The kitchen has steel counters, a range and a walk-in cooler.
+  - Restrooms: toilet stalls, urinals and a sink counter with a mirror. Locker rooms: lockers, benches and showers.
+  - Halls: lockers, drinking fountains, clocks and a trophy case in the lobby.
+- **Occupants:** 6 to 20, more in bigger schools, spread over every floor. One always watches the front doors.
+- **Start:** in the parking lot out front (three rows of stalls, parked cars, light poles, a flag pole), at the spot nobody inside can see.
+- **Textures:** `assets/textures/school/` ships with 36 original textures made by `tools/textures/make_school_textures.py`: painted block, glazed wall tile, brick, VCT, terrazzo, quarry and ceramic tile, gym maple, carpet, lay-in ceiling tile, flat roofs, lot asphalt, sidewalk and counters. Drop more in to add to the pools (`assets/textures/README.md`).
+- **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
 
 ## Glass
 
