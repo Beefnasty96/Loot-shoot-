@@ -74,7 +74,7 @@ func build() -> void:
 	clear_text = "SCHOOL CLEAR"
 	if textures == null:
 		textures = TexturePool.new(MAP_ID)
-	_f = Furniture.new(self, _rng)
+	_f = SchoolFurniture.new(self, _rng)
 	_environment()
 	_materials()
 	_plan()
@@ -1212,14 +1212,405 @@ func _environment() -> void:
 
 # ================================================================== furniture
 
+const ROT := {zmin = 0.0, zmax = 180.0, xmin = 90.0, xmax = 270.0}
+
+
 func _furnish_all() -> void:
 	for r: Dictionary in plan:
 		if r.kind == "stair":
 			continue
 		_grid_setup(r)
 		floor_y = r.floor * SH
+		match r.kind:
+			"corridor": _hall(r)
+			"lobby": _lobby(r)
+			"classroom": _classroom(r)
+			"science_lab": _lab(r)
+			"art_room": _art(r)
+			"computer_lab": _computers(r)
+			"music_room": _music(r)
+			"library": _library(r)
+			"teachers_lounge": _lounge(r)
+			"principal", "counselor": _office(r)
+			"main_office": _main_office(r)
+			"nurse": _nurse(r)
+			"restroom": _restroom(r)
+			"locker_room": _locker_room(r)
+			"janitor", "storage": _closet(r)
+			"gym": _gym(r)
+			"auditorium": _auditorium(r)
+			"cafeteria": _cafeteria(r)
+			"kitchen": _kitchen(r)
+			"natatorium": _natatorium(r)
 		_spots(r)
 	floor_y = 0.0
+
+
+func _doors_on(r: Dictionary, side: String) -> Array:
+	return r.openings.filter(func(o): return o.side == side and o.kind != "window")
+
+
+func _wins_on(r: Dictionary, side: String) -> Array:
+	return r.openings.filter(func(o): return o.side == side and o.kind == "window")
+
+
+## The side to teach from: a wall with no doors or windows (else the fewest), between `sides`.
+func _board_side(r: Dictionary, sides: Array) -> String:
+	var best: String = sides[0]
+	var score := INF
+	for s: String in sides:
+		var v: float = _doors_on(r, s).size() * 10.0 + _wins_on(r, s).size() * 3.0 + _rng.randf()
+		if v < score:
+			score = v
+			best = s
+	return best
+
+
+## Rect `depth` deep against `side`, `a`..`b` along it (inside the room's inner rect).
+func _against(r: Dictionary, side: String, a: float, b: float, depth: float) -> Rect2:
+	var i := _inner(r)
+	match side:
+		"zmin": return Rect2(a, i.position.y, b - a, depth)
+		"zmax": return Rect2(a, i.end.y - depth, b - a, depth)
+		"xmin": return Rect2(i.position.x, a, depth, b - a)
+	return Rect2(i.end.x - depth, a, depth, b - a)
+
+
+## Stretches of a wall clear of doors / low windows (for lockers and counters).
+func _runs(r: Dictionary, side: String, pad := 0.3, low_windows := false, end_pad := 0.3) -> Array:
+	var span := _side_span(r, side)
+	var cuts: Array = []
+	for o: Dictionary in r.openings:
+		if o.side != side or (o.kind == "window" and not (low_windows and o.get("sill", 1.0) < 1.0)):
+			continue
+		cuts.append(Vector2(o.c - o.w / 2.0 - pad, o.c + o.w / 2.0 + pad))
+	cuts.sort_custom(func(p, q): return p.x < q.x)
+	var out: Array = []
+	var cur: float = span.x + end_pad
+	for c: Vector2 in cuts:
+		if c.x > cur:
+			out.append(Vector2(cur, minf(c.x, span.y - end_pad)))
+		cur = maxf(cur, c.y)
+	if span.y - end_pad > cur:
+		out.append(Vector2(cur, span.y - end_pad))
+	return out
+
+
+## Something on a wall at `t` along it (no footprint).
+func _hang_on(r: Dictionary, side: String, fn: String, w: float, t: float, args: Array = [], doors_ok := false) -> bool:
+	if not doors_ok:
+		for o: Dictionary in r.openings:
+			if o.side == side and absf(o.c - t) < o.w / 2.0 + w / 2.0 + 0.1:
+				return false
+	var n := Node3D.new()
+	var inset := INT_T / 2.0 + 0.005
+	match side:
+		"zmin": n.position = Vector3(t, 0, r.z0 + inset)
+		"zmax": n.position = Vector3(t, 0, r.z1 - inset)
+		"xmin": n.position = Vector3(r.x0 + inset, 0, t)
+		"xmax": n.position = Vector3(r.x1 - inset, 0, t)
+	n.rotation_degrees.y = ROT[side]
+	n.position.y = r.floor * SH
+	add_child(n)
+	var a: Array = [n, w]
+	a.append_array(args)
+	_f.callv(fn, a)
+	return true
+
+
+## Pieces in rows facing `board`: w across, d deep, from front_gap to back_gap off the walls.
+func _grid_of(r: Dictionary, board: String, fn: String, w: float, d: float, pitch_w: float, pitch_d: float, front_gap: float, back_gap: float, side_gap: float, args: Array = []) -> int:
+	var inner := _inner(r)
+	var depth_x := board in ["xmin", "xmax"]
+	var deep: float = inner.size.x if depth_x else inner.size.y
+	var across: float = inner.size.y if depth_x else inner.size.x
+	var a0: float = inner.position.y if depth_x else inner.position.x
+	var cols := int((across - 2.0 * side_gap - w) / pitch_w) + 1
+	if cols < 1:
+		return 0
+	var start := a0 + across / 2.0 - (cols - 1) * pitch_w / 2.0
+	var placed := 0
+	var t := front_gap + d / 2.0
+	while t + d / 2.0 <= deep - back_gap + 0.001:
+		for c in cols:
+			var s := start + c * pitch_w
+			var rect: Rect2
+			match board:
+				"zmin": rect = Rect2(s - w / 2.0, inner.position.y + t - d / 2.0, w, d)
+				"zmax": rect = Rect2(s - w / 2.0, inner.end.y - t - d / 2.0, w, d)
+				"xmin": rect = Rect2(inner.position.x + t - d / 2.0, s - w / 2.0, d, w)
+				_: rect = Rect2(inner.end.x - t - d / 2.0, s - w / 2.0, d, w)
+			if not _place(r, fn, w, d, {at = rect, rot = ROT[board], tries = 1, args = args}).is_empty():
+				placed += 1
+		t += pitch_d
+	return placed
+
+
+## A piece at a spot `t` deep from `board` and `s` across (centre), facing the board (or away).
+func _at(r: Dictionary, board: String, fn: String, w: float, d: float, t: float, s: float, away := false, args: Array = []) -> Dictionary:
+	var inner := _inner(r)
+	var rect: Rect2
+	match board:
+		"zmin": rect = Rect2(s - w / 2.0, inner.position.y + t - d / 2.0, w, d)
+		"zmax": rect = Rect2(s - w / 2.0, inner.end.y - t - d / 2.0, w, d)
+		"xmin": rect = Rect2(inner.position.x + t - d / 2.0, s - w / 2.0, d, w)
+		_: rect = Rect2(inner.end.x - t - d / 2.0, s - w / 2.0, d, w)
+	return _place(r, fn, w, d, {at = rect, rot = fmod(ROT[board] + (180.0 if away else 0.0), 360.0), tries = 1, args = args})
+
+
+func _across_mid(r: Dictionary, board: String) -> float:
+	return (r.z0 + r.z1) / 2.0 if board in ["xmin", "xmax"] else (r.x0 + r.x1) / 2.0
+
+
+func _across_len(r: Dictionary, board: String) -> float:
+	return r.z1 - r.z0 if board in ["xmin", "xmax"] else r.x1 - r.x0
+
+
+func _hall(r: Dictionary) -> void:
+	for side: String in ["zmin", "zmax"]:
+		for run: Vector2 in _runs(r, side, 0.25):
+			var L := run.y - run.x
+			if L < 0.61:
+				continue
+			if _rng.randf() < 0.12 and L > 2.0:
+				# A drinking fountain in the run now and then.
+				var c := run.x + 0.3
+				_place(r, "drinking_fountain", 0.5, 0.45, {at = _against(r, side, c - 0.25, c + 0.25, 0.45), rot = ROT[side], tries = 1})
+				run.x += 0.7
+				L = run.y - run.x
+			_place(r, "lockers", L, 0.38, {at = _against(r, side, run.x, run.y, 0.38), rot = ROT[side], side = side, tries = 1})
+	for side: String in ["zmin", "zmax"]:
+		var t := _rng.randf_range(r.x0 + 4.0, r.x1 - 4.0)
+		_hang_on(r, side, "clock", 0.4, t)
+
+
+func _lobby(r: Dictionary) -> void:
+	var sides := ["xmin", "xmax"]
+	_shuffle(sides)
+	_place(r, "trophy_case", minf(2.4, r.z1 - r.z0 - 2.5), 0.5, {sides = [sides[0]], tall = true})
+	_place(r, "bench", 1.6, 0.45, {sides = [sides[1]]})
+	_place(r, "plant", 0.5, 0.5, {sides = ["zmax"], corner = true})
+
+
+func _classroom(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	var mid := _across_mid(r, board)
+	_hang_on(r, board, "chalkboard", minf(3.6, _across_len(r, board) - 2.0), mid, [_rng.randf() < 0.4])
+	_hang_on(r, _opposite(board), "clock", 0.4, mid)
+	var off := _rng.randf_range(1.2, 2.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	_at(r, board, "teacher_desk", 1.5, 1.25, 1.1, mid + off, true)
+	_grid_of(r, board, "student_desk", 0.62, 0.9, 1.25, 1.35, 2.6, 1.0, 0.8)
+	_place(r, "bookshelf", 1.2, 0.35, {sides = [_opposite(board)], tall = true})
+
+
+func _lab(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	var mid := _across_mid(r, board)
+	_hang_on(r, board, "chalkboard", minf(4.0, _across_len(r, board) - 2.0), mid, [_rng.randf() < 0.5])
+	_at(r, board, "teacher_desk", 1.8, 1.25, 1.1, mid, true)
+	_grid_of(r, board, "lab_bench", 1.8, 1.25, 2.4, 1.9, 2.6, 1.6, 0.6)
+	var back := _opposite(board)
+	for run: Vector2 in _runs(r, back, 0.3, true):
+		if run.y - run.x > 1.5:
+			_place(r, "counter", minf(run.y - run.x, 4.0), 0.65, {at = _against(r, back, run.x, run.x + minf(run.y - run.x, 4.0), 0.65), rot = ROT[back], tries = 1, args = [false, true]})
+			break
+
+
+func _art(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	_grid_of(r, board, "work_table", 2.4, 2.0, 3.0, 2.7, 1.6, 0.9, 0.5)
+	var back := _opposite(board)
+	_place(r, "counter", 2.4, 0.65, {sides = [back], args = [true, true]})
+	_place(r, "shelving", 1.2, 0.45, {sides = [board, back], tall = true})
+
+
+func _computers(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	_at(r, board, "teacher_desk", 1.5, 1.25, 1.1, _across_mid(r, board) + 1.5, true)
+	_grid_of(r, board, "computer_desk", 1.0, 1.1, 1.2, 1.6, 2.6, 0.9, 0.6)
+
+
+func _music(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	_place(r, "piano", 1.5, 0.6, {sides = [board], corner = true})
+	_grid_of(r, board, "band_chair", 0.6, 0.9, 0.85, 1.2, 2.2, 0.9, 0.8)
+
+
+func _library(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax"])
+	var deep: float = r.x1 - r.x0
+	_place(r, "circulation_desk", 2.4, 0.9, {center = true, rot = 0.0})
+	# Stacks in the half away from the desk, tables in the other.
+	_grid_of(r, board, "stack", 2.7, 0.5, 3.4, 1.7, 0.9, deep * 0.5, 0.8)
+	_grid_of(r, _opposite(board), "work_table", 2.3, 1.9, 3.0, 2.6, 1.0, deep * 0.55, 0.8)
+	for side in ["zmin", "zmax"]:
+		_place(r, "bookshelf", 1.8, 0.35, {sides = [side], tall = true})
+
+
+func _lounge(r: Dictionary) -> void:
+	_place(r, "work_table", 2.6, 2.1, {center = true})
+	_place(r, "sofa", 2.0, 0.9)
+	_place(r, "counter", 2.4, 0.65, {args = [true, true]})
+	_place(r, "fridge", 0.8, 0.75, {tall = true})
+
+
+func _office(r: Dictionary) -> void:
+	_place(r, "desk", 1.6, 1.3)
+	_place(r, "bookshelf", 1.0, 0.35, {tall = true})
+	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true})
+	_place(r, "end_table", 0.5, 0.5)
+	if r.x1 - r.x0 > 4.0:
+		_place(r, "plant", 0.5, 0.5, {corner = true})
+
+
+func _main_office(r: Dictionary) -> void:
+	var lobby_side := ""
+	for o: Dictionary in r.openings:
+		if o.kind == "door" and o.side in ["xmin", "xmax"]:
+			lobby_side = o.side
+	if lobby_side != "":
+		var i := _inner(r)
+		var x := i.position.x + 1.3 if lobby_side == "xmin" else i.end.x - 1.3 - 0.9
+		var L := minf(3.0, r.z1 - r.z0 - 3.4)
+		_place(r, "reception_counter", L, 0.9, {at = Rect2(x, (r.z0 + r.z1) / 2.0 - L / 2.0, 0.9, L), rot = 270.0 if lobby_side == "xmin" else 90.0, tries = 1})
+	for i in 2:
+		_place(r, "desk", 1.5, 1.3)
+	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true})
+	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true})
+
+
+func _nurse(r: Dictionary) -> void:
+	_place(r, "cot", 0.8, 1.9)
+	_place(r, "cot", 0.8, 1.9)
+	_place(r, "desk", 1.4, 1.3)
+	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true})
+
+
+func _restroom(r: Dictionary) -> void:
+	var door_side := "zmax"
+	for o: Dictionary in r.openings:
+		if o.kind == "door":
+			door_side = o.side
+	var back := _opposite(door_side)
+	var w := 0.9
+	var n := clampi(int((r.x1 - r.x0 - 0.4) / w), 1, 6)
+	var i := _inner(r)
+	var start := i.position.x + 0.05
+	for k in n:
+		var x := start + k * w
+		_place(r, "stall", w, 1.5, {at = _against(r, back, x, x + w, 1.5), rot = ROT[back], tries = 1})
+	var boys: bool = r.name.begins_with("Boys")
+	var side := "xmin" if _rng.randf() < 0.5 else "xmax"
+	if boys:
+		for k in 2:
+			_place(r, "urinal", 0.5, 0.35, {sides = [side]})
+	_place(r, "sink_counter", minf(2.4, r.z1 - r.z0 - 4.0), 0.55, {sides = [_opposite(side) if boys else side]})
+
+
+func _locker_room(r: Dictionary) -> void:
+	var sides := ["xmin", "xmax", "zmin", "zmax"]
+	var wet: String = sides[_rng.randi() % 4]
+	for side: String in sides:
+		if side == wet:
+			continue
+		for run: Vector2 in _runs(r, side, 0.3, false, 0.55):
+			if run.y - run.x >= 0.61:
+				_place(r, "lockers", run.y - run.x, 0.38, {at = _against(r, side, run.x, run.y, 0.38), rot = ROT[side], tries = 1})
+	var runs := _runs(r, wet, 0.4)
+	if not runs.is_empty():
+		var run: Vector2 = runs[0]
+		if run.y - run.x > 1.8:
+			_place(r, "shower_wall", run.y - run.x, 1.2, {at = _against(r, wet, run.x, run.y, 1.2), rot = ROT[wet], tries = 1})
+	for k in 2:
+		_place(r, "locker_bench", 2.4, 0.35, {center = true})
+
+
+func _closet(r: Dictionary) -> void:
+	if r.kind == "janitor":
+		_place(r, "utility_sink", 0.6, 0.55)
+		_place(r, "mop_bucket", 0.45, 0.45)
+	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "boxes", 0.6, 0.5)
+
+
+func _gym(r: Dictionary) -> void:
+	var dark := flat("court_line", Color(0.85, 0.85, 0.82), 0.4)
+	var c := Vector2(r.x0 + r.x1, r.z0 + r.z1) / 2.0
+	var L := minf(25.6, r.x1 - r.x0 - 3.0)
+	var W := minf(15.2, r.z1 - r.z0 - 5.5)
+	for zs in [-1.0, 1.0]:
+		box(Vector3(L, 0.004, 0.05), Vector3(c.x, 0.022, c.y + zs * W / 2.0), dark, "concrete", 0.0, false)
+	for xs in [-1.0, 0.0, 1.0]:
+		box(Vector3(0.05, 0.004, W), Vector3(c.x + xs * L / 2.0, 0.022, c.y), dark, "concrete", 0.0, false)
+	for xs in [-1.0, 1.0]:
+		var key := Rect2(c.x + xs * (L / 2.0 - 2.9) - 2.9, c.y - 1.83, 5.8, 3.66)
+		for zs in [-1.0, 1.0]:
+			box(Vector3(5.8, 0.004, 0.05), Vector3(key.get_center().x, 0.022, c.y + zs * 1.83), dark, "concrete", 0.0, false)
+		box(Vector3(0.05, 0.004, 3.66), Vector3(c.x + xs * (L / 2.0 - 5.8), 0.022, c.y), dark, "concrete", 0.0, false)
+	# Hoops on the end walls (they're high: doors underneath are fine).
+	for side in ["xmin", "xmax"]:
+		_hang_on(r, side, "hoop", 1.8, c.y, [], true)
+	# Bleachers down a long wall.
+	var sides := ["zmin", "zmax"]
+	_shuffle(sides)
+	for side: String in sides:
+		var runs := _runs(r, side, 0.6)
+		runs.sort_custom(func(a, b): return a.y - a.x > b.y - b.x)
+		if not runs.is_empty() and runs[0].y - runs[0].x > 6.0:
+			var run: Vector2 = runs[0]
+			var bw := minf(run.y - run.x, 22.0)
+			var a := (run.x + run.y) / 2.0 - bw / 2.0
+			if not _place(r, "bleachers", bw, 2.4, {at = _against(r, side, a, a + bw, 2.4), rot = ROT[side], tries = 1}).is_empty():
+				break
+
+
+func _auditorium(r: Dictionary) -> void:
+	var stage := "xmax" if not _mirror else "xmin"
+	var deep: float = r.x1 - r.x0
+	var across: float = r.z1 - r.z0
+	var bank := (across - 1.2 * 3.0) / 2.0
+	for side in [-1.0, 1.0]:
+		var s: float = (r.z0 + r.z1) / 2.0 + side * (0.6 + bank / 2.0)
+		var t := 6.5 + 1.2 + 2.0
+		while t + 0.45 < deep - 1.4:
+			_at(r, stage, "seat_row", bank, 0.8, t, s)
+			t += 0.95
+
+
+func _cafeteria(r: Dictionary) -> void:
+	var kit_side := ""
+	for q: Dictionary in plan:
+		if q.kind == "kitchen":
+			var s := _edge(r, q)
+			if not s.is_empty():
+				kit_side = s.side_a
+	if kit_side != "":
+		_place(r, "serving_line", minf(4.0, _side_span(r, kit_side).y - _side_span(r, kit_side).x - 3.0), 0.7, {sides = [kit_side]})
+	var board := kit_side if kit_side != "" else "xmin"
+	_grid_of(r, board, "lunch_table", 3.0, 1.6, 3.8, 2.7, 2.2, 1.0, 0.9)
+
+
+func _kitchen(r: Dictionary) -> void:
+	_place(r, "walk_in", 2.4, 2.0, {corner = true, tall = true})
+	_place(r, "commercial_range", 1.8, 0.9)
+	for k in 3:
+		_place(r, "steel_counter", 2.0, 0.75)
+	_place(r, "steel_counter", 2.4, 1.0, {center = true})
+
+
+func _natatorium(r: Dictionary) -> void:
+	var p := pool_rect
+	# Starting blocks along the deep end, a lifeguard chair on the side deck.
+	var deep_x := p.end.x + 0.5
+	for i in 6:
+		var z := p.position.y + p.size.y * (i + 0.5) / 6.0
+		_place(r, "starting_block", 0.5, 0.5, {at = Rect2(deep_x - 0.25, z - 0.25, 0.5, 0.5), rot = 90.0, tries = 1})
+	_place(r, "lifeguard_chair", 0.7, 0.5, {at = Rect2(p.get_center().x - 0.35, p.end.y + 0.6, 0.7, 0.5), rot = 180.0, tries = 1})
+	_place(r, "locker_bench", 2.4, 0.4, {sides = ["zmin", "zmax"]})
 
 
 # ================================================================== occupants

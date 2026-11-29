@@ -69,6 +69,12 @@ func _check_layout() -> void:
 	check(rs.room_total >= 5 and rs.room_total <= 30, "%s: %d rooms" % [tag, rs.room_total])
 	var principal: Array = rs.plan.filter(func(r): return r.kind == "principal")
 	check(principal.size() == 1, "%s: a principal's office" % tag)
+	var bare: Array = []
+	for r in rs.plan:
+		var want := {classroom = 10, corridor = 1, science_lab = 3, cafeteria = 3, auditorium = 6, library = 3, restroom = 2, locker_room = 2}
+		if want.has(r.kind) and r.items.size() < want[r.kind]:
+			bare.append("%s (%d)" % [r.name, r.items.size()])
+	check(bare.is_empty(), "%s: rooms are furnished (desks, lockers, benches, seats) %s" % [tag, "" if bare.is_empty() else str(bare)])
 	var n: int = rs.enemies.size()
 	check(n >= 6 and n <= 20, "%s: %d occupants" % [tag, n])
 	# Rooms don't overlap each other.
