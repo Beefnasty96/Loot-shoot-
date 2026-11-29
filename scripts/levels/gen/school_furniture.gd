@@ -802,3 +802,16 @@ func aquarium(n: Node3D, w: float, d: float) -> void:
 		m.emission_energy_multiplier = 0.5
 		return m)
 	_b(n, Vector3(w, 0.5, d), Vector3(0, 1.0, 0), tank, "glass")
+
+
+## School banner hung high in a two-storey lobby: school colour, a crest, lettering.
+func banner(n: Node3D, w: float) -> void:
+	var cols := [Color(0.5, 0.1, 0.12), Color(0.12, 0.2, 0.45), Color(0.15, 0.35, 0.2)]
+	var c: Color = cols[rng.randi() % cols.size()]
+	var gold := k.flat("banner_gold", Color(0.85, 0.68, 0.25), 0.6)
+	_b(n, Vector3(w, 1.4, 0.01), Vector3(0, 4.6, 0.02), k.flat("banner_%s" % c.to_html(), c, 0.9), "upholstery", false)
+	_b(n, Vector3(w, 0.06, 0.012), Vector3(0, 5.27, 0.025), gold, "upholstery", false)
+	_b(n, Vector3(w, 0.06, 0.012), Vector3(0, 3.93, 0.025), gold, "upholstery", false)
+	_b(n, Vector3(0.5, 0.55, 0.008), Vector3(0, 4.75, 0.03), gold, "upholstery", false)
+	for i in 6:
+		_b(n, Vector3(w * 0.1, 0.16, 0.004), Vector3(-w * 0.3 + i * w * 0.12, 4.2, 0.03), gold, "upholstery", false)

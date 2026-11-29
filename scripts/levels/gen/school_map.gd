@@ -46,6 +46,7 @@ const OFFICES := ["principal", "main_office", "nurse", "counselor", "teachers_lo
 
 var floors := 1
 var room_total := 0              ## Rooms (not halls, stairs, the lobby or passages).
+var atrium := false              ## The lobby is two storeys tall, overlooked from the hall upstairs.
 var has := {}                    ## gym, auditorium, cafeteria, pool, lockers -> bool
 var X0 := 0.0                    ## Main block (before mirroring: the gym is at X0).
 var X1 := 0.0
@@ -80,6 +81,7 @@ func build() -> void:
 	_f.set("flag_mat", _m.flag)
 	_plan()
 	_resolve_connections()
+	_atrium_openings()
 	_make_pieces()
 	_exterior_openings()
 	_build_walls()
@@ -195,6 +197,11 @@ func _plan() -> void:
 		rows["%d:back" % f] = []
 	var lobby := _item("lobby", "Lobby", 6.5, 8.0, "fixed")
 	rows["0:front"].append(lobby)
+	# Two-storey lobby: keep its footprint clear in the row upstairs.
+	atrium = floors >= 2 and _rng.randf() < 0.6
+	var hole_it := {kind = "atrium", label = "", w = lobby.w, where = "fixed", stretch = false}
+	if atrium:
+		rows["1:front"].append(hole_it)
 	if floors >= 2:
 		for f in floors:
 			rows["%d:back" % f].append({kind = "stair", label = "West stair", w = STAIR_W, where = "fixed", stretch = false, end = -1.0})
@@ -231,6 +238,13 @@ func _plan() -> void:
 	for _i in 4:
 		for k: String in keys:
 			_lay_row(order[k], L)
+		if atrium and not _lay_split(order["1:front"], L, lobby.x0, lobby.x1):
+			# The rooms upstairs don't fit round the void: an ordinary lobby after all.
+			atrium = false
+			order["1:front"].erase(hole_it)
+			for it in order["1:front"].filter(func(i): return i.get("auto", false)):
+				order["1:front"].erase(it)
+			_lay_row(order["1:front"], L)
 		var gap := _annex_gap(order["0:back"])
 		if gap >= 1.0:
 			break
@@ -251,6 +265,8 @@ func _plan() -> void:
 		var f := int(k.split(":")[0])
 		var front := k.ends_with("front")
 		for it: Dictionary in order[k]:
+			if it.kind == "atrium":
+				continue
 			var nm: String = it.label
 			if it.kind in ["classroom", "science_lab"]:
 				counters[f] = counters.get(f, 0) + 1
@@ -264,6 +280,8 @@ func _plan() -> void:
 				r.end = it.end
 			if it.kind == "stair":
 				r.end = it.end
+			if it.kind == "lobby" and atrium:
+				r.nb = 2
 	_count_rooms()
 	_specials(halls[0])
 	# Doors.
@@ -391,6 +409,52 @@ func _lay_row(row: Array, L: float) -> void:
 		x += w
 
 
+## Lay out the row over a two-storey lobby: the void stays exactly over the
+## lobby (a0..a1), the rooms split either side of it, stretched or squeezed (to
+## 85%) to fill. False if they can't fit.
+func _lay_split(row: Array, L: float, a0: float, a1: float) -> bool:
+	for it in row.filter(func(i): return i.get("auto", false)):
+		row.erase(it)
+	var hole_it: Dictionary = row.filter(func(i): return i.kind == "atrium")[0]
+	hole_it.x0 = a0
+	hole_it.x1 = a1
+	var others: Array = row.filter(func(i): return i.kind != "atrium")
+	others.sort_custom(func(a, b): return a.w > b.w)
+	var sides: Array = [[[], -L / 2.0, a0 + L / 2.0], [[], a1, L / 2.0 - a1]]      # [items, start, length]
+	var free: Array = [sides[0][2], sides[1][2]]
+	for it: Dictionary in others:
+		var k := 0 if free[0] >= free[1] else 1
+		sides[k][0].append(it)
+		free[k] -= it.w
+	for sd: Array in sides:
+		var items: Array = sd[0]
+		var length: float = sd[2]
+		if items.is_empty():
+			if length < 0.5:
+				continue
+			var st := {kind = "storage", label = "Storage", w = length, where = "any", stretch = true, auto = true}
+			row.append(st)
+			items.append(st)
+		var total := _row_len(items)
+		var slack := length - total
+		var flex: Array = items.filter(func(i): return i.stretch)
+		if flex.is_empty():
+			flex = items
+		if slack < 0.0:
+			var give := 0.0
+			for it: Dictionary in flex:
+				give += it.w * 0.15
+			if -slack > give:
+				return false
+		var x: float = sd[1]
+		for it: Dictionary in items:
+			var w: float = it.w + (slack / flex.size() if it in flex else 0.0)
+			it.x0 = x
+			it.x1 = x + w
+			x += w
+	return true
+
+
 ## Space between the pool's locker rooms and the cafeteria, along x (INF if not both).
 func _annex_gap(row: Array) -> float:
 	var p: Array = row.filter(func(i): return i.get("annex", "") == "pool")
@@ -476,6 +540,19 @@ func _specials(hall0: Dictionary) -> void:
 			kit.special = true
 			_connect(caf, r, "open", CW - 0.4, {head = 2.6, edge = true}, (px0 + px1) / 2.0)
 			_connect(caf, kit, "door", 0.95, _door("steel"))
+
+
+## The upstairs hall's edge over the lobby counts as an opening (lockers and
+## furniture keep off it, and the walkability check treats it as a way in).
+func _atrium_openings() -> void:
+	if not atrium:
+		return
+	for r: Dictionary in plan:
+		if r.kind != "lobby":
+			continue
+		for h: Dictionary in plan:
+			if h.kind == "corridor" and h.floor == r.floor + 1:
+				h.openings.append({side = "zmax", c = (r.x0 + r.x1) / 2.0, w = r.x1 - r.x0, kind = "rail"})
 
 
 func _door(kind: String, double := false) -> Dictionary:
@@ -614,7 +691,9 @@ func _exterior_openings() -> void:
 				if rel == 1:
 					_bank(p, 2.4, 0.9, 2.7, 4.0, 8)
 			"lobby":
-				if p.side != "zmax":
+				if rel == 1 and p.side == "zmax":
+					_bank(p, 1.6, 0.3, 3.0, 1.9, 6)          # a wall of glass up the front
+				elif p.side != "zmax":
 					_bank(p, 1.5, 0.6, 2.4, 2.6, 3)
 
 
@@ -668,6 +747,13 @@ func _build_walls() -> void:
 				var c: Dictionary = here[j]
 				var s := _edge(a, c)
 				if s.is_empty():
+					continue
+				if (a.kind == "lobby" and c.kind == "corridor" and b > a.floor) or (c.kind == "lobby" and a.kind == "corridor" and b > c.floor):
+					_railing(s, [])          # the upstairs hall looks down into the lobby
+					# A bulkhead from the hall's drop ceiling up to the deck hides the plenum.
+					floor_y = b * SH + CEIL
+					_wall_along(s.axis, s.c, s.lo, s.hi, [[INT_T / 2.0, "cmu", _m.hall_paint], [INT_T / 2.0, "cmu", _m.hall_paint]], 1.0, [], SH - CEIL)
+					floor_y = b * SH
 					continue
 				var ops: Array = _ops_between(a, c) if (a.floor == b and c.floor == b) else []
 				var plus: Dictionary = c if s.side_a in ["xmax", "zmax"] else a      # the room on the +x / +z side
@@ -786,8 +872,8 @@ func _build_finishes() -> void:
 			box(Vector3(r.x1 - r.x0, ROOF_T, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h + ROOF_T / 2.0, (r.z0 + r.z1) / 2.0), _m.roof, "concrete")
 		if r.nb > 1 or r.kind in ["cafeteria"]:
 			# Open to the deck: painted joists and deck, lights hung down from them.
-			if roofed:
-				box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h - 0.012, (r.z0 + r.z1) / 2.0), _m.deck, "concrete", 0.0, false)
+			var under: float = h - 0.012 if roofed else h - SLAB - 0.012       # under the roof, or under the floor above
+			box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, under, (r.z0 + r.z1) / 2.0), _m.deck, "concrete", 0.0, false)
 			_lights(r, h - (1.2 if r.nb > 1 else 0.4), false)
 		elif r.kind == "stair":
 			if r.floor == floors - 1:
@@ -1444,6 +1530,9 @@ func _lobby(r: Dictionary) -> void:
 	_hang_on(r, sides[1], "bulletin_board", 1.8, (r.z0 + r.z1) / 2.0 + 1.5)
 	_place(r, "display_case", 1.6, 0.5, {sides = [sides[1]], tall = true})
 	_place(r, "aquarium", 1.2, 0.45, {sides = ["zmax", sides[0]]})
+	if r.nb > 1:
+		_hang_on(r, sides[0], "banner", minf(3.6, r.z1 - r.z0 - 2.0), (r.z0 + r.z1) / 2.0, [], true)
+		_hang_on(r, sides[1], "wall_flag", 0.3, r.z1 - 1.0, [], true)
 
 
 func _classroom(r: Dictionary) -> void:
