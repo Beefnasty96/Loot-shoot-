@@ -247,6 +247,322 @@ def counters():
     save("counters", "epoxy_resin_black@2ft", c)
 
 
+# ================================================================ second set
+
+def _block(rows, cols, x, y, offset=0.5):
+    row = np.floor(y * rows).astype(int)
+    u = (x + (row % 2) * offset / cols) % 1.0
+    return row, np.floor(u * cols).astype(int), (u * cols) % 1.0, (y * rows) % 1.0
+
+
+def cmu_more():
+    """More block paints, a scuffed one, glazed block and plain painted drywall."""
+    x, y = coords()
+    row, col, fx, fy = _block(4, 2, x, y)
+    face = joints(fx, fy, 0.02, 0.04)
+    pores = fractal(N, 0.3, 401)
+    pits = np.clip((fractal(N, 0.1, 402) - 0.8) * 5, 0, 1)
+    for name, c0, seed in [("cmu_peach", "#e8cdb0", 1), ("cmu_lavender", "#cfc8dc", 2), ("cmu_pale_green_worn", "#bfd1b0", 3),
+                           ("cmu_maroon", "#7a2f32", 4), ("cmu_navy", "#34466a", 5), ("cmu_school_gold", "#d8b04a", 6)]:
+        peel = fractal(N, 0.9, 410 + seed)
+        c = shade(flat_col(c0), 0.9 + 0.05 * face + 0.04 * pores + 0.03 * peel - 0.05 * pits)
+        save("walls", name + "@32in", c, smooth(face * 0.8 + pores * 0.15 - pits * 0.3), 3.0)
+    # Tan with scuffs and a darker band of grime low down (hallway wear).
+    scuff = np.clip((fractal(N, 1.2, 420, sx=4.0, sy=0.5) - 0.62) * 4, 0, 1)
+    c = shade(flat_col("#d6c8a8"), 0.9 + 0.05 * face + 0.04 * pores - 0.12 * scuff)
+    save("walls", "cmu_tan_scuffed@32in", c, smooth(face * 0.8 + pores * 0.15), 3.0)
+    # Glazed structural block: shiny 8x16 units, darker grout.
+    tone = rng(421).random((4, 4))[row % 4, col % 4]
+    g = mix(hexc("#e8dfc4"), hexc("#ddd2b2"), tone)
+    g = mix(np.broadcast_to(np.array(hexc("#8f897b")), (N, N, 3)), g, joints(fx, fy, 0.015, 0.03))
+    save("walls", "glazed_block_cream@32in", g, smooth(joints(fx, fy, 0.015, 0.03)), 2.5)
+    d = shade(flat_col("#ece8de"), 0.96 + 0.04 * fractal(N, 1.6, 422))
+    save("walls", "drywall_eggshell@4ft", d)
+
+
+def wall_tile_more():
+    x, y = coords()
+    # 3x6 subway, running bond.
+    row, col, fx, fy = _block(8, 4, x, y)
+    face = joints(fx, fy, 0.03, 0.06)
+    tone = rng(431).random((8, 8))[row, col]
+    c = mix(np.broadcast_to(np.array(hexc("#a8a49a")), (N, N, 3)), shade(flat_col("#efeee9"), 0.95 + 0.05 * tone[..., None][..., 0]), face)
+    save("walls/tile", "subway_3x6_white@2ft", c, smooth(face), 2.5)
+    # 1 in mosaic, blue blend (pool walls).
+    n = 24
+    cx = np.floor(x * n).astype(int)
+    cy = np.floor(y * n).astype(int)
+    f2 = joints((x * n) % 1.0, (y * n) % 1.0, 0.1, 0.1)
+    pal = np.array([hexc("#5f9fc0"), hexc("#7fb6d1"), hexc("#3f84a9"), hexc("#a6cfe0")])
+    c = pal[rng(432).integers(0, 4, (n, n))[cy, cx]]
+    c = mix(np.broadcast_to(np.array(hexc("#d9dcd8")), (N, N, 3)), c, f2)
+    save("walls/tile", "mosaic_1in_blue@2ft", c, smooth(f2), 2.0)
+    for name, col0, seed in [("glazed_4in_green", "#6f9c7c", 433), ("glazed_4in_maroon", "#8a3a3c", 434)]:
+        n = 6
+        cx = np.floor(x * n).astype(int)
+        cy = np.floor(y * n).astype(int)
+        tone = rng(seed).random((n, n))[cy, cx]
+        f3 = joints((x * n) % 1.0, (y * n) % 1.0, 0.05, 0.05)
+        c = shade(flat_col(col0), 0.92 + 0.08 * tone)
+        c = mix(np.broadcast_to(np.array(hexc("#c2beb3")), (N, N, 3)), c, f3)
+        save("walls/tile", name + "@2ft", c, smooth(f3), 2.5)
+
+
+def brick_more():
+    x, y = coords()
+    grit = fractal(N, 0.4, 441)
+    sets = [("brick_cream", "#cdbb93", "#e0d0ad", "#d3cdbe", 442, 0.5), ("brick_orange", "#a8552f", "#c56d3e", "#cfc8b9", 443, 0.5),
+            ("brick_ironspot", "#4d2b24", "#6e3b2d", "#a59d90", 444, 0.5), ("brick_old_red", "#8a3a2a", "#9c4a33", "#9a948a", 445, 0.5)]
+    for name, a, b, mortar, seed, off in sets:
+        row, col, fx, fy = _block(12, 4, x, y, off)
+        face = joints(fx, fy, 0.03, 0.09)
+        tone = rng(seed).random((12, 8))[row, col]
+        c = shade(mix(hexc(a), hexc(b), tone), 0.88 + 0.18 * grit)
+        if name == "brick_ironspot":
+            c[fractal(N, 0.0, seed + 1) > np.quantile(fractal(N, 0.0, seed + 1), 0.96)] *= 0.45
+        c = mix(np.broadcast_to(np.array(hexc(mortar)), (N, N, 3)), c, face)
+        save("exterior/brick", name + "@32in", c, smooth(face * 0.9 + grit * 0.1), 4.0)
+    # Flemish bond: header and stretcher alternate in every course.
+    rows = 12
+    row = np.floor(y * rows).astype(int)
+    unit = 6.0                                   # header 1 + stretcher 2 = 3 per repeat, 2 repeats
+    u = (x * unit + (row % 2) * 1.5) % 3.0
+    is_header = u < 1.0
+    fx = np.where(is_header, u, (u - 1.0) / 2.0) % 1.0
+    face = joints(fx, (y * rows) % 1.0, 0.035, 0.09)
+    c = np.where(is_header[..., None], np.array(hexc("#5d2b22")), np.array(hexc("#9a4632")))
+    c = shade(c, 0.88 + 0.18 * grit)
+    c = mix(np.broadcast_to(np.array(hexc("#cbc4b6")), (N, N, 3)), c, face)
+    save("exterior/brick", "brick_flemish@32in", c, smooth(face * 0.9 + grit * 0.1), 4.0)
+
+
+def vct_more():
+    x, y = coords()
+    n = 4
+    cx = np.floor(x * n).astype(int)
+    cy = np.floor(y * n).astype(int)
+    fx, fy = (x * n) % 1.0, (y * n) % 1.0
+    seam = (fx < 0.006) | (fx > 0.994) | (fy < 0.006) | (fy > 0.994)
+    chips = fractal(N, 0.05, 451)
+    streak = fractal(N, 1.2, 452, sx=3.0, sy=0.5)
+    sets = [("vct_blue_checker", ["#e3ddcc", "#3f5f8c"], "checker"), ("vct_red_checker", ["#e3ddcc", "#8c3634"], "checker"),
+            ("vct_speckle_grey", ["#c9c9c4", "#c2c3bf", "#cfcfca"], "random"), ("vct_tan_random", ["#cdb999", "#d8c7a9", "#bfa985", "#e0d2b8"], "random"),
+            ("vct_border_gold", ["#e6dfcf", "#e6dfcf", "#e6dfcf", "#c9a23e"], "border")]
+    for i, (name, cols, mode) in enumerate(sets):
+        pal = np.array([hexc(c) for c in cols])
+        if mode == "checker":
+            idx = (cx + cy) % 2
+        elif mode == "border":
+            idx = np.where((cx == 0) | (cy == 0), 3, 0)
+        else:
+            idx = rng(453 + i).integers(0, len(cols), (n, n))[cy, cx]
+        c = shade(pal[idx], 0.93 + 0.05 * streak)
+        c[chips > np.quantile(chips, 0.9)] *= 0.82
+        c[chips < np.quantile(chips, 0.08)] = np.minimum(c[chips < np.quantile(chips, 0.08)] * 1.08, 1.0)
+        c[seam] *= 0.85
+        save("floors/vinyl", name + "@4ft", c)
+
+
+def terrazzo_more():
+    x, y = coords()
+    for name, base, chips_c, seed in [("terrazzo_green", "#8fa592", ["#eef0ea", "#3d5244", "#6c8572", "#c7c2b3"], 461),
+                                      ("terrazzo_cream", "#ddd3bd", ["#f6f2e8", "#8c7b62", "#b8a68a", "#5a5248"], 462),
+                                      ("terrazzo_charcoal", "#55565a", ["#e8e6e1", "#2a2a2d", "#8b8c90", "#b49a6d"], 463)]:
+        c = flat_col(base)
+        for i, cc in enumerate(chips_c):
+            f = smooth(fractal(N, 0.0, seed + i * 10), 1)
+            c[f > np.quantile(f, 0.93 - 0.02 * i)] = hexc(cc)
+        c = shade(c, 0.95 + 0.06 * fractal(N, 2.0, seed + 99))
+        fx, fy = x % 1.0, y % 1.0
+        c[(fx < 0.004) | (fx > 0.996) | (fy < 0.004) | (fy > 0.996)] = hexc("#b08d57")
+        save("floors/terrazzo", name + "@4ft", c)
+
+
+def floor_tile_more():
+    x, y = coords()
+    # 2 in hex, white with a few black (old restrooms): Voronoi of two offset
+    # lattices (10 across, 6 rows of pairs; squashed 4% so it tiles).
+    cols, rows = 10, 6
+    gx, gy = x * cols, y * rows * 2
+    best = np.full(x.shape, 9.0)
+    second = np.full(x.shape, 9.0)
+    ident = np.zeros(x.shape, dtype=np.int64)
+    for ox, oy in [(0.0, 0.0), (0.5, 1.0)]:
+        for di in (-1, 0, 1):
+            for dj in (-2, 0, 2):
+                cx_ = np.floor(gx - ox) + ox + di + 0.5
+                cy_ = np.floor((gy - oy) / 2.0) * 2.0 + oy + dj + 1.0
+                d = np.hypot((gx - cx_), (gy - cy_) * 0.866)
+                newbest = d < best
+                second = np.where(newbest, best, np.minimum(second, d))
+                ident = np.where(newbest, ((np.floor(cx_).astype(np.int64) % cols) * 73856093) ^ ((np.floor(cy_).astype(np.int64) % (rows * 2)) * 19349663), ident)
+                best = np.where(newbest, d, best)
+    face = np.clip((second - best) * 12.0, 0, 1)
+    pick = (ident % 23) == 0
+    c = np.where(pick[..., None], np.array(hexc("#2a2a2c")), np.array(hexc("#eceae4")))
+    c = mix(np.broadcast_to(np.array(hexc("#a3a097")), (N, N, 3)), c, face)
+    save("floors/tile", "hex_2in_white@2ft", c, smooth(face), 2.0)
+    # Quarry, brown.
+    n = 4
+    cx = np.floor(x * n).astype(int)
+    cy = np.floor(y * n).astype(int)
+    f2 = joints((x * n) % 1.0, (y * n) % 1.0, 0.04, 0.04)
+    tone = rng(471).random((n, n))[cy, cx]
+    c = shade(mix(hexc("#6b4632"), hexc("#7f5641"), tone), 0.9 + 0.12 * fractal(N, 0.8, 472))
+    c = mix(np.broadcast_to(np.array(hexc("#5f5a52")), (N, N, 3)), c, f2)
+    save("floors/tile", "quarry_brown_6in@2ft", c, smooth(f2), 2.5)
+    # Grey epoxy with flake (locker rooms, kitchens).
+    c = shade(flat_col("#8d9092"), 0.95 + 0.05 * fractal(N, 2.0, 473))
+    fl = fractal(N, 0.0, 474)
+    c[fl > np.quantile(fl, 0.93)] = hexc("#d5d5d0")
+    c[fl < np.quantile(fl, 0.05)] = hexc("#3b3c3e")
+    save("floors/tile", "epoxy_flake_grey@4ft", c)
+    # Pool deck: small slip-resistant tile, pale blue-grey.
+    n = 8
+    cx = np.floor(x * n).astype(int)
+    cy = np.floor(y * n).astype(int)
+    f3 = joints((x * n) % 1.0, (y * n) % 1.0, 0.06, 0.06)
+    tone = rng(475).random((n, n))[cy, cx]
+    c = shade(mix(hexc("#b9c7cc"), hexc("#c9d4d6"), tone), 0.94 + 0.06 * fractal(N, 0.2, 476))
+    c = mix(np.broadcast_to(np.array(hexc("#8f9a9c")), (N, N, 3)), c, f3)
+    save("floors/tile", "pool_deck_tile@2ft", c, smooth(f3 * 0.8 + fractal(N, 0.2, 476) * 0.2), 2.5)
+
+
+def gym_more():
+    x, y = coords()
+    strips = 21
+    s_ = np.floor(y * strips).astype(int)
+    for name, a, b, seed in [("gym_maple_amber", "#b07a3c", "#cf9a58", 481), ("gym_maple_pale", "#dcbf93", "#efd8b2", 482)]:
+        r = rng(seed)
+        tone = r.random(strips)[s_]
+        off = r.random(strips)[s_]
+        grain = np.flipud(mt.wood_grain(N, seed + 1, rings=40.0))
+        c = mix(hexc(a), hexc(b), np.clip(0.35 * tone + 0.65 * grain, 0, 1))
+        fy = (y * strips) % 1.0
+        c[(fy < 0.04) | (((x + off * 0.7) % 0.5) < 0.004)] *= 0.8
+        save("floors/wood", name + "@4ft", c, grain * 0.15, 0.8)
+    boards = 8
+    s_ = np.floor(y * boards).astype(int)
+    tone = rng(483).random(boards)[s_]
+    grain = np.flipud(mt.wood_grain(N, 484, rings=22.0))
+    c = mix(hexc("#5a3d27"), hexc("#7a5435"), np.clip(0.4 * tone + 0.6 * grain, 0, 1))
+    c[((y * boards) % 1.0) < 0.03] *= 0.6
+    save("floors/wood", "stage_oak_dark@4ft", c, grain * 0.2, 1.0)
+
+
+def carpet_more():
+    x, y = coords()
+    for name, a, b, seed in [("loop_maroon", "#5a2228", "#7b3a40", 491), ("loop_forest", "#2c4433", "#4b6852", 492)]:
+        loops = fractal(N, 0.0, seed)
+        tweed = fractal(N, 0.6, seed + 1)
+        c = mix(hexc(a), hexc(b), np.clip(0.55 * loops + 0.45 * tweed, 0, 1))
+        save("floors/carpet", name + "@2ft", c, loops, 1.5)
+    # 24 in carpet tiles laid quarter-turn: alternate the pile direction.
+    loops = fractal(N, 0.0, 493)
+    sx_ = fractal(N, 0.8, 494, sx=6.0, sy=0.3)
+    sy_ = fractal(N, 0.8, 495, sx=0.3, sy=6.0)
+    q = ((np.floor(x * 2) + np.floor(y * 2)) % 2).astype(bool)
+    dirn = np.where(q, sx_, sy_)
+    c = mix(hexc("#4a4c50"), hexc("#6b6e72"), np.clip(0.5 * loops + 0.5 * dirn, 0, 1))
+    save("floors/carpet", "carpet_tile_grey@4ft", c, loops, 1.2)
+
+
+def rubber():
+    x, y = coords()
+    # Raised-disc rubber (stair treads and landings).
+    n = 16
+    fx, fy = (x * n) % 1.0 - 0.5, (y * n) % 1.0 - 0.5
+    disc = np.clip((0.3 - np.sqrt(fx * fx + fy * fy)) * 20, 0, 1)
+    c = shade(flat_col("#242526"), 0.92 + 0.12 * disc + 0.04 * fractal(N, 1.0, 501))
+    save("floors/rubber", "raised_disc_black@2ft", c, disc, 4.0)
+    c = shade(flat_col("#5e6163"), 0.92 + 0.06 * fractal(N, 0.4, 502))
+    fl = fractal(N, 0.0, 503)
+    c[fl > np.quantile(fl, 0.95)] = hexc("#b9b9b4")
+    save("floors/rubber", "rubber_tile_grey@2ft", c)
+
+
+def ceilings_more():
+    x, y = coords()
+    fiss = fractal(N, 1.0, 511)
+    worm = np.clip((fractal(N, 0.4, 512) - 0.7) * 4, 0, 1)
+    grid = (x < 0.008) | (x > 0.992) | (np.abs((y * 2) % 1.0) < 0.016) | (np.abs((y * 2) % 1.0) > 0.984)
+    # Water-stained: brown rings in one tile.
+    base = shade(flat_col("#e6e4dd"), 0.95 + 0.03 * fiss - 0.12 * worm)
+    cxy = (x - 0.6) ** 2 + (y - 0.27) ** 2
+    wob = smooth(fractal(N, 2.0, 514), 3) * 0.05
+    rr = np.sqrt(cxy) + wob
+    blob = np.clip((0.13 - rr) * 12, 0, 1) * 0.25 + np.exp(-((rr - 0.13) ** 2) / 0.00006) * 0.45
+    base = mix(base, np.broadcast_to(np.array(hexc("#a8865a")), (N, N, 3)), np.clip(blob * (y < 0.5), 0, 1))
+    base[grid] = hexc("#f2f2f0")
+    save("ceilings", "act_2x4_stained@4ft", base, smooth(np.where(grid, 1.0, 0.6 - worm * 0.4)), 2.5)
+    # Dingy 2x4 (yellowed, smoke era).
+    d = shade(flat_col("#ddd6c4"), 0.94 + 0.04 * fiss - 0.1 * worm)
+    d[grid] = hexc("#e9e7e0")
+    save("ceilings", "act_2x4_dingy@4ft", d, smooth(np.where(grid, 1.0, 0.6 - worm * 0.4)), 2.5)
+    # 2x2 tegular: recessed edge reads as a shadow line inside the grid.
+    g2 = (np.abs((x * 2) % 1.0 - 0.5) > 0.49) | (np.abs((y * 2) % 1.0 - 0.5) > 0.49)
+    rev = (np.abs((x * 2) % 1.0 - 0.5) > 0.465) | (np.abs((y * 2) % 1.0 - 0.5) > 0.465)
+    t = shade(flat_col("#ecebe6"), 0.96 + 0.04 * fractal(N, 0.5, 513))
+    t[rev] *= 0.82
+    t[g2] = hexc("#f6f6f4")
+    save("ceilings", "act_2x2_tegular@4ft", t, smooth(np.where(g2, 1.0, np.where(rev, 0.3, 0.7))), 2.5)
+
+
+def outside_more():
+    x, y = coords()
+    m = shade(flat_col("#2d2d2e"), 0.9 + 0.12 * fractal(N, 0.6, 521))
+    gr = fractal(N, 0.0, 522)
+    m[gr > np.quantile(gr, 0.9)] = hexc("#6a6760")
+    seam = (y % 0.333) < 0.008
+    m[seam] *= 0.7
+    save("roofs", "mod_bitumen_black@8ft", m, gr * 0.5, 2.0)
+    e = shade(flat_col("#3a3b3c"), 0.94 + 0.06 * fractal(N, 2.0, 523))
+    save("roofs", "epdm_rubber@8ft", e)
+    agg = fractal(N, 0.15, 524)
+    patch = fractal(N, 2.4, 525)
+    a = mix(hexc("#262627"), hexc("#3e3d3b"), np.clip(0.6 * agg + 0.4 * patch, 0, 1))
+    blob = smooth(fractal(N, 3.0, 526), 4)
+    a = mix(a, np.broadcast_to(np.array(hexc("#151516")), (N, N, 3)), np.clip((blob - 0.72) * 6, 0, 1))
+    crack = np.abs(fractal(N, 2.5, 527, sx=3, sy=1) - 0.5) < 0.006
+    a[crack] *= 0.4
+    save("ground/asphalt", "asphalt_patched@4ft", a, agg * 0.6, 2.0)
+    a2 = mix(hexc("#1c1c1d"), hexc("#2f2f30"), np.clip(agg, 0, 1))
+    save("ground/asphalt", "asphalt_fresh@4ft", a2, agg * 0.4, 1.5)
+    broom = fractal(N, 0.9, 528, sx=0.05, sy=6.0)
+    fx = x % 1.0
+    b = shade(flat_col("#bdb8ae"), 0.9 + 0.1 * broom)
+    b[(fx < 0.006) | (fx > 0.994)] *= 0.6
+    save("ground/concrete", "broom_finish@5ft", b, broom * 0.5, 1.5)
+    gr2 = fractal(N, 0.4, 529)
+    dirt = np.clip((fractal(N, 2.5, 530) - 0.65) * 4, 0, 1)
+    l = mix(hexc("#3f5e2a"), hexc("#678c3f"), gr2)
+    l = mix(l, np.broadcast_to(np.array(hexc("#7a6648")), (N, N, 3)), dirt * 0.8)
+    save("ground/lawn", "school_lawn_worn@6ft", l, gr2, 2.0)
+
+
+def furniture_more():
+    x, y = coords()
+    for name, a, b, seed in [("laminate_maple", "#cfae7c", "#ddbf91", 541), ("laminate_oak", "#b38b5c", "#c79e6c", 542)]:
+        grain = mt.wood_grain(N, seed, rings=14.0)
+        c = mix(hexc(a), hexc(b), grain)
+        save("furniture/wood", name + "@4ft", c)
+    sp = fractal(N, 0.1, 543)
+    c = shade(flat_col("#d9cdb2"), 0.96 + 0.05 * sp)
+    save("furniture/wood", "formica_tan@2ft", c)
+    for name, col0, seed in [("velour_red", "#6e1418", 551), ("velour_blue", "#1f2f5e", 552)]:
+        pile = fractal(N, 0.5, seed)
+        c = shade(flat_col(col0), 0.82 + 0.3 * pile)
+        save("furniture/fabric", name + "@2ft", c, pile, 1.0)
+    tw = fractal(N, 0.0, 553)
+    c = mix(hexc("#55575a"), hexc("#8a8c8e"), tw)
+    save("furniture/fabric", "tweed_grey@1ft", c, tw, 1.0)
+    for name, col0, seed in [("laminate_beige", "#d7cdb7", 561), ("laminate_grey", "#a9aba8", 562)]:
+        c = shade(flat_col(col0), 0.96 + 0.05 * fractal(N, 0.1, seed))
+        save("counters", name + "@2ft", c)
+
+
 if __name__ == "__main__":
-    for fn in [cmu, wall_tile, brick, roofs, ground, vct, terrazzo, quarry_and_ceramic, gym_maple, carpet, ceilings, counters]:
+    for fn in [cmu, wall_tile, brick, roofs, ground, vct, terrazzo, quarry_and_ceramic, gym_maple, carpet, ceilings, counters,
+               cmu_more, wall_tile_more, brick_more, vct_more, terrazzo_more, floor_tile_more, gym_more, carpet_more, rubber,
+               ceilings_more, outside_more, furniture_more]:
         fn()

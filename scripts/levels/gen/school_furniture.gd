@@ -13,6 +13,7 @@ var plastic: Array = []
 var green_board: Material
 var white_board: Material
 var cork: Material
+var aud_fabric: Material
 
 
 func _init(kit: LevelKit, r: RandomNumberGenerator) -> void:
@@ -22,6 +23,9 @@ func _init(kit: LevelKit, r: RandomNumberGenerator) -> void:
 	locker_paint = k.flat("locker_%s" % c.to_html(), c, 0.45, 0.35)
 	steel = k.flat("school_steel", Color(0.6, 0.62, 0.64), 0.35, 0.6)
 	laminate = k.flat("laminate_desk", Color(0.82, 0.74, 0.58), 0.5)
+	if k.textures:
+		laminate = k.textures.pick_named("furniture/wood", ["laminate", "formica"], [laminate], rng)
+		aud_fabric = k.textures.pick_named("furniture/fabric", ["velour"], [k.flat("aud_seat", Color(0.45, 0.08, 0.1), 0.9)], rng)
 	black_top = k.flat("epoxy_black", Color(0.08, 0.08, 0.09), 0.25)
 	for pc: Color in [Color(0.15, 0.3, 0.55), Color(0.55, 0.15, 0.12), Color(0.2, 0.42, 0.25), Color(0.75, 0.55, 0.15), Color(0.25, 0.25, 0.27)]:
 		plastic.append(k.flat("chair_%s" % pc.to_html(), pc, 0.5))
@@ -249,7 +253,7 @@ func hoop(n: Node3D, _w: float) -> void:
 func seat_row(n: Node3D, w: float, d: float) -> void:
 	var count := maxi(1, int(w / 0.55))
 	var sw := w / count
-	var red := k.flat("aud_seat", Color(0.45, 0.08, 0.1), 0.9)
+	var red: Material = aud_fabric if aud_fabric else k.flat("aud_seat", Color(0.45, 0.08, 0.1), 0.9)
 	_solid(n, Vector3(w, 0.9, d * 0.6), Vector3(0, 0.45, d * 0.15), "upholstery")
 	for i in count:
 		var x := -w / 2.0 + sw * (i + 0.5)
@@ -360,3 +364,441 @@ func starting_block(n: Node3D, _w: float, _d: float) -> void:
 
 func piano_upright(n: Node3D, w: float, d: float) -> void:
 	piano(n, w, d)
+
+
+# ================================================================== more fittings
+# Wall-hung pieces take (n, w, ...) and sit on the wall at floor level; floor
+# pieces take (n, w, d) like everything else.
+
+var flag_mat: Material          ## Set by the school (its flag material).
+
+
+func _poster_mat() -> Material:
+	var cols := [Color(0.85, 0.25, 0.2), Color(0.2, 0.45, 0.75), Color(0.95, 0.8, 0.2), Color(0.3, 0.65, 0.35), Color(0.6, 0.3, 0.6), Color(0.95, 0.55, 0.2)]
+	var c: Color = cols[rng.randi() % cols.size()]
+	return k.flat("poster_%s" % c.to_html(), c, 0.8)
+
+
+## Classroom flag on a short pole angled out from the wall, up by the ceiling.
+func wall_flag(n: Node3D, _w: float) -> void:
+	var pole := k.flat("flag_pole_gold", Color(0.8, 0.65, 0.3), 0.3, 0.8)
+	var holder := Node3D.new()
+	holder.position = Vector3(0, 2.3, 0.02)
+	holder.rotation_degrees.x = 35.0
+	n.add_child(holder)
+	_b(holder, Vector3(0.02, 0.02, 0.9), Vector3(0, 0, 0.45), pole, "wood", false)
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.006, 0.42, 0.65)
+	m.mesh = bm
+	m.material_override = flag_mat if flag_mat else _poster_mat()
+	m.position = Vector3(0, -0.22, 0.55)
+	m.rotation_degrees.x = -35.0
+	holder.add_child(m)
+
+
+## Cork bulletin board with pinned papers.
+func bulletin_board(n: Node3D, w: float) -> void:
+	var trim := k.flat("board_trim", Color(0.7, 0.72, 0.74), 0.4, 0.5)
+	_b(n, Vector3(w + 0.05, 0.95, 0.02), Vector3(0, 1.55, 0.01), trim, "wood", false)
+	_b(n, Vector3(w, 0.9, 0.025), Vector3(0, 1.55, 0.015), cork, "wood", false)
+	var paper := k.flat("papers", Color(0.95, 0.94, 0.9))
+	for i in clampi(int(w / 0.3), 2, 10):
+		var px := rng.randf_range(-w / 2.0 + 0.15, w / 2.0 - 0.15)
+		var py := rng.randf_range(1.25, 1.85)
+		_b(n, Vector3(0.21, 0.28, 0.003), Vector3(px, py, 0.03), paper if rng.randf() < 0.6 else _poster_mat(), "wood", false)
+
+
+## A poster: a coloured sheet with a picture block and lines of "text".
+func school_poster(n: Node3D, w: float) -> void:
+	var h := w * 1.3
+	var y := rng.randf_range(1.3, 1.6)
+	_b(n, Vector3(w, h, 0.004), Vector3(0, y, 0.004), _poster_mat(), "wood", false)
+	_b(n, Vector3(w * 0.8, h * 0.4, 0.002), Vector3(0, y + h * 0.15, 0.008), _poster_mat(), "wood", false)
+	var line := k.flat("poster_text", Color(0.1, 0.1, 0.1))
+	for i in 3:
+		_b(n, Vector3(w * 0.7, 0.02, 0.002), Vector3(0, y - h * 0.15 - i * 0.06, 0.008), line, "wood", false)
+
+
+func periodic_table(n: Node3D, w: float) -> void:
+	_b(n, Vector3(w, w * 0.55, 0.004), Vector3(0, 1.7, 0.004), k.flat("papers", Color(0.95, 0.94, 0.9)), "wood", false)
+	var cols := [Color(0.9, 0.5, 0.5), Color(0.5, 0.7, 0.9), Color(0.6, 0.85, 0.6), Color(0.95, 0.85, 0.5)]
+	for gx in 18:
+		for gy in 7:
+			if gy == 0 and gx > 0 and gx < 17:
+				continue
+			if gy < 3 and gx > 1 and gx < 12:
+				continue
+			var c: Color = cols[(gx / 5) % cols.size()]
+			_b(n, Vector3(w / 19.0, w * 0.06, 0.002), Vector3(-w / 2.0 + w * (gx + 1) / 19.0, 1.7 + w * 0.22 - gy * w * 0.072, 0.008), k.flat("pt_%s" % c.to_html(), c), "wood", false)
+
+
+## Pull-down projector screen rolled down over the board wall.
+func projector_screen(n: Node3D, w: float) -> void:
+	_cyl_h(n, 0.05, w + 0.1, Vector3(0, 2.75, 0.08), k.flat("screen_case", Color(0.2, 0.2, 0.22), 0.5))
+	_b(n, Vector3(w, 1.5, 0.005), Vector3(0, 1.98, 0.08), k.flat("screen", Color(0.96, 0.96, 0.95), 0.6), "wood", false)
+
+
+## CRT on a wall bracket up in the corner (every 90s classroom had one).
+func wall_tv(n: Node3D, _w: float) -> void:
+	_b(n, Vector3(0.5, 0.04, 0.5), Vector3(0, 2.05, 0.3), steel, "sheet_metal", false)
+	_b(n, Vector3(0.06, 0.4, 0.3), Vector3(0, 1.9, 0.15), steel, "sheet_metal", false)
+	_b(n, Vector3(0.6, 0.48, 0.48), Vector3(0, 2.32, 0.3), black, "crt", false)
+	_b(n, Vector3(0.48, 0.36, 0.01), Vector3(0, 2.33, 0.545), k.flat("crt_glass", Color(0.12, 0.14, 0.15), 0.1), "glass", false)
+
+
+func exit_sign(n: Node3D, _w: float) -> void:
+	var red := k.mat("exit_red", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.9, 0.1, 0.08)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.15, 0.1)
+		m.emission_energy_multiplier = 1.4
+		return m)
+	_b(n, Vector3(0.36, 0.2, 0.06), Vector3(0, 2.4, 0.04), k.flat("exit_case", Color(0.92, 0.92, 0.9), 0.4), "sheet_metal", false)
+	_b(n, Vector3(0.28, 0.08, 0.005), Vector3(0, 2.4, 0.073), red, "sheet_metal", false)
+
+
+func fire_extinguisher(n: Node3D, _w: float) -> void:
+	_b(n, Vector3(0.3, 0.6, 0.15), Vector3(0, 1.2, 0.075), k.flat("fe_cabinet", Color(0.85, 0.85, 0.83), 0.4), "sheet_metal", false)
+	_cyl(n, 0.07, 0.45, Vector3(0, 1.2, 0.08), k.flat("fe_red", Color(0.75, 0.05, 0.05), 0.4))
+	_b(n, Vector3(0.22, 0.45, 0.005), Vector3(0, 1.2, 0.152), k.mat("glass", func(): return k.flat("glass_flat", Color(0.7, 0.8, 0.9))), "glass", false)
+
+
+func coat_hooks(n: Node3D, w: float) -> void:
+	_b(n, Vector3(w, 0.1, 0.02), Vector3(0, 1.5, 0.01), wood, "wood", false)
+	var cols := [Color(0.2, 0.25, 0.5), Color(0.6, 0.15, 0.12), Color(0.15, 0.4, 0.2), Color(0.85, 0.75, 0.2)]
+	for i in int(w / 0.3):
+		var x := -w / 2.0 + 0.15 + i * 0.3
+		_b(n, Vector3(0.02, 0.02, 0.08), Vector3(x, 1.5, 0.05), steel, "sheet_metal", false)
+		if rng.randf() < 0.45:
+			var c: Color = cols[rng.randi() % cols.size()]
+			_b(n, Vector3(0.28, 0.6, 0.1), Vector3(x, 1.2, 0.08), k.flat("coat_%s" % c.to_html(), c, 0.9), "upholstery", false)
+
+
+func pa_speaker(n: Node3D, _w: float) -> void:
+	_b(n, Vector3(0.3, 0.3, 0.06), Vector3(0, 2.55, 0.03), k.flat("speaker_grille", Color(0.75, 0.73, 0.68), 0.7), "wood", false)
+
+
+func scoreboard(n: Node3D, w: float) -> void:
+	var digit := k.mat("score_digit", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.6, 0.1)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.55, 0.1)
+		m.emission_energy_multiplier = 1.5
+		return m)
+	_b(n, Vector3(w, 1.0, 0.15), Vector3(0, 5.2, 0.075), k.flat("scoreboard", Color(0.08, 0.08, 0.1), 0.5), "sheet_metal", false)
+	for x in [-w * 0.3, w * 0.3]:
+		_b(n, Vector3(0.5, 0.35, 0.01), Vector3(x, 5.25, 0.155), digit, "sheet_metal", false)
+	_b(n, Vector3(0.6, 0.25, 0.01), Vector3(0, 5.45, 0.155), digit, "sheet_metal", false)
+	_b(n, Vector3(w, 0.15, 0.01), Vector3(0, 4.83, 0.155), k.flat("score_band", Color(0.6, 0.1, 0.12), 0.5), "sheet_metal", false)
+
+
+## Blue padding along the gym's end wall under the hoop.
+func wall_pads(n: Node3D, w: float) -> void:
+	_b(n, Vector3(w, 1.83, 0.05), Vector3(0, 0.1 + 0.915, 0.025), k.flat("gym_pad", Color(0.15, 0.25, 0.55), 0.8), "upholstery", false)
+
+
+func hand_dryer(n: Node3D, _w: float) -> void:
+	_b(n, Vector3(0.28, 0.25, 0.18), Vector3(0, 1.15, 0.09), k.flat("dryer_white", Color(0.92, 0.92, 0.9), 0.3), "appliance", false)
+
+
+func paper_towels(n: Node3D, _w: float) -> void:
+	_b(n, Vector3(0.3, 0.38, 0.12), Vector3(0, 1.35, 0.06), steel, "sheet_metal", false)
+
+
+func pencil_sharpener(n: Node3D, _w: float) -> void:
+	_b(n, Vector3(0.1, 0.08, 0.12), Vector3(0, 1.05, 0.06), steel, "sheet_metal", false)
+
+
+func _cyl_h(n: Node3D, r: float, length: float, pos: Vector3, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = length
+	cm.radial_segments = 10
+	mi.mesh = cm
+	mi.material_override = m
+	mi.rotation_degrees.z = 90.0
+	mi.position = pos
+	n.add_child(mi)
+
+
+# ------------------------------------------------------------------ floor pieces
+
+func wastebasket(n: Node3D, _w: float, _d: float) -> void:
+	_cyl(n, 0.16, 0.38, Vector3(0, 0.19, 0), k.flat("bin_grey", Color(0.4, 0.42, 0.43), 0.6))
+
+
+func recycling_bin(n: Node3D, _w: float, _d: float) -> void:
+	_b(n, Vector3(0.38, 0.5, 0.3), Vector3(0, 0.25, 0), k.flat("recycle_blue", Color(0.1, 0.3, 0.7), 0.5), "sheet_metal")
+
+
+## Big grey Brute trash can on a dolly.
+func trash_can(n: Node3D, _w: float, _d: float) -> void:
+	_cyl(n, 0.3, 0.8, Vector3(0, 0.45, 0), k.flat("brute_grey", Color(0.45, 0.46, 0.45), 0.6))
+	_cyl(n, 0.32, 0.08, Vector3(0, 0.05, 0), black)
+	_solid(n, Vector3(0.6, 0.85, 0.6), Vector3(0, 0.425, 0), "sheet_metal")
+
+
+func globe(n: Node3D, _w: float, _d: float) -> void:
+	_cyl(n, 0.12, 0.03, Vector3(0, 0.015, 0), wood)
+	_cyl(n, 0.015, 0.8, Vector3(0, 0.4, 0), wood)
+	_ball(n, 0.2, 0.4, Vector3(0, 1.0, 0), k.flat("globe_blue", Color(0.25, 0.45, 0.75), 0.4))
+	_solid(n, Vector3(0.4, 1.2, 0.4), Vector3(0, 0.6, 0), "wood")
+
+
+## Open cubbies for backpacks.
+func cubbies(n: Node3D, w: float, d: float) -> void:
+	var h := 1.2
+	_b(n, Vector3(w, h, d), Vector3(0, h / 2.0, 0), wood, "cabinet")
+	var dark := k.flat("cubby_dark", Color(0.15, 0.12, 0.1))
+	var cols := int(w / 0.35)
+	for i in cols:
+		for j in 3:
+			_b(n, Vector3(w / cols - 0.04, h / 3.0 - 0.05, 0.01), Vector3(-w / 2.0 + w * (i + 0.5) / cols, 0.03 + h * (j + 0.5) / 3.0, d / 2.0 + 0.002), dark, "wood", false)
+			if rng.randf() < 0.3:
+				_b(n, Vector3(0.25, 0.25, 0.15), Vector3(-w / 2.0 + w * (i + 0.5) / cols, 0.03 + h * (j + 0.4) / 3.0, d / 2.0 - 0.05), _poster_mat(), "upholstery", false)
+
+
+## AV cart: a CRT and a VCR on a tall rolling cart.
+func tv_cart(n: Node3D, w: float, d: float) -> void:
+	var cart := k.flat("av_cart", Color(0.15, 0.15, 0.17), 0.5)
+	for y in [0.15, 0.7, 1.25]:
+		_b(n, Vector3(w, 0.03, d), Vector3(0, y, 0), cart, "sheet_metal", y == 1.25)
+	for x in [-w / 2.0 + 0.02, w / 2.0 - 0.02]:
+		for z in [-d / 2.0 + 0.02, d / 2.0 - 0.02]:
+			_b(n, Vector3(0.03, 1.25, 0.03), Vector3(x, 0.63, z), cart, "sheet_metal", false)
+	_b(n, Vector3(0.42, 0.08, 0.3), Vector3(0, 0.75, 0), black, "appliance", false)
+	_b(n, Vector3(0.6, 0.5, 0.48), Vector3(0, 1.52, -0.02), black, "crt")
+	_b(n, Vector3(0.48, 0.38, 0.01), Vector3(0, 1.53, 0.225), k.flat("crt_glass", Color(0.12, 0.14, 0.15), 0.1), "glass", false)
+
+
+func overhead_projector(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.7, d), Vector3(0, 0.35, 0), steel, "sheet_metal")
+	_b(n, Vector3(0.38, 0.12, 0.38), Vector3(0, 0.76, 0), k.flat("ohp_grey", Color(0.55, 0.55, 0.52), 0.5), "appliance", false)
+	_cyl(n, 0.012, 0.35, Vector3(0, 1.0, -0.12), steel)
+	_b(n, Vector3(0.12, 0.08, 0.12), Vector3(0, 1.2, -0.12), black, "appliance", false)
+
+
+## Wooden bench between locker rows.
+func hall_bench(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.05, d), Vector3(0, 0.44, 0), wood, "wood")
+	for x in [-w / 2.0 + 0.2, w / 2.0 - 0.2]:
+		_b(n, Vector3(0.06, 0.42, d - 0.06), Vector3(x, 0.21, 0), steel, "sheet_metal", false)
+
+
+func vending_machine(n: Node3D, w: float, d: float) -> void:
+	var cols := [Color(0.75, 0.08, 0.1), Color(0.1, 0.25, 0.6), Color(0.15, 0.15, 0.15)]
+	var c: Color = cols[rng.randi() % cols.size()]
+	_b(n, Vector3(w, 1.83, d), Vector3(0, 0.915, 0), k.flat("vend_%s" % c.to_html(), c, 0.4, 0.2), "appliance")
+	var lit := k.mat("vend_glass", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.8, 0.85, 0.85)
+		m.emission_enabled = true
+		m.emission = Color(0.7, 0.75, 0.7)
+		m.emission_energy_multiplier = 0.6
+		return m)
+	_b(n, Vector3(w * 0.62, 1.3, 0.01), Vector3(-w * 0.13, 1.1, d / 2.0 + 0.005), lit, "glass", false)
+	_b(n, Vector3(w * 0.2, 0.5, 0.01), Vector3(w * 0.33, 1.2, d / 2.0 + 0.005), black, "appliance", false)
+
+
+func milk_cooler(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.85, d), Vector3(0, 0.425, 0), k.flat("cooler_white", Color(0.92, 0.92, 0.9), 0.35), "appliance")
+	_b(n, Vector3(w - 0.1, 0.02, d - 0.1), Vector3(0, 0.86, 0), k.mat("glass", func(): return k.flat("glass_flat", Color(0.7, 0.8, 0.9))), "glass", false)
+
+
+func folding_table(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.04, d), Vector3(0, 0.74, 0), k.flat("folding_top", Color(0.9, 0.88, 0.84), 0.5), "wood")
+	for x in [-w / 2.0 + 0.1, w / 2.0 - 0.1]:
+		_b(n, Vector3(0.03, 0.72, d - 0.1), Vector3(x, 0.36, 0), steel, "sheet_metal", false)
+
+
+func ball_cart(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.05, d), Vector3(0, 0.15, 0), steel, "sheet_metal")
+	for x in [-w / 2.0, w / 2.0]:
+		_b(n, Vector3(0.02, 0.8, d), Vector3(x, 0.55, 0), steel, "sheet_metal", false)
+	var orange := k.flat("basketball", Color(0.85, 0.4, 0.1), 0.7)
+	for i in 6:
+		_ball(n, 0.12, 0.24, Vector3(-w / 2.0 + 0.15 + (i % 3) * (w - 0.3) / 2.0, 0.3 + (i / 3) * 0.24, (0.1 if i % 2 == 0 else -0.1)), orange)
+	_solid(n, Vector3(w, 0.9, d), Vector3(0, 0.45, 0), "sheet_metal")
+
+
+## Folded tumbling mats stacked against the wall.
+func gym_mats(n: Node3D, w: float, d: float) -> void:
+	var blue := k.flat("mat_blue", Color(0.2, 0.3, 0.65), 0.8)
+	for i in 4:
+		_b(n, Vector3(w, 0.2, d), Vector3(0, 0.1 + i * 0.2, 0), blue if i % 2 == 0 else k.flat("mat_red", Color(0.65, 0.15, 0.15), 0.8), "mattress")
+
+
+func podium(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 1.1, d), Vector3(0, 0.55, 0), wood, "cabinet")
+	_b(n, Vector3(w + 0.05, 0.04, d + 0.1), Vector3(0, 1.12, 0.03), wood, "wood", false, 0.0)
+	_cyl(n, 0.01, 0.35, Vector3(0, 1.3, 0.1), black)
+
+
+func drum_kit(n: Node3D, _w: float, _d: float) -> void:
+	var shell := k.flat("drum_shell", Color(0.55, 0.08, 0.1), 0.3, 0.3)
+	_cyl(n, 0.28, 0.4, Vector3(0, 0.28, 0.1), shell)        # bass drum on its side-ish
+	_cyl(n, 0.18, 0.15, Vector3(-0.35, 0.65, 0.2), shell)
+	_cyl(n, 0.16, 0.2, Vector3(0.3, 0.75, 0.0), shell)
+	_cyl(n, 0.22, 0.4, Vector3(0.45, 0.3, 0.3), shell)
+	var brass := k.flat("cymbal", Color(0.8, 0.65, 0.25), 0.3, 0.9)
+	for p in [Vector3(-0.5, 1.1, -0.1), Vector3(0.55, 1.2, -0.2)]:
+		_cyl(n, 0.012, p.y, Vector3(p.x, p.y / 2.0, p.z), steel)
+		_cyl(n, 0.22, 0.01, p, brass)
+	_solid(n, Vector3(1.3, 1.0, 0.9), Vector3(0, 0.5, 0.05), "sheet_metal")
+
+
+func easel(n: Node3D, _w: float, _d: float) -> void:
+	for x in [-0.25, 0.25]:
+		_b(n, Vector3(0.04, 1.6, 0.04), Vector3(x, 0.8, 0.05), wood, "wood", false, 0.0)
+	_b(n, Vector3(0.04, 1.5, 0.04), Vector3(0, 0.75, -0.25), wood, "wood", false)
+	_b(n, Vector3(0.6, 0.5, 0.02), Vector3(0, 1.25, 0.08), k.flat("canvas", Color(0.95, 0.93, 0.88), 0.8), "wood", false)
+	_b(n, Vector3(0.4, 0.25, 0.005), Vector3(0, 1.28, 0.093), _poster_mat(), "wood", false)
+	_solid(n, Vector3(0.6, 1.6, 0.4), Vector3(0, 0.8, 0), "wood")
+
+
+func kiln(n: Node3D, _w: float, _d: float) -> void:
+	_cyl(n, 0.38, 0.75, Vector3(0, 0.55, 0), steel)
+	_b(n, Vector3(0.5, 0.18, 0.5), Vector3(0, 0.09, 0), black, "sheet_metal", false)
+	_solid(n, Vector3(0.76, 0.95, 0.76), Vector3(0, 0.47, 0), "appliance")
+
+
+func drying_rack(n: Node3D, w: float, d: float) -> void:
+	var h := 1.2
+	_b(n, Vector3(w, h, d), Vector3(0, h / 2.0, 0), k.flat("rack_wire", Color(0.3, 0.3, 0.32), 0.5, 0.6), "sheet_metal")
+	for i in 6:
+		_b(n, Vector3(w - 0.05, 0.004, d - 0.05), Vector3(0, 0.2 + i * 0.17, 0.004), _poster_mat(), "wood", false)
+
+
+## Fume hood: a cabinet with a glass sash and a lit chamber.
+func fume_hood(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.9, d), Vector3(0, 0.45, 0), k.flat("lab_cab", Color(0.55, 0.42, 0.28), 0.6), "cabinet")
+	_b(n, Vector3(w, 0.03, d), Vector3(0, 0.915, 0), black_top, "porcelain", false)
+	var white := k.flat("hood_white", Color(0.88, 0.88, 0.86), 0.4)
+	for x in [-w / 2.0 + 0.04, w / 2.0 - 0.04]:
+		_b(n, Vector3(0.08, 1.2, d), Vector3(x, 1.53, 0), white, "sheet_metal")
+	_b(n, Vector3(w, 0.3, d), Vector3(0, 2.28, 0), white, "sheet_metal")
+	_b(n, Vector3(w, 1.2, 0.05), Vector3(0, 1.53, -d / 2.0 + 0.025), white, "sheet_metal", false)
+	_b(n, Vector3(w - 0.16, 0.6, 0.01), Vector3(0, 1.7, d / 2.0 - 0.02), k.mat("glass", func(): return k.flat("glass_flat", Color(0.7, 0.8, 0.9))), "glass", false)
+
+
+## Anatomy skeleton on its stand.
+func skeleton(n: Node3D, _w: float, _d: float) -> void:
+	var bone := k.flat("bone", Color(0.9, 0.87, 0.78), 0.6)
+	_cyl(n, 0.2, 0.04, Vector3(0, 0.02, 0), black)
+	_cyl(n, 0.012, 1.0, Vector3(0, 0.5, 0), steel)
+	_ball(n, 0.1, 0.24, Vector3(0, 1.62, 0), bone)
+	_b(n, Vector3(0.04, 0.6, 0.04), Vector3(0, 1.2, 0), bone, "wood", false)
+	_b(n, Vector3(0.3, 0.3, 0.16), Vector3(0, 1.28, 0), bone, "wood", false)
+	_b(n, Vector3(0.28, 0.12, 0.14), Vector3(0, 0.9, 0), bone, "wood", false)
+	for x in [-0.09, 0.09]:
+		_b(n, Vector3(0.03, 0.85, 0.03), Vector3(x, 0.45, 0), bone, "wood", false)
+	for x in [-0.2, 0.2]:
+		_b(n, Vector3(0.03, 0.65, 0.03), Vector3(x, 1.1, 0), bone, "wood", false)
+	_solid(n, Vector3(0.45, 1.75, 0.3), Vector3(0, 0.88, 0), "wood")
+
+
+func copier(n: Node3D, w: float, d: float) -> void:
+	var beige := k.flat("beige_plastic", Color(0.86, 0.83, 0.74), 0.5)
+	_b(n, Vector3(w, 0.95, d), Vector3(0, 0.475, 0), beige, "appliance")
+	_b(n, Vector3(w * 0.9, 0.12, d * 0.8), Vector3(0, 1.01, -0.03), k.flat("copier_lid", Color(0.5, 0.5, 0.48), 0.5), "appliance", false)
+	_b(n, Vector3(0.3, 0.02, 0.35), Vector3(w / 2.0 + 0.1, 0.8, 0), beige, "appliance", false)
+
+
+## Teachers' mail cubbies on a counter.
+func mailboxes(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.9, d), Vector3(0, 0.45, 0), wood, "cabinet")
+	_b(n, Vector3(w, 0.9, d * 0.8), Vector3(0, 1.35, -d * 0.1), wood, "cabinet")
+	var dark := k.flat("cubby_dark", Color(0.15, 0.12, 0.1))
+	var cols := int(w / 0.3)
+	for i in cols:
+		for j in 6:
+			_b(n, Vector3(w / cols - 0.03, 0.11, 0.005), Vector3(-w / 2.0 + w * (i + 0.5) / cols, 0.97 + j * 0.14, d * 0.3 + 0.003), dark, "wood", false)
+
+
+## A row of waiting-room chairs joined on a beam.
+func waiting_chairs(n: Node3D, w: float, d: float) -> void:
+	var seats := maxi(1, int(w / 0.58))
+	var m: Material = _plastic()
+	_b(n, Vector3(w, 0.05, 0.05), Vector3(0, 0.38, 0), steel, "sheet_metal", false)
+	for i in seats:
+		chair(n, m, Vector3(-w / 2.0 + w * (i + 0.5) / seats, 0, 0.0), 0.0)
+	_solid(n, Vector3(w, 0.5, d), Vector3(0, 0.25, 0), "sheet_metal")
+
+
+func scale_upright(n: Node3D, _w: float, _d: float) -> void:
+	_b(n, Vector3(0.35, 0.08, 0.45), Vector3(0, 0.04, 0.05), steel, "sheet_metal")
+	_b(n, Vector3(0.05, 1.5, 0.05), Vector3(0, 0.8, -0.15), steel, "sheet_metal", false)
+	_b(n, Vector3(0.3, 0.06, 0.04), Vector3(0, 1.4, -0.1), steel, "sheet_metal", false)
+	_solid(n, Vector3(0.35, 1.5, 0.45), Vector3(0, 0.75, 0), "sheet_metal")
+
+
+func kickboard_rack(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.9, d), Vector3(0, 0.45, 0), k.flat("rack_white", Color(0.9, 0.9, 0.88), 0.4), "sheet_metal")
+	var cols := [Color(0.95, 0.75, 0.1), Color(0.15, 0.45, 0.85), Color(0.9, 0.3, 0.2)]
+	for i in int(w / 0.1):
+		var c: Color = cols[i % cols.size()]
+		_b(n, Vector3(0.04, 0.45, 0.3), Vector3(-w / 2.0 + 0.06 + i * 0.1, 1.1, 0), k.flat("kick_%s" % c.to_html(), c, 0.6), "upholstery", false)
+
+
+func reading_chair(n: Node3D, _w: float, _d: float) -> void:
+	recliner(n, 0.0, 0.0)
+
+
+func card_catalog(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 1.2, d), Vector3(0, 0.6, 0), wood, "cabinet")
+	var brass := k.flat("brass_pull", Color(0.8, 0.65, 0.3), 0.3, 0.8)
+	for i in int(w / 0.15):
+		for j in 7:
+			_b(n, Vector3(0.04, 0.02, 0.02), Vector3(-w / 2.0 + 0.075 + i * 0.15, 0.2 + j * 0.14, d / 2.0 + 0.01), brass, "wood", false)
+
+
+func magazine_rack(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 1.1, d), Vector3(0, 0.55, 0), wood, "cabinet")
+	for j in 4:
+		for i in int(w / 0.3):
+			_b(n, Vector3(0.22, 0.28, 0.01), Vector3(-w / 2.0 + 0.15 + i * 0.3, 0.2 + j * 0.25, d / 2.0 + 0.01), _poster_mat(), "wood", false)
+
+
+func janitor_cart(n: Node3D, w: float, d: float) -> void:
+	var yellow := k.flat("cart_yellow", Color(0.9, 0.75, 0.1), 0.4)
+	_b(n, Vector3(w, 0.9, d), Vector3(0, 0.45, 0), k.flat("cart_grey", Color(0.3, 0.3, 0.32), 0.5), "sheet_metal")
+	_b(n, Vector3(0.35, 0.7, d - 0.1), Vector3(w / 2.0 - 0.2, 0.55, 0), yellow, "sheet_metal", false)
+	_cyl(n, 0.015, 1.3, Vector3(-w / 2.0 + 0.1, 0.9, 0.1), wood)
+
+
+func floor_buffer(n: Node3D, _w: float, _d: float) -> void:
+	_cyl(n, 0.28, 0.25, Vector3(0, 0.13, 0), k.flat("buffer_red", Color(0.7, 0.12, 0.1), 0.4))
+	_b(n, Vector3(0.05, 1.0, 0.05), Vector3(0, 0.75, -0.25), steel, "sheet_metal", false, 0.0)
+	_b(n, Vector3(0.5, 0.04, 0.04), Vector3(0, 1.2, -0.4), black, "sheet_metal", false)
+	_solid(n, Vector3(0.56, 0.3, 0.56), Vector3(0, 0.15, 0), "appliance")
+
+
+func water_cooler(n: Node3D, _w: float, _d: float) -> void:
+	_b(n, Vector3(0.32, 0.95, 0.32), Vector3(0, 0.475, 0), k.flat("cooler_white", Color(0.92, 0.92, 0.9), 0.35), "appliance")
+	_cyl(n, 0.14, 0.45, Vector3(0, 1.2, 0), k.flat("water_jug", Color(0.55, 0.75, 0.9), 0.1))
+
+
+func microwave(n: Node3D, _w: float, _d: float) -> void:
+	_b(n, Vector3(0.5, 0.3, 0.38), Vector3(0, 1.07, 0), black, "appliance")
+
+
+func display_case(n: Node3D, w: float, d: float) -> void:
+	trophy_case(n, w, d)
+
+
+func aquarium(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.75, d), Vector3(0, 0.375, 0), black, "cabinet")
+	var tank := k.mat("aquarium", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.3, 0.6, 0.6, 0.5)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color(0.2, 0.4, 0.45)
+		m.emission_energy_multiplier = 0.5
+		return m)
+	_b(n, Vector3(w, 0.5, d), Vector3(0, 1.0, 0), tank, "glass")

@@ -39,6 +39,7 @@ const CATEGORIES := {
 	"counters": [0.6, 0.4],
 	"exterior/brick": [1.2, 0.9],
 	"floors/terrazzo": [1.2, 0.35],
+	"floors/rubber": [0.6, 0.8],
 	"walls/tile": [0.6, 0.3],
 }
 
@@ -96,6 +97,33 @@ func pick(category: String, builtins: Array, rng: RandomNumberGenerator) -> Mate
 	if all.is_empty():
 		return null
 	return all[rng.randi() % all.size()]
+
+
+## Like pick(), but prefers files whose names contain one of `words` (e.g. a
+## kitchen wants "quarry"); falls back to pick() when none match.
+func pick_named(category: String, words: Array, builtins: Array, rng: RandomNumberGenerator) -> Material:
+	var hits: Array[String] = []
+	for f in files(category):
+		for w: String in words:
+			if f.get_file().to_lower().contains(w):
+				hits.append(f)
+				break
+	if hits.is_empty():
+		return pick(category, builtins, rng)
+	return material_for(hits[rng.randi() % hits.size()], category)
+
+
+## pool() without the files whose names contain any of `words`.
+func pool_except(category: String, words: Array, builtins: Array = []) -> Array:
+	var out: Array = builtins.duplicate()
+	for f in files(category):
+		var skip := false
+		for w: String in words:
+			if f.get_file().to_lower().contains(w):
+				skip = true
+		if not skip:
+			out.append(material_for(f, category))
+	return out
 
 
 func material_for(path: String, category: String) -> Material:

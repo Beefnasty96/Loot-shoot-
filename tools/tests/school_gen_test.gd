@@ -20,6 +20,7 @@ var kinds_seen := {}
 var counts: Array = []
 var stair_seed := 0
 var by_size: Array = []
+var multi := 0
 
 
 func check(cond: bool, what: String) -> void:
@@ -59,6 +60,8 @@ func _check_layout() -> void:
 	var s: int = SEEDS[idx]
 	var tag := "#%d %s" % [s, rs.summary]
 	floors_seen[rs.floors] = true
+	if rs.floors >= 2:
+		multi += 1
 	for r in rs.plan:
 		kinds_seen[r.kind] = true
 	counts.append(rs.room_total)
@@ -135,6 +138,7 @@ func _process(_d: float) -> bool:
 				if idx >= SEEDS.size():
 					counts.sort()
 					check(floors_seen.has(1) and floors_seen.has(2) and floors_seen.has(3), "one, two and three storeys all come up (%s)" % str(floors_seen.keys()))
+					check(multi >= SEEDS.size() * 0.7, "most schools have two or three storeys (%d of %d)" % [multi, SEEDS.size()])
 					var want := ["gym", "auditorium", "cafeteria", "kitchen", "natatorium", "locker_room", "classroom", "principal", "main_office", "library", "science_lab", "restroom", "nurse"]
 					var missing := want.filter(func(k): return not kinds_seen.has(k))
 					check(missing.is_empty(), "every kind of room comes up somewhere %s" % ("" if missing.is_empty() else str(missing)))

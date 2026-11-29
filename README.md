@@ -276,7 +276,7 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 
 ### School (`scripts/levels/gen/school_map.gd`)
 
-- **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Bigger schools get more of the special rooms.
+- **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
 - **Plan:** a double-loaded corridor (10 ft wide, metal lockers down both walls) on every floor, with a row of rooms on each side.
   - **Ground floor front:** the lobby with glass double doors and a canopy, the main office, the principal's office (through the main office), the nurse and the counselor.
   - **Back rows:** stairwells at both ends when there's more than one storey, plus boys' and girls' restrooms (on every floor), the janitor's closet and the locker rooms.
@@ -285,16 +285,17 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
   - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
 - **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
 - **Furniture (`scripts/levels/gen/school_furniture.gd`):**
-  - Classrooms: student desk-chairs in rows facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf.
-  - Labs: black-top benches with sinks and stools, a counter. The art room has big tables, the computer lab has beige PCs, and the music room has chairs with stands and a piano.
-  - Library: book stacks, tables and the circulation desk.
-  - Offices: a reception counter, desks and filing cabinets. The nurse has cots.
-  - Cafeteria: lunch tables and the serving line. The kitchen has steel counters, a range and a walk-in cooler.
-  - Restrooms: toilet stalls, urinals and a sink counter with a mirror. Locker rooms: lockers, benches and showers.
-  - Halls: lockers, drinking fountains, clocks and a trophy case in the lobby.
+  - Classrooms: student desk-chairs in rows facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf, a flag on the wall, a CRT on a wall bracket or an AV cart, a pull-down screen, a bulletin board, posters, cubbies or coat hooks, a globe, a filing cabinet, a pencil sharpener, a wastebasket and a recycling bin.
+  - Labs: black-top benches with sinks and stools, a counter, a fume hood, a skeleton, a display case, a periodic table and sometimes an aquarium. The art room has big tables, easels, a kiln and a drying rack. The computer lab has beige PCs and a copier. The music room has chairs with stands, a piano, a drum kit and a podium.
+  - Library: book stacks, tables, the circulation desk, a card catalogue, a magazine rack, reading chairs, computers, a globe and a copier.
+  - Offices: a reception counter, desks, filing cabinets, teachers' mailboxes, a copier, waiting chairs, a water cooler and bulletin boards. The nurse has cots, a scale and a sink counter. The teachers' lounge has a vending machine, a copier and mailboxes.
+  - Cafeteria: lunch tables, the serving line, vending machines, a milk cooler and trash cans. The kitchen has steel counters, a range, a walk-in cooler, shelving and a fridge.
+  - Restrooms: toilet stalls, urinals, a sink counter with a mirror, a hand dryer and paper towels. Locker rooms: lockers, benches, showers and trash cans. Janitor's closet: a mop bucket, a janitor's cart and a floor buffer.
+  - Gym: bleachers, hoops, wall pads, a scoreboard, a flag, a ball cart, mats and a drinking fountain. Auditorium: a podium and a piano on the stage. Pool: lane ropes, starting blocks, two lifeguard chairs, a kickboard rack and benches.
+  - Halls: lockers, benches, drinking fountains, clocks, PA speakers, fire extinguishers, exit signs, and a trophy case, display case, aquarium and bulletin board in the lobby.
 - **Occupants:** 6 to 20, more in bigger schools, spread over every floor. One always watches the front doors.
 - **Start:** in the parking lot out front (three rows of stalls, parked cars, light poles, a flag pole), at the spot nobody inside can see.
-- **Textures:** `assets/textures/school/` ships with 36 original textures made by `tools/textures/make_school_textures.py`: painted block, glazed wall tile, brick, VCT, terrazzo, quarry and ceramic tile, gym maple, carpet, lay-in ceiling tile, flat roofs, lot asphalt, sidewalk and counters. Drop more in to add to the pools (`assets/textures/README.md`).
+- **Textures:** `assets/textures/school/` ships with 91 original textures made by `tools/textures/make_school_textures.py`: painted and glazed block in 15 colours, drywall, glazed and subway wall tile, pool mosaic, 9 bricks, 10 VCT patterns, 5 terrazzos, hex, quarry, ceramic and epoxy floors, pool-deck tile, 3 gym maples and a stage floor, 6 carpets, rubber stair treads, 6 lay-in ceilings (one water-stained), 4 flat roofs, lot asphalt, sidewalks, a worn lawn, counters, desk laminates and auditorium velour. Each kind of room gets what it would really have: hex or ceramic tile in restrooms, quarry tile in the kitchen, epoxy in locker rooms, mosaic round the pool, and the school colours (maroon, navy, gold) only in the halls. Drop more in to add to the pools (`assets/textures/README.md`).
 - **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
 
 ## Glass

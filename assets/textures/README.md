@@ -34,6 +34,7 @@ Inside each, one folder per surface:
 | `exterior/brick/` | brick outside walls (the school) | 4 ft |
 | `floors/terrazzo/` | terrazzo (school lobby and halls) | 4 ft |
 | `walls/tile/` | glazed wall tile (restrooms, locker rooms, kitchens, the pool) | 2 ft |
+| `floors/rubber/` | rubber stair treads and landings (school) | 2 ft |
 
 Not every map type uses every folder yet (the suburban house uses all of them).
 
@@ -56,11 +57,16 @@ files through the Godot editor, run it once yourself:
 
 ## What's already here
 
-`school/` has 36 more (painted concrete block, wall tile, brick, VCT,
-terrazzo, quarry tile, gym maple, carpet, lay-in ceiling tile, flat roofs,
-lot asphalt, sidewalk) from `tools/textures/make_school_textures.py`. At school,
-`walls/` is the painted block, `floors/vinyl/` is VCT, `floors/wood/` is the
-gym floor and `ceilings/` is lay-in ceiling tile.
+`school/` has 91 more (painted concrete block, wall tile, brick, VCT,
+terrazzo, hex/quarry/epoxy tile, gym maple, carpet, rubber treads, lay-in
+ceiling tile, flat roofs, lot asphalt, sidewalk, desk laminate, velour) from
+`tools/textures/make_school_textures.py`. At school, `walls/` is the painted
+block, `floors/vinyl/` is VCT, `floors/wood/` is the gym floor and `ceilings/`
+is lay-in ceiling tile. Some rooms look for words in the file name: restrooms
+take "hex"/"ceramic" floor tile, the kitchen "quarry", locker rooms "epoxy",
+the pool deck "pool" and its walls "mosaic", the gym "gym" and the stage
+"stage". Wall paints named "maroon", "navy", "gold" or "glazed" only go in the
+halls, and "drywall" only in offices.
 
 `suburban_house/` has 61 original textures (with normal maps for the bumpy
 ones) made by `tools/textures/make_textures.py`: run it again to rebuild them,
