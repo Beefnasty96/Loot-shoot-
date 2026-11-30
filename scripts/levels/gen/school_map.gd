@@ -69,6 +69,7 @@ var _bounds := Rect2()
 # roof hatch in the top hall, with a ladder down into the hall.
 var roof_access := {}            ## hatch (Rect2), hall, face_z, out_z, hx, room (Rect2), door_x, ext (outside ladder)
 var ladders: Array[Ladder] = []
+var ground_y := 0.0              ## Grade outside (the classic bank stands on a plinth above it).
 
 
 func build() -> void:
@@ -785,9 +786,14 @@ func _build_walls() -> void:
 		for o: Dictionary in p.ops:
 			if o.kind != "ladder":
 				ops.append_array(_expand(o))
-		_wall_along(p.axis, p.c, p.lo, p.hi, [[INT_T, "cmu", _paint(p.room)], [EXT_T - INT_T, "brick", _m.brick]], p.inside, ops, p.height)
+		_wall_along(p.axis, p.c, p.lo, p.hi, [[INT_T, "cmu", _paint(p.room)], [EXT_T - INT_T, "brick", _ext_mat(p.room)]], p.inside, ops, p.height)
 	_corner_posts()
 	floor_y = 0.0
+
+
+## The outside face of a room's walls (the bank's entry tower is stucco).
+func _ext_mat(_r: Dictionary) -> Material:
+	return _m.brick
 
 
 func _covers(p: Dictionary, P: Vector2, q: Vector2i) -> bool:
@@ -1279,7 +1285,7 @@ func _build_roof_access() -> void:
 		var top := deck + PARAPET
 		var on_roof := along - out * (EXT_T / 2.0 + 0.65)
 		on_roof.y = deck
-		ladders.append(Ladder.make(self, face, out, 0.0, top + 1.05, top, on_roof, steel, EXT_T))
+		ladders.append(Ladder.make(self, face + Vector3(0, ground_y, 0), out, ground_y, top + 1.05, top, on_roof, steel, EXT_T))
 
 
 # ================================================================== gym, stage, pool
@@ -1606,29 +1612,34 @@ func _furnish_all() -> void:
 			await _step(0.5 + 0.28 * i / n, "Furnishing: %s" % r.name)
 		_grid_setup(r)
 		floor_y = r.floor * SH
-		match r.kind:
-			"corridor": _hall(r)
-			"lobby": _lobby(r)
-			"classroom": _classroom(r)
-			"science_lab": _lab(r)
-			"art_room": _art(r)
-			"computer_lab": _computers(r)
-			"music_room": _music(r)
-			"library": _library(r)
-			"teachers_lounge": _lounge(r)
-			"principal", "counselor": _office(r)
-			"main_office": _main_office(r)
-			"nurse": _nurse(r)
-			"restroom": _restroom(r)
-			"locker_room": _locker_room(r)
-			"janitor", "storage": _closet(r)
-			"gym": _gym(r)
-			"auditorium": _auditorium(r)
-			"cafeteria": _cafeteria(r)
-			"kitchen": _kitchen(r)
-			"natatorium": _natatorium(r)
+		_furnish_room(r)
 		_spots(r)
 	floor_y = 0.0
+
+
+## What goes in a room (the bank overrides this with its own rooms).
+func _furnish_room(r: Dictionary) -> void:
+	match r.kind:
+		"corridor": _hall(r)
+		"lobby": _lobby(r)
+		"classroom": _classroom(r)
+		"science_lab": _lab(r)
+		"art_room": _art(r)
+		"computer_lab": _computers(r)
+		"music_room": _music(r)
+		"library": _library(r)
+		"teachers_lounge": _lounge(r)
+		"principal", "counselor": _office(r)
+		"main_office": _main_office(r)
+		"nurse": _nurse(r)
+		"restroom": _restroom(r)
+		"locker_room": _locker_room(r)
+		"janitor", "storage": _closet(r)
+		"gym": _gym(r)
+		"auditorium": _auditorium(r)
+		"cafeteria": _cafeteria(r)
+		"kitchen": _kitchen(r)
+		"natatorium": _natatorium(r)
 
 
 func _doors_on(r: Dictionary, side: String) -> Array:
@@ -2076,7 +2087,7 @@ func _restroom(r: Dictionary) -> void:
 	for k in n:
 		var x := start + k * w
 		_place(r, "stall", w, 1.5, {at = _against(r, back, x, x + w, 1.5), rot = ROT[back], tries = 1})
-	var boys: bool = r.name.begins_with("Boys")
+	var boys: bool = r.name.begins_with("Boys") or r.name.begins_with("Men")
 	var side := "xmin" if _rng.randf() < 0.5 else "xmax"
 	if boys:
 		for k in 2:

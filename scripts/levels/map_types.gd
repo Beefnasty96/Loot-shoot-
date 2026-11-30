@@ -7,7 +7,7 @@ extends RefCounted
 
 const TYPES := [
 	{id = "suburban_house", name = "Suburban house", scene = "res://scenes/suburban_house.tscn", ready = true},
-	{id = "bank", name = "Bank", scene = "", ready = false},
+	{id = "bank", name = "Bank", scene = "res://scenes/bank.tscn", ready = true},
 	{id = "school", name = "School", scene = "res://scenes/school.tscn", ready = true},
 	{id = "capitol", name = "Capitol building", scene = "", ready = false},
 	{id = "car_shop", name = "Car shop", scene = "", ready = false},

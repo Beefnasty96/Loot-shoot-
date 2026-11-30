@@ -1,5 +1,5 @@
 extends SceneTree
-## Nothing blocks a doorway: across schools and houses, no piece of furniture (solid
+## Nothing blocks a doorway: across schools, banks and houses, no piece of furniture (solid
 ## or not) reaches into the space a door or opening needs, and a body-sized box can be
 ## swept straight through every doorway without hitting anything solid.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/doorway_test.gd
@@ -9,6 +9,7 @@ const LEVELS := [
 	["res://scenes/school.tscn", 21], ["res://scenes/school.tscn", 30], ["res://scenes/school.tscn", 3],
 	["res://scenes/suburban_house.tscn", 1], ["res://scenes/suburban_house.tscn", 2], ["res://scenes/suburban_house.tscn", 3],
 	["res://scenes/suburban_house.tscn", 4], ["res://scenes/suburban_house.tscn", 5], ["res://scenes/suburban_house.tscn", 6],
+	["res://scenes/bank.tscn", 1], ["res://scenes/bank.tscn", 3], ["res://scenes/bank.tscn", 4], ["res://scenes/bank.tscn", 7],
 ]
 var fails := 0
 var li := -1
