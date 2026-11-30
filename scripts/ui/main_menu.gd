@@ -137,6 +137,7 @@ func _page_main() -> Control:
 		Loader.go(t.scene, t.name.to_lower()))
 	_button(box, "Play (suburban house)", func(): Loader.go(MapTypes.get_type("suburban_house").scene, "suburban house"))
 	_button(box, "Play (school)", func(): Loader.go(MapTypes.get_type("school").scene, "school"))
+	_button(box, "Play (bank)", func(): Loader.go(MapTypes.get_type("bank").scene, "bank"))
 	_button(box, "Play (1995 shoot house)", func(): Loader.go(HOUSE_SCENE, "1995 shoot house"))
 	_button(box, "Settings", func(): _show("settings"))
 	_button(box, "Quit", func(): get_tree().quit())

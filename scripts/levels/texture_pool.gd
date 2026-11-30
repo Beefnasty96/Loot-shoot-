@@ -41,17 +41,25 @@ const CATEGORIES := {
 	"floors/terrazzo": [1.2, 0.35],
 	"floors/rubber": [0.6, 0.8],
 	"walls/tile": [0.6, 0.3],
+	"exterior/stone": [1.2, 0.85],
+	"exterior/stucco": [1.2, 0.9],
+	"walls/paneling": [1.2, 0.55],
+	"floors/marble": [1.2, 0.2],
 }
 
 static var _cache := {}          ## file path -> Material (shared across level loads)
 
 var map_id := ""
 var root := DEFAULT_ROOT
+## Other map types' folders to borrow from (the bank reuses the school's block,
+## tile and ceiling textures). Read after this map type's own folder.
+var also: Array = []
 
 
-func _init(id := "", root_dir := DEFAULT_ROOT) -> void:
+func _init(id := "", root_dir := DEFAULT_ROOT, borrow: Array = []) -> void:
 	map_id = id
 	root = root_dir
+	also = borrow
 
 
 ## Texture files for a category: common/ first, then this map type's folder, each sorted by name.
@@ -60,6 +68,8 @@ func files(category: String) -> Array[String]:
 	var dirs := [root.path_join("common").path_join(category)]
 	if map_id != "":
 		dirs.append(root.path_join(map_id).path_join(category))
+	for other: String in also:
+		dirs.append(root.path_join(other).path_join(category))
 	for d: String in dirs:
 		if not DirAccess.dir_exists_absolute(d):
 			continue
