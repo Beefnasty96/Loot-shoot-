@@ -15,7 +15,7 @@ Conventions as in m1911_build.py: millimetres -> metres, +Y = muzzle, +Z = up,
 +X = right, bore on the Y axis, bolt face at Y = 0. glTF export turns this into
 Godot's -Z forward.
 
-Budget: ~3,200 triangles (16-sided round parts, stock sections only at the traced points).
+Budget: ~3,000 triangles (16-sided round parts, 12-sided forend, 18-sided stock sections only at the traced points).
 
 Game nodes: Receiver, Barrel, MagTube, Forend (with the action bars; slides back
 `travel` m when pumped), Bolt (seen through the ejection port, rides with the forend),
@@ -262,7 +262,7 @@ def build():
     tube = join([tube, cap, capnose, stud], "MagTube")
 
     # ---------------- forend: ribbed synthetic round the tube, on twin action bars.
-    sec = superellipse(FOREND_A, FOREND_B, FOREND_Z, n=14)
+    sec = superellipse(FOREND_A, FOREND_B, FOREND_Z, n=12)
     y0, y1 = FOREND_Y
     st = [(y0, 0.86), (y0 + 6, 0.97)]
     ribs = 8
@@ -334,13 +334,13 @@ def build():
     rings = []
     for y in ys:
         zt, zb = interp(top, y), interp(bot, y)
-        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=20)])
+        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=18)])
     stock = ring_loft("Stock", rings, poly)
     pr = []
     for k, y in enumerate((pad_y + 0.5, pad_y - 4.0, BUTT_Y + 4.0, BUTT_Y)):
         zt, zb = photo(52, 151)[1] - k * 0.6, photo(52, 264)[1] - k * 1.2
         shrink = 0.0 if k < 3 else 3.0
-        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=20)])
+        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=18)])
     pad = ring_loft("Pad", pr, rubber)
 
     empty("Muzzle", (0, BARREL_END + 1.0, 0))
