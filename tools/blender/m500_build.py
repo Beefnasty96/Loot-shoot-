@@ -15,7 +15,7 @@ Conventions as in m1911_build.py: millimetres -> metres, +Y = muzzle, +Z = up,
 +X = right, bore on the Y axis, bolt face at Y = 0. glTF export turns this into
 Godot's -Z forward.
 
-Budget: ~3,000 triangles (16-sided round parts, 12-sided forend, 18-sided stock sections only at the traced points).
+Budget: ~2,600 triangles (16-sided barrel and tube, 12-sided forend, 14-sided stock sections only at the traced points).
 
 Game nodes: Receiver, Barrel, MagTube, Forend (with the action bars; slides back
 `travel` m when pumped), Bolt (seen through the ejection port, rides with the forend),
@@ -59,6 +59,12 @@ def cyl(name, r, y0, y1, mat, x=0.0, z=0.0, verts=16):
     ob = from_data(name, vs, faces, mat)
     smooth(ob)
     return ob
+
+
+def disk(name, r, y, mat, x=0.0, z=0.0, verts=16):
+    """A flat disc facing +Y."""
+    vs = [(x + r * math.cos(2 * math.pi * i / verts), y, z + r * math.sin(2 * math.pi * i / verts)) for i in range(verts)]
+    return from_data(name, vs, [list(range(verts))[::-1]], mat)
 
 
 def smooth(ob, angle=40.0):
@@ -242,17 +248,16 @@ def build():
 
     # ---------------- barrel with its bead, the ring clamping it to the tube.
     barrel = cyl("Barrel", BARREL_R, REC_FRONT - 6.0, BARREL_END, blued)
-    crown = cyl("Crown", BARREL_R - 1.0, BARREL_END, BARREL_END + 0.8, blued)
-    bore = cyl("Bore", 9.25, BARREL_END + 0.81, BARREL_END + 0.9, dark)
-    bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=8, ring_count=5,
+    bore = disk("Bore", 9.25, BARREL_END + 0.3, dark, verts=12)     # the dark muzzle, a flat disc
+    bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4,
                                                 location=(0, (BARREL_END - 8.0) * S, (BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
     bead.name = "BeadSphere"
     bead.data.materials.append(brass)
-    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, blued)
-    ring_t = cyl("RingT", TUBE_R + 2.2, 398.0, 412.0, blued, z=TUBE_Z)
+    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, blued, verts=10)
+    ring_t = cyl("RingT", TUBE_R + 2.2, 398.0, 412.0, blued, z=TUBE_Z, verts=10)
     web = box("RingWeb", -6.0, 6.0, 398.0, 412.0, TUBE_Z, -4.0, blued)
-    barrel = join([barrel, crown, bore, bead, ring_b, ring_t, web], "Barrel")
+    barrel = join([barrel, bore, bead, ring_b, ring_t, web], "Barrel")
 
     # ---------------- magazine tube and its cap (sling stud under it).
     tube = cyl("MagTube", TUBE_R, REC_FRONT - 4.0, 405.0, blued, z=TUBE_Z)
@@ -329,18 +334,18 @@ def build():
     # curve of the outline without spending triangles on the straight runs.
     ys = []
     for y in sorted({y for y, _ in top} | {y for y, _ in bot}, reverse=True):
-        if y >= pad_y and (not ys or ys[-1] - y >= 7.0 or y == pad_y):
+        if y >= pad_y and (not ys or ys[-1] - y >= 10.0 or y == pad_y):
             ys.append(y)
     rings = []
     for y in ys:
         zt, zb = interp(top, y), interp(bot, y)
-        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=18)])
+        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=14)])
     stock = ring_loft("Stock", rings, poly)
     pr = []
     for k, y in enumerate((pad_y + 0.5, pad_y - 4.0, BUTT_Y + 4.0, BUTT_Y)):
         zt, zb = photo(52, 151)[1] - k * 0.6, photo(52, 264)[1] - k * 1.2
         shrink = 0.0 if k < 3 else 3.0
-        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=18)])
+        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=14)])
     pad = ring_loft("Pad", pr, rubber)
 
     empty("Muzzle", (0, BARREL_END + 1.0, 0))
