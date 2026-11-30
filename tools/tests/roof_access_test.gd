@@ -53,7 +53,7 @@ func _process(_d: float) -> bool:
 				return true
 			_load(SEEDS[si])
 		"settle":
-			if wait >= 30:      # a navmesh this big takes a few frames to sync
+			if wait >= 30 and (_nav_ready() or wait > 400):      # a navmesh this big takes a while to sync
 				_layout_checks()
 				if si < SEEDS.size() - 1:
 					rs.queue_free()
@@ -96,6 +96,12 @@ func _process(_d: float) -> bool:
 				check(false, "enemy reaches the roof by the ladder (at %s, climbed: %s)" % [enemy.global_position, enemy.has_meta("climbed")])
 				phase = "next"
 	return false
+
+
+func _nav_ready() -> bool:
+	var map: RID = rs.get_world_3d().navigation_map
+	var lot: Vector3 = rs.spawn_candidates()[0]
+	return NavigationServer3D.map_get_path(map, lot, lot + Vector3(3, 0, 0), true).size() > 1
 
 
 func _layout_checks() -> void:

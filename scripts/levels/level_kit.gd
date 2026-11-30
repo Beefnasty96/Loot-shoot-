@@ -223,7 +223,7 @@ func wall(a: Vector2, b: Vector2, layers: Array, inside := 1.0, openings: Array 
 	for o: Dictionary in ops:
 		var o0: float = o.at - o.w / 2.0
 		var o1: float = o.at + o.w / 2.0
-		if o0 > cursor:
+		if o0 > cursor + 0.002:     # not a sliver from rounding (between double-door leaves: solid and invisible)
 			pieces.append([cursor, o0, 0.0, height])
 		var head: float = o.get("head", DOOR_H if o.kind != "window" else 82.0 * IN)
 		var sill: float = o.get("sill", 0.0 if o.kind != "window" else 36.0 * IN)
@@ -249,7 +249,7 @@ func wall(a: Vector2, b: Vector2, layers: Array, inside := 1.0, openings: Array 
 				_trim_frame(centre, o.w, head, along_x, total_t)
 			"open":
 				_trim_frame(centre, o.w, head, along_x, total_t)
-	if cursor < length:
+	if cursor < length - 0.002:
 		pieces.append([cursor, length, 0.0, height])
 	for p: Array in pieces:
 		var acc := 0.0

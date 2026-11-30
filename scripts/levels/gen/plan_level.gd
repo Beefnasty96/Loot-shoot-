@@ -300,6 +300,57 @@ func _overlaps(rect: Rect2, list: Array, pad := 0.0) -> bool:
 
 ## Put piece `fn` (w along the wall, d deep) in room r.
 ## opts: sides (Array), tall, corner, center, rot, args (extra builder args), near (Rect2 to sit in front of).
+## Every piece of furniture placed: {fn, room, aabb} (world AABB of its meshes, taken
+## before batching merges them). Tests use it to check doorways stay clear.
+var furniture_log: Array = []
+
+
+## World-space box round everything a piece drew.
+func _piece_aabb(n: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for v: Node in n.find_children("*", "VisualInstance3D", true, false):
+		var vi := v as VisualInstance3D
+		var b := vi.global_transform * vi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+## The space a doorway needs kept clear: the opening's width (less 5 cm a side), from
+## just off the floor to door height, from the middle of the wall out 0.6 m into the room.
+## Rugs and other flat things on the floor don't count; a hoop high over a door doesn't.
+func doorway_zones(r: Dictionary) -> Array:
+	var out: Array = []
+	var fy: float = r.floor * storey_h
+	for o: Dictionary in r.openings:
+		if o.kind == "window" or o.kind == "rail":
+			continue
+		var a: float = o.c - o.w / 2.0 + 0.05
+		var b: float = o.c + o.w / 2.0 - 0.05
+		var rc := _strip(r, o.side, a, b, 0.6)      # from the wall's centre line (where the hole is) into the room
+		out.append(AABB(Vector3(rc.position.x, fy + 0.06, rc.position.y), Vector3(rc.size.x, 2.0, rc.size.y)))
+	return out
+
+
+func _blocks_doorway(r: Dictionary, box: AABB) -> bool:
+	for z: AABB in doorway_zones(r):
+		if z.intersects(box):
+			return true
+	return false
+
+
+## Keep a piece if it leaves the room's doorways clear (and log it); otherwise remove it.
+func _keep_piece(r: Dictionary, n: Node3D, fn: String) -> bool:
+	var box := _piece_aabb(n)
+	if box.size != Vector3.ZERO and _blocks_doorway(r, box):
+		n.get_parent().remove_child(n)
+		n.queue_free()
+		return false
+	furniture_log.append({fn = fn, room = r, aabb = box})
+	return true
+
+
 func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictionary:
 	var inner := _inner(r)
 	var tries: int = opts.get("tries", 24)
@@ -372,6 +423,10 @@ func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictio
 		var args: Array = [n, w, d]
 		args.append_array(opts.get("args", []))
 		_f.callv(fn, args)
+		if not _keep_piece(r, n, fn):      # it reaches into a doorway after all
+			r.items.pop_back()
+			r.grid = before
+			continue
 		return {rect = rect, side = side, rot = rot, node = n}
 	return {}
 
@@ -402,7 +457,8 @@ func _hang(r: Dictionary, fn: String, w: float, args: Array = []) -> void:
 		var a: Array = [n, w]
 		a.append_array(args)
 		_f.callv(fn, a)
-		return
+		if _keep_piece(r, n, fn):
+			return
 
 
 ## Flat things with no footprint (rugs) on a world rect.

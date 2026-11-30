@@ -848,7 +848,8 @@ func _build_garage() -> void:
 	_wall_along("z", g.z0, a, b, ext, 1.0, [])
 	_wall_along("x", outer_x, g.z0 + t, g.z1 - t, ext, -sgn, [{c = (g.z0 + g.z1) / 2.0, w = 0.86, kind = "window"}] if _rng.randf() < 0.6 else [])
 	var gdoor := textured("garage_door", img_boards(Color(0.93, 0.93, 0.9), Color(0.7, 0.7, 0.68), 4), 0.55, 0.5)
-	box(Vector3(door_w, 7.0 * FT, 0.05), Vector3(dc, 7.0 * FT / 2.0, g.z1), gdoor, "appliance")
+	var gd := box(Vector3(door_w, 7.0 * FT, 0.05), Vector3(dc, 7.0 * FT / 2.0, g.z1), gdoor, "appliance")
+	gd.set_meta("garage_door", true)      # shut: the way in is the side door
 	box(Vector3(g.x1 - g.x0, 0.05, g.z1 - g.z0), Vector3((g.x0 + g.x1) / 2.0, CEILING + 0.045, (g.z0 + g.z1) / 2.0), paint, "drywall")
 	# The overhang stops at the house wall (on a two-storey house it would poke into the upstairs).
 	var ov := 0.3

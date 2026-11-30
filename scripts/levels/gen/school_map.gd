@@ -1696,7 +1696,15 @@ func _hang_on(r: Dictionary, side: String, fn: String, w: float, t: float, args:
 	var a: Array = [n, w]
 	a.append_array(args)
 	_f.callv(fn, a)
-	return true
+	# Nothing hung low behind something already standing against the wall (lockers,
+	# shelves), and whatever it is, nothing below door height goes across a doorway.
+	var box := _piece_aabb(n)
+	if box.size != Vector3.ZERO and box.position.y - r.floor * SH < 1.95:
+		if _overlaps(Rect2(box.position.x, box.position.z, box.size.x, box.size.z), r.items, -0.02):
+			n.get_parent().remove_child(n)
+			n.queue_free()
+			return false
+	return _keep_piece(r, n, fn)
 
 
 ## Pieces in rows facing `board`: w across, d deep, from front_gap to back_gap off the walls.
@@ -1782,6 +1790,14 @@ func _hall(r: Dictionary) -> void:
 			_place(r, "hall_bench", 1.8, 0.35, {at = Rect2(bx - 0.9, -0.175, 1.8, 0.35), rot = 0.0, tries = 1})
 		bx += _rng.randf_range(8.0, 14.0)
 	_hang_on(r, "zmin" if _rng.randf() < 0.5 else "zmax", "pa_speaker", 0.3, _rng.randf_range(r.x0 + 2.0, r.x1 - 2.0), [], true)
+	# Fire alarm pulls near each end; a bottle-filler fountain somewhere along the way.
+	for end in [r.x0 + 1.2, r.x1 - 1.2]:
+		_hang_on(r, "zmin", "fire_alarm", 0.12, end) or _hang_on(r, "zmax", "fire_alarm", 0.12, end)
+	for _t in 4:
+		var fx: float = _rng.randf_range(r.x0 + 3.0, r.x1 - 3.0)
+		var fs: String = "zmin" if _rng.randf() < 0.5 else "zmax"
+		if _hang_on(r, fs, "bottle_filler", 0.5, fx):
+			break
 
 
 func _lobby(r: Dictionary) -> void:
@@ -1845,6 +1861,16 @@ func _classroom_extras(r: Dictionary, board: String) -> void:
 			var run: Vector2 = free[0]
 			_hang_on(r, back, "coat_hooks", minf(2.4, run.y - run.x - 0.2), (run.x + run.y) / 2.0)
 	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true, corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	if _rng.randf() < 0.25:
+		_place(r, "kidney_table", 1.8, 1.4)
+	if _rng.randf() < 0.2:
+		_place(r, "book_cart", 0.9, 0.4)
+	if _rng.randf() < 0.35:
+		var ms: String = ["xmin", "xmax", "zmin", "zmax"].filter(func(sd): return sd != board and sd != back)[_rng.randi() % 2]
+		var msp := _side_span(r, ms)
+		_hang_on(r, ms, "map_rack", 1.4, (msp.x + msp.y) / 2.0)
 
 
 func _lab(r: Dictionary) -> void:
@@ -1866,6 +1892,16 @@ func _lab(r: Dictionary) -> void:
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
 	if _rng.randf() < 0.5:
 		_place(r, "aquarium", 1.0, 0.4)
+	_place(r, "safety_shower", 0.6, 0.6, {corner = true, tall = true})
+	_place(r, "flammables_cabinet", 0.9, 0.45)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
+	if _rng.randf() < 0.6:
+		_place(r, "lab_cart", 0.8, 0.5)
+	for side in ["xmin", "xmax", "zmin", "zmax"]:
+		if side != board and side != back:
+			var esp := _side_span(r, side)
+			if _hang_on(r, side, "eyewash_station", 0.35, esp.x + 1.0) or _hang_on(r, side, "eyewash_station", 0.35, esp.y - 1.0):
+				break
 
 
 func _art(r: Dictionary) -> void:
@@ -1879,6 +1915,9 @@ func _art(r: Dictionary) -> void:
 		_place(r, "easel", 0.6, 0.5)
 	_place(r, "kiln", 0.8, 0.8, {corner = true})
 	_place(r, "drying_rack", 0.9, 0.5, {tall = true})
+	for k in _rng.randi_range(1, 2):
+		_place(r, "pottery_wheel", 0.6, 1.0)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
 	for side in ["xmin", "xmax", "zmin", "zmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "school_poster", 0.6, _rng.randf_range(sp.x + 1.0, sp.y - 1.0))
@@ -1891,6 +1930,7 @@ func _computers(r: Dictionary) -> void:
 	_at(r, board, "teacher_desk", 1.5, 1.25, 1.1, _across_mid(r, board) + 1.5, true)
 	_grid_of(r, board, "computer_desk", 1.0, 1.1, 1.2, 1.6, 2.6, 0.9, 0.6)
 	_place(r, "copier", 0.9, 0.65, {corner = true})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
 	_hang_on(r, board, "wall_flag", 0.3, _side_span(r, board).x + 0.5)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
 
@@ -1900,9 +1940,12 @@ func _music(r: Dictionary) -> void:
 	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
 	_place(r, "piano", 1.5, 0.6, {sides = [board], corner = true})
 	_place(r, "drum_kit", 1.3, 0.9, {sides = [_opposite(board)], corner = true})
+	if _rng.randf() < 0.6:
+		_place(r, "choir_risers", 3.6, 1.8, {sides = [_opposite(board)]})
 	_grid_of(r, board, "band_chair", 0.6, 0.9, 0.85, 1.2, 2.2, 1.6, 0.8)
 	_place(r, "podium", 0.6, 0.5, {sides = [board]})
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "instrument_cabinet", 1.8, 0.5, {tall = true, sides = [_opposite(board)]})
 	_hang_on(r, board, "wall_flag", 0.3, _side_span(r, board).y - 0.5)
 
 
@@ -1924,6 +1967,11 @@ func _library(r: Dictionary) -> void:
 	_place(r, "computer_desk", 1.0, 1.1)
 	_place(r, "globe", 0.4, 0.4, {corner = true, tall = true})
 	_place(r, "copier", 0.9, 0.65, {corner = true})
+	for k in _rng.randi_range(2, 4):
+		_place(r, "study_carrel", 0.9, 0.9, {sides = ["zmin", "zmax"]})
+	for k in 2:
+		_place(r, "book_cart", 0.9, 0.4)
+	_place(r, "book_return", 0.6, 0.5)
 	_hang_on(r, board, "bulletin_board", 2.0, (r.z0 + r.z1) / 2.0)
 
 
@@ -1937,6 +1985,8 @@ func _lounge(r: Dictionary) -> void:
 	_place(r, "mailboxes", 1.5, 0.45, {tall = true})
 	_place(r, "water_cooler", 0.35, 0.35, {corner = true})
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.6:
+		_place(r, "round_table", 1.6, 1.6)
 	var sp := _side_span(r, "xmin")
 	_hang_on(r, "xmin", "bulletin_board", 1.5, (sp.x + sp.y) / 2.0)
 
@@ -1950,6 +2000,12 @@ func _office(r: Dictionary) -> void:
 		_place(r, "plant", 0.5, 0.5, {corner = true})
 	_place(r, "waiting_chairs", 1.2, 0.55)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if r.kind == "principal":
+		_place(r, "office_safe", 0.6, 0.6, {corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "shredder", 0.4, 0.3, {corner = true})
+	if _rng.randf() < 0.4:
+		_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
 	_hang_on(r, "xmin", "wall_flag", 0.3, r.z0 + 0.6)
 	for side in ["xmin", "xmax"]:
 		var sp := _side_span(r, side)
@@ -1975,6 +2031,8 @@ func _main_office(r: Dictionary) -> void:
 	_place(r, "waiting_chairs", 2.4, 0.55)
 	_place(r, "water_cooler", 0.35, 0.35, {corner = true})
 	_place(r, "plant", 0.5, 0.5, {corner = true})
+	_place(r, "shredder", 0.4, 0.3, {corner = true})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
 	for side in ["zmin", "zmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "bulletin_board", 1.5, (sp.x + sp.y) / 2.0)
@@ -1990,8 +2048,15 @@ func _nurse(r: Dictionary) -> void:
 	_place(r, "counter", 1.8, 0.65, {args = [true, true]})
 	_place(r, "waiting_chairs", 1.2, 0.55)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	_place(r, "privacy_screen", 1.5, 0.4)
+	_place(r, "wheelchair", 0.65, 0.75)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
 	var sp := _side_span(r, "xmin")
 	_hang_on(r, "xmin", "school_poster", 0.5, (sp.x + sp.y) / 2.0)
+	for side in ["xmax", "zmin", "zmax"]:
+		var asp := _side_span(r, side)
+		if _hang_on(r, side, "first_aid_cabinet", 0.45, (asp.x + asp.y) / 2.0):
+			break
 
 
 func _restroom(r: Dictionary) -> void:
@@ -2018,6 +2083,9 @@ func _restroom(r: Dictionary) -> void:
 	_hang_on(r, sink_side, "hand_dryer", 0.3, ss.y - 0.8)
 	_hang_on(r, sink_side, "paper_towels", 0.3, ss.x + 0.8)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.6:
+		var cs := _side_span(r, door_side)
+		_hang_on(r, door_side, "changing_station", 0.9, cs.x + 0.8) or _hang_on(r, door_side, "changing_station", 0.9, cs.y - 0.8)
 
 
 func _locker_room(r: Dictionary) -> void:
@@ -2056,6 +2124,7 @@ func _closet(r: Dictionary) -> void:
 		_place(r, "janitor_cart", 1.0, 0.5)
 		_place(r, "floor_buffer", 0.6, 0.6)
 		_place(r, "trash_can", 0.6, 0.6)
+		_place(r, "wet_floor_sign", 0.35, 0.3, {corner = true})
 	else:
 		_place(r, "boxes", 0.6, 0.5)
 		_place(r, "folding_table", 1.8, 0.75)
@@ -2078,7 +2147,13 @@ func _gym(r: Dictionary) -> void:
 	# Hoops on the end walls (they're high: doors underneath are fine).
 	for side in ["xmin", "xmax"]:
 		_hang_on(r, side, "hoop", 1.8, c.y, [], true)
-		_hang_on(r, side, "wall_pads", minf(12.0, r.z1 - r.z0 - 4.0), c.y, [], true)
+		# Wall pads behind the baskets, in panels either side of any door.
+		var pw := minf(12.0, r.z1 - r.z0 - 4.0)
+		for run: Vector2 in _runs(r, side, 0.15):
+			var a := maxf(run.x, c.y - pw / 2.0)
+			var b := minf(run.y, c.y + pw / 2.0)
+			if b - a > 1.0:
+				_hang_on(r, side, "wall_pads", b - a, (a + b) / 2.0, [], true)
 	var sb_side := "zmin" if _rng.randf() < 0.5 else "zmax"
 	_hang_on(r, sb_side, "scoreboard", 3.0, c.x, [], true)
 	_hang_on(r, _opposite(sb_side), "wall_flag", 0.3, c.x, [], true)
@@ -2087,6 +2162,14 @@ func _gym(r: Dictionary) -> void:
 	_place(r, "folding_table", 1.8, 0.75)
 	_place(r, "trash_can", 0.6, 0.6, {corner = true})
 	_place(r, "drinking_fountain", 0.5, 0.45)
+	for k in _rng.randi_range(2, 3):
+		_place(r, "climbing_rope", 0.3, 0.3, {sides = ["zmin", "zmax"]})
+	if _rng.randf() < 0.5:
+		var ss := _opposite(sb_side)
+		for run: Vector2 in _runs(r, ss, 0.3):
+			if run.y - run.x > 3.0:
+				_hang_on(r, ss, "stall_bars", 2.4, run.x + 1.5)
+				break
 	# Bleachers down a long wall.
 	var sides := ["zmin", "zmax"]
 	_shuffle(sides)
@@ -2126,6 +2209,7 @@ func _auditorium(r: Dictionary) -> void:
 	add_child(pia)
 	_f.piano(pia, 1.5, 0.6)
 	_hang_on(r, _opposite(stage), "exit_sign", 0.4, (r.z0 + r.z1) / 2.0, [], true)
+	_place(r, "sound_desk", 1.8, 0.8, {sides = [_opposite(stage)]})
 
 
 func _cafeteria(r: Dictionary) -> void:
@@ -2146,6 +2230,7 @@ func _cafeteria(r: Dictionary) -> void:
 	for k in 3:
 		_place(r, "trash_can", 0.6, 0.6)
 	_place(r, "water_cooler", 0.35, 0.35, {corner = true})
+	_place(r, "condiment_cart", 1.2, 0.6, {sides = [board]})
 	for side in ["xmin", "xmax", "zmin", "zmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "school_poster", 0.7, _rng.randf_range(sp.x + 1.0, sp.y - 1.0))
@@ -2155,6 +2240,8 @@ func _cafeteria(r: Dictionary) -> void:
 func _kitchen(r: Dictionary) -> void:
 	_place(r, "walk_in", 2.4, 2.0, {corner = true, tall = true})
 	_place(r, "commercial_range", 1.8, 0.9)
+	_place(r, "dish_machine", 2.0, 0.75)
+	_place(r, "stand_mixer", 0.6, 0.65, {corner = true})
 	for k in 3:
 		_place(r, "steel_counter", 2.0, 0.75)
 	_place(r, "steel_counter", 2.4, 1.0, {center = true})
@@ -2163,6 +2250,8 @@ func _kitchen(r: Dictionary) -> void:
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
 	_place(r, "trash_can", 0.6, 0.6, {corner = true})
 	_place(r, "fridge", 0.8, 0.75, {tall = true})
+	_place(r, "prep_sink", 2.0, 0.75)
+	_place(r, "ice_machine", 0.8, 0.75, {tall = true})
 
 
 func _natatorium(r: Dictionary) -> void:
@@ -2180,6 +2269,12 @@ func _natatorium(r: Dictionary) -> void:
 	for side in ["xmin", "xmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "clock", 0.4, (sp.x + sp.y) / 2.0, [], true)
+	for side in ["zmin", "zmax"]:
+		var sp := _side_span(r, side)
+		_hang_on(r, side, "life_ring", 0.65, sp.x + (sp.y - sp.x) * 0.3)
+		_hang_on(r, side, "life_ring", 0.65, sp.x + (sp.y - sp.x) * 0.7)
+	var bsp := _side_span(r, "xmin")
+	_hang_on(r, "xmin", "rescue_board", 0.45, bsp.x + 1.5)
 	# Lane ropes across the water.
 	var rope := flat("lane_rope", Color(0.85, 0.2, 0.15), 0.5)
 	for i in range(1, 6):
