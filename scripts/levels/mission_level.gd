@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _step(0.8, "Merging meshes")
 	floor_y = 0.0
 	batch_meshes()
+	batch_fixtures()
 	await _step(0.84, "Mapping routes for the AI")
 	_bake_navigation()
 	await _step(0.97, "Placing people")

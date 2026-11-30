@@ -11,6 +11,8 @@ var rs
 var bal
 var phase := "load"
 var wait := 0
+var _lobby_x := 0.0
+var _lobby_path_done := false
 var room: Dictionary
 var fixtures: Array = []
 var lights: Array = []
@@ -141,6 +143,19 @@ func _process(_d: float) -> bool:
 				check(found, "some schools get a two-storey lobby")
 				wait = 0
 		"lobby":
+			if wait > 30 and not _lobby_path_done:
+				# Up the stairs to the overlook (wait for the navmesh to finish syncing first).
+				var map: RID = rs.get_world_3d().navigation_map
+				var goal := Vector3(_lobby_x, 3.6, -0.5)
+				var path := NavigationServer3D.map_get_path(map, Vector3(rs.entry.x, 0, rs.lot_z + 1.0), goal, true)
+				var ok := path.size() > 0 and path[path.size() - 1].distance_to(goal) < 0.8
+				if ok or wait > 400:
+					_lobby_path_done = true
+					check(ok, "and you can get up there by the stairs")
+					print("%d failure(s)" % fails)
+					quit(1 if fails else 0)
+					return true
+				return false
 			if wait == 30:
 				var lobby = rs.plan.filter(func(r): return r.kind == "lobby")[0]
 				check(lobby.nb == 2, "the lobby is two storeys tall")
@@ -155,9 +170,5 @@ func _process(_d: float) -> bool:
 				check(hit.is_empty() or hit.position.y < 1.0, "from the upstairs hall you can see down into the lobby")
 				var q2 := PhysicsRayQueryParameters3D.create(Vector3(cx, 3.6 + 0.5, -0.5), Vector3(cx, 3.6 + 0.5, 3.0), 1)
 				check(not space.intersect_ray(q2).is_empty(), "a railing stops you walking off the edge")
-				var map: RID = rs.get_world_3d().navigation_map
-				var path := NavigationServer3D.map_get_path(map, Vector3(rs.entry.x, 0, rs.lot_z + 1.0), Vector3(cx, 3.6, -0.5), true)
-				check(path.size() > 0 and path[path.size() - 1].distance_to(Vector3(cx, 3.6, -0.5)) < 0.8, "and you can get up there by the stairs")
-				print("%d failure(s)" % fails)
-				quit(1 if fails else 0)
+				_lobby_x = cx
 	return false

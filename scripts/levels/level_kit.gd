@@ -223,7 +223,7 @@ func wall(a: Vector2, b: Vector2, layers: Array, inside := 1.0, openings: Array 
 	for o: Dictionary in ops:
 		var o0: float = o.at - o.w / 2.0
 		var o1: float = o.at + o.w / 2.0
-		if o0 > cursor:
+		if o0 > cursor + 0.002:     # not a sliver from rounding (between double-door leaves: solid and invisible)
 			pieces.append([cursor, o0, 0.0, height])
 		var head: float = o.get("head", DOOR_H if o.kind != "window" else 82.0 * IN)
 		var sill: float = o.get("sill", 0.0 if o.kind != "window" else 36.0 * IN)
@@ -249,7 +249,7 @@ func wall(a: Vector2, b: Vector2, layers: Array, inside := 1.0, openings: Array 
 				_trim_frame(centre, o.w, head, along_x, total_t)
 			"open":
 				_trim_frame(centre, o.w, head, along_x, total_t)
-	if cursor < length:
+	if cursor < length - 0.002:
 		pieces.append([cursor, length, 0.0, height])
 	for p: Array in pieces:
 		var acc := 0.0
@@ -325,9 +325,13 @@ func room(x0: float, z0: float, x1: float, z1: float, floor_m: Material, ceiling
 		l.omni_attenuation = 1.0
 		add_child(l)
 		# The fixture: a frosted dome you can shoot out.
-		var sm := SphereMesh.new()
-		sm.radius = 0.16
-		sm.height = 0.12
+		if _dome == null:      # one mesh for every dome, so they can share a MultiMesh
+			_dome = SphereMesh.new()
+			_dome.radius = 0.16
+			_dome.height = 0.12
+			_dome.radial_segments = 16
+			_dome.rings = 6
+		var sm := _dome
 		var lit := mat("fixture", func():
 			var m := StandardMaterial3D.new()
 			m.albedo_color = Color(1, 0.97, 0.9)
@@ -410,20 +414,35 @@ func label3d(text: String, pos: Vector3, size := 48) -> void:
 ## Merge every static mesh (not doors, glass that can break, or anything that moves) into one mesh per
 ## material per `cell` metres of floor plan. Hundreds of boxes become a few dozen draw calls, while each
 ## chunk stays small enough to only be lit by the nearby room lights (mobile: 8 lights per mesh).
-func batch_meshes(cell := 5.0) -> int:
-	var groups := {}   # key -> [material, SurfaceTool]
+## Merge cell (m) for batch_meshes: bigger cells, fewer draw calls. Levels whose lights are
+## small and close together keep it modest, as a chunk takes at most 8 omni lights on mobile.
+var batch_cell := 5.0
+var _dome: SphereMesh
+
+
+func batch_meshes(cell := -1.0) -> int:
+	if cell <= 0.0:
+		cell = batch_cell
+	var groups := {}   # key -> [material, SurfaceTool, casts sun shadow]
 	var merged := 0
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		if not _batchable(mi):
 			continue
 		var m := mi.material_override
 		var p := mi.global_position
+		# Only the outside of a building throws sun shadows: indoors the roof and outer
+		# walls already shade everything, and the shadow pass would draw it all again.
+		var box := mi.global_transform * mi.get_aabb()
+		var caster := _casts_sun(box)
+		# Big pieces (a room's ceiling, floor, long walls) keep 5 m cells: merged with the
+		# next room's they'd reach more than 8 lights and some would drop out (mobile).
+		var c := cell if box.get_longest_axis_size() < 3.0 else minf(cell, 5.0)
 		# Storeys batch apart, so a chunk is only lit by the lights of its own floor (mobile: 8 per mesh).
-		var key := "%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / cell), floori(p.z / cell), floori((p.y + 0.2) / batch_band)]
+		var key := "%d|%d|%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / c), floori(p.z / c), floori((p.y + 0.2) / batch_band), int(caster), int(c)]
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[key] = [m, st]
+			groups[key] = [m, st, caster]
 		var xf := global_transform.affine_inverse() * mi.global_transform
 		for s in mi.mesh.get_surface_count():
 			(groups[key][1] as SurfaceTool).append_from(mi.mesh, s, xf)
@@ -434,8 +453,58 @@ func batch_meshes(cell := 5.0) -> int:
 		var out := MeshInstance3D.new()
 		out.mesh = (g[1] as SurfaceTool).commit()
 		out.material_override = g[0]
+		if not g[2]:
+			out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		out.add_to_group("batched")
 		add_child(out)
 	return merged
+
+
+## Light fixtures can't be merged into static chunks (each can be shot out), but drawing
+## them one by one costs a draw call each (~290 in a big school). Group lamps that share
+## a mesh and material into one MultiMesh per cell and storey; a fixture that's shot out
+## drops out of its MultiMesh and shows its own (dark) lamp.
+func batch_fixtures(cell := 12.0) -> int:
+	var groups := {}
+	for f: LightFixture in find_children("*", "LightFixture", true, false):
+		if f.dead or f.lamp == null or f.lamp.mesh == null or not f.lamp.visible:
+			continue
+		var p := f.lamp.global_position
+		var key := "%d|%d|%d|%d|%d" % [f.lamp.mesh.get_instance_id(), f.lamp.material_override.get_instance_id() if f.lamp.material_override else 0, floori(p.x / cell), floori(p.z / cell), floori((p.y + 0.2) / batch_band)]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(f)
+	var n := 0
+	for key: String in groups:
+		var list: Array = groups[key]
+		if list.size() < 2:
+			continue
+		var first: LightFixture = list[0]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = first.lamp.mesh
+		mm.instance_count = list.size()
+		var inv := global_transform.affine_inverse()
+		for i in list.size():
+			var f: LightFixture = list[i]
+			mm.set_instance_transform(i, inv * f.lamp.global_transform)
+			f.mm = mm
+			f.mm_index = i
+			f.lamp.visible = false
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = first.lamp.material_override
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.name = "Fixtures"
+		add_child(mmi)
+		n += list.size()
+	return n
+
+
+## Does a piece of static geometry need to cast sun shadows? Levels that know where
+## their insides are say no for anything indoors.
+func _casts_sun(_box: AABB) -> bool:
+	return true
 
 
 func _batchable(mi: MeshInstance3D) -> bool:

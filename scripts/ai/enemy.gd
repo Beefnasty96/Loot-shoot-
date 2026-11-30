@@ -29,6 +29,8 @@ const VIEW_COS_ALERT := -0.1       ## nearly all round once alert
 const WALK := 1.3
 const MOVE := 2.2
 const RUN := 4.0
+const SNEAK := 1.1                  ## Crouch-walking pace (m/s)
+const CROUCH_DROP := 0.6            ## How much lower their eyes (and gun) sit when crouched
 
 var weapon := "pistol"             ## "pistol" or "knife"
 var role := "holder"               ## "holder" holds a spot; "pusher" hunts
@@ -64,10 +66,13 @@ var _react := 0.0                  ## Seconds before the first shot after spotti
 var _shot_t := 0.0
 var _burst := 0
 var _flinch := 0.0
-var _think := 0.0
+var _think := randf() * 0.1     ## Spread everyone's thinking over different frames.
 var _state_t := 0.0
 var _patrol_i := 0
 var _cover_point := Vector3.INF
+var _ladder: Ladder = null          ## Climbing a ladder on the way somewhere.
+var _ladder_dir := 1.0
+var _climb := {}
 var _search_points: Array[Vector3] = []
 var _melee_t := 0.0
 var _melee_windup := -1.0
@@ -90,6 +95,7 @@ func _ready() -> void:
 	agent.radius = RADIUS
 	agent.height = HEIGHT
 	agent.max_speed = RUN
+	agent.link_reached.connect(_on_link)
 	add_child(agent)
 	aim = Node3D.new()
 	aim.position.y = EYE
@@ -182,6 +188,9 @@ func _physics_process(delta: float) -> void:
 	_think -= delta
 	if _think <= 0.0:
 		_think = 0.1
+		# Body state changes only when they're hurt: refresh it with the thinking, not every frame.
+		_mobility = damage.mobility()
+		_cant_move = downed() or incapacitated()
 		_perceive(0.1)
 		_decide()
 	_act(delta)
@@ -201,6 +210,15 @@ func _process(delta: float) -> void:
 	aim.rotation.x = lerp_angle(aim.rotation.x, want, minf(1.0, delta * 8.0))
 	model.aim_pitch = aim.rotation.x
 	model.move_speed = Vector2(velocity.x, velocity.z).length()
+	model.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
+	# Duck behind cover once there; sneak crouched while hunting for someone they've lost.
+	model.crouch = move_toward(model.crouch, 1.0 if _wants_crouch() and not _ladder else 0.0, delta * 4.0)
+	model.climb = move_toward(model.climb, 1.0 if _ladder else 0.0, delta * 5.0)
+	aim.visible = _ladder == null          # gun slung while they climb
+	if _ladder:
+		model.move_velocity = Vector3.ZERO
+		model.move_speed = 0.0
+	aim.position.y = EYE - model.crouch * CROUCH_DROP
 
 
 ## Are they unable to fight back (both arms out, or blacked out)?
@@ -215,7 +233,7 @@ func downed() -> bool:
 # ------------------------------------------------------------------ senses
 
 func _eye_pos() -> Vector3:
-	return global_position + Vector3(0, EYE - model.sit * 1.0 - model.kneel * 0.45, 0)
+	return global_position + Vector3(0, EYE - model.crouch * CROUCH_DROP - model.sit * 1.0 - model.kneel * 0.45, 0)
 
 
 ## Line of sight from `from` to `to` through glass (but not walls or closed doors).
@@ -334,6 +352,8 @@ func take_hit(info: Dictionary) -> void:
 	super.take_hit(info)
 	if dead:
 		return
+	_mobility = damage.mobility()
+	_cant_move = downed() or incapacitated()
 	_flinch = 0.35 + info.damage / 60.0
 	var from: Vector3 = global_position - (info.get("direction", Vector3.FORWARD) as Vector3) * 5.0
 	last_known = target.global_position if target and is_instance_valid(target) else from
@@ -356,7 +376,7 @@ func _set_state(s: State) -> void:
 		State.COVER:
 			_cover_point = _find_cover()
 			if _cover_point != Vector3.INF:
-				agent.target_position = _cover_point
+				_go(_cover_point)
 		State.SEARCH:
 			_search_points.clear()
 			if last_known != Vector3.INF:
@@ -368,7 +388,7 @@ func _set_state(s: State) -> void:
 				for i in mini(3, rs.size()):
 					_search_points.append(rs[i])
 		State.INVESTIGATE:
-			agent.target_position = last_known
+			_go(last_known)
 
 
 func _decide() -> void:
@@ -398,7 +418,7 @@ func _decide() -> void:
 				if awareness < 0.6:
 					_set_state(State.SEARCH)
 				elif weapon == "knife" or role == "pusher":
-					agent.target_position = last_known
+					_go(last_known)
 		State.COVER:
 			if _state_t > _rng.randf_range(2.5, 4.5) and reloading <= 0.0:
 				_set_state(State.COMBAT)
@@ -407,7 +427,7 @@ func _decide() -> void:
 				_set_state(State.COMBAT)
 			elif _search_points.is_empty() or _state_t > 30.0:
 				awareness = 0.3
-				agent.target_position = post
+				_go(post)
 				_set_state(State.PATROL if patrol.size() > 0 else State.IDLE)
 
 
@@ -416,6 +436,8 @@ func _act(delta: float) -> void:
 		reloading -= delta
 		if reloading <= 0.0:
 			_finish_reload()
+	if _ladder:
+		return
 	if state != State.COMBAT and state != State.COVER:
 		return
 	if incapacitated() or _target_dead():
@@ -525,7 +547,7 @@ func _melee_logic(delta: float) -> void:
 		return
 	var d := global_position.distance_to(target.global_position)
 	if can_see_target or d < 2.0:
-		agent.target_position = target.global_position
+		_go(target.global_position, 0.75)
 	_face(target.global_position)
 	if _melee_windup >= 0.0:
 		_melee_windup -= delta
@@ -559,7 +581,36 @@ func _strike() -> void:
 
 # ------------------------------------------------------------------ moving
 
+## Their path goes up or down a ladder: climb it.
+func _on_link(details: Dictionary) -> void:
+	var owner_node: Object = details.get("owner")
+	if owner_node == null or not owner_node.has_meta("ladder") or _ladder:
+		return
+	var l: Ladder = owner_node.get_meta("ladder")
+	var entry: Vector3 = details.get("link_entry_position", global_position)
+	var exit: Vector3 = details.get("link_exit_position", global_position)
+	_ladder = l
+	_ladder_dir = 1.0 if exit.y > entry.y else -1.0
+	_climb = l.begin(self, _ladder_dir < 0.0)
+
+
+func _climb_move(delta: float) -> void:
+	_yaw_target = _ladder.yaw_to_wall()
+	if downed() or incapacitated() or not _ladder.step(self, _climb, _ladder_dir, delta):
+		_ladder = null
+		_climb = {}
+		velocity = Vector3.ZERO
+	model.climb_rate = _ladder_dir * Ladder.CLIMB_SPEED if _climb.get("phase", "") == "rungs" else 0.0
+
+
+func climbing() -> bool:
+	return _ladder != null
+
+
 func _move(delta: float) -> void:
+	if _ladder:
+		_climb_move(delta)
+		return
 	var want := Vector3.ZERO
 	var speed := 0.0
 	var moving := true
@@ -567,7 +618,7 @@ func _move(delta: float) -> void:
 		State.IDLE, State.SUSPICIOUS:
 			moving = false
 			if state == State.IDLE and global_position.distance_to(post) > 0.8:
-				agent.target_position = post
+				_go(post)
 				moving = true
 				speed = WALK
 			elif state == State.IDLE:
@@ -578,10 +629,10 @@ func _move(delta: float) -> void:
 			else:
 				if _arrived(patrol[_patrol_i], 0.9):
 					_patrol_i = (_patrol_i + 1) % patrol.size()
-				agent.target_position = patrol[_patrol_i]
+				_go(patrol[_patrol_i])
 				speed = WALK
 		State.INVESTIGATE:
-			speed = MOVE
+			speed = SNEAK if _sneaking() else MOVE
 		State.COMBAT:
 			if weapon == "knife":
 				speed = RUN
@@ -595,16 +646,16 @@ func _move(delta: float) -> void:
 			else:
 				speed = RUN
 		State.SEARCH:
-			speed = MOVE
+			speed = SNEAK if _sneaking() else MOVE
 			if not _search_points.is_empty() and _arrived(_search_points[0], 1.0):
 				_search_points.pop_front()
 			if not _search_points.is_empty():
-				agent.target_position = _search_points[0]
+				_go(_search_points[0])
 			else:
 				moving = false
-	if downed() or incapacitated():
+	if _cant_move:
 		moving = false
-	speed *= damage.mobility()
+	speed *= _mobility
 	if moving:
 		var next := agent.get_next_path_position()
 		want = next - global_position
@@ -613,14 +664,68 @@ func _move(delta: float) -> void:
 			want = want.normalized() * speed
 			if state != State.COMBAT or not can_see_target:
 				_yaw_target = atan2(-want.x, -want.z)
-			_open_doors(want)
+			_door_t -= delta
+			if _door_t <= 0.0:       # a door 1.1 m ahead: checking ~7 times a second is plenty
+				_door_t = 0.15
+				_open_doors(want)
 	velocity.x = move_toward(velocity.x, want.x, delta * 12.0)
 	velocity.z = move_toward(velocity.z, want.z, delta * 12.0)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	else:
 		velocity.y = 0.0
+		if velocity.x == 0.0 and velocity.z == 0.0 and not moving:
+			# Standing still on solid ground: nothing to slide (a body that gets
+			# pushed or loses its floor picks this up again next frame).
+			_still += 1
+			if _still > 2 and _still % 8 != 0:
+				return
+	if velocity.x != 0.0 or velocity.z != 0.0:
+		_still = 0
 	move_and_slide()
+
+
+## Creeping up on a lost contact: close to where it was last seen, or searching in the dark.
+func _sneaking() -> bool:
+	if state != State.INVESTIGATE and state != State.SEARCH:
+		return false
+	if last_known == Vector3.INF:
+		return state == State.SEARCH
+	return global_position.distance_to(last_known) < 12.0
+
+
+func _wants_crouch() -> bool:
+	if downed() or dead:
+		return false
+	if state == State.COVER:
+		return _cover_point != Vector3.INF and _arrived(_cover_point, 0.8)
+	return _sneaking()
+
+
+## Head for `p`. Setting a NavigationAgent3D's target always re-plans the whole path
+## (Godot doesn't skip an unchanged target), and that was most of the AI's cost when
+## done every frame (~110 µs each in a big school). Only re-plan when the goal really
+## moves (more than `tol` metres), or the agent lost its path.
+var _goal := Vector3.INF
+var replans := 0                ## Path re-plans asked for (tests watch it stays low).
+var _mobility := 1.0
+var _cant_move := false
+var _door_t := 0.0
+var _goal_ms := 0
+var _still := 0
+
+
+func _go(p: Vector3, tol := 0.2) -> void:
+	var now := Time.get_ticks_msec()
+	if _goal != Vector3.INF and p.distance_to(_goal) <= tol:
+		# Same goal. Ask again (once a second at most) only if the path ran out short
+		# of it: e.g. it was asked for before the navmesh was ready.
+		if not agent.is_navigation_finished() or _arrived(p, 1.0) or now - _goal_ms < 1000:
+			return
+	_goal = p
+	_goal_ms = now
+	replans += 1
+	agent.target_position = p
 
 
 ## Close enough to a point on the floor plan (ignores height).

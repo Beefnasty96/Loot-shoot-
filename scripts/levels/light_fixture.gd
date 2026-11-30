@@ -13,6 +13,10 @@ const BALLISTIC := "light_fixture"
 var lights: Array[Light3D] = []
 var lamp: MeshInstance3D
 var dead := false
+## When grouped (LevelKit.batch_fixtures), the lamp is drawn as instance `mm_index`
+## of this MultiMesh and its own MeshInstance stays hidden until it's shot out.
+var mm: MultiMesh
+var mm_index := -1
 
 static var _dark: StandardMaterial3D
 
@@ -69,6 +73,12 @@ func shoot_out() -> void:
 		_dark.albedo_color = Color(0.22, 0.23, 0.24)
 		_dark.roughness = 0.4
 	lamp.material_override = _dark
+	if mm and mm_index >= 0:
+		# Shrink it to nothing where it is (a zero basis is stored as identity; moving it
+		# away would stretch the group's bounds).
+		var xf := mm.get_instance_transform(mm_index)
+		mm.set_instance_transform(mm_index, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), xf.origin))
+		lamp.visible = true
 	_sparks()
 	for l in lights:
 		if not is_instance_valid(l):

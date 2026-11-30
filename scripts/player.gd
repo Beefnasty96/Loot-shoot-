@@ -75,6 +75,8 @@ var active_weapon := "pistol"   ## "rifle", "pistol", "knife" or "none"; Y switc
 var _knife_grip: Node3D
 var _y_hold := -1.0
 var _recoil_recover := 0.0  ## Degrees of muzzle climb still to settle.
+var ladder: Ladder = null       ## On a ladder (hands full: no shooting).
+var _climb := {}
 
 
 func _ready() -> void:
@@ -208,7 +210,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_med_note(vitals.use_meds())
 	elif event.is_action_pressed("toggle_light"):
 		_light_hold = 0.0
-	elif event.is_action_pressed("interact"):
+	elif event.is_action_pressed("interact") and ladder == null:
 		var target := interact_target()
 		if target and target.has_method("use"):
 			target.use(self)
@@ -238,7 +240,7 @@ func _on_weapon_changed(slot: String) -> void:
 
 ## Free to shoot/swing: not in a menu, not treating yourself, not dead.
 func can_act() -> bool:
-	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead
+	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null
 
 
 func hitbox_rids() -> Array[RID]:
@@ -477,7 +479,12 @@ func _process(delta: float) -> void:
 	# Drive the third-person body.
 	character.aim_pitch = deg_to_rad(pitch)
 	character.move_speed = Vector2(velocity.x, velocity.z).length()
+	character.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	character.crouch = move_toward(character.crouch, 1.0 if crouching else 0.0, delta * 5.0)
+	character.climb = move_toward(character.climb, 1.0 if ladder else 0.0, delta * 5.0)
+	if ladder:
+		character.move_velocity = Vector3.ZERO
+		character.move_speed = 0.0
 
 	var gun_drawn := active_weapon == "pistol" or active_weapon == "rifle"
 	var target_fov := ads_fov() if aiming and gun_drawn and firearm else Settings.fov
@@ -487,6 +494,9 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := _move_input()
+	if ladder:
+		_climb_step(input, delta)
+		return
 	if input.length() < 0.1:
 		sprinting = false
 
@@ -515,6 +525,29 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+## Get on a ladder (from its foot, or from the top).
+func start_climb(l: Ladder, from_top: bool) -> void:
+	if ladder or vitals.dead:
+		return
+	if crouching:
+		_set_crouch(false)
+	sprinting = false
+	ladder = l
+	_climb = l.begin(self, from_top)
+
+
+## Forward climbs, back goes down; off at the top (still pushing forward) or the bottom.
+func _climb_step(input: Vector2, delta: float) -> void:
+	var dir := 0.0
+	if absf(input.y) > 0.3:
+		dir = -signf(input.y)
+	if vitals.dead or not ladder.step(self, _climb, dir, delta):
+		ladder = null
+		_climb = {}
+		velocity = Vector3.ZERO
+	character.climb_rate = dir * Ladder.CLIMB_SPEED if _climb.get("phase", "") == "rungs" else 0.0
+
+
 # ---------------------------------------------------------------- state
 
 ## Look speed multiplier: the look sensitivity, times the aim sensitivity while aiming down sights.
@@ -529,6 +562,8 @@ func ads_fov() -> float:
 
 
 func _set_crouch(on: bool) -> void:
+	if on and ladder:
+		return
 	if not on and _blocked_above():
 		return  # stay crouched under low ceilings
 	crouching = on

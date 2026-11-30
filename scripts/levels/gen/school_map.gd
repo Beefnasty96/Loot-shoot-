@@ -65,11 +65,17 @@ var _paints: Array = []
 var _m := {}
 var _names := {}
 var _bounds := Rect2()
+# Roof access: a ladder up the outside, and a little stair-less penthouse over a
+# roof hatch in the top hall, with a ladder down into the hall.
+var roof_access := {}            ## hatch (Rect2), hall, face_z, out_z, hx, room (Rect2), door_x, ext (outside ladder)
+var ladders: Array[Ladder] = []
 
 
 func build() -> void:
 	storey_h = SH
 	batch_band = SH
+	if batch_cell == 5.0:
+		batch_cell = 10.0      # fewer, bigger static chunks (perf check: −25% draw calls)
 	nav_cell = 0.15
 	_rng.seed = layout_seed
 	clear_text = "SCHOOL CLEAR"
@@ -85,6 +91,7 @@ func build() -> void:
 	_atrium_openings()
 	_make_pieces()
 	_exterior_openings()
+	_plan_roof_access()
 	await _step(0.06, "Building walls")
 	await _build_walls()
 	await _step(0.32, "Floors, ceilings and lights")
@@ -92,6 +99,7 @@ func build() -> void:
 	await _step(0.42, "Stairs, gym, stage and pool")
 	_build_stairs()
 	_build_specials()
+	_build_roof_access()
 	await _step(0.46, "Grounds and parking lot")
 	_ground()
 	_lot()
@@ -673,6 +681,8 @@ func _exterior_openings() -> void:
 					for side in ["xmin", "xmax"]:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+	# Keep a stretch of outside wall clear of windows for the roof ladder.
+	_reserve_outside_ladder()
 	# Windows.
 	for p: Dictionary in _pieces:
 		var r: Dictionary = p.room
@@ -773,7 +783,8 @@ func _build_walls() -> void:
 		floor_y = p.band * SH
 		var ops: Array = []
 		for o: Dictionary in p.ops:
-			ops.append_array(_expand(o))
+			if o.kind != "ladder":
+				ops.append_array(_expand(o))
 		_wall_along(p.axis, p.c, p.lo, p.hi, [[INT_T, "cmu", _paint(p.room)], [EXT_T - INT_T, "brick", _m.brick]], p.inside, ops, p.height)
 	_corner_posts()
 	floor_y = 0.0
@@ -879,7 +890,9 @@ func _build_finishes() -> void:
 				box(Vector3(f.size.x, SLAB, f.size.y), Vector3(f.get_center().x, -SLAB / 2.0, f.get_center().y), _m.slab, "concrete")
 		var h: float = r.nb * SH
 		if roofed:
-			box(Vector3(r.x1 - r.x0, ROOF_T, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h + ROOF_T / 2.0, (r.z0 + r.z1) / 2.0), _m.roof, "concrete")
+			var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+			for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
+				box(Vector3(q.size.x, ROOF_T, q.size.y), Vector3(q.get_center().x, h + ROOF_T / 2.0, q.get_center().y), _m.roof, "concrete")
 		if r.nb > 1 or r.kind in ["cafeteria"]:
 			# Open to the deck: painted joists and deck, lights hung down from them.
 			var under: float = h - 0.012 if roofed else h - SLAB - 0.012       # under the roof, or under the floor above
@@ -923,8 +936,14 @@ func _minus(rc: Rect2, hole: Rect2) -> Array:
 
 ## 2x4 lay-in ceiling with fluorescent troffers.
 func _ceiling(r: Dictionary, h: float) -> void:
-	box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h + 0.01, (r.z0 + r.z1) / 2.0), _m.act, "drywall", 0.0, false)
+	var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+	for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
+		box(Vector3(q.size.x, 0.02, q.size.y), Vector3(q.get_center().x, h + 0.01, q.get_center().y), _m.act, "drywall", 0.0, false)
 	_lights(r, h, true)
+
+
+func _is_hatch_room(r: Dictionary) -> bool:
+	return not roof_access.is_empty() and roof_access.hall == r
 
 
 var _troffer_meshes := {}
@@ -970,6 +989,8 @@ func _lights(r: Dictionary, h: float, troffers: bool) -> void:
 		for i in nx:
 			for j in nz:
 				var p := Vector3(r.x0 + w * (i + 0.5) / nx, floor_y + h - 0.008, r.z0 + d * (j + 0.5) / nz)
+				if _is_hatch_room(r) and (roof_access.hatch as Rect2).grow(0.7).has_point(Vector2(p.x, p.z)):
+					continue   # no troffer where the roof hatch comes through
 				var near: OmniLight3D = lights[0]
 				for l in lights:
 					if Vector2(l.position.x - p.x, l.position.z - p.z).length() < Vector2(near.position.x - p.x, near.position.z - p.z).length():
@@ -1068,6 +1089,197 @@ func _ramp(x0: float, x1: float, z_a: float, y_a: float, z_b: float, y_b: float)
 	cs.shape = sh
 	body.add_child(cs)
 	add_child(body)
+
+
+# ================================================================== roof access
+
+const HATCH := 1.0               ## Roof hatch, 3 ft 3 in square.
+const PH_W := 2.8                ## Roof access room, 9 ft 2 in square outside,
+const PH_D := 2.7
+const PH_H := 2.6                ## 8 ft 6 in tall.
+
+
+## Where the roof hatch, its little room and the outside ladder go.
+func _plan_roof_access() -> void:
+	var hall: Dictionary = {}
+	for r: Dictionary in plan:
+		if r.kind == "corridor" and r.floor == floors - 1:
+			hall = r
+	if hall.is_empty():
+		return
+	var by := _bands()
+	# The hatch ladder stands against a hall wall: one with no door or atrium near it.
+	var options: Array = []
+	for side: String in ["zmin", "zmax"]:
+		var bad: Array = []
+		for o: Dictionary in hall.openings:
+			if o.side == side:
+				bad.append(Vector2(o.c - o.w / 2.0 - 0.8, o.c + o.w / 2.0 + 0.8))
+		var exterior := not _pieces_of(hall, side, floors - 1).is_empty()
+		for q: Dictionary in by.get(floors - 1, []):
+			if q.kind == "lobby":
+				var e := _edge(hall, q)
+				if not e.is_empty() and e.side_a == side:
+					bad.append(Vector2(e.lo - 1.0, e.hi + 1.0))
+		var x: float = hall.x0 + 2.0
+		while x < hall.x1 - 2.0:
+			var ok := true
+			for b: Vector2 in bad:
+				if x > b.x - 0.5 and x < b.y + 0.5:
+					ok = false
+					break
+			if ok:
+				options.append({side = side, x = x, exterior = exterior})
+			x += 0.25
+	if options.is_empty():
+		return
+	# Interior walls first (an outside wall would put the room on the parapet).
+	var inner := options.filter(func(o): return not o.exterior)
+	var pick: Dictionary = (inner if not inner.is_empty() else options)[_rng.randi() % (inner if not inner.is_empty() else options).size()]
+	var out_z := 1.0 if pick.side == "zmin" else -1.0          # from the wall into the hall
+	var line: float = hall.z0 if pick.side == "zmin" else hall.z1
+	var face_z := line + out_z * ((EXT_T if pick.exterior else INT_T) / 2.0)
+	var hx: float = pick.x
+	var hz0 := minf(face_z, face_z + out_z * HATCH)
+	# The room: the hatch at one end, the door at the other (whichever end fits the hall).
+	var toward := 1.0 if hx + PH_W < hall.x1 - 0.5 else -1.0
+	var rx0 := hx - 0.75 if toward > 0.0 else hx + 0.75 - PH_W
+	var rz0 := line if out_z > 0.0 else line - PH_D
+	roof_access = {
+		hall = hall, hx = hx, face_z = face_z, out_z = out_z, line = line, toward = toward,
+		hatch = Rect2(hx - HATCH / 2.0, hz0, HATCH, HATCH),
+		room = Rect2(rx0, rz0, PH_W, PH_D),
+	}
+	roof_access.ext = _outside_ladder
+	# Keep lockers and the like off the wall under the hatch.
+	hall.openings.append({side = pick.side, c = hx, w = 1.4, kind = "ladder"})
+
+
+var _outside_ladder := {}
+
+
+## A stretch of outside wall that runs from the ground to the main roof with no
+## door near: back of the school first, then the ends, then the front. Claimed
+## before the windows go in, so they leave it clear.
+func _reserve_outside_ladder() -> void:
+	for side: String in ["zmin", "xmin", "xmax", "zmax"]:
+		var spots: Array = []
+		for p: Dictionary in _pieces:
+			if p.side != side or not p.top or p.band != floors - 1 or p.room.floor + p.room.nb != floors:
+				continue
+			var t: float = p.lo + 1.0
+			while t < p.hi - 1.0:
+				if _wall_clear_to_ground(p, t):
+					spots.append({side = side, c = p.c, t = t, axis = p.axis})
+				t += 0.5
+		if spots.is_empty():
+			continue
+		var s: Dictionary = spots[_rng.randi() % spots.size()]
+		s.out = {xmin = Vector3.LEFT, xmax = Vector3.RIGHT, zmin = Vector3.FORWARD, zmax = Vector3.BACK}[side]
+		s.top = floors * SH
+		for p: Dictionary in _ladder_line(s):
+			p.ops.append({c = s.t, w = 1.2, kind = "ladder"})      # nothing built, just spacing
+		_outside_ladder = s
+		return
+
+
+## The outside wall pieces, ground to roof, a ladder at `s` goes up.
+func _ladder_line(s: Dictionary) -> Array:
+	return _pieces.filter(func(p): return p.side == s.side and absf(p.c - s.c) < 0.01 and p.lo < s.t and p.hi > s.t)
+
+
+func _wall_clear_to_ground(top: Dictionary, t: float) -> bool:
+	for b in floors:
+		var found := false
+		for p: Dictionary in _pieces:
+			if p.band != b or p.side != top.side or absf(p.c - top.c) > 0.01 or p.lo > t - 0.9 or p.hi < t + 0.9:
+				continue
+			found = true
+			for o: Dictionary in p.ops:
+				if absf(o.c - t) < o.w / 2.0 + 0.7:
+					return false
+		if not found:
+			return false
+	# Nothing built right outside (another wing, the pool house).
+	var out: Vector2 = {xmin = Vector2(-1, 0), xmax = Vector2(1, 0), zmin = Vector2(0, -1), zmax = Vector2(0, 1)}[top.side]
+	var P := (Vector2(t, top.c) if top.axis == "z" else Vector2(top.c, t)) + out * 1.4
+	for r: Dictionary in plan:
+		if Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0).grow(0.3).has_point(P):
+			return false
+	return true
+
+
+func _build_roof_access() -> void:
+	if roof_access.is_empty():
+		return
+	var steel := mat("ladder_steel", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.62, 0.64, 0.66)
+		m.metallic = 0.55
+		m.roughness = 0.45
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m)
+	var H := floors * SH
+	var deck := H + ROOF_T
+	var ra := roof_access
+	var hx: float = ra.hx
+	var oz: float = ra.out_z
+	var face_z: float = ra.face_z
+	var hatch: Rect2 = ra.hatch
+	# Shaft lining through the plenum, hall ceiling to roof deck.
+	floor_y = (floors - 1) * SH + CEIL
+	var lining := SH - CEIL
+	var far_z := face_z + oz * HATCH
+	box(Vector3(HATCH + 0.08, lining, 0.04), Vector3(hx, lining / 2.0, far_z + oz * 0.02), _m.hall_paint, "drywall")
+	for sx in [-1.0, 1.0]:
+		box(Vector3(0.04, lining, HATCH), Vector3(hx + sx * (HATCH / 2.0 + 0.02), lining / 2.0, hatch.get_center().y), _m.hall_paint, "drywall")
+	# The room on the roof.
+	floor_y = deck
+	var rm: Rect2 = ra.room
+	var x0 := rm.position.x
+	var x1 := rm.end.x
+	var z0 := rm.position.y
+	var z1 := rm.end.y
+	var T := 0.2
+	var layers := [[0.1, "cmu", _m.hall_paint], [0.1, "brick", _m.brick]]
+	var door_x: float = x1 if ra.toward > 0.0 else x0
+	var door := {c = (z0 + z1) / 2.0 + oz * 0.25, w = 0.95, kind = "door", door = _door("steel"), head = DOOR_HEAD}
+	_wall_along("z", z0, x0 - T / 2.0, x1 + T / 2.0, layers, 1.0, [], PH_H)
+	_wall_along("z", z1, x0 - T / 2.0, x1 + T / 2.0, layers, -1.0, [], PH_H)
+	_wall_along("x", x0, z0 + T / 2.0, z1 - T / 2.0, layers, 1.0, _expand(door) if door_x == x0 else [], PH_H)
+	_wall_along("x", x1, z0 + T / 2.0, z1 - T / 2.0, layers, -1.0, _expand(door) if door_x == x1 else [], PH_H)
+	box(Vector3(PH_W + T + 0.1, 0.2, PH_D + T + 0.1), Vector3(rm.get_center().x, PH_H + 0.1, rm.get_center().y), _m.roof, "concrete")
+	ra.door_x = door_x
+	# A guard rail along the open side of the hatch.
+	_railing({axis = "z", c = far_z + oz * 0.05, lo = hx - HATCH / 2.0, hi = hx + HATCH / 2.0}, [])
+	# One caged light over the hatch.
+	var l := OmniLight3D.new()
+	l.position = Vector3(rm.get_center().x, deck + PH_H - 0.4, rm.get_center().y)
+	l.light_color = Color(1.0, 0.92, 0.78)
+	l.light_energy = 0.9
+	l.omni_range = 3.2
+	l.add_to_group(LightFixture.GROUP)
+	add_child(l)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.08
+	bulb.height = 0.16
+	bulb.radial_segments = 10
+	bulb.rings = 5
+	LightFixture.make(self, bulb, _m.troffer, Vector3(0.18, 0.18, 0.18), Vector3(l.position.x, deck + PH_H - 0.12, l.position.z), [l])
+	floor_y = 0.0
+	# Ladder down the hatch into the hall: off at the top beside the hatch, toward the door.
+	var exit := Vector3(hx + ra.toward * (HATCH / 2.0 + 0.45), deck, face_z + oz * 0.55)
+	ladders.append(Ladder.make(self, Vector3(hx, 0.0, face_z), Vector3(0, 0, oz), (floors - 1) * SH, deck + 1.0, deck, exit, steel))
+	# The ladder up the outside, over the parapet onto the roof.
+	var ext: Dictionary = ra.ext
+	if not ext.is_empty():
+		var out: Vector3 = ext.out
+		var along := Vector3(ext.t, 0.0, ext.c) if ext.axis == "z" else Vector3(ext.c, 0.0, ext.t)
+		var face := along + out * (EXT_T / 2.0)
+		var top := deck + PARAPET
+		var on_roof := along - out * (EXT_T / 2.0 + 0.65)
+		on_roof.y = deck
+		ladders.append(Ladder.make(self, face, out, 0.0, top + 1.05, top, on_roof, steel, EXT_T))
 
 
 # ================================================================== gym, stage, pool
@@ -1488,7 +1700,15 @@ func _hang_on(r: Dictionary, side: String, fn: String, w: float, t: float, args:
 	var a: Array = [n, w]
 	a.append_array(args)
 	_f.callv(fn, a)
-	return true
+	# Nothing hung low behind something already standing against the wall (lockers,
+	# shelves), and whatever it is, nothing below door height goes across a doorway.
+	var box := _piece_aabb(n)
+	if box.size != Vector3.ZERO and box.position.y - r.floor * SH < 1.95:
+		if _overlaps(Rect2(box.position.x, box.position.z, box.size.x, box.size.z), r.items):
+			n.get_parent().remove_child(n)
+			n.queue_free()
+			return false
+	return _keep_piece(r, n, fn)
 
 
 ## Pieces in rows facing `board`: w across, d deep, from front_gap to back_gap off the walls.
@@ -1574,6 +1794,14 @@ func _hall(r: Dictionary) -> void:
 			_place(r, "hall_bench", 1.8, 0.35, {at = Rect2(bx - 0.9, -0.175, 1.8, 0.35), rot = 0.0, tries = 1})
 		bx += _rng.randf_range(8.0, 14.0)
 	_hang_on(r, "zmin" if _rng.randf() < 0.5 else "zmax", "pa_speaker", 0.3, _rng.randf_range(r.x0 + 2.0, r.x1 - 2.0), [], true)
+	# Fire alarm pulls near each end; a bottle-filler fountain somewhere along the way.
+	for end in [r.x0 + 1.2, r.x1 - 1.2]:
+		_hang_on(r, "zmin", "fire_alarm", 0.12, end) or _hang_on(r, "zmax", "fire_alarm", 0.12, end)
+	for _t in 4:
+		var fx: float = _rng.randf_range(r.x0 + 3.0, r.x1 - 3.0)
+		var fs: String = "zmin" if _rng.randf() < 0.5 else "zmax"
+		if _hang_on(r, fs, "bottle_filler", 0.5, fx):
+			break
 
 
 func _lobby(r: Dictionary) -> void:
@@ -1637,6 +1865,16 @@ func _classroom_extras(r: Dictionary, board: String) -> void:
 			var run: Vector2 = free[0]
 			_hang_on(r, back, "coat_hooks", minf(2.4, run.y - run.x - 0.2), (run.x + run.y) / 2.0)
 	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true, corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	if _rng.randf() < 0.25:
+		_place(r, "kidney_table", 1.8, 1.4)
+	if _rng.randf() < 0.2:
+		_place(r, "book_cart", 0.9, 0.4)
+	if _rng.randf() < 0.35:
+		var ms: String = ["xmin", "xmax", "zmin", "zmax"].filter(func(sd): return sd != board and sd != back)[_rng.randi() % 2]
+		var msp := _side_span(r, ms)
+		_hang_on(r, ms, "map_rack", 1.4, (msp.x + msp.y) / 2.0)
 
 
 func _lab(r: Dictionary) -> void:
@@ -1658,6 +1896,16 @@ func _lab(r: Dictionary) -> void:
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
 	if _rng.randf() < 0.5:
 		_place(r, "aquarium", 1.0, 0.4)
+	_place(r, "safety_shower", 0.6, 0.6, {corner = true, tall = true})
+	_place(r, "flammables_cabinet", 0.9, 0.45)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
+	if _rng.randf() < 0.6:
+		_place(r, "lab_cart", 0.8, 0.5)
+	for side in ["xmin", "xmax", "zmin", "zmax"]:
+		if side != board and side != back:
+			var esp := _side_span(r, side)
+			if _hang_on(r, side, "eyewash_station", 0.35, esp.x + 1.0) or _hang_on(r, side, "eyewash_station", 0.35, esp.y - 1.0):
+				break
 
 
 func _art(r: Dictionary) -> void:
@@ -1671,6 +1919,9 @@ func _art(r: Dictionary) -> void:
 		_place(r, "easel", 0.6, 0.5)
 	_place(r, "kiln", 0.8, 0.8, {corner = true})
 	_place(r, "drying_rack", 0.9, 0.5, {tall = true})
+	for k in _rng.randi_range(1, 2):
+		_place(r, "pottery_wheel", 0.6, 1.0)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
 	for side in ["xmin", "xmax", "zmin", "zmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "school_poster", 0.6, _rng.randf_range(sp.x + 1.0, sp.y - 1.0))
@@ -1683,6 +1934,7 @@ func _computers(r: Dictionary) -> void:
 	_at(r, board, "teacher_desk", 1.5, 1.25, 1.1, _across_mid(r, board) + 1.5, true)
 	_grid_of(r, board, "computer_desk", 1.0, 1.1, 1.2, 1.6, 2.6, 0.9, 0.6)
 	_place(r, "copier", 0.9, 0.65, {corner = true})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
 	_hang_on(r, board, "wall_flag", 0.3, _side_span(r, board).x + 0.5)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
 
@@ -1692,9 +1944,12 @@ func _music(r: Dictionary) -> void:
 	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
 	_place(r, "piano", 1.5, 0.6, {sides = [board], corner = true})
 	_place(r, "drum_kit", 1.3, 0.9, {sides = [_opposite(board)], corner = true})
+	if _rng.randf() < 0.6:
+		_place(r, "choir_risers", 3.6, 1.8, {sides = [_opposite(board)]})
 	_grid_of(r, board, "band_chair", 0.6, 0.9, 0.85, 1.2, 2.2, 1.6, 0.8)
 	_place(r, "podium", 0.6, 0.5, {sides = [board]})
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "instrument_cabinet", 1.8, 0.5, {tall = true, sides = [_opposite(board)]})
 	_hang_on(r, board, "wall_flag", 0.3, _side_span(r, board).y - 0.5)
 
 
@@ -1716,6 +1971,11 @@ func _library(r: Dictionary) -> void:
 	_place(r, "computer_desk", 1.0, 1.1)
 	_place(r, "globe", 0.4, 0.4, {corner = true, tall = true})
 	_place(r, "copier", 0.9, 0.65, {corner = true})
+	for k in _rng.randi_range(2, 4):
+		_place(r, "study_carrel", 0.9, 0.9, {sides = ["zmin", "zmax"]})
+	for k in 2:
+		_place(r, "book_cart", 0.9, 0.4)
+	_place(r, "book_return", 0.6, 0.5)
 	_hang_on(r, board, "bulletin_board", 2.0, (r.z0 + r.z1) / 2.0)
 
 
@@ -1729,6 +1989,8 @@ func _lounge(r: Dictionary) -> void:
 	_place(r, "mailboxes", 1.5, 0.45, {tall = true})
 	_place(r, "water_cooler", 0.35, 0.35, {corner = true})
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.6:
+		_place(r, "round_table", 1.6, 1.6)
 	var sp := _side_span(r, "xmin")
 	_hang_on(r, "xmin", "bulletin_board", 1.5, (sp.x + sp.y) / 2.0)
 
@@ -1742,6 +2004,12 @@ func _office(r: Dictionary) -> void:
 		_place(r, "plant", 0.5, 0.5, {corner = true})
 	_place(r, "waiting_chairs", 1.2, 0.55)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if r.kind == "principal":
+		_place(r, "office_safe", 0.6, 0.6, {corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "shredder", 0.4, 0.3, {corner = true})
+	if _rng.randf() < 0.4:
+		_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
 	_hang_on(r, "xmin", "wall_flag", 0.3, r.z0 + 0.6)
 	for side in ["xmin", "xmax"]:
 		var sp := _side_span(r, side)
@@ -1767,6 +2035,8 @@ func _main_office(r: Dictionary) -> void:
 	_place(r, "waiting_chairs", 2.4, 0.55)
 	_place(r, "water_cooler", 0.35, 0.35, {corner = true})
 	_place(r, "plant", 0.5, 0.5, {corner = true})
+	_place(r, "shredder", 0.4, 0.3, {corner = true})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
 	for side in ["zmin", "zmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "bulletin_board", 1.5, (sp.x + sp.y) / 2.0)
@@ -1782,8 +2052,15 @@ func _nurse(r: Dictionary) -> void:
 	_place(r, "counter", 1.8, 0.65, {args = [true, true]})
 	_place(r, "waiting_chairs", 1.2, 0.55)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	_place(r, "privacy_screen", 1.5, 0.4)
+	_place(r, "wheelchair", 0.65, 0.75)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true})
 	var sp := _side_span(r, "xmin")
 	_hang_on(r, "xmin", "school_poster", 0.5, (sp.x + sp.y) / 2.0)
+	for side in ["xmax", "zmin", "zmax"]:
+		var asp := _side_span(r, side)
+		if _hang_on(r, side, "first_aid_cabinet", 0.45, (asp.x + asp.y) / 2.0):
+			break
 
 
 func _restroom(r: Dictionary) -> void:
@@ -1810,6 +2087,9 @@ func _restroom(r: Dictionary) -> void:
 	_hang_on(r, sink_side, "hand_dryer", 0.3, ss.y - 0.8)
 	_hang_on(r, sink_side, "paper_towels", 0.3, ss.x + 0.8)
 	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.6:
+		var cs := _side_span(r, door_side)
+		_hang_on(r, door_side, "changing_station", 0.9, cs.x + 0.8) or _hang_on(r, door_side, "changing_station", 0.9, cs.y - 0.8)
 
 
 func _locker_room(r: Dictionary) -> void:
@@ -1848,6 +2128,7 @@ func _closet(r: Dictionary) -> void:
 		_place(r, "janitor_cart", 1.0, 0.5)
 		_place(r, "floor_buffer", 0.6, 0.6)
 		_place(r, "trash_can", 0.6, 0.6)
+		_place(r, "wet_floor_sign", 0.35, 0.3, {corner = true})
 	else:
 		_place(r, "boxes", 0.6, 0.5)
 		_place(r, "folding_table", 1.8, 0.75)
@@ -1870,7 +2151,13 @@ func _gym(r: Dictionary) -> void:
 	# Hoops on the end walls (they're high: doors underneath are fine).
 	for side in ["xmin", "xmax"]:
 		_hang_on(r, side, "hoop", 1.8, c.y, [], true)
-		_hang_on(r, side, "wall_pads", minf(12.0, r.z1 - r.z0 - 4.0), c.y, [], true)
+		# Wall pads behind the baskets, in panels either side of any door.
+		var pw := minf(12.0, r.z1 - r.z0 - 4.0)
+		for run: Vector2 in _runs(r, side, 0.15):
+			var a := maxf(run.x, c.y - pw / 2.0)
+			var b := minf(run.y, c.y + pw / 2.0)
+			if b - a > 1.0:
+				_hang_on(r, side, "wall_pads", b - a, (a + b) / 2.0, [], true)
 	var sb_side := "zmin" if _rng.randf() < 0.5 else "zmax"
 	_hang_on(r, sb_side, "scoreboard", 3.0, c.x, [], true)
 	_hang_on(r, _opposite(sb_side), "wall_flag", 0.3, c.x, [], true)
@@ -1879,6 +2166,14 @@ func _gym(r: Dictionary) -> void:
 	_place(r, "folding_table", 1.8, 0.75)
 	_place(r, "trash_can", 0.6, 0.6, {corner = true})
 	_place(r, "drinking_fountain", 0.5, 0.45)
+	for k in _rng.randi_range(2, 3):
+		_place(r, "climbing_rope", 0.3, 0.3, {sides = ["zmin", "zmax"]})
+	if _rng.randf() < 0.5:
+		var ss := _opposite(sb_side)
+		for run: Vector2 in _runs(r, ss, 0.3):
+			if run.y - run.x > 3.0:
+				_hang_on(r, ss, "stall_bars", 2.4, run.x + 1.5)
+				break
 	# Bleachers down a long wall.
 	var sides := ["zmin", "zmax"]
 	_shuffle(sides)
@@ -1918,6 +2213,7 @@ func _auditorium(r: Dictionary) -> void:
 	add_child(pia)
 	_f.piano(pia, 1.5, 0.6)
 	_hang_on(r, _opposite(stage), "exit_sign", 0.4, (r.z0 + r.z1) / 2.0, [], true)
+	_place(r, "sound_desk", 1.8, 0.8, {sides = [_opposite(stage)]})
 
 
 func _cafeteria(r: Dictionary) -> void:
@@ -1938,6 +2234,7 @@ func _cafeteria(r: Dictionary) -> void:
 	for k in 3:
 		_place(r, "trash_can", 0.6, 0.6)
 	_place(r, "water_cooler", 0.35, 0.35, {corner = true})
+	_place(r, "condiment_cart", 1.2, 0.6, {sides = [board]})
 	for side in ["xmin", "xmax", "zmin", "zmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "school_poster", 0.7, _rng.randf_range(sp.x + 1.0, sp.y - 1.0))
@@ -1947,6 +2244,8 @@ func _cafeteria(r: Dictionary) -> void:
 func _kitchen(r: Dictionary) -> void:
 	_place(r, "walk_in", 2.4, 2.0, {corner = true, tall = true})
 	_place(r, "commercial_range", 1.8, 0.9)
+	_place(r, "dish_machine", 2.0, 0.75)
+	_place(r, "stand_mixer", 0.6, 0.65, {corner = true})
 	for k in 3:
 		_place(r, "steel_counter", 2.0, 0.75)
 	_place(r, "steel_counter", 2.4, 1.0, {center = true})
@@ -1955,6 +2254,8 @@ func _kitchen(r: Dictionary) -> void:
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
 	_place(r, "trash_can", 0.6, 0.6, {corner = true})
 	_place(r, "fridge", 0.8, 0.75, {tall = true})
+	_place(r, "prep_sink", 2.0, 0.75)
+	_place(r, "ice_machine", 0.8, 0.75, {tall = true})
 
 
 func _natatorium(r: Dictionary) -> void:
@@ -1972,6 +2273,12 @@ func _natatorium(r: Dictionary) -> void:
 	for side in ["xmin", "xmax"]:
 		var sp := _side_span(r, side)
 		_hang_on(r, side, "clock", 0.4, (sp.x + sp.y) / 2.0, [], true)
+	for side in ["zmin", "zmax"]:
+		var sp := _side_span(r, side)
+		_hang_on(r, side, "life_ring", 0.65, sp.x + (sp.y - sp.x) * 0.3)
+		_hang_on(r, side, "life_ring", 0.65, sp.x + (sp.y - sp.x) * 0.7)
+	var bsp := _side_span(r, "xmin")
+	_hang_on(r, "xmin", "rescue_board", 0.45, bsp.x + 1.5)
 	# Lane ropes across the water.
 	var rope := flat("lane_rope", Color(0.85, 0.2, 0.15), 0.5)
 	for i in range(1, 6):

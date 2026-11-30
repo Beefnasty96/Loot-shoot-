@@ -44,7 +44,7 @@ func spawn(info: Dictionary) -> void:
 	var pos: Vector3 = info.position
 	var result: String = info.result
 	var person := info.collider is Hitbox
-	var pane: Object = info.collider.get_meta("glass_pane", null) if is_instance_valid(info.collider) else null
+	var pane: Object = info.collider.get_meta("glass_pane") if is_instance_valid(info.collider) and info.collider.has_meta("glass_pane") else null
 	if result != "disintegrated" and not person and pane == null:   # glass panes draw their own holes
 		_decal(pos, normal, info.collider, props.fx)
 	if info.exit_pos != null:
@@ -55,7 +55,7 @@ func spawn(info: Dictionary) -> void:
 	if not person:
 		_puff(pos, normal, props, 1.0)
 	_sound("ricochet" if result == "ricochet" else String(props.fx), pos)
-	var fixture: Object = info.collider.get_meta("light_fixture", null) if is_instance_valid(info.collider) else null
+	var fixture: Object = info.collider.get_meta("light_fixture") if is_instance_valid(info.collider) and info.collider.has_meta("light_fixture") else null
 	if fixture != null and is_instance_valid(fixture):
 		fixture.hit(info.collider, info)      # the light goes out (LightFixture)
 	elif props.get("breakable", false) and result != "ricochet":
