@@ -6,7 +6,8 @@ Writes <asset_dir>/m500.blend, m500.glb and m500_dims.json (wrist, trigger and f
 geometry for arms_build.py shotgun, and the sight line for WeaponDB's aim pose).
 
 Real size (Mossberg's figures for the 18.5 in 6-shot): barrel 18.5 in from the bolt
-face to the muzzle, length of pull 13.875 in (trigger to butt), overall ~39 in,
+face to the muzzle, overall 39.5 in (the stock's outline and the trigger guard are traced
+from a photo of a standard-stock 500, which puts the butt 15 in behind the trigger),
 receiver 9 in long and 1.25 in wide, magazine tube 1 in across under the barrel,
 ribbed forend riding on twin action bars with a 3.5 in stroke.
 
@@ -38,12 +39,12 @@ BARREL_R = 10.7         # 0.84 in barrel
 BARREL_END = 18.5 * IN  # 470 mm: muzzle
 TUBE_R = 12.7           # 1.0 in magazine tube
 TUBE_Z = -27.0
-REC_FRONT, REC_REAR = 25.0, -205.0
+REC_FRONT, REC_REAR = 25.0, -168.0
 REC_TOP, REC_BOT, REC_HW = 21.0, -40.0, 16.0
 FOREND_Y = (118.0, 340.0)   # at rest; the stroke takes it back 90 mm
 FOREND_Z, FOREND_A, FOREND_B = -31.0, 25.0, 20.0
 TRIGGER_Y = -146.0
-BUTT_Y = TRIGGER_Y - 13.875 * IN   # -498
+BUTT_Y = -533.0                    # from the photo (overall 39.5 in, as Mossberg lists)
 
 
 def cyl(name, r, y0, y1, mat, x=0.0, z=0.0, verts=24):
@@ -143,6 +144,18 @@ def loft(name, section, stations, mat, cx=0.0, cz=0.0):
     ob = from_data(name, vs, faces, mat)
     smooth(ob, 30.0)
     return ob
+
+
+# The reference photo of a standard-stock 500 (user-supplied, 900 px wide): 1.2 mm a pixel,
+# the bolt face at x = 476 (the front of the ejection port), the receiver top at y = 102.
+def photo(x, y):
+    return ((x - 476.0) * 1.2, REC_TOP - (y - 102.0) * 1.2)
+
+
+def arc_pts(c, r, a0, a1, n=8):
+    """Points round c = (y, z), angles in degrees measured from +y toward +z."""
+    return [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+            for i in range(n + 1)]
 
 
 def interp(line, y):
@@ -263,17 +276,17 @@ def build():
     forend = join([forend] + bars, "Forend")
 
     # ---------------- trigger group: the housing under the rear of the receiver and a moulded
-    # D-shaped guard (traced from a photo of the 500): straight front, a tight bottom-front
-    # corner, a long flat bottom and a big round rear corner, 1.5 in below the receiver.
-    gy0, gy1 = TRIGGER_Y - 26.0, TRIGGER_Y + 36.0      # centreline of the loop, rear / front
-    gz = -73.0                                          # centreline of the bottom
-    path = [(gy1, REC_BOT + 2.0), (gy1 + 1.0, gz + 16.0)]
-    path += arc(gy1 - 13.0, gz + 14.0, 14.0, 0.0, -90.0)   # round bottom-front corner
-    path += arc(gy0 + 16.0, gz + 16.0, 16.0, -90.0, -180.0)   # round bottom-rear corner
-    path += [(gy0, REC_BOT + 2.0)]
-    housing = box("Housing", -8.5, 8.5, REC_REAR + 2.0, gy1 + 10.0, REC_BOT - 4.0, REC_BOT + 1.0, poly)
+    # guard, traced from the photo: the rear drops nearly straight into a round corner, a flat
+    # bottom 1.4 in below the receiver, and the front slants back down to a tighter corner.
+    yr = photo(346, 0)[0] + 2.5                 # centreline of the rear,
+    zb = photo(0, 180.5)[1] + 2.5               # the bottom,
+    yf = photo(392, 0)[0] - 2.5                 # and the front at the top
+    path = [(yr, REC_BOT - 1.0), (yr, zb + 10.0)] + arc_pts((yr + 10.0, zb + 10.0), 10.0, 180.0, 270.0) + \
+           arc_pts((-118.0, zb + 6.0), 6.0, 270.0, 341.0) + [(yf, REC_BOT - 1.0)]
+    gy0 = path[0][0]
+    housing = box("Housing", -8.5, 8.5, REC_REAR + 2.0, photo(400, 0)[0], REC_BOT - 4.0, REC_BOT + 1.0, poly)
     bevel(housing, 2.0, 2)
-    loop = sweep("GuardLoop", path, 7.0, 5.5, poly)
+    loop = sweep("GuardLoop", path, 7.0, 5.0, poly)
     guard = join([housing, loop], "TriggerGuard")
     blade = []
     for i in range(6):
@@ -288,27 +301,29 @@ def build():
     release = box("Release", -10.5, -7.0, gy0 - 10.0, gy0 - 2.0, -50.0, -43.0, steel)
     rec = join([rec, release], "Receiver")
 
-    # ---------------- stock: the standard synthetic one, traced from a photo of a 500. The comb
-    # falls from the tang and runs back with a little drop to the heel; underneath, a
-    # semi-pistol-grip curve behind the guard, then a straight line out to the toe; a deep
-    # butt (5.4 in) with a thick rubber pad. Built as rounded sections, slim at the wrist.
-    pad_y = BUTT_Y + 27.0
-    # (Its front reaches under the receiver to the guard: hidden inside down to the receiver's
-    # bottom, then the grip's front curve starts right behind the guard.)
-    top = [(gy0 - 4.0, REC_TOP - 10), (REC_REAR - 2, REC_TOP - 10), (-218.0, -2.0), (-234.0, -13.0),
-           (-260.0, -18.0), (-300.0, -21.0), (-400.0, -27.0), (pad_y, -32.0)]
-    bot = [(gy0 - 4.0, REC_BOT - 1.0), (-184.0, -50.0), (-194.0, -63.0), (-206.0, -78.0), (-222.0, -92.0),
-           (-240.0, -101.0), (-258.0, -104.0), (-274.0, -101.0), (-290.0, -95.0), (-310.0, -96.0),
-           (-335.0, -104.0), (-380.0, -119.0), (-430.0, -136.0), (pad_y, -163.0)]
+    # ---------------- stock: the standard synthetic one, its outline traced point by point from
+    # the photo (photo() converts). The top falls away from the tang to a low point at the
+    # wrist, rises a touch at the comb nose and runs back with a little drop to the heel.
+    # Underneath: the wrist runs back from the guard, drops steeply into a semi-pistol-grip
+    # hook, comes up into a shallow notch, then a long straight line down to the toe. A
+    # thick rubber pad. Built as rounded sections, slim at the wrist.
+    pad_y = BUTT_Y + 24.0
+    top = [(gy0 - 2.0, REC_TOP - 10), (REC_REAR - 2.0, REC_TOP - 10)] + [photo(x, y) for x, y in (
+        (320, 111), (310, 118), (300, 122), (290, 127), (280, 132), (270, 138), (260, 142), (250, 141),
+        (240, 137), (230, 137), (220, 138), (200, 140), (160, 143), (120, 145), (80, 149))] + [(pad_y, photo(52, 151)[1])]
+    bot = [(gy0 - 2.0, REC_BOT - 1.0)] + [photo(x, y) for x, y in (
+        (320, 155), (310, 158), (300, 162), (290, 169), (285, 174), (280, 180), (275, 190), (270, 203),
+        (265, 207), (260, 206), (250, 204), (240, 202), (230, 198), (220, 197), (210, 201), (200, 205),
+        (180, 213), (160, 221), (140, 229), (120, 237), (100, 245), (80, 253), (60, 262))] + [(pad_y, photo(52, 264)[1])]
 
     def hw(y):
-        if y > -215.0:
+        if y > -200.0:
             return 15.0
-        if y > -300.0:
-            return 15.5 + (-215.0 - y) * 0.012     # the wrist: about 1.3 in
-        return min(21.0, 16.5 + (-300.0 - y) * 0.022)
+        if y > -290.0:
+            return 15.0 + (-200.0 - y) * 0.01      # the wrist: about 1.25 in
+        return min(21.0, 15.9 + (-290.0 - y) * 0.024)
 
-    ys = sorted({y for y, _ in top} | {y for y, _ in bot} | {gy0 - 4.0 - k * 10.0 for k in range(1, 32)}, reverse=True)
+    ys = sorted({y for y, _ in top} | {y for y, _ in bot} | {gy0 - 2.0 - k * 8.0 for k in range(1, 48)}, reverse=True)
     ys = [y for y in ys if y >= pad_y]
     rings = []
     for y in ys:
@@ -317,7 +332,7 @@ def build():
     stock = ring_loft("Stock", rings, poly)
     pr = []
     for k, y in enumerate((pad_y + 0.5, pad_y - 4.0, BUTT_Y + 4.0, BUTT_Y)):
-        zt, zb = -32.0 - k * 0.7, -163.0 - k * 1.0
+        zt, zb = photo(52, 151)[1] - k * 0.6, photo(52, 264)[1] - k * 1.2
         shrink = 0.0 if k < 3 else 3.0
         pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=24)])
     pad = ring_loft("Pad", pr, rubber)
@@ -328,7 +343,7 @@ def build():
     empty("SightRear", (0, REC_REAR + 34.0, REC_TOP))
 
     # Wrist (grip) frame for the arms: front strap from its top behind the guard, down and back.
-    ang = 44.0
+    ang = 62.0
     dims = {
         "barrel_in": (BARREL_END) / IN,
         "overall_length_in": (BARREL_END + 1.0 - BUTT_Y) / IN,
@@ -336,10 +351,10 @@ def build():
         "receiver_width_in": 2 * REC_HW / IN,
         "sight_front": [0.0, (BARREL_END - 8.0) * S, (BARREL_R + 3.0) * S],
         "sight_rear": [0.0, (REC_REAR + 34.0) * S, REC_TOP * S],
-        "wrist_front_top": [-188.0 * S, -55.0 * S],
+        "wrist_front_top": [(gy0 - 6.0) * S, -45.0 * S],
         "wrist_angle_deg": ang,
-        "wrist_depth_m": 52.0 * S,
-        "wrist_width_m": 33.0 * S,
+        "wrist_depth_m": 38.0 * S,   # the hand sits on the right side: keep its back below the comb
+        "wrist_width_m": 31.0 * S,
         "trigger_face": [(TRIGGER_Y - 3.0) * S, -52.0 * S],
         "safety": [0.0, (REC_REAR + 24.0) * S, (REC_TOP + 3.0) * S],
         "forend_y": [FOREND_Y[0] * S, FOREND_Y[1] * S],

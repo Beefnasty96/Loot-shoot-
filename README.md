@@ -141,7 +141,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Inventory:** drop shells on the shotgun to load the tube. In the gun's parts view, Y on its magazine slot empties the tube back into your gear.
 - **Aiming:** the sight picture is the bead sitting on top of the receiver. The bead is regulated for 00 buck at 25 yd.
 - **At the range:** shells (40 of each load) are in the supply crate. A Mossberg is on the gun bench "cruiser ready" (tube full, chamber empty: pump it to make it ready). People can have a few shells in their pockets.
-- **The model:** ~6,300 tris, built by `tools/blender/m500_build.py` to Mossberg's figures. The D-shaped trigger guard and the standard stock (semi-pistol-grip wrist, deep butt, thick pad) are traced from a photo. 38.2 in overall (Mossberg lists 39.5 in), 13.875 in length of pull, 1.25 in receiver with its ejection and loading ports, 1 in magazine tube, ribbed forend on twin action bars with a 3.5 in stroke, tang safety, brass bead. Measurements go to `m500_dims.json`, which the shotgun arms (`arms_build.py ... shotgun`) are built from.
+- **The model:** ~7,400 tris, built by `tools/blender/m500_build.py` to Mossberg's figures. The trigger guard and the standard stock's outline (wrist, semi-pistol-grip hook, comb, deep butt, thick pad) are traced point by point from a photo. 39.5 in overall, as Mossberg lists, 1.25 in receiver with its ejection and loading ports, 1 in magazine tube, ribbed forend on twin action bars with a 3.5 in stroke, tang safety, brass bead. Measurements go to `m500_dims.json`, which the shotgun arms (`arms_build.py ... shotgun`) are built from.
 
 Models are built by script with Blender's Python module, so they can be rebuilt or tweaked exactly:
 
