@@ -65,6 +65,10 @@ var _paints: Array = []
 var _m := {}
 var _names := {}
 var _bounds := Rect2()
+# Roof access: a ladder up the outside, and a little stair-less penthouse over a
+# roof hatch in the top hall, with a ladder down into the hall.
+var roof_access := {}            ## hatch (Rect2), hall, face_z, out_z, hx, room (Rect2), door_x, ext (outside ladder)
+var ladders: Array[Ladder] = []
 
 
 func build() -> void:
@@ -85,6 +89,7 @@ func build() -> void:
 	_atrium_openings()
 	_make_pieces()
 	_exterior_openings()
+	_plan_roof_access()
 	await _step(0.06, "Building walls")
 	await _build_walls()
 	await _step(0.32, "Floors, ceilings and lights")
@@ -92,6 +97,7 @@ func build() -> void:
 	await _step(0.42, "Stairs, gym, stage and pool")
 	_build_stairs()
 	_build_specials()
+	_build_roof_access()
 	await _step(0.46, "Grounds and parking lot")
 	_ground()
 	_lot()
@@ -673,6 +679,8 @@ func _exterior_openings() -> void:
 					for side in ["xmin", "xmax"]:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+	# Keep a stretch of outside wall clear of windows for the roof ladder.
+	_reserve_outside_ladder()
 	# Windows.
 	for p: Dictionary in _pieces:
 		var r: Dictionary = p.room
@@ -773,7 +781,8 @@ func _build_walls() -> void:
 		floor_y = p.band * SH
 		var ops: Array = []
 		for o: Dictionary in p.ops:
-			ops.append_array(_expand(o))
+			if o.kind != "ladder":
+				ops.append_array(_expand(o))
 		_wall_along(p.axis, p.c, p.lo, p.hi, [[INT_T, "cmu", _paint(p.room)], [EXT_T - INT_T, "brick", _m.brick]], p.inside, ops, p.height)
 	_corner_posts()
 	floor_y = 0.0
@@ -879,7 +888,9 @@ func _build_finishes() -> void:
 				box(Vector3(f.size.x, SLAB, f.size.y), Vector3(f.get_center().x, -SLAB / 2.0, f.get_center().y), _m.slab, "concrete")
 		var h: float = r.nb * SH
 		if roofed:
-			box(Vector3(r.x1 - r.x0, ROOF_T, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h + ROOF_T / 2.0, (r.z0 + r.z1) / 2.0), _m.roof, "concrete")
+			var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+			for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
+				box(Vector3(q.size.x, ROOF_T, q.size.y), Vector3(q.get_center().x, h + ROOF_T / 2.0, q.get_center().y), _m.roof, "concrete")
 		if r.nb > 1 or r.kind in ["cafeteria"]:
 			# Open to the deck: painted joists and deck, lights hung down from them.
 			var under: float = h - 0.012 if roofed else h - SLAB - 0.012       # under the roof, or under the floor above
@@ -923,8 +934,14 @@ func _minus(rc: Rect2, hole: Rect2) -> Array:
 
 ## 2x4 lay-in ceiling with fluorescent troffers.
 func _ceiling(r: Dictionary, h: float) -> void:
-	box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h + 0.01, (r.z0 + r.z1) / 2.0), _m.act, "drywall", 0.0, false)
+	var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+	for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
+		box(Vector3(q.size.x, 0.02, q.size.y), Vector3(q.get_center().x, h + 0.01, q.get_center().y), _m.act, "drywall", 0.0, false)
 	_lights(r, h, true)
+
+
+func _is_hatch_room(r: Dictionary) -> bool:
+	return not roof_access.is_empty() and roof_access.hall == r
 
 
 var _troffer_meshes := {}
@@ -970,6 +987,8 @@ func _lights(r: Dictionary, h: float, troffers: bool) -> void:
 		for i in nx:
 			for j in nz:
 				var p := Vector3(r.x0 + w * (i + 0.5) / nx, floor_y + h - 0.008, r.z0 + d * (j + 0.5) / nz)
+				if _is_hatch_room(r) and (roof_access.hatch as Rect2).grow(0.7).has_point(Vector2(p.x, p.z)):
+					continue   # no troffer where the roof hatch comes through
 				var near: OmniLight3D = lights[0]
 				for l in lights:
 					if Vector2(l.position.x - p.x, l.position.z - p.z).length() < Vector2(near.position.x - p.x, near.position.z - p.z).length():
@@ -1068,6 +1087,195 @@ func _ramp(x0: float, x1: float, z_a: float, y_a: float, z_b: float, y_b: float)
 	cs.shape = sh
 	body.add_child(cs)
 	add_child(body)
+
+
+# ================================================================== roof access
+
+const HATCH := 1.0               ## Roof hatch, 3 ft 3 in square.
+const PH_W := 2.8                ## Roof access room, 9 ft 2 in square outside,
+const PH_D := 2.7
+const PH_H := 2.6                ## 8 ft 6 in tall.
+
+
+## Where the roof hatch, its little room and the outside ladder go.
+func _plan_roof_access() -> void:
+	var hall: Dictionary = {}
+	for r: Dictionary in plan:
+		if r.kind == "corridor" and r.floor == floors - 1:
+			hall = r
+	if hall.is_empty():
+		return
+	var by := _bands()
+	# The hatch ladder stands against a hall wall: one with no door or atrium near it.
+	var options: Array = []
+	for side: String in ["zmin", "zmax"]:
+		var bad: Array = []
+		for o: Dictionary in hall.openings:
+			if o.side == side:
+				bad.append(Vector2(o.c - o.w / 2.0 - 0.8, o.c + o.w / 2.0 + 0.8))
+		var exterior := not _pieces_of(hall, side, floors - 1).is_empty()
+		for q: Dictionary in by.get(floors - 1, []):
+			if q.kind == "lobby":
+				var e := _edge(hall, q)
+				if not e.is_empty() and e.side_a == side:
+					bad.append(Vector2(e.lo - 1.0, e.hi + 1.0))
+		var x: float = hall.x0 + 2.0
+		while x < hall.x1 - 2.0:
+			var ok := true
+			for b: Vector2 in bad:
+				if x > b.x - 0.5 and x < b.y + 0.5:
+					ok = false
+					break
+			if ok:
+				options.append({side = side, x = x, exterior = exterior})
+			x += 0.25
+	if options.is_empty():
+		return
+	# Interior walls first (an outside wall would put the room on the parapet).
+	var inner := options.filter(func(o): return not o.exterior)
+	var pick: Dictionary = (inner if not inner.is_empty() else options)[_rng.randi() % (inner if not inner.is_empty() else options).size()]
+	var out_z := 1.0 if pick.side == "zmin" else -1.0          # from the wall into the hall
+	var line: float = hall.z0 if pick.side == "zmin" else hall.z1
+	var face_z := line + out_z * ((EXT_T if pick.exterior else INT_T) / 2.0)
+	var hx: float = pick.x
+	var hz0 := minf(face_z, face_z + out_z * HATCH)
+	# The room: the hatch at one end, the door at the other (whichever end fits the hall).
+	var toward := 1.0 if hx + PH_W < hall.x1 - 0.5 else -1.0
+	var rx0 := hx - 0.75 if toward > 0.0 else hx + 0.75 - PH_W
+	var rz0 := line if out_z > 0.0 else line - PH_D
+	roof_access = {
+		hall = hall, hx = hx, face_z = face_z, out_z = out_z, line = line, toward = toward,
+		hatch = Rect2(hx - HATCH / 2.0, hz0, HATCH, HATCH),
+		room = Rect2(rx0, rz0, PH_W, PH_D),
+	}
+	roof_access.ext = _outside_ladder
+	# Keep lockers and the like off the wall under the hatch.
+	hall.openings.append({side = pick.side, c = hx, w = 1.4, kind = "ladder"})
+
+
+var _outside_ladder := {}
+
+
+## A stretch of outside wall that runs from the ground to the main roof with no
+## door near: back of the school first, then the ends, then the front. Claimed
+## before the windows go in, so they leave it clear.
+func _reserve_outside_ladder() -> void:
+	for side: String in ["zmin", "xmin", "xmax", "zmax"]:
+		var spots: Array = []
+		for p: Dictionary in _pieces:
+			if p.side != side or not p.top or p.band != floors - 1 or p.room.floor + p.room.nb != floors:
+				continue
+			var t: float = p.lo + 1.0
+			while t < p.hi - 1.0:
+				if _wall_clear_to_ground(p, t):
+					spots.append({side = side, c = p.c, t = t, axis = p.axis})
+				t += 0.5
+		if spots.is_empty():
+			continue
+		var s: Dictionary = spots[_rng.randi() % spots.size()]
+		s.out = {xmin = Vector3.LEFT, xmax = Vector3.RIGHT, zmin = Vector3.FORWARD, zmax = Vector3.BACK}[side]
+		s.top = floors * SH
+		for p: Dictionary in _ladder_line(s):
+			p.ops.append({c = s.t, w = 1.2, kind = "ladder"})      # nothing built, just spacing
+		_outside_ladder = s
+		return
+
+
+## The outside wall pieces, ground to roof, a ladder at `s` goes up.
+func _ladder_line(s: Dictionary) -> Array:
+	return _pieces.filter(func(p): return p.side == s.side and absf(p.c - s.c) < 0.01 and p.lo < s.t and p.hi > s.t)
+
+
+func _wall_clear_to_ground(top: Dictionary, t: float) -> bool:
+	for b in floors:
+		var found := false
+		for p: Dictionary in _pieces:
+			if p.band != b or p.side != top.side or absf(p.c - top.c) > 0.01 or p.lo > t - 0.9 or p.hi < t + 0.9:
+				continue
+			found = true
+			for o: Dictionary in p.ops:
+				if absf(o.c - t) < o.w / 2.0 + 0.7:
+					return false
+		if not found:
+			return false
+	# Nothing built right outside (another wing, the pool house).
+	var out: Vector2 = {xmin = Vector2(-1, 0), xmax = Vector2(1, 0), zmin = Vector2(0, -1), zmax = Vector2(0, 1)}[top.side]
+	var P := (Vector2(t, top.c) if top.axis == "z" else Vector2(top.c, t)) + out * 1.4
+	for r: Dictionary in plan:
+		if Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0).grow(0.3).has_point(P):
+			return false
+	return true
+
+
+func _build_roof_access() -> void:
+	if roof_access.is_empty():
+		return
+	var steel := mat("ladder_steel", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.62, 0.64, 0.66)
+		m.metallic = 0.55
+		m.roughness = 0.45
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m)
+	var H := floors * SH
+	var deck := H + ROOF_T
+	var ra := roof_access
+	var hx: float = ra.hx
+	var oz: float = ra.out_z
+	var face_z: float = ra.face_z
+	var hatch: Rect2 = ra.hatch
+	# Shaft lining through the plenum, hall ceiling to roof deck.
+	floor_y = (floors - 1) * SH + CEIL
+	var lining := SH - CEIL
+	var far_z := face_z + oz * HATCH
+	box(Vector3(HATCH + 0.08, lining, 0.04), Vector3(hx, lining / 2.0, far_z + oz * 0.02), _m.hall_paint, "drywall")
+	for sx in [-1.0, 1.0]:
+		box(Vector3(0.04, lining, HATCH), Vector3(hx + sx * (HATCH / 2.0 + 0.02), lining / 2.0, hatch.get_center().y), _m.hall_paint, "drywall")
+	# The room on the roof.
+	floor_y = deck
+	var rm: Rect2 = ra.room
+	var x0 := rm.position.x
+	var x1 := rm.end.x
+	var z0 := rm.position.y
+	var z1 := rm.end.y
+	var T := 0.2
+	var layers := [[0.1, "cmu", _m.hall_paint], [0.1, "brick", _m.brick]]
+	var door_x: float = x1 if ra.toward > 0.0 else x0
+	var door := {c = (z0 + z1) / 2.0 + oz * 0.25, w = 0.95, kind = "door", door = _door("steel"), head = DOOR_HEAD}
+	_wall_along("z", z0, x0 - T / 2.0, x1 + T / 2.0, layers, 1.0, [], PH_H)
+	_wall_along("z", z1, x0 - T / 2.0, x1 + T / 2.0, layers, -1.0, [], PH_H)
+	_wall_along("x", x0, z0 + T / 2.0, z1 - T / 2.0, layers, 1.0, _expand(door) if door_x == x0 else [], PH_H)
+	_wall_along("x", x1, z0 + T / 2.0, z1 - T / 2.0, layers, -1.0, _expand(door) if door_x == x1 else [], PH_H)
+	box(Vector3(PH_W + T + 0.1, 0.2, PH_D + T + 0.1), Vector3(rm.get_center().x, PH_H + 0.1, rm.get_center().y), _m.roof, "concrete")
+	ra.door_x = door_x
+	# A guard rail along the open side of the hatch.
+	_railing({axis = "z", c = far_z + oz * 0.05, lo = hx - HATCH / 2.0, hi = hx + HATCH / 2.0}, [])
+	# One caged light over the hatch.
+	var l := OmniLight3D.new()
+	l.position = Vector3(rm.get_center().x, deck + PH_H - 0.4, rm.get_center().y)
+	l.light_color = Color(1.0, 0.92, 0.78)
+	l.light_energy = 0.9
+	l.omni_range = 3.2
+	l.add_to_group(LightFixture.GROUP)
+	add_child(l)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.08
+	bulb.height = 0.16
+	LightFixture.make(self, bulb, _m.troffer, Vector3(0.18, 0.18, 0.18), Vector3(l.position.x, deck + PH_H - 0.12, l.position.z), [l])
+	floor_y = 0.0
+	# Ladder down the hatch into the hall: off at the top beside the hatch, toward the door.
+	var exit := Vector3(hx + ra.toward * (HATCH / 2.0 + 0.45), deck, face_z + oz * 0.55)
+	ladders.append(Ladder.make(self, Vector3(hx, 0.0, face_z), Vector3(0, 0, oz), (floors - 1) * SH, deck + 1.0, deck, exit, steel))
+	# The ladder up the outside, over the parapet onto the roof.
+	var ext: Dictionary = ra.ext
+	if not ext.is_empty():
+		var out: Vector3 = ext.out
+		var along := Vector3(ext.t, 0.0, ext.c) if ext.axis == "z" else Vector3(ext.c, 0.0, ext.t)
+		var face := along + out * (EXT_T / 2.0)
+		var top := deck + PARAPET
+		var on_roof := along - out * (EXT_T / 2.0 + 0.65)
+		on_roof.y = deck
+		ladders.append(Ladder.make(self, face, out, 0.0, top + 1.05, top, on_roof, steel, EXT_T))
 
 
 # ================================================================== gym, stage, pool

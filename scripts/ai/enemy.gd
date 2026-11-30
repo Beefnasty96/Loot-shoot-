@@ -70,6 +70,9 @@ var _think := 0.0
 var _state_t := 0.0
 var _patrol_i := 0
 var _cover_point := Vector3.INF
+var _ladder: Ladder = null          ## Climbing a ladder on the way somewhere.
+var _ladder_dir := 1.0
+var _climb := {}
 var _search_points: Array[Vector3] = []
 var _melee_t := 0.0
 var _melee_windup := -1.0
@@ -92,6 +95,7 @@ func _ready() -> void:
 	agent.radius = RADIUS
 	agent.height = HEIGHT
 	agent.max_speed = RUN
+	agent.link_reached.connect(_on_link)
 	add_child(agent)
 	aim = Node3D.new()
 	aim.position.y = EYE
@@ -205,7 +209,12 @@ func _process(delta: float) -> void:
 	model.move_speed = Vector2(velocity.x, velocity.z).length()
 	model.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	# Duck behind cover once there; sneak crouched while hunting for someone they've lost.
-	model.crouch = move_toward(model.crouch, 1.0 if _wants_crouch() else 0.0, delta * 4.0)
+	model.crouch = move_toward(model.crouch, 1.0 if _wants_crouch() and not _ladder else 0.0, delta * 4.0)
+	model.climb = move_toward(model.climb, 1.0 if _ladder else 0.0, delta * 5.0)
+	aim.visible = _ladder == null          # gun slung while they climb
+	if _ladder:
+		model.move_velocity = Vector3.ZERO
+		model.move_speed = 0.0
 	aim.position.y = EYE - model.crouch * CROUCH_DROP
 
 
@@ -422,6 +431,8 @@ func _act(delta: float) -> void:
 		reloading -= delta
 		if reloading <= 0.0:
 			_finish_reload()
+	if _ladder:
+		return
 	if state != State.COMBAT and state != State.COVER:
 		return
 	if incapacitated() or _target_dead():
@@ -565,7 +576,36 @@ func _strike() -> void:
 
 # ------------------------------------------------------------------ moving
 
+## Their path goes up or down a ladder: climb it.
+func _on_link(details: Dictionary) -> void:
+	var owner_node: Object = details.get("owner")
+	if owner_node == null or not owner_node.has_meta("ladder") or _ladder:
+		return
+	var l: Ladder = owner_node.get_meta("ladder")
+	var entry: Vector3 = details.get("link_entry_position", global_position)
+	var exit: Vector3 = details.get("link_exit_position", global_position)
+	_ladder = l
+	_ladder_dir = 1.0 if exit.y > entry.y else -1.0
+	_climb = l.begin(self, _ladder_dir < 0.0)
+
+
+func _climb_move(delta: float) -> void:
+	_yaw_target = _ladder.yaw_to_wall()
+	if downed() or incapacitated() or not _ladder.step(self, _climb, _ladder_dir, delta):
+		_ladder = null
+		_climb = {}
+		velocity = Vector3.ZERO
+	model.climb_rate = _ladder_dir * Ladder.CLIMB_SPEED if _climb.get("phase", "") == "rungs" else 0.0
+
+
+func climbing() -> bool:
+	return _ladder != null
+
+
 func _move(delta: float) -> void:
+	if _ladder:
+		_climb_move(delta)
+		return
 	var want := Vector3.ZERO
 	var speed := 0.0
 	var moving := true

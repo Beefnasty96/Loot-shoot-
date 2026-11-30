@@ -42,6 +42,9 @@ var aim_pitch := 0.0               ## Radians, positive = looking up.
 var move_speed := 0.0              ## m/s
 var move_velocity := Vector3.ZERO  ## World-space ground velocity (m/s). Gives the gait its direction: strafing, backing up.
 var crouch := 0.0                  ## 0..1
+var climb := 0.0                   ## 0..1: on a ladder, hands and feet on the rungs (the ladder is ahead, +Z)
+var climb_rate := 0.0              ## m/s up (+) or down (-) the ladder
+var _climb_phase := 0.0
 var grip_right: Node3D             ## World-space wrist targets for PoseMode.PISTOL.
 var grip_left: Node3D
 var grip_point: Node3D             ## What the hands wrap around (pistol grip centre).
@@ -301,6 +304,7 @@ func _process(delta: float) -> void:
 		var lum := c.get_luminance()
 		_body_mat.set_shader_parameter("skin_tone", c.lerp(Color(lum * 1.05, lum * 1.02, lum * 1.08), shock * 0.7).lightened(shock * 0.08))
 	_gait(delta)
+	_climb_phase = fmod(_climb_phase + climb_rate * delta / (2.0 * 0.3048) + 1.0, 1.0)   # a hand-over-hand cycle every two rungs
 	_pose()
 
 
@@ -321,11 +325,11 @@ func _gait(delta: float) -> void:
 		_g_dir = _g_dir.slerp(_g_vel / s, minf(1.0, delta * 12.0)).normalized()
 	_g_amp = move_toward(_g_amp, clampf((s - 0.08) / 0.7, 0.0, 1.0), delta * 4.0)
 	_g_run = clampf((s - 2.4) / 2.2, 0.0, 1.0) * (1.0 - crouch)
-	var cadence := (0.9 + 0.25 * s) * lerpf(1.0, 0.88, crouch)       # strides per second
+	var cadence := (0.9 + 0.25 * s) * lerpf(1.0, 1.08, crouch)       # strides per second (short quick steps crouched)
 	cadence /= 1.0 - 0.35 * absf(_g_dir.x)     # side-steps: quicker, shorter, so the legs don't cross
 	cadence = clampf(cadence, 0.8, 2.2)
 	_g_beta = lerpf(0.62, 0.4, _g_run)
-	_g_stroke = minf(s * _g_beta / cadence, lerpf(0.9, 0.8, crouch))
+	_g_stroke = minf(s * _g_beta / cadence, lerpf(0.9, 0.5, crouch))
 	if _g_amp > 0.0:
 		_phase = fmod(_phase + delta * cadence, 1.0)
 
@@ -378,6 +382,7 @@ func _pose() -> void:
 	var bad := 1.0 if hurt.leg_l >= hurt.leg_r else -1.0       # side of the worse leg (+1 = their left)
 	var standing := (1.0 - kneel) * (1.0 - sit)
 	drop += limp * 0.03 * standing
+	drop -= crouch * 0.08 * _g_amp      # crouch-walking rides a little higher than a still crouch
 	drop = lerpf(drop, hips_y - 0.55, kneel * (1.0 - sit))
 	drop = lerpf(drop, hips_y - 0.17, sit)
 	var hunch: float = clampf(hurt.torso * 0.45 + pain * 0.15 + shock * 0.15, 0.0, 0.6) * (1.0 - sit * 0.5)
@@ -407,6 +412,7 @@ func _pose() -> void:
 			want.origin.y -= drop + absf(buckle) + bob * cos(TAU * 2.0 * _phase) + _stride_drop() * standing
 			want.origin.x += sin(TAU * _phase) * lerpf(0.022, 0.008, _g_run) * _g_amp * standing
 			want = _rot(want, Vector3.UP, _hip_yaw() * standing)
+			want.origin += Vector3(0.0, -0.04 + sin(TAU * _climb_phase * 2.0) * 0.02, 0.02) * climb
 			want.origin.x -= bad * limp * 0.05 * standing         # weight onto the good leg
 			want = _rot(want, Vector3.FORWARD, bad * limp * 0.07 * standing)
 			want = _rot(want, Vector3.RIGHT, -0.25 * sit)          # sitting: pelvis rolls back
@@ -439,7 +445,12 @@ func _pose() -> void:
 			ankle.y += float(cyc[1]) * gait
 			var foot_pitch := float(cyc[2]) * gait * _g_dir.z     # backing up lands toes first
 			ankle.x += side * (crouch * 0.09 + absf(_g_dir.x) * 0.04 * gait)   # wider base crouched or side-stepping
+			if climb > 0.0:   # on the rungs: one foot a rung or two above the other, toes on the bar
+				var up := 0.2 + 0.16 * sin(TAU * _climb_phase + (0.0 if side > 0 else PI))
+				ankle = ankle.lerp(_rest_global[foot_i].origin + Vector3(side * 0.02, up, 0.17), climb)
+				foot_pitch *= 1.0 - climb
 			var pole := Vector3(side * 0.15, 0.0, 1.0)
+			pole = pole.lerp(Vector3(side * 0.4, 0.3, 1.0), climb)
 			var mine: float = hurt.leg_l if side > 0 else hurt.leg_r
 			# Favour a hurt leg: weight off it, foot lifted onto the toes and a little forward.
 			ankle += Vector3(0.0, 0.05, 0.06) * mine * standing
@@ -500,6 +511,11 @@ func _pose() -> void:
 					pole = pole.lerp(Vector3(side * 0.8, -0.6, -0.6), _clutch_k)
 					hand_dir = hand_dir.lerp((Vector3(0.0, clutch_skel.y, 0.0) - clutch_skel).normalized() + Vector3(0, -0.3, 0), _clutch_k)
 				target += Vector3(tremble, tremble * 0.5, 0.0)
+			if climb > 0.0:   # hands on the rungs, opposite hand to foot
+				var reach := 0.32 + 0.15 * sin(TAU * _climb_phase + (PI if side > 0 else 0.0))
+				target = target.lerp(sh + Vector3(-side * 0.02, reach, 0.3), climb)
+				pole = pole.lerp(Vector3(side * 0.8, -0.6, -0.2), climb)
+				hand_dir = hand_dir.lerp(Vector3(0.0, 0.5, 1.0), climb)
 			var elbow := _two_bone(sh, target, l1, l2, pole)
 			want = _aim(neutral, i, elbow - sh)
 			want = _apply_react(want, "arm_l" if side > 0 else "arm_r", 1.0)

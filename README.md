@@ -56,7 +56,9 @@ Gear (`scripts/character/`):
 | `GearDB` | Catalogue |
 | `GearInstance` | One copy: colour, condition, contents (for bags) |
 | `Equipment` | Slots: head, face, shirt, jacket, vest, hands, legs, feet, back, belt, accessory; totals weight/storage |
-| `CharacterModel` | Builds the visuals: rebinds clothes to the character's skeleton, mounts rigid items on bones, hides covered regions, applies appearance, procedural pose (IK arms/legs, walk, crouch, aim) |
+| `CharacterModel` | Builds the visuals: rebinds clothes to the character's skeleton, mounts rigid items on bones, hides covered regions, applies appearance, procedural pose (IK arms/legs, walk, crouch, aim, ladder climbing) |
+
+**Walking** is procedural and foot-planted. A foot on the ground slides back under the body at exactly the walking speed, so it doesn't skate. Cadence and stride come from the speed. It's direction-aware: walking backwards lands toes first, and side-steps are quicker and shorter so the legs don't cross. The heel strikes and the foot rolls off the toes. The hips bob twice a stride, sway over the planted leg, turn with the swinging leg and sink a little for long strides. The chest turns back against the hips (held steady when aiming a gun). The body leans into the walk, and the arms swing against the legs with more elbow bend when running. **Crouch-walking** takes short, quick steps on a wider base. The swing foot stays lower, the lean is deeper and the hips ride a little higher than a still crouch.
 
 Test gear (built by `tools/blender/gear_build.py`): T-shirt, field jacket, cargo pants, work boots, gloves, beanie, chest rig, baseball cap, 25 L daypack. 
 
@@ -187,6 +189,8 @@ godot --headless --fixed-fps 60 -s tools/tests/pad_menu_test.gd  # menus on a ga
 godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoom, aim sensitivity, crouch toggle/hold, lean hold/toggle, saved settings
 godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 pieces, 2-4 holes, breaks, pieces fall, some stay, range panel comes back
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
+godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop
+godot --headless --fixed-fps 60 -s tools/tests/roof_access_test.gd # every school: outside ladder, roof room + hatch, AI paths, you climb up and down, an enemy climbs
 ```
 
 ## Bodies and hit reactions
@@ -297,7 +301,15 @@ Main menu > "Play (random mission)" picks a map type for the level; "Play (subur
 - **Occupants:** 6 to 20, more in bigger schools, spread over every floor. One always watches the front doors.
 - **Start:** in the parking lot out front (three rows of stalls, parked cars, light poles, a flag pole), at the spot nobody inside can see.
 - **Textures:** `assets/textures/school/` ships with 91 original textures made by `tools/textures/make_school_textures.py`: painted and glazed block in 15 colours, drywall, glazed and subway wall tile, pool mosaic, 9 bricks, 10 VCT patterns, 5 terrazzos, hex, quarry, ceramic and epoxy floors, pool-deck tile, 3 gym maples and a stage floor, 6 carpets, rubber stair treads, 6 lay-in ceilings (one water-stained), 4 flat roofs, lot asphalt, sidewalks, a worn lawn, counters, desk laminates and auditorium velour. Each kind of room gets what it would really have: hex or ceramic tile in restrooms, quarry tile in the kitchen, epoxy in locker rooms, mosaic round the pool, and the school colours (maroon, navy, gold) only in the halls. Drop more in to add to the pools (`assets/textures/README.md`).
+- **Roof access:** every school has a steel ladder up an outside wall (round the back when it can be, on a stretch kept clear of windows), with the rails bending over the parapet. On the roof is a small brick access room (9 ft square, steel door). Inside it, a roof hatch with a guard rail opens onto a ladder down into the top-floor hall, through a lined shaft in the ceiling. The lockers leave that bit of wall clear.
 - **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
+
+## Ladders (`scripts/levels/ladder.gd`)
+
+- Walk up to either end and press A ("Climb ladder" / "Climb down"). Push forward to climb, back to go down, about 3 ft a second.
+- Keep pushing at the top and you climb off: over the parapet onto the roof, or out of the hatch beside it. Push back at the bottom to step off.
+- Your hands are full on a ladder: no shooting, crouching or using things until you're off.
+- The AI uses ladders too. Each one has a navigation link, so enemies can follow you onto the roof. They sling the gun while they climb and can't shoot until they're off. Ladders cost more than stairs to the pathfinder, so enemies only use them when the roof is where they need to be.
 
 ## Loading screen
 
@@ -345,6 +357,7 @@ The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`)
 - **States:** idle/patrol, then suspicious, investigate, combat, cover, search, and back to idle. Holders hold their spot; pushers come and find you.
 - **Shooting:** a reaction delay when they first spot you, then aimed pairs. The error grows with distance, your movement, their own movement, and their wounds (hurt arms, blood loss, pain). They carry real magazines (lootable from the body), reload behind cover and drop the gun when they die.
 - **Knife enemies:** they rush you and stab or slash with the same blade model as your Ka-Bar.
+- **Crouching:** they duck once they reach cover, and crouch-walk slowly (about 2.5 mph) when they creep up on where they last saw or heard you, or search in the dark. Crouched, their eyes and gun sit 2 ft lower, so low cover hides them.
 - **Movement:** a navmesh is baked from the level at load. Doors are on their own physics layer, so paths go through doorways and the AI opens doors on the way. Wounded enemies limp and go down like anyone else, and they still shoot from the floor if their arms work.
 
 ## Your body
