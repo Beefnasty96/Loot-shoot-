@@ -190,6 +190,7 @@ godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoo
 godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 pieces, 2-4 holes, breaks, pieces fall, some stay, range panel comes back
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
 godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop
+godot --headless --fixed-fps 60 -s tools/tests/perf_report.gd     # per level: build time, nodes/meshes/tris/lights, frame cost, AI and animation share (add a renderer for draw calls; PERF_ONLY="school" to pick levels)
 godot --headless --fixed-fps 60 -s tools/tests/doorway_test.gd    # 6 schools + 6 houses: no furniture in any doorway, a body-sized box sweeps into every one
 godot --headless --fixed-fps 60 -s tools/tests/roof_access_test.gd # every school: outside ladder, roof room + hatch, AI paths, you climb up and down, an enemy climbs
 ```
