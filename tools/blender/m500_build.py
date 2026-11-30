@@ -42,8 +42,8 @@ REC_FRONT, REC_REAR = 25.0, -205.0
 REC_TOP, REC_BOT, REC_HW = 21.0, -40.0, 16.0
 FOREND_Y = (118.0, 340.0)   # at rest; the stroke takes it back 90 mm
 FOREND_Z, FOREND_A, FOREND_B = -31.0, 25.0, 20.0
-TRIGGER_Y = -160.0
-BUTT_Y = TRIGGER_Y - 13.875 * IN   # -512
+TRIGGER_Y = -146.0
+BUTT_Y = TRIGGER_Y - 13.875 * IN   # -498
 
 
 def cyl(name, r, y0, y1, mat, x=0.0, z=0.0, verts=24):
@@ -145,6 +145,57 @@ def loft(name, section, stations, mat, cx=0.0, cz=0.0):
     return ob
 
 
+def interp(line, y):
+    """z on a polyline of (y, z) points (y falling) at y."""
+    for (ya, za), (yb, zb) in zip(line, line[1:]):
+        if ya >= y >= yb:
+            t = 0.0 if ya == yb else (ya - y) / (ya - yb)
+            return za + (zb - za) * t
+    return line[-1][1] if y < line[-1][0] else line[0][1]
+
+
+def arc(cy, cz, r, a0, a1, n=8):
+    """Points round (cy, cz) from angle a0 to a1 (degrees, in the y-z plane)."""
+    return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cz + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+            for i in range(1, n + 1)]
+
+
+def sweep(name, path, width, thick, mat):
+    """A flat band (width across X, thickness in the y-z plane) along a y-z path."""
+    vs, faces = [], []
+    n = len(path)
+    for i, (y, z) in enumerate(path):
+        ya, za = path[max(0, i - 1)]
+        yb, zb = path[min(n - 1, i + 1)]
+        t = Vector((yb - ya, zb - za)).normalized()
+        nrm = Vector((-t.y, t.x)) * (thick / 2.0)
+        for sx, sn in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            vs.append((sx * width / 2.0, y + nrm.x * sn, z + nrm.y * sn))
+    for i in range(n - 1):
+        a, b = i * 4, (i + 1) * 4
+        faces += [[a + k, a + (k + 1) % 4, b + (k + 1) % 4, b + k] for k in range(4)]
+    faces += [[0, 1, 2, 3][::-1], [(n - 1) * 4 + k for k in range(4)]]
+    ob = from_data(name, vs, faces, mat)
+    smooth(ob, 50.0)
+    return ob
+
+
+def ring_loft(name, rings, mat):
+    """Join rings of equal vertex count into a capped, smooth body."""
+    n = len(rings[0])
+    vs = [v for r in rings for v in r]
+    faces = []
+    for j in range(len(rings) - 1):
+        a, b = j * n, (j + 1) * n
+        faces += [[a + i, b + i, b + (i + 1) % n, a + (i + 1) % n] for i in range(n)]
+    faces.append(list(range(n)))
+    last = (len(rings) - 1) * n
+    faces.append([last + i for i in range(n)][::-1])
+    ob = from_data(name, vs, faces, mat)
+    smooth(ob, 35.0)
+    return ob
+
+
 def build():
     anod = material("Anodized", (0.055, 0.057, 0.062), rough=0.5, metal=0.35)
     blued = material("Blued", (0.075, 0.08, 0.095), rough=0.32, metal=0.65)
@@ -211,39 +262,65 @@ def build():
             for i, s in enumerate((-1, 1))]
     forend = join([forend] + bars, "Forend")
 
-    # ---------------- trigger group: polymer guard under the rear of the receiver, the blade.
-    gy0, gy1 = TRIGGER_Y - 38.0, TRIGGER_Y + 42.0
-    guard = [box("GuardFront", -6.0, 6.0, gy1 - 7.0, gy1, -66.0, REC_BOT + 1.0, poly),
-             box("GuardBottom", -6.0, 6.0, gy0, gy1, -71.0, -64.0, poly),
-             box("GuardRear", -6.0, 6.0, gy0, gy0 + 9.0, -66.0, REC_BOT + 1.0, poly),
-             box("GuardTop", -8.0, 8.0, gy0, gy1, REC_BOT - 2.0, REC_BOT + 1.0, poly)]
-    for g in guard:
-        bevel(g, 1.5, 1)
-    guard = join(guard, "TriggerGuard")
+    # ---------------- trigger group: the housing under the rear of the receiver and a moulded
+    # D-shaped guard (traced from a photo of the 500): straight front, a tight bottom-front
+    # corner, a long flat bottom and a big round rear corner, 1.5 in below the receiver.
+    gy0, gy1 = TRIGGER_Y - 26.0, TRIGGER_Y + 36.0      # centreline of the loop, rear / front
+    gz = -73.0                                          # centreline of the bottom
+    path = [(gy1, REC_BOT + 2.0), (gy1 + 1.0, gz + 16.0)]
+    path += arc(gy1 - 13.0, gz + 14.0, 14.0, 0.0, -90.0)   # round bottom-front corner
+    path += arc(gy0 + 16.0, gz + 16.0, 16.0, -90.0, -180.0)   # round bottom-rear corner
+    path += [(gy0, REC_BOT + 2.0)]
+    housing = box("Housing", -8.5, 8.5, REC_REAR + 2.0, gy1 + 10.0, REC_BOT - 4.0, REC_BOT + 1.0, poly)
+    bevel(housing, 2.0, 2)
+    loop = sweep("GuardLoop", path, 7.0, 5.5, poly)
+    guard = join([housing, loop], "TriggerGuard")
     blade = []
-    for i in range(4):
-        a = math.radians(-20 + i * 14)
-        zc = -44.0 - i * 4.5
-        yc = TRIGGER_Y + 4.0 + math.sin(a) * 6.0 - i * 1.0
-        blade.append(box("Blade%d" % i, -3.0, 3.0, yc - 2.0, yc + 2.0, zc - 2.8, zc + 2.8, steel))
+    for i in range(6):
+        a = math.radians(-35 + i * 16)
+        zc = -46.0 - i * 3.6
+        yc = TRIGGER_Y + 3.0 + math.sin(a) * 5.0
+        blade.append(box("Blade%d" % i, -2.8, 2.8, yc - 2.2, yc + 2.2, zc - 2.2, zc + 2.2, steel))
     trigger = join(blade, "Trigger")
     # Tang safety on top at the rear, action release lever behind the guard (left).
     safety = box("Safety", -5.0, 5.0, REC_REAR + 18.0, REC_REAR + 30.0, REC_TOP - 1.0, REC_TOP + 3.0, poly)
     bevel(safety, 1.0, 1)
-    release = box("Release", -10.0, -6.0, gy0 - 2.0, gy0 + 8.0, -50.0, -42.0, steel)
+    release = box("Release", -10.5, -7.0, gy0 - 10.0, gy0 - 2.0, -50.0, -43.0, steel)
     rec = join([rec, release], "Receiver")
 
-    # ---------------- stock: standard synthetic, drop at comb ~1.5 in, at heel ~2.5 in.
-    pad_y = BUTT_Y + 22.0
-    prof = [(REC_REAR + 2, REC_TOP - 10), (REC_REAR - 40, 2.0), (REC_REAR - 110, -12.0), (pad_y, -37.0),
-            (pad_y, -164.0), (-445.0, -144.0), (-380.0, -116.0), (-320.0, -93.0), (-272.0, -74.0),
-            (-238.0, -59.0), (-214.0, -47.0), (REC_REAR + 2, REC_BOT + 1)]
-    hw = lambda y: 15.5 if y > -215 else min(21.0, 15.5 + (-215 - y) * 0.022)  # noqa: E731
-    stock = tapered_prism("Stock", prof, hw, poly)
-    bevel(stock, 4.0, 2, 25.0)
-    pad_prof = [(pad_y + 1, -36.0), (BUTT_Y, -38.0), (BUTT_Y + 6, -168.0), (pad_y + 1, -165.0)]
-    pad = tapered_prism("Pad", pad_prof, lambda y: 21.5, rubber)
-    bevel(pad, 3.0, 2, 25.0)
+    # ---------------- stock: the standard synthetic one, traced from a photo of a 500. The comb
+    # falls from the tang and runs back with a little drop to the heel; underneath, a
+    # semi-pistol-grip curve behind the guard, then a straight line out to the toe; a deep
+    # butt (5.4 in) with a thick rubber pad. Built as rounded sections, slim at the wrist.
+    pad_y = BUTT_Y + 27.0
+    # (Its front reaches under the receiver to the guard: hidden inside down to the receiver's
+    # bottom, then the grip's front curve starts right behind the guard.)
+    top = [(gy0 - 4.0, REC_TOP - 10), (REC_REAR - 2, REC_TOP - 10), (-218.0, -2.0), (-234.0, -13.0),
+           (-260.0, -18.0), (-300.0, -21.0), (-400.0, -27.0), (pad_y, -32.0)]
+    bot = [(gy0 - 4.0, REC_BOT - 1.0), (-184.0, -50.0), (-194.0, -63.0), (-206.0, -78.0), (-222.0, -92.0),
+           (-240.0, -101.0), (-258.0, -104.0), (-274.0, -101.0), (-290.0, -95.0), (-310.0, -96.0),
+           (-335.0, -104.0), (-380.0, -119.0), (-430.0, -136.0), (pad_y, -163.0)]
+
+    def hw(y):
+        if y > -215.0:
+            return 15.0
+        if y > -300.0:
+            return 15.5 + (-215.0 - y) * 0.012     # the wrist: about 1.3 in
+        return min(21.0, 16.5 + (-300.0 - y) * 0.022)
+
+    ys = sorted({y for y, _ in top} | {y for y, _ in bot} | {gy0 - 4.0 - k * 10.0 for k in range(1, 32)}, reverse=True)
+    ys = [y for y in ys if y >= pad_y]
+    rings = []
+    for y in ys:
+        zt, zb = interp(top, y), interp(bot, y)
+        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=24)])
+    stock = ring_loft("Stock", rings, poly)
+    pr = []
+    for k, y in enumerate((pad_y + 0.5, pad_y - 4.0, BUTT_Y + 4.0, BUTT_Y)):
+        zt, zb = -32.0 - k * 0.7, -163.0 - k * 1.0
+        shrink = 0.0 if k < 3 else 3.0
+        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=24)])
+    pad = ring_loft("Pad", pr, rubber)
 
     empty("Muzzle", (0, BARREL_END + 1.0, 0))
     empty("EjectionPort", (REC_HW + 2.0, -42.0, 3.0))
@@ -251,7 +328,7 @@ def build():
     empty("SightRear", (0, REC_REAR + 34.0, REC_TOP))
 
     # Wrist (grip) frame for the arms: front strap from its top behind the guard, down and back.
-    ang = 60.0
+    ang = 44.0
     dims = {
         "barrel_in": (BARREL_END) / IN,
         "overall_length_in": (BARREL_END + 1.0 - BUTT_Y) / IN,
@@ -259,10 +336,10 @@ def build():
         "receiver_width_in": 2 * REC_HW / IN,
         "sight_front": [0.0, (BARREL_END - 8.0) * S, (BARREL_R + 3.0) * S],
         "sight_rear": [0.0, (REC_REAR + 34.0) * S, REC_TOP * S],
-        "wrist_front_top": [-205.0 * S, -43.0 * S],
+        "wrist_front_top": [-188.0 * S, -55.0 * S],
         "wrist_angle_deg": ang,
-        "wrist_depth_m": 46.0 * S,
-        "wrist_width_m": 31.0 * S,
+        "wrist_depth_m": 52.0 * S,
+        "wrist_width_m": 33.0 * S,
         "trigger_face": [(TRIGGER_Y - 3.0) * S, -52.0 * S],
         "safety": [0.0, (REC_REAR + 24.0) * S, (REC_TOP + 3.0) * S],
         "forend_y": [FOREND_Y[0] * S, FOREND_Y[1] * S],
