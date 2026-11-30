@@ -1113,6 +1113,8 @@ func life_ring(n: Node3D, _w: float) -> void:
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.2
 	tm.outer_radius = 0.32
+	tm.rings = 16
+	tm.ring_segments = 8
 	torus.mesh = tm
 	torus.material_override = k.flat("ring_orange", Color(0.95, 0.4, 0.08), 0.5)
 	torus.position = Vector3(0, 1.5, 0.08)

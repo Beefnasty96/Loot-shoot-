@@ -291,6 +291,56 @@ func _connected(r: Dictionary) -> bool:
 	return count >= free * 0.6 or count > 60
 
 
+## Same answer as _connected() after marking `rect`, but usually without walking the
+## whole room: if the free cells round the new block form one unbroken run, nothing
+## that was connected can have been cut off (any way through the block can go round
+## it along that run). Only when the run is broken (or a doorway is covered) does it
+## fall back to the full search. Furnishing a school went from ~3 s to well under 1.
+func _still_connected(r: Dictionary, before: PackedByteArray, rect: Rect2) -> bool:
+	# Small rooms are cheap to search in full, and there the "leave a fair bit of floor"
+	# rule can bite, which the ring doesn't see.
+	if r.gw * r.gh < 2500 or not r.get("bfs_ok", false):
+		r.bfs_ok = _connected(r)
+		return r.bfs_ok
+	var grown := rect.grow(CLEAR)
+	var a := _cell_of(r, grown.position)
+	var b := _cell_of(r, grown.end)
+	for e: Vector2 in r.entries:
+		var c := _cell_of(r, e)
+		if c.x >= a.x and c.x <= b.x and c.y >= a.y and c.y <= b.y:
+			return _connected(r)
+	# Walk the ring of cells just outside the block, in order round it.
+	var ring: Array[Vector2i] = []
+	for x in range(a.x - 1, b.x + 2):
+		ring.append(Vector2i(x, a.y - 1))
+	for y in range(a.y, b.y + 1):
+		ring.append(Vector2i(b.x + 1, y))
+	for x in range(b.x + 1, a.x - 2, -1):
+		ring.append(Vector2i(x, b.y + 1))
+	for y in range(b.y, a.y - 1, -1):
+		ring.append(Vector2i(a.x - 1, y))
+	var W: int = r.gw
+	var H: int = r.gh
+	var runs := 0
+	var prev := false
+	var first := false
+	for i in ring.size():
+		var c: Vector2i = ring[i]
+		var free := c.x >= 0 and c.y >= 0 and c.x < W and c.y < H and before[c.y * W + c.x] == 0
+		if i == 0:
+			first = free
+		elif free and not prev:
+			runs += 1
+		prev = free
+	if first and not prev:
+		runs += 1          # the run that starts the ring
+	elif first and prev and runs == 0:
+		runs = 1           # free all the way round
+	if runs <= 1:
+		return true
+	return _connected(r)
+
+
 func _overlaps(rect: Rect2, list: Array, pad := 0.0) -> bool:
 	for o: Rect2 in list:
 		if rect.grow(pad).intersects(o, false) and rect.grow(pad).intersection(o).get_area() > 0.0005:
@@ -300,6 +350,28 @@ func _overlaps(rect: Rect2, list: Array, pad := 0.0) -> bool:
 
 ## Put piece `fn` (w along the wall, d deep) in room r.
 ## opts: sides (Array), tall, corner, center, rot, args (extra builder args), near (Rect2 to sit in front of).
+## Rooms of every building in the level (the house adds its neighbours').
+func _all_rooms() -> Array:
+	return plan
+
+
+var _sun_rooms: Array = []     # [Rect2, top y] per room, cached for _casts_sun
+
+
+## Indoors (the middle of it is in a room, and it doesn't reach the room's ceiling-top):
+## no sun shadow. Outer walls' brick skins sit outside the room line, roofs above it.
+func _casts_sun(box: AABB) -> bool:
+	if _sun_rooms.is_empty():
+		for r: Dictionary in _all_rooms():
+			var top: float = (r.floor + r.get("nb", 1)) * storey_h
+			_sun_rooms.append([Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0), top])
+	var c := Vector2(box.get_center().x, box.get_center().z)
+	for e: Array in _sun_rooms:
+		if (e[0] as Rect2).grow(-0.01).has_point(c) and box.end.y <= float(e[1]) - 0.05:
+			return false
+	return true
+
+
 ## Every piece of furniture placed: {fn, room, aabb} (world AABB of its meshes, taken
 ## before batching merges them). Tests use it to check doorways stay clear.
 var furniture_log: Array = []
@@ -412,7 +484,7 @@ func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictio
 				continue
 		var before: PackedByteArray = r.grid.duplicate()
 		_grid_mark(r, rect, 1)
-		if not _connected(r):
+		if not _still_connected(r, before, rect):
 			r.grid = before
 			continue
 		r.items.append(rect)

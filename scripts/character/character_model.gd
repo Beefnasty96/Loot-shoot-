@@ -259,6 +259,58 @@ func _cache_skeleton() -> void:
 			var p := _parent[i]
 			var d := _rest_global[i].origin - _rest_global[p].origin if p >= 0 else Vector3.UP
 			_child_dir[i] = _rest_global[i].basis.inverse() * d.normalized() * 0.03
+	# What each bone is, worked out once (the pose used to compare names every frame).
+	_role.resize(n)
+	_side.resize(n)
+	_link_a.resize(n)
+	_link_b.resize(n)
+	_curl_k.resize(n)
+	for i in n:
+		var name := skeleton.get_bone_name(i)
+		_side[i] = 1.0 if name.begins_with("Left") else -1.0
+		_link_a[i] = -1
+		_link_b[i] = -1
+		_curl_k[i] = 0.0
+		if name == "Hips":
+			_role[i] = R_HIPS
+		elif name == "Spine":
+			_role[i] = R_SPINE
+		elif name == "UpperChest":
+			_role[i] = R_CHEST
+		elif name == "Head":
+			_role[i] = R_HEAD
+		elif name.ends_with("UpperLeg"):
+			_role[i] = R_LEG
+			_link_a[i] = _b(name.replace("Upper", "Lower"))
+			_link_b[i] = _b(name.replace("UpperLeg", "Foot"))
+		elif name.ends_with("UpperArm"):
+			_role[i] = R_ARM
+			_link_a[i] = _b(name.replace("Upper", "Lower"))
+			_link_b[i] = _b(name.replace("UpperArm", "Hand"))
+		elif name.contains("Index") or name.contains("Middle") or name.contains("Ring") or name.contains("Little") or name.contains("Thumb"):
+			_role[i] = R_FINGER
+			_link_a[i] = _b(("Left" if _side[i] > 0 else "Right") + "Hand")
+			_curl_k[i] = 0.35 if name.contains("Thumb") else (0.8 if name.ends_with("Proximal") else 1.0)
+		else:
+			_role[i] = R_OTHER
+	_i_hips = _b("Hips")
+	_i_lul = _b("LeftUpperLeg")
+	_i_lfoot = _b("LeftFoot")
+	_i_lua = _b("LeftUpperArm")
+	_i_rua = _b("RightUpperArm")
+
+
+enum { R_OTHER, R_HIPS, R_SPINE, R_CHEST, R_HEAD, R_LEG, R_ARM, R_FINGER }
+var _role := PackedInt32Array()
+var _side := PackedFloat32Array()
+var _link_a := PackedInt32Array()     # leg: knee, arm: forearm, finger: hand
+var _link_b := PackedInt32Array()     # leg: foot, arm: hand
+var _curl_k := PackedFloat32Array()
+var _i_hips := -1
+var _i_lul := -1
+var _i_lfoot := -1
+var _i_lua := -1
+var _i_rua := -1
 
 
 func _b(name: String) -> int:
@@ -303,9 +355,43 @@ func _process(delta: float) -> void:
 		var c := appearance.skin_tone
 		var lum := c.get_luminance()
 		_body_mat.set_shader_parameter("skin_tone", c.lerp(Color(lum * 1.05, lum * 1.02, lum * 1.08), shock * 0.7).lightened(shock * 0.08))
-	_gait(delta)
-	_climb_phase = fmod(_climb_phase + climb_rate * delta / (2.0 * 0.3048) + 1.0, 1.0)   # a hand-over-hand cycle every two rungs
+	# Far away or off screen, pose less often (the time adds up, so the gait keeps pace).
+	_lod_dt += delta
+	_lod_wait -= 1
+	if _lod_wait > 0:
+		return
+	_lod_wait = _lod_interval()
+	if _lod_first:      # spread the people who share an interval over different frames
+		_lod_first = false
+		_lod_wait += randi() % _lod_wait
+	var dt := _lod_dt
+	_lod_dt = 0.0
+	_gait(dt)
+	_climb_phase = fmod(_climb_phase + climb_rate * dt / (2.0 * 0.3048) + 1.0, 1.0)   # a hand-over-hand cycle every two rungs
 	_pose()
+
+
+## Pose every frame up close or on screen nearby; every 2nd frame on screen past 25 m;
+## every 4th off screen. Off by setting `lod` false (tests, cut-scenes).
+var lod := true
+var _lod_dt := 0.0
+var _lod_wait := 0
+var _lod_first := true
+
+
+func _lod_interval() -> int:
+	if not lod:
+		return 1
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return 1
+	var at := global_position + Vector3(0, 1.0, 0)
+	var d := cam.global_position.distance_to(at)
+	if d < 8.0:
+		return 1
+	if cam.is_position_in_frustum(at) or cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(at + Vector3(0, 0.8, 0)):
+		return 1 if d < 25.0 else 2
+	return 4
 
 
 ## Foot-planted gait. A planted foot slides back under the body at exactly the travel speed,
@@ -337,7 +423,7 @@ func _gait(delta: float) -> void:
 ## Legs are nearly straight standing, so the hips sink a little to let the feet reach
 ## half a stroke in front and behind (plus a touch of knee bend).
 func _stride_drop() -> float:
-	var leg := _rest_global[_b("LeftUpperLeg")].origin.y - _rest_global[_b("LeftFoot")].origin.y
+	var leg := _rest_global[_i_lul].origin.y - _rest_global[_i_lfoot].origin.y
 	var half := _g_stroke * 0.5
 	return (leg - sqrt(maxf(leg * leg - half * half, 0.0)) + 0.015) * _g_amp * (1.0 - crouch)
 
@@ -377,7 +463,7 @@ func _pose() -> void:
 	var curl := 1.25 if two_hand else 0.35
 	var drop := crouch * 0.42
 	# Wounded: favour the worse leg, hunch over torso wounds, breathe hard, go down.
-	var hips_y := _rest_global[_b("Hips")].origin.y
+	var hips_y := _rest_global[_i_hips].origin.y
 	var limp: float = maxf(hurt.leg_l, hurt.leg_r)
 	var bad := 1.0 if hurt.leg_l >= hurt.leg_r else -1.0       # side of the worse leg (+1 = their left)
 	var standing := (1.0 - kneel) * (1.0 - sit)
@@ -393,7 +479,7 @@ func _pose() -> void:
 	if _clutch_k > 0.0:
 		clutch_side = 1.0 if clutch_skel.x >= 0.0 else -1.0
 		var arm_on := "arm_l" if clutch_side > 0 else "arm_r"
-		if hurt[arm_on] > 0.4 or clutch_skel.distance_to(_rest_global[_b("LeftUpperArm" if clutch_side > 0 else "RightUpperArm")].origin) < 0.45:
+		if hurt[arm_on] > 0.4 or clutch_skel.distance_to(_rest_global[_i_lua if clutch_side > 0 else _i_rua].origin) < 0.45:
 			clutch_side = -clutch_side   # use the other hand on a wounded arm or shoulder
 
 	for i in n:
@@ -401,10 +487,10 @@ func _pose() -> void:
 		var pg: Transform3D = G[p] if p >= 0 else Transform3D.IDENTITY
 		var neutral: Transform3D = pg * _rest_local[i]
 		var want := neutral
-		var name := skeleton.get_bone_name(i)
-		var side := 1.0 if name.begins_with("Left") else -1.0
+		var role := _role[i]
+		var side := _side[i]
 
-		if name == "Hips":
+		if role == R_HIPS:
 			var buckle := (_react_angle("leg_l") + _react_angle("leg_r")) * 0.25
 			# Two bobs a stride (low at heel strike, high over the planted foot), sway onto the
 			# planted leg, and the pelvis turns with the swinging leg.
@@ -416,28 +502,28 @@ func _pose() -> void:
 			want.origin.x -= bad * limp * 0.05 * standing         # weight onto the good leg
 			want = _rot(want, Vector3.FORWARD, bad * limp * 0.07 * standing)
 			want = _rot(want, Vector3.RIGHT, -0.25 * sit)          # sitting: pelvis rolls back
-		elif name == "Spine":
+		elif role == R_SPINE:
 			# Lean into the travel: more when running, a lot when crouch-walking.
 			var lean := (0.04 + 0.14 * _g_run + 0.12 * crouch) * _g_amp * standing
 			want = _rot(neutral, Vector3.UP, -_hip_yaw() * standing * (1.0 if two_hand else 1.5) * 0.6)
 			want = _rot(want, Vector3.RIGHT, crouch * 0.25 + hunch * 0.55 + sit * 0.2 + lean * _g_dir.z)
 			want = _rot(want, Vector3.BACK, -lean * _g_dir.x * 0.5)
 			want = _apply_react(want, "torso", 0.4)
-		elif name == "UpperChest":
+		elif role == R_CHEST:
 			var pitch := aim_pitch * (0.45 if two_hand else 0.15)
 			want = _rot(neutral, Vector3.UP, -_hip_yaw() * standing * (1.0 if two_hand else 1.5) * 0.4)
 			want = _rot(want, Vector3.LEFT, pitch - hunch * 0.45 - breath)
 			if clutch_side != 0.0:
 				want = _rot(want, Vector3.FORWARD, -clutch_side * 0.12 * _clutch_k * (hurt.torso + 0.3))   # curl toward the wound
 			want = _apply_react(want, "torso", 0.6)
-		elif name == "Head":
+		elif role == R_HEAD:
 			want = _rot(neutral, Vector3.LEFT, aim_pitch * 0.4 - shock * 0.55 - hurt.head * 0.2 + tremble)
 			want = _rot(want, Vector3.FORWARD, hurt.head * 0.15 + tremble)
 			want = _apply_react(want, "head", 1.0)
-		elif name.ends_with("UpperLeg"):
+		elif role == R_LEG:
 			var hip := neutral.origin
-			var knee_i := _b(name.replace("Upper", "Lower"))
-			var foot_i := _b(name.replace("UpperLeg", "Foot"))
+			var knee_i := _link_a[i]
+			var foot_i := _link_b[i]
 			var ankle := _rest_global[foot_i].origin
 			var cyc := _leg_cycle(fmod(_phase + (0.0 if side > 0 else 0.5), 1.0))
 			var gait := _g_amp * standing
@@ -468,10 +554,10 @@ func _pose() -> void:
 			want = _aim(neutral, i, knee - hip)
 			pending[knee_i] = ankle - knee
 			pending[foot_i] = foot_pitch * (1.0 - kneel) * (1.0 - sit)
-		elif name.ends_with("UpperArm"):
+		elif role == R_ARM:
 			var sh := neutral.origin
-			var low_i := _b(name.replace("Upper", "Lower"))
-			var hand_i := _b(name.replace("UpperArm", "Hand"))
+			var low_i := _link_a[i]
+			var hand_i := _link_b[i]
 			var l1 := _child_dir[i].length()
 			var l2 := _child_dir[low_i].length()
 			var target: Vector3
@@ -527,13 +613,14 @@ func _pose() -> void:
 				want = Transform3D(Basis(Vector3.RIGHT, -v) * _rest_global[i].basis, neutral.origin)
 			else:
 				want = _aim(neutral, i, v)
-		elif name.contains("Index") or name.contains("Middle") or name.contains("Ring") or name.contains("Little") or name.contains("Thumb"):
-			var hand := G[_b(("Left" if side > 0 else "Right") + "Hand")]
-			var palm_down := (hand.basis * (_rest_global[_b(("Left" if side > 0 else "Right") + "Hand")].basis.inverse() * Vector3.DOWN)).normalized()
+		elif role == R_FINGER:
+			var hi := _link_a[i]
+			var hand := G[hi]
+			var palm_down := (hand.basis * (_rest_global[hi].basis.inverse() * Vector3.DOWN)).normalized()
 			var d := (neutral.basis * _child_dir[i]).normalized()
 			var axis := d.cross(palm_down)
 			if axis.length() > 0.01:
-				var amount := curl * (0.35 if name.contains("Thumb") else (0.8 if name.ends_with("Proximal") else 1.0))
+				var amount := curl * _curl_k[i]
 				want = _rot(neutral, axis, amount * 0.75)
 		G[i] = want
 		var local := pg.affine_inverse() * want

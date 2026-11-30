@@ -60,6 +60,8 @@ func _ready() -> void:
 		var sm := SphereMesh.new()
 		sm.radius = 0.028
 		sm.height = 0.05
+		sm.radial_segments = 10      # the default 64 x 32 is ~4,000 triangles per knob
+		sm.rings = 5
 		k.mesh = sm
 		k.material_override = knob_m
 		k.position = Vector3(width / 2.0 - 0.07, -height / 2.0 + 0.92, side * (thickness / 2.0 + 0.03))

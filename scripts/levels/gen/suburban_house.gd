@@ -68,6 +68,8 @@ func _register_spot(r: Dictionary, best: Vector3) -> void:
 
 
 func build() -> void:
+	if batch_cell == 5.0:
+		batch_cell = 8.0
 	storey_h = FH
 	_rng.seed = layout_seed
 	clear_text = "HOUSE CLEAR"
@@ -151,6 +153,13 @@ func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
 const GAP_MIN := 10.0       ## Side yards between houses (wall to wall), m.
 const GAP_MAX := 13.0
 const HOUSE_KEYS := ["plan", "fx0", "fx1", "fz0", "fz1", "garage", "stair", "front_door_pos", "style", "stories", "_mirror", "_conns", "_ext_open", "_counts", "_paint", "_plain_paint", "_siding"]
+
+
+func _all_rooms() -> Array:
+	var out: Array = plan.duplicate()
+	for h: Dictionary in neighbours:
+		out.append_array(h.get("plan", []))
+	return out
 
 
 func _save_house() -> Dictionary:
