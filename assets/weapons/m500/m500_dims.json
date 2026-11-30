@@ -1,0 +1,39 @@
+{
+ "barrel_in": 18.5,
+ "overall_length_in": 38.713582677165356,
+ "length_of_pull_in": 13.874999999999998,
+ "receiver_width_in": 1.2598425196850394,
+ "sight_front": [
+  0.0,
+  0.4619,
+  0.0137
+ ],
+ "sight_rear": [
+  0.0,
+  -0.171,
+  0.021
+ ],
+ "wrist_front_top": [
+  -0.20500000000000002,
+  -0.043000000000000003
+ ],
+ "wrist_angle_deg": 60.0,
+ "wrist_depth_m": 0.046,
+ "wrist_width_m": 0.031,
+ "trigger_face": [
+  -0.163,
+  -0.052000000000000005
+ ],
+ "safety": [
+  0.0,
+  -0.181,
+  0.024
+ ],
+ "forend_y": [
+  0.11800000000000001,
+  0.34
+ ],
+ "forend_center_z": -0.031,
+ "forend_radius_m": 0.0225,
+ "forend_travel_m": 0.09
+}

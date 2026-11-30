@@ -37,7 +37,7 @@ func _ready() -> void:
 		# On its side. A knife's handle is modelled on the pistol-grip line: lay that flat first.
 		var flat := Basis(Vector3.RIGHT, deg_to_rad(-72.0)) if item.def.weapon_kind == "knife" else Basis()
 		m.basis = Basis(Vector3.FORWARD, PI / 2.0) * flat
-		var long_gun := item.def.weapon_kind == "rifle"
+		var long_gun := item.def.weapon_kind in ["rifle", "shotgun"]
 		m.position.y = 0.022 if long_gun else (0.013 if item.def.is_mag() else 0.015)   # the stock is the widest part
 		_ring(0.45 if long_gun else 0.22)
 		return

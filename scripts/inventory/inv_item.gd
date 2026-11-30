@@ -10,6 +10,7 @@ var rotated := false
 var gear: GearInstance          ## Wearable items.
 var mag_ammo: AmmoType          ## Magazines: what's loaded.
 var mag_count := 0
+var shells: Array[AmmoType] = []  ## Tube magazines: the shells in it, last loaded at the back (fed first).
 var wpn_chamber: AmmoType       ## Guns: round in the chamber (null = empty).
 var mods: Dictionary = {}       ## Weapons/parts: slot name -> InvItem mounted there (the attachment tree).
 var wpn_mag: InvItem:           ## Guns: the magazine in the magazine slot (null = none).
@@ -64,6 +65,43 @@ static func rifle(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvIt
 	return it
 
 
+## A Mossberg 500 with `shells` in the tube and (optionally) one chambered.
+static func shotgun(ammo: AmmoType, shells_in_tube := 5, chamber := true) -> InvItem:
+	var it := create("m500")
+	for i in mini(shells_in_tube, it.wpn_mag.def.mag_capacity):
+		it.wpn_mag.tube_push(ammo)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
+## Tube magazines: load one shell (it goes to the back, so it feeds first). False if full.
+func tube_push(ammo: AmmoType) -> bool:
+	if shells.size() >= def.mag_capacity:
+		return false
+	shells.append(ammo)
+	_tube_sync()
+	return true
+
+
+## Tube magazines: the next shell out (null if empty).
+func tube_pop() -> AmmoType:
+	if shells.is_empty():
+		return null
+	var a: AmmoType = shells.pop_back()
+	_tube_sync()
+	return a
+
+
+## Keep mag_count / mag_ammo (what the HUD and the rest read) in step with the tube.
+func _tube_sync() -> void:
+	mag_count = shells.size()
+	mag_ammo = shells.back() if not shells.is_empty() else null
+
+
+func tube_full() -> bool:
+	return def.mag_tube and shells.size() >= def.mag_capacity
+
+
 static func rounds(ammo_id: String, amount: int) -> InvItem:
 	return create(ammo_id, amount)
 
@@ -78,7 +116,10 @@ func footprint() -> Vector2i:
 ## Own weight plus everything inside it (rounds in a mag, contents of a bag).
 func weight() -> float:
 	var kg := def.weight_kg * count
-	if def.is_mag() and mag_ammo:
+	if def.mag_tube:
+		for a: AmmoType in shells:
+			kg += ItemDB.round_weight(a)
+	elif def.is_mag() and mag_ammo:
 		kg += mag_count * ItemDB.round_weight(mag_ammo)
 	for m: InvItem in mods.values():
 		kg += m.weight()
@@ -118,10 +159,15 @@ func info() -> String:
 	if def.is_mag():
 		lines.append("%d / %d  %s" % [mag_count, def.mag_capacity, mag_ammo.display_name if mag_ammo and mag_count > 0 else "empty"])
 	elif def.is_firearm():
-		var m := ("%d in the magazine" % wpn_mag.mag_count) if wpn_mag else "no magazine"
+		var m := ("%d in the %s" % [wpn_mag.mag_count, "tube" if wpn_mag.def.mag_tube else "magazine"]) if wpn_mag else "no magazine"
 		var c := (wpn_chamber.display_name + " chambered") if wpn_chamber else "chamber empty"
 		lines.append("%s, %s" % [m, c])
-		if wpn_mag and wpn_mag.mag_count > 0:
+		if wpn_mag and wpn_mag.def.mag_tube and wpn_mag.mag_count > 0:
+			var names: Array[String] = []
+			for i in range(wpn_mag.shells.size() - 1, -1, -1):
+				names.append(wpn_mag.shells[i].short_name)
+			lines.append("Tube (next first): " + ", ".join(names))
+		elif wpn_mag and wpn_mag.mag_count > 0:
 			lines.append("Loaded with " + wpn_mag.mag_ammo.display_name)
 		var st := WeaponDB.stats(self)
 		var extras := []
@@ -133,7 +179,10 @@ func info() -> String:
 			("  +" + ", ".join(extras)) if not extras.is_empty() else "", "" if st.working else "  MISSING " + ", ".join(st.missing).to_upper()])
 	elif def.is_ammo():
 		var a := AmmoDB.get_ammo(def.ammo_id)
-		lines.append("%d rounds. %d fps, %d ft-lb" % [count, roundi(a.muzzle_fps), roundi(a.muzzle_energy_ftlb())])
+		if a.is_shot():
+			lines.append("%d shells. %d x %.2f in pellets, %d fps, %d ft-lb" % [count, a.pellets, a.diameter_in, roundi(a.muzzle_fps), roundi(a.muzzle_energy_ftlb())])
+		else:
+			lines.append("%d %s. %d fps, %d ft-lb" % [count, "shells" if a.caliber == "12 gauge" else "rounds", roundi(a.muzzle_fps), roundi(a.muzzle_energy_ftlb())])
 	elif gear:
 		var cells := 0
 		for g: InvGrid in gear.grids:

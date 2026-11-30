@@ -104,11 +104,13 @@ func _ready() -> void:
 
 
 ## Fire one bullet. `velocity_factor` scales muzzle velocity for barrels shorter/longer than the reference.
-func fire(origin: Vector3, direction: Vector3, ammo: AmmoType, shooter: RID, velocity_factor := 1.0, exclude: Array[RID] = [], loudness := 1.0) -> Bullet:
+## A shotshell fires one per pellet: only the first `announce`s the shot to the AI.
+func fire(origin: Vector3, direction: Vector3, ammo: AmmoType, shooter: RID, velocity_factor := 1.0, exclude: Array[RID] = [], loudness := 1.0, announce := true) -> Bullet:
 	var b := Bullet.new()
 	b.exclude.append(shooter)
 	b.exclude.append_array(exclude)
-	gunshot.emit(origin, shooter, loudness)
+	if announce:
+		gunshot.emit(origin, shooter, loudness)
 	b.ammo = ammo
 	b.pos = origin
 	b.vel = direction.normalized() * ammo.muzzle_ms() * velocity_factor

@@ -143,3 +143,22 @@ for key, tip in TIPS.items():
         if tip:
             d.polygon(S(x - 2, top + 6, x + 2, top + 6, x, top), fill=tip)
     save(img, "ammo_" + key)
+
+# ---------------------------------------------------------------- 12 gauge (3 shotshells: plastic hull, brass head)
+SHELLS = {"00_buck": ((175, 30, 30), "buck"), "00_rr": ((40, 65, 140), "buck"), "1_buck": ((35, 110, 55), "buck"),
+          "4_buck": ((215, 165, 30), "buck"), "slug": ((30, 30, 30), "slug")}
+for key, (hc, kind) in SHELLS.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((15, 32, 49)):
+        top = 6 + (i % 2) * 5
+        hi = tuple(min(255, c + 45) for c in hc)
+        d.rounded_rectangle(S(x - 7, top, x + 7, 46), radius=2 * SS, fill=hc, outline=(25, 15, 15), width=SS)   # hull
+        d.rectangle(S(x - 4, top + 3, x - 2, 44), fill=hi)                                                    # shine
+        d.rectangle(S(x - 7, 44, x + 7, 58), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)              # brass head
+        d.rectangle(S(x - 8, 55, x + 8, 58), fill=(170, 130, 50))                                              # rim
+        if kind == "slug":
+            d.ellipse(S(x - 5, top - 3, x + 5, top + 5), fill=(120, 122, 128), outline=(60, 60, 60))           # the slug's nose
+        else:
+            for k in range(6):                                                                                 # crimp star
+                d.line(S(x, top + 3, x + (6 if k % 2 else -6) * (1 if k < 3 else 0.5), top + (1 if k % 3 else 4)), fill=(30, 15, 15), width=SS)
+    save(img, "ammo_" + key)

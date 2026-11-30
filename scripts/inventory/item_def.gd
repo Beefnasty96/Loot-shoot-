@@ -20,6 +20,7 @@ enum Category { GEAR, MAGAZINE, AMMO, MEDICAL, FOOD, VALUABLE, TECH, WEAPON, PAR
 @export var mag_capacity := 0                ## Magazine: rounds it holds.
 @export var caliber := ""
 @export var mag_family := ""                 ## Magazine: which guns' magazine slots take it (WeaponDB).
+@export var mag_tube := false                ## A shotgun's tube magazine: built into the gun, loaded a shell at a time, mixed loads.
 @export var weapon_id := ""                  ## Weapon: WeaponDB.WEAPONS id.
 @export var weapon_slot := ""                ## Weapon: "primary", "sidearm" or "melee".
 @export var weapon_kind := ""                ## Weapon: pistol, rifle, smg, shotgun, knife.

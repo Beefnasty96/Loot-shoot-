@@ -17,6 +17,12 @@ extends Node
 ##   magazine; the round already chambered stays what it was (like the real thing).
 ## - X: tap = reload (tactical keeps the chambered round; empty = slide release).
 ##   Hold = mag check (shows how many rounds are left).
+## - Pump guns (rig.anim "pump", the Mossberg 500): after a shot the empty hull stays in
+##   the chamber until you let go of the trigger, then it pumps (forend back: the hull
+##   flies out; forward: the next shell from the tube). X loads shells one at a time from
+##   loose shells in your rig and pockets, your chosen load first; tap fire to stop. The
+##   tube is last-in, first-out, so you can top it up with a slug to fire next. A shotshell
+##   fires every pellet as its own projectile, spread in the load's pattern.
 ## - Sights are zeroed for the rig's zero load and distance (1911: 25 yd, 230gr ball;
 ##   M4: 50 yd, M193 - which crosses again near 200 yd). Aimed shots follow real
 ##   sight geometry; hip fire converges on whatever the crosshair is on.
@@ -98,12 +104,20 @@ var _tp_parent: Node3D
 var _next_shot := 0.0
 var _charge := 1.0                   ## 0..1 through a charging-handle pull (1 = done).
 var _shots_in_burst := 0
+var pump_gun := false                ## rig.anim == "pump": tube magazine, pumped by hand.
+var spent := false                   ## Pump: a fired hull still in the chamber.
+var _pump := 1.0                     ## 0..1 through a pump stroke (1 = done).
+var _pump_stage := 0
+var _stop_loading := false
+var _shell_t := 0.0
+var _load_k := 0.0                   ## Pose blend while loading shells.
+var _last_hull := Color(0, 0, 0, 0)  ## Colour of the hull in the chamber (for the ejected empty).
 
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
-	for key in ["shot_45", "shot_45_supp", "shot_556", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
-			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release"]:
+	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_12ga", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
+			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull"]:
 		var path := "res://assets/audio/%s.wav" % key
 		if ResourceLoader.exists(path):
 			_streams[key] = load(path)
@@ -189,6 +203,7 @@ func register_weapon(root: Node3D, layer: int) -> void:
 		charging = root.find_child("ChargingHandle", true, false),
 		dust = root.find_child("DustCover", true, false),
 		selector = root.find_child("Selector", true, false),
+		forend = root.find_child("Forend", true, false),
 		hammer = root.find_child("Hammer", true, false),
 		trigger = root.find_child("Trigger", true, false),
 		magazine = root.find_child("Magazine", true, false),
@@ -200,6 +215,7 @@ func register_weapon(root: Node3D, layer: int) -> void:
 	d.mag_rest = d.magazine.position if d.magazine else Vector3.ZERO
 	d.hammer_rest = d.hammer.rotation if d.hammer else Vector3.ZERO
 	d.charging_rest = d.charging.position if d.charging else Vector3.ZERO
+	d.forend_rest = d.forend.position if d.forend else Vector3.ZERO
 	d.dust_rest = d.dust.rotation if d.dust else Vector3.ZERO
 	d.selector_rest = d.selector.rotation if d.selector else Vector3.ZERO
 	# Muzzle flash: a star sprite + a brief light.
@@ -257,11 +273,14 @@ func bind(item: InvItem) -> void:
 	var modes: Array = WeaponDB.weapon(gun.def.weapon_id).get("modes", ["semi"]) if gun else ["semi"]
 	if not (mode in modes):
 		mode = modes[0]
+	pump_gun = String(rig.anim) == "pump"
 	_build_models()
 	dust_open = false
 	_charge = 1.0
+	_pump = 1.0
+	spent = false
 	reloading = false
-	slide_locked = gun != null and gun.wpn_chamber == null and (gun.wpn_mag == null or gun.wpn_mag.mag_count == 0)
+	slide_locked = not pump_gun and gun != null and gun.wpn_chamber == null and (gun.wpn_mag == null or gun.wpn_mag.mag_count == 0)
 	hammer_down = false
 	refresh()
 
@@ -372,7 +391,13 @@ func _process(delta: float) -> void:
 			_shots_in_burst = 0
 	elif Input.is_action_just_pressed("fire"):
 		_shots_in_burst = 0
-		_try_fire(now)
+		if pump_gun and reloading:
+			_stop_loading = true          # tap fire to stop loading shells
+		else:
+			_try_fire(now)
+	# Pump guns work the action when you let go of the trigger.
+	if pump_gun and spent and _pump >= 1.0 and not reloading and not Input.is_action_pressed("fire"):
+		pump()
 	if notice_time > 0.0:
 		notice_time -= delta
 	if Input.is_action_just_pressed("ammo_next"):
@@ -394,7 +419,10 @@ func _process(delta: float) -> void:
 			_start_reload()
 
 	if reloading:
-		_update_reload(delta)
+		if pump_gun:
+			_update_shells(delta)
+		else:
+			_update_reload(delta)
 	_animate(delta)
 
 
@@ -402,7 +430,7 @@ func _process(delta: float) -> void:
 
 ## Returns true if a round went off.
 func _try_fire(now: float, auto := false) -> bool:
-	if reloading or _charge < 1.0 or (not auto and now - _last_shot < MIN_SHOT_INTERVAL):
+	if reloading or _charge < 1.0 or _pump < 1.0 or (not auto and now - _last_shot < MIN_SHOT_INTERVAL):
 		return false
 	if viewmodel and not viewmodel.can_fire() and player.effective_view() == Player.View.FIRST:
 		return false
@@ -415,7 +443,7 @@ func _try_fire(now: float, auto := false) -> bool:
 			_play("dry_fire")
 		_notify("It won't fire: no %s." % ", ".join(stats.missing))
 		return false
-	if chambered == null or slide_locked or hammer_down:
+	if chambered == null or slide_locked or hammer_down or spent:
 		if not hammer_down:
 			_play("dry_fire")
 		hammer_down = true
@@ -424,16 +452,21 @@ func _try_fire(now: float, auto := false) -> bool:
 	_shots_in_burst += 1
 	dust_open = true
 	var ammo := chambered
+	_last_hull = ammo.hull_color
 	_shoot(ammo)
-	if has_mag and mag_count > 0:
+	if pump_gun:
+		chambered = null
+		spent = true                     # the hull stays in until you pump
+	elif has_mag and mag_count > 0:
 		chambered = mag_ammo
 		mag_count -= 1
 	else:
 		chambered = null
 		slide_locked = true
 	_cycle = 0.0
-	_flash_time = 0.045
-	_eject_casing()
+	_flash_time = 0.06 if pump_gun else 0.045
+	if not pump_gun:
+		_eject_casing()
 	shot_fired.emit(ammo)
 	changed.emit()
 	return true
@@ -478,15 +511,19 @@ func _shoot(ammo: AmmoType) -> void:
 		var target: Vector3 = hit.position if not hit.is_empty() else cam_pos + fwd * 300.0
 		dir = (target - origin).normalized()
 	dir = _apply_spread(dir)
-	# Shot-to-shot velocity spread (vertical stringing at range).
-	var vf := velocity_factor(ammo)
-	if ammo.vel_sd_fps > 0.0:
-		vf *= 1.0 + randfn(0.0, ammo.vel_sd_fps) / ammo.muzzle_fps
-	Ballistics.fire(origin, dir, ammo, player.get_rid(), vf, player.hitbox_rids(), stats.loudness)
+	# Every pellet of a shotshell flies on its own, spread round the aim point in the
+	# load's pattern. Shot-to-shot velocity spread opens groups vertically at range.
+	for i in ammo.pellets:
+		var vf := velocity_factor(ammo)
+		if ammo.vel_sd_fps > 0.0:
+			vf *= 1.0 + randfn(0.0, ammo.vel_sd_fps) / ammo.muzzle_fps
+		var pd := pellet_dir(dir, ammo.pattern_moa) if ammo.pellets > 1 else dir
+		Ballistics.fire(origin, pd, ammo, player.get_rid(), vf, player.hitbox_rids(), stats.loudness, i == 0)
 
-	# Recoil from the bullet's momentum (+P loads kick harder). A rifle's stock and
-	# weight keep each kick small, but in auto it adds up (and drifts right-handed: up and right).
-	var momentum := ammo.mass_kg() * ammo.muzzle_ms() * velocity_factor(ammo)
+	# Recoil from the momentum of the bullet (or the whole shot charge) (+P loads kick
+	# harder). A rifle's stock and weight keep each kick small, but in auto it adds up
+	# (and drifts right-handed: up and right).
+	var momentum := ammo.payload_kg() * ammo.muzzle_ms() * velocity_factor(ammo)
 	var kick := momentum * float(rig.recoil_k) * (1.12 if ammo.plus_p else 1.0) * float(stats.recoil)
 	var yaw := randf_range(-0.3, 0.3) * kick
 	if _shots_in_burst > 1:
@@ -497,6 +534,17 @@ func _shoot(ammo: AmmoType) -> void:
 		viewmodel.kick(momentum * float(rig.view_kick) * float(stats.recoil))
 	bloom = minf(bloom + float(rig.bloom) * float(stats.recoil), 2.5)
 	_play(String(stats.sound) if stats.sound != "" else "shot_45")
+
+
+## One pellet's direction: round `dir` in a pattern `pattern_moa` across (that circle
+## holds about 90% of the pellets; denser in the middle, like a real pattern).
+static func pellet_dir(dir: Vector3, pattern_moa: float) -> Vector3:
+	var R := deg_to_rad(pattern_moa / 60.0) / 2.0
+	var sd := R / 2.146                   # Rayleigh: 90% inside R
+	var side := dir.cross(Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT).normalized()
+	var up := side.cross(dir).normalized()
+	var off := Vector2(randfn(0.0, sd), randfn(0.0, sd)).limit_length(R * 1.6)
+	return (dir + side * tan(off.x) + up * tan(off.y)).normalized()
 
 
 func spread_degrees() -> float:
@@ -531,12 +579,141 @@ func _apply_spread(dir: Vector3) -> Vector3:
 func _cycle_preferred(step: int) -> void:
 	for i in ammo_types.size():
 		selected = (selected + step + ammo_types.size()) % ammo_types.size()
-		if spare_count(ammo_types[selected]) > 0:
+		if (shell_count(ammo_types[selected]) if pump_gun else spare_count(ammo_types[selected])) > 0:
 			break
 	changed.emit()
 
 
+## Pump guns: loose shells of this load in your rig and pockets.
+func shell_count(ammo: AmmoType) -> int:
+	var n := 0
+	for e in _shell_stacks():
+		if (e.item as InvItem).def.ammo_id == ammo.id:
+			n += (e.item as InvItem).count
+	return n
+
+
+func _shell_stacks() -> Array:
+	var out: Array = []
+	if player == null or gun == null:
+		return out
+	for grid: InvGrid in player.character.equipment.grids(false):
+		for e in grid.entries:
+			var it: InvItem = e.item
+			if it.def.is_ammo() and it.def.caliber == stats.get("caliber", ""):
+				out.append({item = it, grid = grid})
+	return out
+
+
+## The stack the next shell comes from: your chosen load if you have it, else whatever you have most of.
+func _next_shell_stack() -> Dictionary:
+	var best := {}
+	var best_score := -1
+	for e in _shell_stacks():
+		var it: InvItem = e.item
+		var score: int = it.count + (1000 if it.def.ammo_id == next_ammo().id else 0)
+		if score > best_score:
+			best_score = score
+			best = e
+	return best
+
+
+## Work the pump: back (out goes the hull, or a live shell), forward (the next shell from the tube).
+func pump() -> void:
+	if not pump_gun or _pump < 1.0 or gun == null:
+		return
+	_pump = 0.0
+	_pump_stage = 0
+	if player:
+		player.sprinting = false
+	_play("pump_back")
+
+
+func _advance_pump(delta: float) -> void:
+	if _pump >= 1.0:
+		return
+	_pump = minf(1.0, _pump + delta / float(rig.cycle))
+	if _pump_stage == 0 and _pump >= 0.4:
+		_pump_stage = 1
+		if spent:
+			spent = false
+			_eject_casing(true)
+		elif chambered != null:
+			# Pumped with a live shell in: it flies out with the empties.
+			chambered = null
+			_eject_casing(true)
+		changed.emit()
+	if _pump_stage == 1 and _pump >= 0.55:
+		_pump_stage = 2
+		if has_mag and mag_count > 0:
+			chambered = mag_item.tube_pop()
+		hammer_down = false
+		_play("pump_fwd")
+		changed.emit()
+
+
+## How far the forend (and the left hand on it) is back, m.
+func forend_offset() -> float:
+	return float(rig.travel) * _pump_k() if pump_gun else 0.0
+
+
+func _pump_k() -> float:
+	if _pump >= 1.0:
+		return 0.0
+	if _pump < 0.4:
+		return smoothstep(0.0, 0.4, _pump)
+	if _pump < 0.55:
+		return 1.0
+	return 1.0 - smoothstep(0.55, 1.0, _pump)
+
+
+## X on a pump gun: load shells into the tube one at a time (or pump, if the tube is
+## full and the chamber empty).
+func _start_shells() -> void:
+	if reloading or gun == null or not has_mag:
+		return
+	if mag_item.tube_full() or _next_shell_stack().is_empty():
+		if (chambered == null or spent) and mag_count > 0:
+			pump()
+		elif mag_item.tube_full():
+			_notify("The tube is full.")
+		else:
+			_notify("No %s shells in your rig or pockets." % stats.caliber)
+		return
+	reloading = true
+	_stop_loading = false
+	reload_progress = 0.0
+	_shell_t = -float(rig.reload_empty)      # turn the gun over, first shell to the port
+	if player:
+		player.sprinting = false
+
+
+func _update_shells(delta: float) -> void:
+	_shell_t += delta
+	reload_progress += delta
+	if _shell_t < float(rig.reload):
+		return
+	_shell_t -= float(rig.reload)
+	var e := _next_shell_stack()
+	if not e.is_empty() and not mag_item.tube_full():
+		var it: InvItem = e.item
+		mag_item.tube_push(AmmoDB.get_ammo(it.def.ammo_id))
+		it.count -= 1
+		if it.count <= 0:
+			(e.grid as InvGrid).remove(it)
+		_play("shell_in")
+		changed.emit()
+	if _stop_loading or mag_item.tube_full() or _next_shell_stack().is_empty():
+		reloading = false
+		if (chambered == null or spent) and mag_count > 0:
+			pump()
+		changed.emit()
+
+
 func _start_reload() -> void:
+	if pump_gun:
+		_start_shells()
+		return
 	if reloading or gun == null:
 		return
 	var best := _best_mag()
@@ -616,6 +793,15 @@ func charge() -> void:
 
 
 func _mag_check() -> void:
+	if pump_gun and has_mag:
+		var names: Array[String] = []
+		for i in range(mag_item.shells.size() - 1, -1, -1):
+			names.append(mag_item.shells[i].short_name)
+		mag_check_text = "Tube: %d/%d  %s\nChamber: %s" % [mag_count, mag_item.def.mag_capacity,
+			("(next: " + ", ".join(names) + ")") if not names.is_empty() else "empty", "empty hull" if spent else current_ammo_name()]
+		mag_check_time = 2.5
+		changed.emit()
+		return
 	var ammo_name := mag_ammo.display_name if has_mag else ""
 	var desc := "empty"
 	if has_mag:
@@ -643,6 +829,8 @@ func _active_part() -> Dictionary:
 
 
 func reload_pose() -> float:
+	if pump_gun:
+		return _load_k
 	if not reloading:
 		return 0.0
 	var p := reload_progress
@@ -654,6 +842,8 @@ func reload_pose() -> float:
 
 
 func _animate(delta: float) -> void:
+	_advance_pump(delta)
+	_load_k = move_toward(_load_k, 1.0 if (pump_gun and reloading) else 0.0, delta * 5.0)
 	_cycle = minf(1.0, _cycle + delta / float(rig.cycle))
 	_charge = minf(1.0, _charge + delta / CHARGE_TIME)
 	# Charging handle: pulled back over the first 45%, rides home with the bolt.
@@ -683,7 +873,13 @@ func _animate(delta: float) -> void:
 	var trigger_back := Input.is_action_pressed("fire") and not reloading
 	var active := _active_part()
 	for d in _parts:
-		if d.slide:
+		if pump_gun:
+			var back := Vector3(0, 0, forend_offset())
+			if d.slide:
+				d.slide.position = d.slide_rest + back
+			if d.forend:
+				d.forend.position = d.forend_rest + back
+		elif d.slide:
 			d.slide.position = d.slide_rest + Vector3(0, 0, float(rig.travel) * slide_k)
 		if d.charging:
 			d.charging.position = d.charging_rest + Vector3(0, 0, float(rig.travel) * 0.85 * charge_k)
@@ -719,7 +915,7 @@ func _play(key: String) -> void:
 	_audio.play()
 
 
-func _eject_casing() -> void:
+func _eject_casing(hull := false) -> void:
 	var port := _active_part().get("port") as Node3D
 	if port == null:
 		return
@@ -748,6 +944,28 @@ func _eject_casing() -> void:
 	brass.albedo_color = Color(0.85, 0.65, 0.25)
 	brass.metallic = 0.6
 	brass.roughness = 0.35
+	if hull:
+		# A plastic shotshell hull (the load's colour) with its brass head.
+		var hc: Color = _last_hull
+		brass.albedo_color = hc if hc.a > 0.0 else Color(0.7, 0.1, 0.1)
+		brass.metallic = 0.0
+		brass.roughness = 0.6
+		var head := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = csize.x * 1.04
+		hm.bottom_radius = csize.x * 1.08
+		hm.height = csize.y * 0.25
+		hm.radial_segments = 6
+		hm.rings = 1
+		var hmat := StandardMaterial3D.new()
+		hmat.albedo_color = Color(0.85, 0.65, 0.25)
+		hmat.metallic = 0.6
+		hmat.roughness = 0.35
+		hm.material = hmat
+		head.mesh = hm
+		head.position.y = -csize.y * 0.375
+		head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(head)
 	mesh.material = brass
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -761,10 +979,11 @@ func _eject_casing() -> void:
 	body.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
 	var tinkled := [false]
 	body.body_entered.connect(func(_b):
-		if not tinkled[0] and _streams.has("casing"):
+		var key := "hull" if hull and _streams.has("hull") else "casing"
+		if not tinkled[0] and _streams.has(key):
 			tinkled[0] = true
 			var s := AudioStreamPlayer3D.new()
-			s.stream = _streams["casing"]
+			s.stream = _streams[key]
 			s.unit_size = 3.0
 			s.pitch_scale = randf_range(0.9, 1.15)
 			body.add_child(s)

@@ -433,15 +433,20 @@ func _process(_delta: float) -> void:
 		var chamber := " + 1" if f.chambered else " + 0"
 		_ammo_big.text = mag + chamber
 		var lines := []
-		lines.append("Chamber: %s" % f.current_ammo_name())
-		lines.append("Mag: %s" % (f.mag_ammo.display_name if f.has_mag else "none"))
-		lines.append("Next mag:  <  %s  >  (%d spare)" % [f.next_ammo().display_name, f.spare_count(f.next_ammo())])
+		if f.pump_gun:
+			lines.append("Chamber: %s" % ("empty hull" if f.spent else f.current_ammo_name()))
+			lines.append("Tube: %s" % (("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"))
+			lines.append("Load:  <  %s  >  (%d loose)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo())])
+		else:
+			lines.append("Chamber: %s" % f.current_ammo_name())
+			lines.append("Mag: %s" % (f.mag_ammo.display_name if f.has_mag else "none"))
+			lines.append("Next mag:  <  %s  >  (%d spare)" % [f.next_ammo().display_name, f.spare_count(f.next_ammo())])
 		if f.gun:
 			var modes: Array = WeaponDB.weapon(f.gun.def.weapon_id).get("modes", ["semi"])
 			var sel := ("   [%s]" % f.mode.to_upper()) if modes.size() > 1 else ""
 			lines.push_front(f.gun.def.display_name + sel + ("   [LIGHT ON]" if f.light_on else ""))
 		if f.reloading:
-			lines.push_front("RELOADING")
+			lines.push_front("LOADING" if f.pump_gun else "RELOADING")
 		elif f.slide_locked:
 			lines.push_front(("BOLT" if f.rig.anim == "rifle" else "SLIDE") + " LOCKED - reload")
 		_ammo_info.text = "\n".join(lines)

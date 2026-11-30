@@ -4,7 +4,7 @@ extends RefCounted
 ## loose rounds (one per AmmoType) and loot.
 
 const ICONS := "res://assets/icons/%s.png"
-const CASE_POWDER_KG := {".45 ACP": 0.0063, "5.56 NATO": 0.0086}   ## Case + powder + primer, added to bullet weight.
+const CASE_POWDER_KG := {".45 ACP": 0.0063, "5.56 NATO": 0.0086, "12 gauge": 0.0125}   ## Case (or hull + wad) + powder + primer, added to the projectile weight.
 
 static var _defs: Dictionary = {}
 
@@ -23,7 +23,7 @@ static func all() -> Array[ItemDef]:
 
 
 static func round_weight(a: AmmoType) -> float:
-	return a.mass_kg() + float(CASE_POWDER_KG.get(a.caliber, 0.0063))
+	return a.payload_kg() + float(CASE_POWDER_KG.get(a.caliber, 0.0063))
 
 
 static func _ensure() -> void:
@@ -56,6 +56,13 @@ static func _ensure() -> void:
 	stanag.caliber = "5.56 NATO"
 	stanag.mag_family = "stanag"
 	stanag.scene_path = "res://assets/weapons/stanag/stanag.glb"
+	# The Mossberg 500's tube: part of the gun (it can't come off), 5 shells, any mix of loads.
+	var tube := _add("tube_m500", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
+		"Under the barrel. Load it a shell at a time: the last one in comes out first.")
+	tube.mag_capacity = 5
+	tube.caliber = "12 gauge"
+	tube.mag_family = "tube_m500"
+	tube.mag_tube = true
 	# Weapons and attachments come from WeaponDB. Weight here is the bare weapon/part;
 	# InvItem.weight() adds everything mounted on it.
 	for wid: String in WeaponDB.WEAPONS:
@@ -71,13 +78,14 @@ static func _ensure() -> void:
 		var d := _add(pid, p.name, _part_short(p), C.PART, p.get("size", Vector2i(1, 1)), p.weight, 1, p.get("value", 20), p.get("description", ""))
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
-	# Loose rounds, one stack type per load.
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO"):
-		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 50, 1,
+	# Loose rounds, one stack type per load (shotshells: 20 to a square).
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge"):
+		var shell := a.caliber == "12 gauge"
+		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		r.icon_path = ICONS % ("ammo_" + a.short_name.to_lower().replace("+", "p").replace(" ", "_"))
+		r.icon_path = ICONS % ("ammo_" + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")
 	_add("medkit", "Car first aid kit", "Car kit", C.MEDICAL, Vector2i(2, 1), 0.6, 1, 60, "Bandages and a few pills.")

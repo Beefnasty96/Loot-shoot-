@@ -46,9 +46,21 @@ const J_TO_FTLB := 0.737562
 @export var frag_wound_ratio := 1.0       ## Wound channel vs bore, fragmenting.
 @export var tumble_wound_ratio := 1.0     ## Wound channel vs bore, yawed but in one piece.
 @export var frag_retained := 1.0          ## Mass fraction of the largest piece after fragmenting.
+@export var pellets := 1                  ## Shotshells: projectiles per shot (mass_grains, diameter_in, gel figures are per pellet).
+@export var pattern_moa := 0.0            ## Shotshells: spread of the pattern (diameter holding ~90% of the pellets) from a cylinder bore.
+@export var hull_color := Color(0, 0, 0, 0)  ## Shotshells: colour of the plastic hull (ejected empties, icons).
 @export var tracer := false
 @export var tracer_range_m := 0.0         ## Burn-out distance of the trace.
 @export var notes := ""
+
+
+## All the projectiles in one shot (one bullet, or every pellet), kg: what the recoil pushes against.
+func payload_kg() -> float:
+	return mass_kg() * pellets
+
+
+func is_shot() -> bool:
+	return pellets > 1
 
 
 func mass_kg() -> float:
@@ -91,7 +103,7 @@ func energy_j(speed_ms: float) -> float:
 
 
 func muzzle_energy_ftlb() -> float:
-	return energy_j(muzzle_ms()) * J_TO_FTLB
+	return energy_j(muzzle_ms()) * J_TO_FTLB * pellets
 
 
 static func ms_to_fps(v: float) -> float:
