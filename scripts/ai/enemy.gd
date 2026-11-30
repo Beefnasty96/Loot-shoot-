@@ -66,7 +66,7 @@ var _react := 0.0                  ## Seconds before the first shot after spotti
 var _shot_t := 0.0
 var _burst := 0
 var _flinch := 0.0
-var _think := 0.0
+var _think := randf() * 0.1     ## Spread everyone's thinking over different frames.
 var _state_t := 0.0
 var _patrol_i := 0
 var _cover_point := Vector3.INF
@@ -188,6 +188,9 @@ func _physics_process(delta: float) -> void:
 	_think -= delta
 	if _think <= 0.0:
 		_think = 0.1
+		# Body state changes only when they're hurt: refresh it with the thinking, not every frame.
+		_mobility = damage.mobility()
+		_cant_move = downed() or incapacitated()
 		_perceive(0.1)
 		_decide()
 	_act(delta)
@@ -349,6 +352,8 @@ func take_hit(info: Dictionary) -> void:
 	super.take_hit(info)
 	if dead:
 		return
+	_mobility = damage.mobility()
+	_cant_move = downed() or incapacitated()
 	_flinch = 0.35 + info.damage / 60.0
 	var from: Vector3 = global_position - (info.get("direction", Vector3.FORWARD) as Vector3) * 5.0
 	last_known = target.global_position if target and is_instance_valid(target) else from
@@ -371,7 +376,7 @@ func _set_state(s: State) -> void:
 		State.COVER:
 			_cover_point = _find_cover()
 			if _cover_point != Vector3.INF:
-				agent.target_position = _cover_point
+				_go(_cover_point)
 		State.SEARCH:
 			_search_points.clear()
 			if last_known != Vector3.INF:
@@ -383,7 +388,7 @@ func _set_state(s: State) -> void:
 				for i in mini(3, rs.size()):
 					_search_points.append(rs[i])
 		State.INVESTIGATE:
-			agent.target_position = last_known
+			_go(last_known)
 
 
 func _decide() -> void:
@@ -413,7 +418,7 @@ func _decide() -> void:
 				if awareness < 0.6:
 					_set_state(State.SEARCH)
 				elif weapon == "knife" or role == "pusher":
-					agent.target_position = last_known
+					_go(last_known)
 		State.COVER:
 			if _state_t > _rng.randf_range(2.5, 4.5) and reloading <= 0.0:
 				_set_state(State.COMBAT)
@@ -422,7 +427,7 @@ func _decide() -> void:
 				_set_state(State.COMBAT)
 			elif _search_points.is_empty() or _state_t > 30.0:
 				awareness = 0.3
-				agent.target_position = post
+				_go(post)
 				_set_state(State.PATROL if patrol.size() > 0 else State.IDLE)
 
 
@@ -542,7 +547,7 @@ func _melee_logic(delta: float) -> void:
 		return
 	var d := global_position.distance_to(target.global_position)
 	if can_see_target or d < 2.0:
-		agent.target_position = target.global_position
+		_go(target.global_position, 0.75)
 	_face(target.global_position)
 	if _melee_windup >= 0.0:
 		_melee_windup -= delta
@@ -613,7 +618,7 @@ func _move(delta: float) -> void:
 		State.IDLE, State.SUSPICIOUS:
 			moving = false
 			if state == State.IDLE and global_position.distance_to(post) > 0.8:
-				agent.target_position = post
+				_go(post)
 				moving = true
 				speed = WALK
 			elif state == State.IDLE:
@@ -624,7 +629,7 @@ func _move(delta: float) -> void:
 			else:
 				if _arrived(patrol[_patrol_i], 0.9):
 					_patrol_i = (_patrol_i + 1) % patrol.size()
-				agent.target_position = patrol[_patrol_i]
+				_go(patrol[_patrol_i])
 				speed = WALK
 		State.INVESTIGATE:
 			speed = SNEAK if _sneaking() else MOVE
@@ -645,12 +650,12 @@ func _move(delta: float) -> void:
 			if not _search_points.is_empty() and _arrived(_search_points[0], 1.0):
 				_search_points.pop_front()
 			if not _search_points.is_empty():
-				agent.target_position = _search_points[0]
+				_go(_search_points[0])
 			else:
 				moving = false
-	if downed() or incapacitated():
+	if _cant_move:
 		moving = false
-	speed *= damage.mobility()
+	speed *= _mobility
 	if moving:
 		var next := agent.get_next_path_position()
 		want = next - global_position
@@ -659,13 +664,24 @@ func _move(delta: float) -> void:
 			want = want.normalized() * speed
 			if state != State.COMBAT or not can_see_target:
 				_yaw_target = atan2(-want.x, -want.z)
-			_open_doors(want)
+			_door_t -= delta
+			if _door_t <= 0.0:       # a door 1.1 m ahead: checking ~7 times a second is plenty
+				_door_t = 0.15
+				_open_doors(want)
 	velocity.x = move_toward(velocity.x, want.x, delta * 12.0)
 	velocity.z = move_toward(velocity.z, want.z, delta * 12.0)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	else:
 		velocity.y = 0.0
+		if velocity.x == 0.0 and velocity.z == 0.0 and not moving:
+			# Standing still on solid ground: nothing to slide (a body that gets
+			# pushed or loses its floor picks this up again next frame).
+			_still += 1
+			if _still > 2 and _still % 8 != 0:
+				return
+	if velocity.x != 0.0 or velocity.z != 0.0:
+		_still = 0
 	move_and_slide()
 
 
@@ -684,6 +700,32 @@ func _wants_crouch() -> bool:
 	if state == State.COVER:
 		return _cover_point != Vector3.INF and _arrived(_cover_point, 0.8)
 	return _sneaking()
+
+
+## Head for `p`. Setting a NavigationAgent3D's target always re-plans the whole path
+## (Godot doesn't skip an unchanged target), and that was most of the AI's cost when
+## done every frame (~110 µs each in a big school). Only re-plan when the goal really
+## moves (more than `tol` metres), or the agent lost its path.
+var _goal := Vector3.INF
+var replans := 0                ## Path re-plans asked for (tests watch it stays low).
+var _mobility := 1.0
+var _cant_move := false
+var _door_t := 0.0
+var _goal_ms := 0
+var _still := 0
+
+
+func _go(p: Vector3, tol := 0.2) -> void:
+	var now := Time.get_ticks_msec()
+	if _goal != Vector3.INF and p.distance_to(_goal) <= tol:
+		# Same goal. Ask again (once a second at most) only if the path ran out short
+		# of it: e.g. it was asked for before the navmesh was ready.
+		if not agent.is_navigation_finished() or _arrived(p, 1.0) or now - _goal_ms < 1000:
+			return
+	_goal = p
+	_goal_ms = now
+	replans += 1
+	agent.target_position = p
 
 
 ## Close enough to a point on the floor plan (ignores height).

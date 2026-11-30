@@ -191,7 +191,7 @@ godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 p
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
 godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop
 godot --headless --fixed-fps 60 -s tools/tests/perf_report.gd     # per level: build time, nodes/meshes/tris/lights, frame cost, AI and animation share (add a renderer for draw calls; PERF_ONLY="school" to pick levels)
-godot --headless --fixed-fps 60 -s tools/tests/optimization_test.gd # fixtures drawn in groups (shooting one still works), only outside geometry casts sun shadows, low-poly knobs/domes, pose LOD
+godot --headless --fixed-fps 60 -s tools/tests/optimization_test.gd # fixtures drawn in groups (shooting one still works), only outside geometry casts sun shadows, low-poly knobs/domes, pose LOD, enemies don't re-plan paths every frame
 godot --headless --fixed-fps 60 -s tools/tests/doorway_test.gd    # 6 schools + 6 houses: no furniture in any doorway, a body-sized box sweeps into every one
 godot --headless --fixed-fps 60 -s tools/tests/roof_access_test.gd # every school: outside ladder, roof room + hatch, AI paths, you climb up and down, an enemy climbs
 ```
@@ -318,7 +318,8 @@ Measured with `tools/tests/perf_report.gd` (numbers and method in the project no
 - **Low-poly round things:** door knobs, ceiling domes (one shared mesh), bulbs and life rings no longer use Godot's default 64 × 32 sphere (about 4,000 triangles each).
 - **Faster furnishing:** a new piece only triggers the full walkability search of the room when the free floor around it is broken into more than one stretch, or it covers a doorway. Small rooms always get the full search.
 - **Cheaper animation:** each bone's role is worked out once instead of by name every frame. People close to the camera, or on screen within 25 m, are posed every frame; on screen further away, every 2nd frame; off screen, every 4th. The first pose is immediate, and after that people are spread over different frames.
-- Result in the biggest school: about 36% fewer draw calls (5,500 → 3,500 from the parking lot), on-screen triangles down from 1.16 M to 0.3 M, frame CPU 8.2 → 7.1 ms, animation 3.0 → 1.75 ms. The 3-storey school builds in 3.0 s instead of 4.6 s.
+- **Enemy AI:** an enemy only re-plans its path when its goal really moves (more than 0.2 m, or 0.75 m when chasing). Godot re-plans the whole path every time a NavigationAgent's target is set, even to the same spot, and patrolling or guarding enemies did that every frame: about 110 µs each in a big school, two-thirds of all AI time. A path that ran out short of its goal is asked for again at most once a second. Enemies standing still on the floor skip most physics moves. Mobility and down/disabled checks refresh with their thinking (10 times a second, and straight away when hit) rather than every frame. The door-ahead check runs about 7 times a second. Everyone's thinking is spread over different frames. AI in the biggest school: 3.3 → 0.6 ms a frame calm, 1.9 → 0.8 ms in a firefight.
+- Result in the biggest school: about 36% fewer draw calls (5,500 → 3,500 from the parking lot), on-screen triangles down from 1.16 M to 0.3 M, frame CPU 8.2 → 3.9 ms (median), animation 3.0 → 1.9 ms. The 3-storey school builds in 3.0 s instead of 4.6 s.
 
 ## Ladders (`scripts/levels/ladder.gd`)
 

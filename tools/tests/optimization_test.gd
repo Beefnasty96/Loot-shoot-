@@ -35,9 +35,17 @@ func _process(_d: float) -> bool:
 		f = 0
 	elif stage == 1 and f == 10:
 		_school_checks()
+		for e in get_nodes_in_group("npc"):
+			_replans_before[e] = e.replans
 		stage = 2
-	elif stage == 2 and f == 14:
+	elif stage == 2 and f == 130:
 		_after_shot()
+		# Enemies going about their business don't re-plan their path every frame
+		# (that was two-thirds of the AI's cost).
+		var most := 0
+		for e in get_nodes_in_group("npc"):
+			most = maxi(most, e.replans - int(_replans_before.get(e, 0)))
+		check(most <= 12, "enemies re-plan their paths only when the goal changes (most in 2 s: %d, was 120)" % most)
 		rs.queue_free()
 		rs = null
 		stage = 3
@@ -63,6 +71,7 @@ func _process(_d: float) -> bool:
 
 
 var _shot: LightFixture
+var _replans_before := {}
 
 
 func _school_checks() -> void:
