@@ -115,6 +115,16 @@ On impact a bullet either ricochets (shallow angle on hard surfaces), turns to d
 
 Velocities from the M4 are the Army's figures. Group = the M4's barrel (1.5 MOA) combined with each load's own dispersion, plus shot-to-shot velocity spread (25-35 fps) that strings shots vertically at range. Between "splits" and "fragments" the bullet breaks in two at the cannelure: a wound between tumbling and full fragmentation.
 
+**12 gauge fires every pellet as its own projectile.** Each pellet is a lead ball with sphere drag, its own gel penetration and its own wound, spread round the aim point in the load's pattern (denser in the middle, like a real one). From a cylinder bore 00 buck opens about an inch per yard: a 7 in pattern at 7 yd. The tight-pattern wad holds about half that. Only the first pellet tells the AI there was a shot. Recoil comes from the whole shot charge. Hardened lead balls flatten on hard targets and skip off them easily. Shotshells lose about 9 fps per inch of barrel under the 30 in test barrel, so the Mossberg's 18.5 in runs ~100 fps under the box figures.
+
+| Load (12 gauge, 2 3/4 in) | Pellets | From the Mossberg (18.5") | Energy | Gel per pellet | Pattern at 7 yd | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 00 buck | 9 x .33 in, 53.8gr | 1222 fps | 1605 ft-lb | ~15" | ~7 in | The classic: each pellet about a 9mm's worth |
+| Reduced-recoil 00 buck | 8 x .33 in | 1053 fps | 1060 ft-lb | ~14" | ~3.5 in | Softer kick, tight-pattern wad (duty load) |
+| #1 buck | 16 x .30 in, 40gr | 1146 fps | 1868 ft-lb | ~13" | ~7.5 in | More, smaller holes, still deep enough |
+| #4 buck | 27 x .24 in, 20.7gr | 1222 fps | 1852 ft-lb | ~9" | ~8 in | Shallow, and stopped by most walls |
+| 1 oz rifled slug | 1 x .715 in, 437.5gr | 1445 fps | 2029 ft-lb | ~15.5" / .95" | ~4.5 MOA group | Flattens; through a stud wall still ~14" deep |
+
 Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.gd`.
 
 ## Weapons
@@ -123,6 +133,15 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | --- | --- | --- |
 | M1911 (.45 ACP) | Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/preview.png` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
+| Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
+
+**Mossberg 500 (shotguns):** 18.5 in cylinder-bore barrel, bead sight, standard synthetic stock, 6.75 lb, 5 + 1.
+- **Pumping:** after a shot the empty hull stays in the chamber until you let go of the trigger. Then it pumps: forend back, the hull (in the load's colour) flies out, forward, and the next shell comes up from the tube. The left hand rides the forend.
+- **Loading:** X loads shells into the tube one at a time (about 0.4 s each) from loose shells in your rig and pockets. Your chosen load (D-pad left/right) goes first. Tap fire to stop after the shell in your hand. If the chamber is empty when you stop, it pumps one in. The tube is last in, first out, so top it up with a slug and the slug fires next. Tap X with the tube full and the chamber empty to pump. Hold X to check: it lists what's in the tube, next shell first.
+- **Inventory:** drop shells on the shotgun to load the tube. In the gun's parts view, Y on its magazine slot empties the tube back into your gear.
+- **Aiming:** the sight picture is the bead sitting on top of the receiver. The bead is regulated for 00 buck at 25 yd.
+- **At the range:** shells (40 of each load) are in the supply crate. A Mossberg is on the gun bench "cruiser ready" (tube full, chamber empty: pump it to make it ready). People can have a few shells in their pockets.
+- **The model:** ~2,600 tris, built by `tools/blender/m500_build.py` to Mossberg's figures. The trigger guard and the standard stock's outline (wrist, semi-pistol-grip hook, comb, deep butt, thick pad) are traced point by point from a photo. 39.5 in overall, as Mossberg lists, 1.25 in receiver with its ejection and loading ports, 1 in magazine tube, ribbed forend on twin action bars with a 3.5 in stroke, tang safety, brass bead. Measurements go to `m500_dims.json`, which the shotgun arms (`arms_build.py ... shotgun`) are built from.
 
 Models are built by script with Blender's Python module, so they can be rebuilt or tweaked exactly:
 
@@ -141,6 +160,9 @@ python3 tools/blender/stanag_build.py assets/weapons/stanag           # 30-round
 python3 tools/blender/arms_build.py assets/viewmodels/arms rifle      # arms holding the M4
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms_rifle.blend assets/weapons/m4a1/m4a1.blend /tmp/fp 24 rifle
 python3 tools/blender/render_icons.py . m4                            # M4, STANAG and furniture icons
+python3 tools/blender/m500_build.py assets/weapons/m500                # Mossberg 500 (+ m500_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms shotgun    # arms holding the Mossberg
+python3 tools/blender/render_icons.py . m500                          # its icon (shell icons: tools/icons/draw_icons.py)
 ```
 
 M4A1: ~10,100 tris, from Beefnasty96's model in `assets/weapons/m4a1/source/`. `m4_import.py` scales it to real size: 14.5 in barrel (bolt face to muzzle), 33.0 in overall with the stock on its last notch (29.75 in collapsed), 2.5 in wide, 8.45 in tall without a magazine (10.1 in with a 30-rounder), sight line 2.56 in over the bore. It swaps the round handguards for a four-rail handguard (top rail level with the flat-top rail, all four the same height) and names the moving parts for the game: bolt carrier (seen through the open ejection port, locks back on empty), charging handle, selector, trigger, magazine. The carry handle sits on the flat-top rail as its own part, ready to come off for optics. Measurements go to `m4_dims.json`, which the rifle arms are built from. The magazine is our own STANAG model (`stanag_build.py`, ~1,100 tris), shaped after a photo of a black USGI 30-rounder: 7 in tall, 0.88 in wide (1 in over the ribs), straight where it sits in the well, then a 20-degree forward curve below it, with the bottom edge square to the curve (sloping up toward the front), so it hangs in the rifle leaning forward like the real thing. Four stiffening ribs down each side (one at the front with a rounded top, one in the middle, a close pair at the rear), a thin flush floorplate with a small front lip, a tan follower and the top round showing. Dropped magazines lie on the floor as that model.
@@ -179,6 +201,7 @@ godot --headless --fixed-fps 60 -s tools/tests/blood_test.gd      # wound bleed 
 godot --headless --fixed-fps 60 -s tools/tests/wounded_test.gd    # limp, limp arm, clutching wounds, hunching, going down, shock
 godot --headless --fixed-fps 60 -s tools/tests/knife_test.gd      # Ka-Bar: switching, stab/slash wounds, clothing, blade blood, spurts
 godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: rooms, doors, walls vs bullets, windows
+godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge loads, patterns, gel; the Mossberg: pellets, pump, 5+1, shell loading, last in first out, bead, left hand on the pump
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload

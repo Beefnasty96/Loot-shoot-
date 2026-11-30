@@ -483,7 +483,9 @@ func _input(event: InputEvent) -> void:
 		else:
 			var t: Dictionary = _targets[_cursor]
 			var it := _item_at_target(t)
-			if t.kind == "mod" or (it and it == _mod_gun):
+			if t.kind == "mod" and t.slot == "magazine" and _tube_of(t.gun) and _tube_of(t.gun).mag_count > 0:
+				_unload_tube(t.gun, [])          # Y on a shotgun's tube: empty it
+			elif t.kind == "mod" or (it and it == _mod_gun):
 				_mod_gun = null
 				_relayout()
 			elif it and it.def.is_firearm():
@@ -665,14 +667,44 @@ func _merge_kind(other: InvItem) -> String:
 		return "stack"
 	if other.def.is_weapon() and (_held.def.is_mag() or _held.def.is_part()) and not _slot_for(other, _held).is_empty():
 		return "fit"
-	if _held.def.is_ammo() and other.def.is_mag() and other.def.caliber == _held.def.caliber \
+	if _held.def.is_ammo() and _tube_of(other) and _tube_of(other).def.caliber == _held.def.caliber and not _tube_of(other).tube_full():
+		return "tube"
+	if _held.def.is_ammo() and other.def.is_mag() and not other.def.mag_tube and other.def.caliber == _held.def.caliber \
 			and other.mag_count < other.def.mag_capacity and (other.mag_count == 0 or other.mag_ammo.id == _held.def.ammo_id):
 		return "load"
 	return ""
 
 
+## A shotgun's tube magazine (null for anything else).
+func _tube_of(it: InvItem) -> InvItem:
+	if it and it.def.is_firearm() and it.wpn_mag and it.wpn_mag.def.mag_tube:
+		return it.wpn_mag
+	return null
+
+
+## Shells dropped on a shotgun: into the tube, one by one, until it's full.
+func _load_tube(gun: InvItem) -> void:
+	var tube := _tube_of(gun)
+	var ammo := AmmoDB.get_ammo(_held.def.ammo_id)
+	var n := 0
+	while _held.count > 0 and tube.tube_push(ammo):
+		_held.count -= 1
+		n += 1
+	_flash("Loaded %d x %s into the tube." % [n, ammo.display_name])
+	if _held.count <= 0:
+		_held = null
+	_gun_changed(gun)
+	_changed()
+
+
 func _drop() -> void:
 	var t: Dictionary = _targets[_cursor]
+	if t.kind == "wslot" and _held.def.is_ammo():
+		var gw := (t.eq as Equipment).get_weapon(t.slot)
+		var tube := _tube_of(gw)
+		if tube and tube.def.caliber == _held.def.caliber and not tube.tube_full():
+			_load_tube(gw)
+			return
 	if t.kind == "wslot" and (_held.def.is_mag() or _held.def.is_part()):
 		# A magazine or part dropped on the gun in your holster: fit it.
 		var w := (t.eq as Equipment).get_weapon(t.slot)
@@ -742,6 +774,9 @@ func _drop() -> void:
 				_held = r.old
 				_held_from = {}
 				_changed()
+				return
+			"tube":
+				_load_tube(other)
 				return
 			"load":
 				var ammo := AmmoDB.get_ammo(_held.def.ammo_id)
@@ -890,8 +925,35 @@ func _quick_move() -> void:
 func _unload_mag() -> void:
 	var t: Dictionary = _targets[_cursor]
 	var it := _item_at_target(t)
+	if _tube_of(it) and _tube_of(it).mag_count > 0:
+		_unload_tube(it, [t.grid] if t.kind == "cell" else [])
+		return
 	if it == null or not it.def.is_mag() or it.mag_count <= 0:
 		return
+	_unload_rounds(t, it)
+
+
+## Empty a shotgun's tube: the shells go into your gear (then the other side), a stack per load.
+func _unload_tube(it: InvItem, first: Array) -> void:
+	var tube := _tube_of(it)
+	var grids: Array = first.duplicate()
+	grids.append_array(_equipment().grids())
+	grids.append_array(_other_grids())
+	var n := 0
+	while tube.mag_count > 0:
+		var a := tube.tube_pop()
+		if not _store_in(grids, InvItem.rounds(a.id, 1)):
+			tube.tube_push(a)
+			_flash("No room for the shells.")
+			break
+		n += 1
+	if n > 0:
+		_flash("Unloaded %d shells from the tube." % n)
+	_gun_changed(it)
+	_changed()
+
+
+func _unload_rounds(t: Dictionary, it: InvItem) -> void:
 	var rounds := InvItem.rounds(it.mag_ammo.id, it.mag_count)
 	var grids: Array = [t.grid] if t.kind == "cell" else []
 	grids.append_array(_equipment().grids())

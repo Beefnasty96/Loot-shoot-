@@ -67,6 +67,27 @@ const WEAPONS := {
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
 	},
+	"m500": {
+		name = "Mossberg 500", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "pump", modes = ["pump"], rpm = 0,
+		barrel_in = 18.5, weight = 3.06, size = Vector2i(6, 2), ergo = 46, recoil = 1.0, moa = 4.0,   # slug accuracy from the bead; buckshot patterns are the load's own
+		scene = "res://assets/weapons/m500/m500.glb", sound = "shot_12ga", value = 450,
+		description = "12 gauge pump, 18.5 in cylinder-bore barrel, bead sight, 5 + 1. Pumps itself when you let go of the trigger. X loads shells one at a time from your rig and pockets (any mix; the last one in comes out first).",
+		rig = {
+			anim = "pump", travel = 0.09, cycle = 0.42, reload = 0.42, reload_empty = 0.3, mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 22.86, zero_ammo = "12_1_00buck", casing = Vector2(0.0105, 0.064), flash = 0.24,
+			recoil_k = 0.36, view_kick = 0.075, bloom = 0.7, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.11, -0.12, -0.30), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.032, -0.38), sprint = Vector3(0.06, -0.16, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 7.0,
+				arms = "res://assets/viewmodels/arms/arms_shotgun.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.17), right = Vector3(0.018, -0.07, 0.2), left = Vector3(-0.03, -0.05, -0.2)},
+		},
+		slots = {
+			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -121,10 +142,12 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
-##   anim: "pistol" (Slide/Hammer) or "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector)
+##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
+##         "pump" (Forend and Bolt ride back `travel` m per pump; cycle = one pump, reload = one shell,
+##         reload_empty = getting the first shell to the loading port; tube magazine, no mag swaps)
 ##   travel: m the slide/bolt runs back; cycle: s for one cycle; reload(_empty): s
 ##   mag_axis / mag_drop: direction (gun space) and distance the magazine comes out
 ##   zero_m / zero_ammo: where the sights cross the bullet path, for which load

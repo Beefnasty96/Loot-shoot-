@@ -380,6 +380,10 @@ func _build_supply() -> void:
 		crate.add(InvItem.magazine(null, 0, "mag_stanag"))
 	for a in AmmoDB.all_for("5.56 NATO"):
 		crate.add(InvItem.rounds(a.id, 50))
+	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
+	for a in AmmoDB.all_for("12 gauge"):
+		crate.add(InvItem.rounds(a.id, 20))
+		crate.add(InvItem.rounds(a.id, 20))
 	# Gun parts bench: attachments for the 1911, 8-round mags and a spare pistol.
 	var bench := LootContainer.new("Gun parts", 10, 10)
 	bench.position = Vector3(-4.6, 0.45, 17.2)
@@ -403,6 +407,8 @@ func _build_supply() -> void:
 		bench.add(_mag8())
 	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
 	bench.add(InvItem.rifle(AmmoDB.get_ammo("556_2_m855"), 30, false))
+	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
+	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	for id in ["gpu", "medkit", "water", "ifak", "painkillers", "painkillers", "beans", "cash", "cash", "cash", "gold", "gold", "docs"]:
 		crate.add(InvItem.create(id))
 

@@ -2,7 +2,8 @@ class_name AmmoDB
 extends RefCounted
 ## Ammunition catalogue. Figures are typical factory / published gel-test values
 ## (sources noted per load): .45 ACP from a 5" barrel, 5.56 NATO from a 20" barrel
-## (a 14.5" M4 loses ~35 fps per inch of that). Add new calibers the same way.
+## (a 14.5" M4 loses ~35 fps per inch of that), 12 gauge from a 30" barrel.
+## Add new calibers the same way.
 
 static var _cache: Dictionary = {}
 
@@ -120,6 +121,55 @@ static func _ensure() -> void:
 		yaw_neck_in = 5.5, frag_min_fps = 2750.0, gel_frag_in = 9.0, frag_wound_ratio = 2.0, tumble_wound_ratio = 1.6,
 		frag_retained = 0.7, hard_barrier_factor = 1.0, ricochet_factor = 1.0, tracer = true, tracer_range_m = 800.0,
 		notes = "Glowing trail shows where your rounds go - and where you are. Burns out at ~800 m."})
+
+
+	# ---------------------------------------------------------------- 12 gauge (2 3/4 in shells)
+	# Box velocities are from a 30 in test barrel; shotshells lose about 9 fps per
+	# inch shorter (an 18.5 in barrel: ~100 fps). Each pellet is simulated as its
+	# own projectile: a lead ball with sphere drag (G1-equivalent BC ~.03), its own
+	# gel penetration and wound. Gel figures are per pellet at box velocity, set so an
+	# 18.5 in barrel gives the published FBI-protocol depths (00 buck ~15 in, #1 ~13,
+	# #4 ~9-10, a 1 oz Foster slug ~15 in).
+	# Patterns from a cylinder bore open about 1 in per yard (~95 MOA); a
+	# tight-pattern wad holds about half that. Hardened lead balls flatten on hard
+	# targets and skip off them easily.
+
+	# 10. 00 buck, 9 pellets: .33 in, 53.8gr each, 1325 fps. ~15 in of gel per pellet from 18.5 in.
+	_add({id = "12_1_00buck", display_name = "00 buck, 9 pellets", short_name = "00 Buck", caliber = "12 gauge",
+		construction = T.LEAD, mass_grains = 53.8, diameter_in = 0.33, pellets = 9, pattern_moa = 95.0,
+		muzzle_fps = 1325.0, reference_barrel_in = 30.0, fps_per_inch = 9.0, vel_sd_fps = 25.0, bc_g1 = 0.035,
+		gel_unexpanded_in = 17.5, hard_barrier_factor = 1.6, ricochet_factor = 1.3, hull_color = Color(0.7, 0.1, 0.1),
+		notes = "The classic: nine .33 in balls, each about a 9mm's worth. Opens about an inch per yard."})
+
+	# 11. Reduced-recoil 00 buck, 8 pellets in a tight-pattern wad: 1145 fps, about half the spread.
+	_add({id = "12_2_00rr", display_name = "Reduced-recoil 00 buck, 8 pellets", short_name = "00 RR", caliber = "12 gauge",
+		construction = T.LEAD, mass_grains = 53.8, diameter_in = 0.33, pellets = 8, pattern_moa = 48.0,
+		muzzle_fps = 1145.0, reference_barrel_in = 30.0, fps_per_inch = 8.0, vel_sd_fps = 20.0, bc_g1 = 0.035,
+		gel_unexpanded_in = 16.0, hard_barrier_factor = 1.6, ricochet_factor = 1.3, hull_color = Color(0.15, 0.25, 0.55),
+		notes = "Softer kick, and the wad keeps the pattern tight: about half an inch per yard. Duty load."})
+
+	# 12. #1 buck, 16 pellets: .30 in, 40gr each, 1250 fps. ~13 in per pellet.
+	_add({id = "12_3_1buck", display_name = "#1 buck, 16 pellets", short_name = "#1 Buck", caliber = "12 gauge",
+		construction = T.LEAD, mass_grains = 40.0, diameter_in = 0.30, pellets = 16, pattern_moa = 100.0,
+		muzzle_fps = 1250.0, reference_barrel_in = 30.0, fps_per_inch = 9.0, vel_sd_fps = 25.0, bc_g1 = 0.032,
+		gel_unexpanded_in = 15.0, hard_barrier_factor = 1.6, ricochet_factor = 1.3, hull_color = Color(0.12, 0.42, 0.2),
+		notes = "More, smaller balls: still about 12 in deep each, and more holes in the pattern."})
+
+	# 13. #4 buck, 27 pellets: .24 in, 20.7gr each, 1325 fps. ~9.5 in per pellet (short of 12 in).
+	_add({id = "12_4_4buck", display_name = "#4 buck, 27 pellets", short_name = "#4 Buck", caliber = "12 gauge",
+		construction = T.LEAD, mass_grains = 20.7, diameter_in = 0.24, pellets = 27, pattern_moa = 105.0,
+		muzzle_fps = 1325.0, reference_barrel_in = 30.0, fps_per_inch = 9.0, vel_sd_fps = 25.0, bc_g1 = 0.027,
+		gel_unexpanded_in = 11.0, hard_barrier_factor = 1.7, ricochet_factor = 1.4, hull_color = Color(0.85, 0.65, 0.1),
+		notes = "A cloud of small balls. Shallow on people and stopped by most walls: less risk next door."})
+
+	# 14. 1 oz rifled (Foster) slug: 437.5gr, .715 in, 1560 fps, G1 ~.09. Flattens to ~.95 in,
+	#     ~15 in of gel; about 4-5 in groups at 100 yd from a smoothbore with a bead.
+	_add({id = "12_5_slug", display_name = "1 oz rifled slug", short_name = "Slug", caliber = "12 gauge",
+		construction = T.LEAD, mass_grains = 437.5, diameter_in = 0.715, pellets = 1,
+		muzzle_fps = 1560.0, reference_barrel_in = 30.0, fps_per_inch = 10.0, vel_sd_fps = 30.0, bc_g1 = 0.09, dispersion_moa = 4.5,
+		expanded_in = 0.95, expand_min_fps = 900.0, gel_expanded_in = 17.5, gel_unexpanded_in = 24.0,
+		hard_barrier_factor = 1.3, ricochet_factor = 0.8, hull_color = Color(0.1, 0.1, 0.1),
+		notes = "One big soft lead slug: hits like a truck, goes through car doors and walls. Good to about 100 yd."})
 
 
 static func _add(fields: Dictionary) -> void:

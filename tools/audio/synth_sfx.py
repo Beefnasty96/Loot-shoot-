@@ -203,3 +203,27 @@ for _ in range(38):
 save("glass_shatter.wav", mix(crash, cascade), 0.85)
 tink = mix(burst(0.03, 4000, 0.0001, 0.004) * 0.6, ring(5600, 0.18, 0.035, 0.5), ring(7900, 0.12, 0.02, 0.25))
 save("glass_tinkle.wav", pad(tink, 0.2), 0.45)
+
+
+# --- 12 gauge from an 18.5 in barrel: a huge low blast (no supersonic crack worth the
+#     name), a long boom and a rolling tail.
+n = noise(1.2)
+crack = highpass(n, 2200) * env(len(n), 0.0003, 0.005) * 1.2
+blast = lowpass(n, 700) * env(len(n), 0.0006, 0.05) * 4.2
+boom = lowpass(n, 160) * env(len(n), 0.0015, 0.13) * 7.5
+tail = lowpass(noise(1.2), 600) * env(len(n), 0.03, 0.38) * 1.1
+save("shot_12ga.wav", crack + blast + boom + tail + ring(62, 1.2, 0.09, 1.4), 0.97)
+
+# --- Pump: forend back (slide rattle + the bolt unlocking with a clack), forward (slam home),
+#     a shell pushed into the tube (click past the shell stop), a plastic hull bouncing.
+rattle = lowpass(noise(0.11), 2200) * env(int(SR * 0.11), 0.004, 0.04) * 0.8
+clack = mix(burst(0.04, 900, 0.0002, 0.008) * 1.3, ring(1250, 0.1, 0.02, 0.6), ring(2900, 0.06, 0.01, 0.3))
+save("pump_back.wav", pad(np.concatenate([clack, rattle]), 0.25), 0.8)
+slam = mix(burst(0.05, 500, 0.0002, 0.012) * 1.5, ring(820, 0.16, 0.035, 0.9), ring(2300, 0.1, 0.018, 0.4))
+save("pump_fwd.wav", pad(np.concatenate([rattle * 0.7, slam]), 0.3), 0.85)
+push = lowpass(noise(0.07), 1600) * env(int(SR * 0.07), 0.01, 0.025) * 0.6
+click = mix(burst(0.015, 2400, 0.0001, 0.003), ring(3300, 0.05, 0.008, 0.5))
+save("shell_in.wav", pad(np.concatenate([push, click]), 0.15), 0.6)
+h = mix(lowpass(noise(0.05), 1400) * env(int(SR * 0.05), 0.0005, 0.01), ring(900, 0.08, 0.02, 0.4))
+h = h + np.concatenate([np.zeros(int(SR * 0.11)), h * 0.5])[:len(h)]
+save("hull.wav", pad(h, 0.3), 0.4)

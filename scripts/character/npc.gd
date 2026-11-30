@@ -44,7 +44,7 @@ const HITBOXES := [
 ]
 const LOOT := [  # id, weight
 	["cash", 25], ["painkillers", 15], ["water", 10], ["beans", 10], ["ifak", 5], ["docs", 3],
-	["gold", 1], ["gpu", 3], ["mag", 6], ["rounds", 8],
+	["gold", 1], ["gpu", 3], ["mag", 6], ["rounds", 8], ["shells", 4],
 ]
 
 var model: CharacterModel
@@ -112,6 +112,9 @@ func randomize_person(rng: RandomNumberGenerator) -> void:
 						it = InvItem.magazine(loads[rng.randi() % loads.size()], rng.randi_range(0, 7))
 					"rounds":
 						it = InvItem.rounds(loads[rng.randi() % loads.size()].id, rng.randi_range(5, 25))
+					"shells":
+						var sl := AmmoDB.all_for("12 gauge")
+						it = InvItem.rounds(sl[rng.randi() % sl.size()].id, rng.randi_range(3, 12))
 					_:
 						it = InvItem.create(l[0])
 				model.equipment.store(it)

@@ -225,8 +225,25 @@ def m4():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def m500():
+    """The Mossberg 500 from the right side (6x2), from m500.blend (m500_build.py)."""
+    sc = reset()
+    with bpy.data.libraries.load(os.path.join(ROOT, "assets", "weapons", "m500", "m500.blend")) as (src, dst):
+        dst.objects = list(src.objects)
+    meshes = []
+    for o in dst.objects:
+        if o is None:
+            continue
+        sc.collection.objects.link(o)
+        if o.type == "MESH":
+            meshes.append(o)
+    frame_and_render(sc, meshes, (1, 0.0, 0.06), (6, 2), os.path.join(OUT, "m500.png"))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[2] == "m4":
+    if len(sys.argv) > 2 and sys.argv[2] == "m500":
+        m500()
+    elif len(sys.argv) > 2 and sys.argv[2] == "m4":
         m4()
     elif len(sys.argv) > 2 and sys.argv[2] == "weapons":
         weapons()
