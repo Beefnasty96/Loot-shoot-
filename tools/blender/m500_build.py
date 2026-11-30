@@ -15,6 +15,8 @@ Conventions as in m1911_build.py: millimetres -> metres, +Y = muzzle, +Z = up,
 +X = right, bore on the Y axis, bolt face at Y = 0. glTF export turns this into
 Godot's -Z forward.
 
+Budget: ~3,200 triangles (16-sided round parts, stock sections only at the traced points).
+
 Game nodes: Receiver, Barrel, MagTube, Forend (with the action bars; slides back
 `travel` m when pumped), Bolt (seen through the ejection port, rides with the forend),
 Trigger, TriggerGuard, Safety, Stock, Pad. Markers: Muzzle, EjectionPort, SightFront
@@ -47,7 +49,7 @@ TRIGGER_Y = -146.0
 BUTT_Y = -533.0                    # from the photo (overall 39.5 in, as Mossberg lists)
 
 
-def cyl(name, r, y0, y1, mat, x=0.0, z=0.0, verts=24):
+def cyl(name, r, y0, y1, mat, x=0.0, z=0.0, verts=16):
     """Cylinder along Y."""
     pts = [(x + r * math.cos(2 * math.pi * i / verts), z + r * math.sin(2 * math.pi * i / verts)) for i in range(verts)]
     n = len(pts)
@@ -152,7 +154,7 @@ def photo(x, y):
     return ((x - 476.0) * 1.2, REC_TOP - (y - 102.0) * 1.2)
 
 
-def arc_pts(c, r, a0, a1, n=8):
+def arc_pts(c, r, a0, a1, n=4):
     """Points round c = (y, z), angles in degrees measured from +y toward +z."""
     return [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
             for i in range(n + 1)]
@@ -242,7 +244,7 @@ def build():
     barrel = cyl("Barrel", BARREL_R, REC_FRONT - 6.0, BARREL_END, blued)
     crown = cyl("Crown", BARREL_R - 1.0, BARREL_END, BARREL_END + 0.8, blued)
     bore = cyl("Bore", 9.25, BARREL_END + 0.81, BARREL_END + 0.9, dark)
-    bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=10, ring_count=6,
+    bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=8, ring_count=5,
                                                 location=(0, (BARREL_END - 8.0) * S, (BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
     bead.name = "BeadSphere"
@@ -260,15 +262,15 @@ def build():
     tube = join([tube, cap, capnose, stud], "MagTube")
 
     # ---------------- forend: ribbed synthetic round the tube, on twin action bars.
-    sec = superellipse(FOREND_A, FOREND_B, FOREND_Z)
+    sec = superellipse(FOREND_A, FOREND_B, FOREND_Z, n=14)
     y0, y1 = FOREND_Y
     st = [(y0, 0.86), (y0 + 6, 0.97)]
-    ribs = 9
+    ribs = 8
     span0, span1 = y0 + 30.0, y1 - 30.0
     for i in range(ribs * 2 + 1):
         y = span0 + (span1 - span0) * i / (ribs * 2)
-        st.append((y - 2.5, 1.0 if i % 2 == 0 else 0.94))
-        st.append((y + 2.5, 1.0 if i % 2 == 0 else 0.94))
+        st.append((y - 2.5, 1.0 if i % 2 == 0 else 0.9))
+        st.append((y + 2.5, 1.0 if i % 2 == 0 else 0.9))
     st += [(y1 - 6, 0.97), (y1, 0.88)]
     forend = loft("Forend", sec, st, poly, cz=FOREND_Z)
     bars = [box("Bar%d" % i, s * 12.5 - 1.5, s * 12.5 + 1.5, REC_FRONT - 8.0, y0 + 4.0, TUBE_Z - 3.0, TUBE_Z + 5.0, steel)
@@ -285,7 +287,7 @@ def build():
            arc_pts((-118.0, zb + 6.0), 6.0, 270.0, 341.0) + [(yf, REC_BOT - 1.0)]
     gy0 = path[0][0]
     housing = box("Housing", -8.5, 8.5, REC_REAR + 2.0, photo(400, 0)[0], REC_BOT - 4.0, REC_BOT + 1.0, poly)
-    bevel(housing, 2.0, 2)
+    bevel(housing, 2.0, 1)
     loop = sweep("GuardLoop", path, 7.0, 5.0, poly)
     guard = join([housing, loop], "TriggerGuard")
     blade = []
@@ -323,18 +325,22 @@ def build():
             return 15.0 + (-200.0 - y) * 0.01      # the wrist: about 1.25 in
         return min(21.0, 15.9 + (-290.0 - y) * 0.024)
 
-    ys = sorted({y for y, _ in top} | {y for y, _ in bot} | {gy0 - 2.0 - k * 8.0 for k in range(1, 48)}, reverse=True)
-    ys = [y for y in ys if y >= pad_y]
+    # Sections at the traced points (merged where closer than 9 mm): enough to hold every
+    # curve of the outline without spending triangles on the straight runs.
+    ys = []
+    for y in sorted({y for y, _ in top} | {y for y, _ in bot}, reverse=True):
+        if y >= pad_y and (not ys or ys[-1] - y >= 7.0 or y == pad_y):
+            ys.append(y)
     rings = []
     for y in ys:
         zt, zb = interp(top, y), interp(bot, y)
-        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=24)])
+        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.2, n=20)])
     stock = ring_loft("Stock", rings, poly)
     pr = []
     for k, y in enumerate((pad_y + 0.5, pad_y - 4.0, BUTT_Y + 4.0, BUTT_Y)):
         zt, zb = photo(52, 151)[1] - k * 0.6, photo(52, 264)[1] - k * 1.2
         shrink = 0.0 if k < 3 else 3.0
-        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=24)])
+        pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=20)])
     pad = ring_loft("Pad", pr, rubber)
 
     empty("Muzzle", (0, BARREL_END + 1.0, 0))
