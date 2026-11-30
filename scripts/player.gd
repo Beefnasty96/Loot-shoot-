@@ -477,6 +477,7 @@ func _process(delta: float) -> void:
 	# Drive the third-person body.
 	character.aim_pitch = deg_to_rad(pitch)
 	character.move_speed = Vector2(velocity.x, velocity.z).length()
+	character.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	character.crouch = move_toward(character.crouch, 1.0 if crouching else 0.0, delta * 5.0)
 
 	var gun_drawn := active_weapon == "pistol" or active_weapon == "rifle"

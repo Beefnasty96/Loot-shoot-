@@ -40,6 +40,7 @@ var layers := 1:
 var pose_mode: PoseMode = PoseMode.IDLE
 var aim_pitch := 0.0               ## Radians, positive = looking up.
 var move_speed := 0.0              ## m/s
+var move_velocity := Vector3.ZERO  ## World-space ground velocity (m/s). Gives the gait its direction: strafing, backing up.
 var crouch := 0.0                  ## 0..1
 var grip_right: Node3D             ## World-space wrist targets for PoseMode.PISTOL.
 var grip_left: Node3D
@@ -53,7 +54,14 @@ var _rest_local: Array[Transform3D] = []
 var _rest_global: Array[Transform3D] = []
 var _parent: PackedInt32Array = []
 var _child_dir: Array[Vector3] = []
-var _phase := 0.0
+var _phase := 0.0                  ## Gait cycle, 0..1. Left heel strikes at 0, right at 0.5.
+# Gait, worked out each frame from the move velocity (skeleton space).
+var _g_vel := Vector3.ZERO         ## Smoothed velocity
+var _g_dir := Vector3.BACK         ## Travel direction (skeleton +Z is forward)
+var _g_amp := 0.0                  ## 0 standing still .. 1 full gait, eased in and out
+var _g_run := 0.0                  ## 0 walking .. 1 running
+var _g_stroke := 0.0               ## How far a planted foot travels under the body in one stance
+var _g_beta := 0.6                 ## Share of the cycle a foot spends on the ground
 
 # ---- wounded body language (set by Npc from its DamageModel; all 0..1)
 var hurt := {leg_l = 0.0, leg_r = 0.0, arm_l = 0.0, arm_r = 0.0, torso = 0.0, head = 0.0}
@@ -292,12 +300,70 @@ func _process(delta: float) -> void:
 		var c := appearance.skin_tone
 		var lum := c.get_luminance()
 		_body_mat.set_shader_parameter("skin_tone", c.lerp(Color(lum * 1.05, lum * 1.02, lum * 1.08), shock * 0.7).lightened(shock * 0.08))
-	var speed_k := clampf(move_speed / 3.2, 0.0, 1.8)
-	_phase = fmod(_phase + delta * (2.0 + move_speed * 2.2) * (1.0 if move_speed > 0.2 else 0.0), TAU)
-	_pose(speed_k)
+	_gait(delta)
+	_pose()
 
 
-func _pose(speed_k: float) -> void:
+## Foot-planted gait. A planted foot slides back under the body at exactly the travel speed,
+## so the cadence and stride come out of the speed: stroke = speed x stance time.
+func _gait(delta: float) -> void:
+	var xf := skeleton.global_transform
+	var scale := maxf(xf.basis.get_scale().x, 0.01)
+	var v := Vector3.ZERO
+	if move_velocity.length_squared() > 0.0004:
+		v = xf.basis.inverse() * move_velocity
+	elif move_speed > 0.05:
+		v = Vector3(0.0, 0.0, move_speed / scale)   # no direction given: assume forward
+	v.y = 0.0
+	_g_vel = _g_vel.lerp(v, minf(1.0, delta * 10.0))
+	var s := _g_vel.length()
+	if s > 0.08:
+		_g_dir = _g_dir.slerp(_g_vel / s, minf(1.0, delta * 12.0)).normalized()
+	_g_amp = move_toward(_g_amp, clampf((s - 0.08) / 0.7, 0.0, 1.0), delta * 4.0)
+	_g_run = clampf((s - 2.4) / 2.2, 0.0, 1.0) * (1.0 - crouch)
+	var cadence := (0.9 + 0.25 * s) * lerpf(1.0, 0.88, crouch)       # strides per second
+	cadence /= 1.0 - 0.35 * absf(_g_dir.x)     # side-steps: quicker, shorter, so the legs don't cross
+	cadence = clampf(cadence, 0.8, 2.2)
+	_g_beta = lerpf(0.62, 0.4, _g_run)
+	_g_stroke = minf(s * _g_beta / cadence, lerpf(0.9, 0.8, crouch))
+	if _g_amp > 0.0:
+		_phase = fmod(_phase + delta * cadence, 1.0)
+
+
+## Legs are nearly straight standing, so the hips sink a little to let the feet reach
+## half a stroke in front and behind (plus a touch of knee bend).
+func _stride_drop() -> float:
+	var leg := _rest_global[_b("LeftUpperLeg")].origin.y - _rest_global[_b("LeftFoot")].origin.y
+	var half := _g_stroke * 0.5
+	return (leg - sqrt(maxf(leg * leg - half * half, 0.0)) + 0.015) * _g_amp * (1.0 - crouch)
+
+
+## Pelvis turn: the hip of the leg swinging forward comes forward with it.
+func _hip_yaw() -> float:
+	return -cos(TAU * _phase) * lerpf(0.1, 0.14, _g_run) * lerpf(1.0, 0.6, crouch) * _g_amp * absf(_g_dir.z) * signf(_g_dir.z + 0.001)
+
+
+## One leg's place in the gait: [offset along travel, lift, foot pitch (+ = toes up)].
+func _leg_cycle(u: float) -> Array:
+	var off: float
+	var lift: float
+	var pitch: float
+	var heel := 0.06
+	if u < _g_beta:   # stance: planted, sliding back under the body; heel strike, then roll onto the toes
+		var t := u / _g_beta
+		off = lerpf(0.5, -0.5, t)
+		pitch = 0.24 * (1.0 - smoothstep(0.0, 0.18, t)) - 0.5 * smoothstep(0.7, 1.0, t)
+		lift = heel * smoothstep(0.7, 1.0, t)
+	else:             # swing: toe off, knee up, reach forward, toes up for the next heel strike
+		var w := (u - _g_beta) / (1.0 - _g_beta)
+		off = lerpf(-0.5, 0.5, smoothstep(0.0, 1.0, w))
+		var clear := lerpf(0.09, 0.16, _g_run) * lerpf(1.0, 0.65, crouch)
+		lift = heel * (1.0 - smoothstep(0.0, 0.3, w)) + sin(PI * w) * clear
+		pitch = lerpf(-0.5, 0.24, smoothstep(0.1, 0.85, w))
+	return [off * _g_stroke, lift, pitch]
+
+
+func _pose() -> void:
 	var n := _rest_local.size()
 	var G: Array[Transform3D] = []
 	G.resize(n)
@@ -335,16 +401,26 @@ func _pose(speed_k: float) -> void:
 
 		if name == "Hips":
 			var buckle := (_react_angle("leg_l") + _react_angle("leg_r")) * 0.25
-			want.origin.y -= drop + absf(sin(_phase)) * 0.02 * speed_k + absf(buckle)
+			# Two bobs a stride (low at heel strike, high over the planted foot), sway onto the
+			# planted leg, and the pelvis turns with the swinging leg.
+			var bob := lerpf(0.022, 0.035, _g_run) * lerpf(1.0, 0.45, crouch) * _g_amp * standing
+			want.origin.y -= drop + absf(buckle) + bob * cos(TAU * 2.0 * _phase) + _stride_drop() * standing
+			want.origin.x += sin(TAU * _phase) * lerpf(0.022, 0.008, _g_run) * _g_amp * standing
+			want = _rot(want, Vector3.UP, _hip_yaw() * standing)
 			want.origin.x -= bad * limp * 0.05 * standing         # weight onto the good leg
 			want = _rot(want, Vector3.FORWARD, bad * limp * 0.07 * standing)
 			want = _rot(want, Vector3.RIGHT, -0.25 * sit)          # sitting: pelvis rolls back
 		elif name == "Spine":
-			want = _rot(neutral, Vector3.RIGHT, crouch * 0.25 + hunch * 0.55 + sit * 0.2)
+			# Lean into the travel: more when running, a lot when crouch-walking.
+			var lean := (0.04 + 0.14 * _g_run + 0.12 * crouch) * _g_amp * standing
+			want = _rot(neutral, Vector3.UP, -_hip_yaw() * standing * (1.0 if two_hand else 1.5) * 0.6)
+			want = _rot(want, Vector3.RIGHT, crouch * 0.25 + hunch * 0.55 + sit * 0.2 + lean * _g_dir.z)
+			want = _rot(want, Vector3.BACK, -lean * _g_dir.x * 0.5)
 			want = _apply_react(want, "torso", 0.4)
 		elif name == "UpperChest":
 			var pitch := aim_pitch * (0.45 if two_hand else 0.15)
-			want = _rot(neutral, Vector3.LEFT, pitch - hunch * 0.45 - breath)
+			want = _rot(neutral, Vector3.UP, -_hip_yaw() * standing * (1.0 if two_hand else 1.5) * 0.4)
+			want = _rot(want, Vector3.LEFT, pitch - hunch * 0.45 - breath)
 			if clutch_side != 0.0:
 				want = _rot(want, Vector3.FORWARD, -clutch_side * 0.12 * _clutch_k * (hurt.torso + 0.3))   # curl toward the wound
 			want = _apply_react(want, "torso", 0.6)
@@ -357,10 +433,12 @@ func _pose(speed_k: float) -> void:
 			var knee_i := _b(name.replace("Upper", "Lower"))
 			var foot_i := _b(name.replace("UpperLeg", "Foot"))
 			var ankle := _rest_global[foot_i].origin
-			var swing := sin(_phase + (0.0 if side > 0 else PI))
-			ankle.z += swing * 0.2 * speed_k
-			ankle.y += maxf(0.0, -cos(_phase + (0.0 if side > 0 else PI))) * 0.07 * speed_k
-			ankle.x += side * crouch * 0.06
+			var cyc := _leg_cycle(fmod(_phase + (0.0 if side > 0 else 0.5), 1.0))
+			var gait := _g_amp * standing
+			ankle += _g_dir * float(cyc[0]) * gait
+			ankle.y += float(cyc[1]) * gait
+			var foot_pitch := float(cyc[2]) * gait * _g_dir.z     # backing up lands toes first
+			ankle.x += side * (crouch * 0.09 + absf(_g_dir.x) * 0.04 * gait)   # wider base crouched or side-stepping
 			var pole := Vector3(side * 0.15, 0.0, 1.0)
 			var mine: float = hurt.leg_l if side > 0 else hurt.leg_r
 			# Favour a hurt leg: weight off it, foot lifted onto the toes and a little forward.
@@ -378,7 +456,7 @@ func _pose(speed_k: float) -> void:
 			var knee := _two_bone(hip, ankle, l1, l2, pole)
 			want = _aim(neutral, i, knee - hip)
 			pending[knee_i] = ankle - knee
-			pending[foot_i] = "flat"
+			pending[foot_i] = foot_pitch * (1.0 - kneel) * (1.0 - sit)
 		elif name.ends_with("UpperArm"):
 			var sh := neutral.origin
 			var low_i := _b(name.replace("Upper", "Lower"))
@@ -404,9 +482,12 @@ func _pose(speed_k: float) -> void:
 				var centre := to_skel * (grip_point.global_position if grip_point else grip.global_position)
 				hand_dir = (centre - target) + (centre - sh).normalized() * 0.04
 			else:
-				var swing := sin(_phase + (PI if side > 0 else 0.0)) * 0.12 * speed_k
+				# Arms swing against the legs; the elbows bend more the faster they go.
+				var arm_k := lerpf(0.09, 0.2, _g_run) * _g_amp * absf(_g_dir.z) * lerpf(1.0, 0.5, crouch)
+				var swing := -cos(TAU * _phase) * side * arm_k
+				var bend := lerpf(0.0, 0.2, _g_run) * _g_amp + crouch * 0.06
 				var limp_arm: float = hurt.arm_l if side > 0 else hurt.arm_r
-				target = sh + Vector3(side * 0.07, -0.49, 0.05 + swing * (1.0 - limp_arm))
+				target = sh + Vector3(side * 0.07, -0.49 + bend, 0.05 + bend * 0.6 + swing * (1.0 - limp_arm))
 				target = target.lerp(sh + Vector3(side * 0.03, -0.54, -0.03), clampf(limp_arm * 1.5, 0.0, 1.0))  # hangs dead
 				pole = Vector3(side * 0.3, 0.0, -1.0)
 				hand_dir = Vector3(side * 0.1, -1.0, 0.15)
@@ -426,8 +507,8 @@ func _pose(speed_k: float) -> void:
 			pending[hand_i] = hand_dir
 		elif pending.has(i):
 			var v = pending[i]
-			if v is String:   # keep the foot flat on the ground
-				want = Transform3D(_rest_global[i].basis, neutral.origin)
+			if v is float:    # foot level with the ground, pitched for heel strike / toe off
+				want = Transform3D(Basis(Vector3.RIGHT, -v) * _rest_global[i].basis, neutral.origin)
 			else:
 				want = _aim(neutral, i, v)
 		elif name.contains("Index") or name.contains("Middle") or name.contains("Ring") or name.contains("Little") or name.contains("Thumb"):

@@ -29,6 +29,8 @@ const VIEW_COS_ALERT := -0.1       ## nearly all round once alert
 const WALK := 1.3
 const MOVE := 2.2
 const RUN := 4.0
+const SNEAK := 1.1                  ## Crouch-walking pace (m/s)
+const CROUCH_DROP := 0.6            ## How much lower their eyes (and gun) sit when crouched
 
 var weapon := "pistol"             ## "pistol" or "knife"
 var role := "holder"               ## "holder" holds a spot; "pusher" hunts
@@ -201,6 +203,10 @@ func _process(delta: float) -> void:
 	aim.rotation.x = lerp_angle(aim.rotation.x, want, minf(1.0, delta * 8.0))
 	model.aim_pitch = aim.rotation.x
 	model.move_speed = Vector2(velocity.x, velocity.z).length()
+	model.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
+	# Duck behind cover once there; sneak crouched while hunting for someone they've lost.
+	model.crouch = move_toward(model.crouch, 1.0 if _wants_crouch() else 0.0, delta * 4.0)
+	aim.position.y = EYE - model.crouch * CROUCH_DROP
 
 
 ## Are they unable to fight back (both arms out, or blacked out)?
@@ -215,7 +221,7 @@ func downed() -> bool:
 # ------------------------------------------------------------------ senses
 
 func _eye_pos() -> Vector3:
-	return global_position + Vector3(0, EYE - model.sit * 1.0 - model.kneel * 0.45, 0)
+	return global_position + Vector3(0, EYE - model.crouch * CROUCH_DROP - model.sit * 1.0 - model.kneel * 0.45, 0)
 
 
 ## Line of sight from `from` to `to` through glass (but not walls or closed doors).
@@ -581,7 +587,7 @@ func _move(delta: float) -> void:
 				agent.target_position = patrol[_patrol_i]
 				speed = WALK
 		State.INVESTIGATE:
-			speed = MOVE
+			speed = SNEAK if _sneaking() else MOVE
 		State.COMBAT:
 			if weapon == "knife":
 				speed = RUN
@@ -595,7 +601,7 @@ func _move(delta: float) -> void:
 			else:
 				speed = RUN
 		State.SEARCH:
-			speed = MOVE
+			speed = SNEAK if _sneaking() else MOVE
 			if not _search_points.is_empty() and _arrived(_search_points[0], 1.0):
 				_search_points.pop_front()
 			if not _search_points.is_empty():
@@ -621,6 +627,23 @@ func _move(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+
+
+## Creeping up on a lost contact: close to where it was last seen, or searching in the dark.
+func _sneaking() -> bool:
+	if state != State.INVESTIGATE and state != State.SEARCH:
+		return false
+	if last_known == Vector3.INF:
+		return state == State.SEARCH
+	return global_position.distance_to(last_known) < 12.0
+
+
+func _wants_crouch() -> bool:
+	if downed() or dead:
+		return false
+	if state == State.COVER:
+		return _cover_point != Vector3.INF and _arrived(_cover_point, 0.8)
+	return _sneaking()
 
 
 ## Close enough to a point on the floor plan (ignores height).
