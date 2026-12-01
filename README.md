@@ -446,7 +446,7 @@ Range "Gun parts" bench:
   - **Picture-in-picture:** the view stays at the normal 1.5x aiming zoom and the magnified picture is drawn inside the eyepiece by a second camera (384 px). Move your eye off-centre and the dark ring closes in. Costs a second render while you aim, nothing when you don't.
   - Either way, looking around through a scope is slowed by the magnification, so the picture moves at the same speed as on the irons.
 
-Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 430, prism 682, BUIS 132).
+Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 250, prism 682, BUIS 132).
 
 ## Guns, knives and attachments (WeaponDB)
 

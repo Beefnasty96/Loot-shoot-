@@ -154,34 +154,27 @@ def holo():
     hood_b = -22.0                                        # rear edge of the hood
     base_top = win_b - 9.0
     objs = [
-        # Rail clamp (cross-bolt jaws) under the base.
-        box("Clamp", -13.5, 13.5, -16.0, 22.0, 0.0, 6.0, alu),
-        box("JawL", -13.5, -11.0, -16.0, 22.0, -5.5, 0.0, alu),
-        box("JawR", 11.0, 13.5, -16.0, 22.0, -5.5, 0.0, alu),
+        # Rail clamp, jaws hooking under the rail edges (one profile).
+        prism_xz("Clamp", [(-13.5, -5.5), (-11.0, -5.5), (-11.0, 0.0), (11.0, 0.0), (11.0, -5.5), (13.5, -5.5),
+                           (13.5, 6.0), (-13.5, 6.0)], -16.0, 22.0, alu),
         # Raised base, chamfered along its edges.
         prism_xz("Base", [(-19.0, 6.0), (19.0, 6.0), (21.0, 8.5), (21.0, base_top - 2.0), (19.5, base_top),
                           (-19.5, base_top), (-21.0, base_top - 2.0), (-21.0, 8.5)], yb, yf, alu),
         # The hood: one frame round the window from the rear edge to the front.
-        ring_y("Hood", rrect(-21.0, 21.0, base_top, win_t + 7.5, 12.0, n=5, taper=0.14),
-               rrect(-win_w, win_w, win_b, win_t, 5.0, n=5), hood_b, yf, alu),
+        ring_y("Hood", rrect(-21.0, 21.0, base_top, win_t + 7.5, 12.0, n=3, taper=0.14),
+               rrect(-win_w, win_w, win_b, win_t, 5.0, n=3), hood_b, yf, alu),
         # Control block behind the hood, below the window line, its top sloping down to the back.
         prism_yz("Controls", [(yb, base_top), (hood_b, base_top), (hood_b, win_b - 1.0), (hood_b - 6.0, win_b - 1.0),
                               (yb, base_top + 3.5)], -19.0, 19.0, alu),
-        # Brightness up / down and night-vision buttons on the left.
-        box("BtnUp", -23.0, -19.0, -46.0, -41.0, base_top + 1.0, base_top + 6.0, alu),
-        box("BtnDn", -23.0, -19.0, -39.0, -34.0, base_top + 1.0, base_top + 6.0, alu),
-        box("BtnNV", -22.0, -19.0, -31.0, -27.0, base_top + 2.0, base_top + 5.0, alu),
-        # Laser diode housing on the hood floor at the back of the window.
-        box("Diode", -7.0, 7.0, hood_b, hood_b + 9.0, win_b, win_b + 3.0, alu),
+        # Brightness buttons on the left (one raised pad).
+        box("Buttons", -23.0, -19.0, -46.0, -32.0, base_top + 1.0, base_top + 6.0, alu),
         # Transverse CR123 battery in the front of the base, cap on the right.
-        cyl_x("BatteryCap", 9.5, 21.0, 25.0, 33.0, 15.5, alu, seg=14),
-        box("CapLatch", 25.0, 27.0, 31.0, 35.0, 8.0, 23.0, alu),
+        cyl_x("BatteryCap", 9.5, 21.0, 25.0, 33.0, 15.5, alu, seg=8),
         # Windage and elevation screws on the right.
-        cyl_x("Windage", 4.0, 21.0, 23.5, 2.0, 16.0, alu, seg=10),
-        cyl_x("Elevation", 4.0, 21.0, 23.5, 14.0, 16.0, alu, seg=10),
+        cyl_x("Windage", 4.0, 21.0, 23.5, 2.0, 16.0, alu, seg=6),
+        cyl_x("Elevation", 4.0, 21.0, 23.5, 14.0, 16.0, alu, seg=6),
         # Quick-detach lever along the left side of the clamp.
         prism_yz("QDLever", [(-14.0, 1.0), (16.0, 1.0), (21.0, 4.5), (21.0, 10.0), (-14.0, 10.0)], -25.5, -21.0, alu),
-        cyl_x("QDPivot", 3.5, -26.5, -21.0, -11.0, 5.5, alu, seg=10),
         # Front window (the reticle is drawn on it); set just inside the hood mouth.
         quad_y("Lens", -win_w, win_w, win_b, win_t, yf - 4.0, glass),
     ]
