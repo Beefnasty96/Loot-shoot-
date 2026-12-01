@@ -50,9 +50,20 @@ Main menu > **Play** lists your characters (last played first). Press one to pla
 
 Each character is one save file (`user://characters/<name>_<time>.json`): looks, Ironman, money, record (missions, extractions, deaths, kills), what they wear and carry (guns with every part, magazines and their rounds, shotgun tubes shell by shell, bags and their contents), and their stash. Files are written to a temporary file and renamed, so a crash mid-save can't corrupt one. The game saves when you go back to the main menu and when the app is closed or sent to the background. A dead player is never saved over the character: deaths will be settled by the mission (step 3).
 
-For now picking a character takes you to the range; the stash house (home base with storage, a small range and the mission laptop) is next.
+Picking a character takes you to the **stash house** (below).
 
 Code: `scripts/save/save_codec.gd` (items, gear, kit, looks <-> dictionaries), `profile.gd` (one character), `profiles.gd` (autoload `Profiles`: list / create / save / delete / play).
+
+## Stash house (home base)
+
+Where a character lives between missions (`scripts/levels/stash_house.gd`, `scenes/stash_house.tscn`): a two-storey, 32 x 24 ft log cabin with a basement, in a clearing in the pines. Gravel drive and a covered porch out front, a small range out back.
+
+- **Ground floor:** open living room with a stone fireplace, kitchen in the corner, dining table, and the **laptop** on the desk under the front window. A on the laptop opens FIELD OPS: your record (missions, extractions, deaths, kills, cash) and the mission board (the map types; missions arrive in the next update).
+- **Upstairs:** a loft with the **gear locker** (8 x 10) and a bedroom with a **footlocker** (10 x 4).
+- **Basement:** poured concrete, bare bulbs, the **gun safe** (8 x 10), **storage shelves** (14 x 8), a workbench and a tool chest.
+- **Range:** out the back door. Firing line with a bench, four lanes: a dummy at 7 yd, steel silhouettes at 15 and 25 yd, a 12 in plate at 50 yd, into a dirt berm with side banks.
+- **The stash:** the four containers are the character's stash. They fill from the save when you arrive and save when you close the inventory, when you quit to the menu, and when the app closes or goes to the background.
+- Built the same every time (not generated). The pines (170) and brush are two MultiMeshes, with a collider per trunk. A on a container or the laptop only reaches things on your own floor.
 
 ## Characters and gear
 
@@ -220,6 +231,7 @@ godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sig
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
+godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray

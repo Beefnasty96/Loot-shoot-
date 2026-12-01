@@ -6,8 +6,8 @@ extends Node
 
 const DIR := "user://characters/"
 ## Where a character goes when you pick them (their home base).
-const HOME_SCENE := "res://scenes/shooting_range.tscn"
-const HOME_NAME := "the range"
+const HOME_SCENE := "res://scenes/stash_house.tscn"
+const HOME_NAME := "the stash house"
 
 var current: Profile             ## Null outside a character (tests, test levels).
 var dir := DIR                   ## Tests point this somewhere else.
@@ -122,6 +122,10 @@ func store_player(player: Node) -> void:
 	if player.vitals and player.vitals.dead:
 		return          # deaths are settled by the mission, not saved as-is
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)
+	# At home: the stash goes in too.
+	var level := player.get_parent()
+	if level and level.has_method("stash_grids"):
+		current.stash = level.stash_grids().map(func(g: InvGrid): return SaveCodec.grid_to(g))
 	save(current)
 
 

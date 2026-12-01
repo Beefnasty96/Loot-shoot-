@@ -1,0 +1,116 @@
+class_name LaptopScreen
+extends CanvasLayer
+## What's on the stash house laptop: your character's record and the mission
+## board. Missions themselves arrive in the next step; for now the board lists the
+## places you'll be sent. B or Close shuts it.
+
+signal closed
+
+var player: Player
+var _panel: PanelContainer
+var _body: VBoxContainer
+
+
+func _ready() -> void:
+	layer = 20
+	add_to_group("laptop_screen")
+	_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.1, 0.12, 0.97)
+	style.border_color = Color(0.3, 0.55, 0.62)
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(28)
+	_panel.add_theme_stylebox_override("panel", style)
+	_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_panel.custom_minimum_size = Vector2(1000, 640)
+	_panel.position = Vector2(-500, -320)
+	add_child(_panel)
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override("separation", 12)
+	_panel.add_child(_body)
+	visible = false
+
+
+func is_open() -> bool:
+	return visible
+
+
+func open(p: Player) -> void:
+	player = p
+	_fill()
+	visible = true
+	p.ui_locked = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var first := _first_button()
+	if first:
+		first.grab_focus.call_deferred()
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	if player:
+		player.ui_locked = false
+	var f := get_viewport().gui_get_focus_owner()
+	if f:
+		f.release_focus()
+	closed.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		close()
+		get_viewport().set_input_as_handled()
+		return
+	PadFocus.recover(event, get_viewport(), _first_button())
+
+
+func _label(text: String, size: int, color := Color(0.8, 0.92, 0.95)) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	_body.add_child(l)
+	return l
+
+
+func _fill() -> void:
+	for c in _body.get_children():
+		_body.remove_child(c)
+		c.queue_free()
+	var pr := get_node_or_null("/root/Profiles")
+	var prof: Profile = pr.current if pr else null
+	_label("FIELD OPS", 46, Color(0.55, 0.9, 1.0))
+	if prof:
+		_label("%s%s" % [prof.name, "   -   IRONMAN" if prof.ironman else ""], 30)
+		_label("Missions %d    Extracted %d    Deaths %d    Kills %d    Cash $%d" % [prof.stats.missions, prof.stats.extracts,
+			prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
+	else:
+		_label("No character (test level)", 26)
+	_label("MISSION BOARD", 30, Color(0.55, 0.9, 1.0))
+	_label("Clear the place, get back to where you came in, extract. Coming in the next update:", 22, Color(0.65, 0.78, 0.8))
+	for t: Dictionary in MapTypes.available():
+		var b := Button.new()
+		b.text = "%s  -  random layout" % t.name
+		b.disabled = true
+		b.custom_minimum_size = Vector2(600, 52)
+		b.add_theme_font_size_override("font_size", 24)
+		_body.add_child(b)
+	var close_b := Button.new()
+	close_b.name = "Close"
+	close_b.text = "Close"
+	close_b.custom_minimum_size = Vector2(240, 60)
+	close_b.add_theme_font_size_override("font_size", 26)
+	close_b.pressed.connect(close)
+	_body.add_child(close_b)
+
+
+func _first_button() -> Button:
+	for c in _body.get_children():
+		if c is Button and not c.disabled:
+			return c
+	return null
