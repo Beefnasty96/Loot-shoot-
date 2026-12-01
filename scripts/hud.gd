@@ -473,6 +473,9 @@ func _reload() -> void:
 
 
 func _to_menu() -> void:
+	var pr := get_node_or_null("/root/Profiles")
+	if pr:
+		pr.store_player(player)
 	var ld := get_node_or_null("/root/Loader")
 	if ld:
 		ld.go("res://scenes/main_menu.tscn", "main menu")

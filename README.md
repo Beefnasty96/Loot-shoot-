@@ -14,7 +14,7 @@ Every push to `main` builds an APK automatically (GitHub Actions, about 5 minute
 
 ## Current step: shooting range (v0.4)
 
-The game opens on a main menu (Play / Settings / Quit; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a 100 yd range with five lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) running out of the yard, a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
+The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a 100 yd range with five lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) running out of the yard, a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
 
 | Thor control | Action |
 | --- | --- |
@@ -39,6 +39,20 @@ The game opens on a main menu (Play / Settings / Quit; Settings has field of vie
 PC testing: WASD, mouse, V view, Shift sprint, C shoulder, Q/E lean, Ctrl crouch, right mouse aim, Esc pause.
 
 All measurements shown in game are US units (feet, inches, pounds, fps, ft-lbs); the engine works in metres internally (`scripts/units.gd`).
+
+## Characters and saves
+
+Main menu > **Play** lists your characters (last played first). Press one to play it, press Delete twice to delete it, or make a **New character**:
+
+- **Name** (or Random) and **looks**: skin tone, hair colour, hair (bald / buzzed / short), beard (clean-shaven / stubble / full), eye colour, height (5'7" / 5'10" / 6'1"). The character turns on the right as you change them. Left / right on the D-pad changes the highlighted option; A or a tap steps it forward.
+- **Ironman:** permadeath. Die on a mission and the character and everything they own are deleted. Standard characters lose what they were carrying and keep their stash.
+- **Starting kit:** T-shirt, cargo pants, work boots, a 1911 with one spare magazine (FMJ) and a Ka-Bar. Everything else comes from missions.
+
+Each character is one save file (`user://characters/<name>_<time>.json`): looks, Ironman, money, record (missions, extractions, deaths, kills), what they wear and carry (guns with every part, magazines and their rounds, shotgun tubes shell by shell, bags and their contents), and their stash. Files are written to a temporary file and renamed, so a crash mid-save can't corrupt one. The game saves when you go back to the main menu and when the app is closed or sent to the background. A dead player is never saved over the character: deaths will be settled by the mission (step 3).
+
+For now picking a character takes you to the range; the stash house (home base with storage, a small range and the mission laptop) is next.
+
+Code: `scripts/save/save_codec.gd` (items, gear, kit, looks <-> dictionaries), `profile.gd` (one character), `profiles.gd` (autoload `Profiles`: list / create / save / delete / play).
 
 ## Characters and gear
 
@@ -205,6 +219,7 @@ godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge lo
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
+godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
@@ -277,7 +292,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > "Play (random mission)" picks a map type for the level; "Play (suburban house)", "Play (school)" and "Play (bank)" go straight to one. Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school and bank are ready. Capitol building, car shop, mall, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
+Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School" and "Bank" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school and bank are ready. Capitol building, car shop, mall, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
@@ -402,7 +417,7 @@ Every window, sliding door, shower screen and the range's glass panel is a `Glas
 
 ## Shoot house (test level)
 
-Main menu > "Play (1995 shoot house)": the original fixed layout, kept for the tests. It's a 1995 suburban ranch house built in code (`scripts/levels/shoot_house.gd` on `LevelKit`): 64 x 32 ft with an attached two-car garage, a lawn, driveway, street, a fenced back yard and a deck.
+Main menu > Test levels > "1995 shoot house": the original fixed layout, kept for the tests. It's a 1995 suburban ranch house built in code (`scripts/levels/shoot_house.gd` on `LevelKit`): 64 x 32 ft with an attached two-car garage, a lawn, driveway, street, a fenced back yard and a deck.
 
 - **Rooms:** kitchen, dining nook, foyer, living room, laundry, two bedrooms and an office along the front; a hallway; then the family room (wood paneling, brick fireplace), a bathroom, a kid's room and the master bedroom with its own bathroom. Builder-grade 1995 details: popcorn ceilings, beige and mauve carpet, almond appliances, oak cabinets, a geese wallpaper border, floral sofas and CRT TVs.
 - **Construction is real to bullets:** interior walls are 2x4 and drywall (a .45 goes through), exterior walls are siding, OSB, batts and drywall, interior doors are hollow-core and the front door is solid. Brick, porcelain, appliance steel and the car stop or slow rounds by their material. Windows take a few holes, then break into pieces (see Glass) and stay broken.
