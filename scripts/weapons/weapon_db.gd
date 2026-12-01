@@ -20,6 +20,16 @@ extends RefCounted
 ##   without it; can only be swapped), default (part id it comes with), at
 ##   (attach point in gun space, for parts modelled around their own mount), parent
 ##   (model node the part rides on, e.g. "Slide").
+## Optics (part type "optic") set the sight picture: the aimed pose puts your eye on
+##   the optic's axis. Optic fields: axis_h (m, optical axis above the mount),
+##   magnification (1 = red dot / holographic), fov (true field of view, degrees, for
+##   magnified ones), eye_relief (m behind `ocular_z`, the rear of the eyepiece, in the
+##   part's own space; red dots have no fixed eye position: your eye stays where it
+##   is with the iron sights), reticle ({kind: "dot"/"holo"/"chevron", moa: dot size,
+##   ring: ring radius MOA, color}).
+## Part fields also: model_node (the part is this node of the gun's own model: it's
+##   hidden when the part comes off), blocks (slots on the same owner it covers: the
+##   carry handle sits over the rear sight's spot on the rail).
 ## Part fields: name, type, weight, size_add (extra squares the gun takes up), ergo,
 ##   recoil (fraction: -0.1 = 10% less), barrel_in, loudness (1 = unsuppressed),
 ##   ads (aim speed multiplier), glow (tritium sights), light ({range, energy,
@@ -62,7 +72,10 @@ const WEAPONS := {
 		slots = {
 			handguard = {accepts = ["handguard_m4"], required = true, default = "rail_m4_quad"},
 			stock = {accepts = ["stock_m4"], required = true, default = "stock_m4_6pos"},
-			rear_sight = {accepts = ["rsight_m4"], required = true, default = "carry_m4"},
+			# The flat-top rail on the upper: the carry handle, or an optic up front and a
+			# flip-up rear sight at the back.
+			upper_rail = {accepts = ["rsight_m4", "optic"], default = "carry_m4", at = Vector3(0.0, 0.0304, 0.035)},
+			rear_sight = {accepts = ["buis_rear"], at = Vector3(0.0, 0.0304, 0.118)},
 			muzzle = {accepts = ["muzzle_556"], required = true, default = "fh_a2"},
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
@@ -133,9 +146,27 @@ const PARTS := {
 	"stock_m4_6pos": {name = "M4 six-position stock", type = "stock_m4", weight = 0.23, scene = "", size = Vector2i(2, 1),
 		description = "Collapsible carbine stock, set at the fourth notch."},
 	"carry_m4": {name = "M4 carry handle (rear sight)", type = "rsight_m4", weight = 0.25, scene = "", size = Vector2i(2, 1),
-		description = "Detachable carry handle on the flat-top rail, with the flip rear aperture lined up with the A2 front sight post."},
+		model_node = "RearSight", blocks = ["rear_sight"], value = 90,
+		description = "Detachable carry handle on the flat-top rail, with the flip rear aperture lined up with the A2 front sight post. Take it off to mount an optic."},
 	"fh_a2": {name = "A2 birdcage flash hider", type = "muzzle_556", weight = 0.06, scene = "", size = Vector2i(1, 1),
 		description = "Slotted flash hider: keeps the flash out of your eyes, not quieter."},
+	# --- optics (on a Picatinny rail) and backup iron sights
+	"rds_micro": {name = "Micro red dot (2 MOA)", type = "optic", weight = 0.11, ergo = -1, size = Vector2i(1, 1), on_mount = true,
+		axis_h = 0.040, magnification = 1.0, reticle = {kind = "dot", moa = 2.0, color = Color(1.0, 0.12, 0.08)},
+		scene = "res://assets/weapons/parts/rds_micro.glb", value = 450,
+		description = "A small tube red dot on a lower-1/3 riser: a 2 MOA dot that stays on target wherever your eye is behind it. The irons show in the bottom of the window."},
+	"holo": {name = "Holographic sight (68 MOA ring, 1 MOA dot)", type = "optic", weight = 0.32, ergo = -3, size = Vector2i(2, 1), on_mount = true,
+		axis_h = 0.0442, magnification = 1.0, reticle = {kind = "holo", moa = 1.0, ring = 34.0, color = Color(1.0, 0.15, 0.1)},
+		scene = "res://assets/weapons/parts/holo.glb", value = 600,
+		description = "EXPS3-style holographic sight: a 1.2 x 0.8 in window under a hood, a 68 MOA ring round a 1 MOA dot. Fast up close, still precise at range. Sits 1.74 in over the rail, so the irons show in the bottom third."},
+	"prism_4x": {name = "4x32 prism scope", type = "optic", weight = 0.45, ergo = -6, ads = 0.85, size = Vector2i(2, 1), on_mount = true,
+		axis_h = 0.040, magnification = 4.0, fov = 7.0, eye_relief = 0.038, ocular_z = 0.082,
+		reticle = {kind = "chevron", moa = 2.0, color = Color(1.0, 0.2, 0.1)},
+		scene = "res://assets/weapons/parts/prism_4x.glb", value = 1200,
+		description = "4x magnification, 7 degree field, an illuminated chevron with bullet-drop marks for 300-600 m. Eye relief is short: 1.5 in. Slower to get on target."},
+	"buis_rear": {name = "Flip-up rear sight (BUIS)", type = "buis_rear", weight = 0.06, size = Vector2i(1, 1), on_mount = true,
+		scene = "res://assets/weapons/parts/buis_rear.glb", value = 80,
+		description = "Folding rear aperture for the back of a flat-top rail. Lines up with the front sight post; looks through a red dot underneath the dot."},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
@@ -208,7 +239,16 @@ static func accepts(owner: InvItem, slot_name: String, part_item: InvItem) -> bo
 		return false
 	if s.get("magazine", false):
 		return part_item.def.is_mag() and part_item.def.mag_family in s.accepts
-	return part_item.def.part_id != "" and part(part_item.def.part_id).type in s.accepts
+	if part_item.def.part_id == "" or not part(part_item.def.part_id).type in s.accepts:
+		return false
+	# Something already mounted covers this spot (or the new part would cover a filled one).
+	for sn: String in owner.mods:
+		if sn != slot_name and slot_name in part(owner.mods[sn].def.part_id).get("blocks", []):
+			return false
+	for b: String in part(part_item.def.part_id).get("blocks", []):
+		if owner.mods.has(b):
+			return false
+	return true
 
 
 ## Fill a weapon's (or part's) slots with their default parts, recursively.
@@ -229,6 +269,37 @@ static func walk(item: InvItem, out: Array = [], owner: InvItem = null, slot_nam
 	return out
 
 
+## How you aim the gun: through an optic if one is mounted, else the iron sights.
+## {kind: "optic"/"irons"/"none", part (optic id), magnification, fov, reticle,
+##  eye (where your eye goes, gun space: the aimed pose puts the camera there)}.
+static func sight(gun: InvItem) -> Dictionary:
+	var r := rig(gun.def.weapon_id)
+	var iron_eye: Vector3 = -(r.view.aim as Vector3)
+	var out := {kind = "irons", part = "", magnification = 1.0, fov = 0.0, reticle = {}, eye = iron_eye}
+	var w := weapon(gun.def.weapon_id)
+	var has_rear := true
+	if w.get("slots", {}).has("rear_sight"):
+		has_rear = gun.mods.has("rear_sight") or (gun.mods.has("upper_rail") and part(gun.mods.upper_rail.def.part_id).type == "rsight_m4")
+	for e: Dictionary in walk(gun):
+		var it: InvItem = e.item
+		if it.def.part_id == "":
+			continue
+		var p := part(it.def.part_id)
+		if p.get("type", "") != "optic":
+			continue
+		var at: Vector3 = slots_of(e.owner).get(e.slot, {}).get("at", Vector3.ZERO)
+		var y: float = at.y + float(p.get("axis_h", 0.04))
+		var eye := Vector3(0.0, y, iron_eye.z)
+		if p.has("eye_relief"):
+			# Keep the eyepiece past the camera's near plane (0.05 m) so it never clips.
+			eye.z = at.z + float(p.get("ocular_z", 0.0)) + maxf(float(p.eye_relief), 0.065)
+		return {kind = "optic", part = it.def.part_id, magnification = float(p.get("magnification", 1.0)),
+			fov = float(p.get("fov", 0.0)), reticle = p.get("reticle", {}), eye = eye}
+	if not has_rear:
+		out.kind = "none"           # front post only: you can point it, not really aim it
+	return out
+
+
 ## Everything that the parts add up to.
 static func stats(gun: InvItem) -> Dictionary:
 	var w := weapon(gun.def.weapon_id)
@@ -236,7 +307,7 @@ static func stats(gun: InvItem) -> Dictionary:
 		weight = float(w.get("weight", 0.0)), ergo = float(w.get("ergo", 50)), recoil = float(w.get("recoil", 1.0)),
 		barrel_in = float(w.get("barrel_in", 5.0)), loudness = 1.0, ads = 1.0, glow = false, light = {}, length = 0.0,
 		flash = true, sound = String(w.get("sound", "")), size = w.get("size", Vector2i(1, 1)), caliber = String(w.get("caliber", "")),
-		moa = float(w.get("moa", 3.0)), working = true, missing = [],
+		moa = float(w.get("moa", 3.0)), working = true, missing = [], magnification = 1.0,
 	}
 	var recoil_frac := 0.0
 	for e: Dictionary in walk(gun):
@@ -254,6 +325,7 @@ static func stats(gun: InvItem) -> Dictionary:
 		st.glow = st.glow or p.get("glow", false)
 		if p.has("light"):
 			st.light = p.light
+		st.magnification = maxf(st.magnification, float(p.get("magnification", 1.0)))
 		st.length += float(p.get("length", 0.0))
 		if not p.get("flash", true):
 			st.flash = false
@@ -292,8 +364,24 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 		n.get_parent().remove_child(n)
 		n.queue_free()
 	var model := root.get_child(0) as Node3D if root.get_child_count() > 0 else root
-	var out := {muzzle = root.find_child("Muzzle", true, false), light = null}
+	var out := {muzzle = root.find_child("Muzzle", true, false), light = null, optic = null}
+	# Parts that are pieces of the gun's own model (the M4's carry handle): shown only while mounted.
+	var mounted := {}
+	for e: Dictionary in walk(gun):
+		mounted[(e.item as InvItem).def.part_id] = true
+	for pid: String in PARTS:
+		var mn: String = PARTS[pid].get("model_node", "")
+		if mn != "":
+			var n := root.find_child(mn, true, false) as Node3D
+			if n:
+				n.visible = mounted.has(pid)
 	_attach(gun, gun, root, model, Vector3.ZERO, layer, out)
+	# A flip-up rear sight lies folded flat (backwards) while an optic is up.
+	var leaf := root.find_child("Part_buis_rear", true, false)
+	if leaf:
+		var pivot := leaf.find_child("Leaf", true, false) as Node3D
+		if pivot:
+			pivot.rotation.x = -PI * 0.5 if out.optic else 0.0
 	return out
 
 
@@ -332,6 +420,8 @@ static func _attach(gun: InvItem, owner: InvItem, root: Node3D, model: Node3D, b
 				spot.position = Vector3(0, -0.017, -0.045)
 				inst.add_child(spot)
 				out.light = spot
+			if p.get("type", "") == "optic":
+				out.optic = inst
 			if float(p.get("length", 0.0)) > 0.0:
 				var tip := Node3D.new()
 				tip.name = "Part_muzzle"

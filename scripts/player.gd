@@ -58,6 +58,7 @@ var firearm: Firearm:
 var sidearm_fa: Firearm               ## Holster.
 var primary_fa: Firearm               ## Primary (long gun).
 var firearms: Array[Firearm] = []
+var optic_view: OpticView             ## reticles and scope pictures for the optic on the gun in your hands
 ## First-person arms + gun of the current firearm.
 var viewmodel: Viewmodel:
 	get:
@@ -130,6 +131,9 @@ func _build() -> void:
 	fp_camera.fov = fov_normal
 	fp_camera.cull_mask = 0xFFFFF & ~PLAYER_MODEL_LAYER
 	head.add_child(fp_camera)
+	optic_view = OpticView.new()
+	optic_view.player = self
+	add_child(optic_view)
 
 	_spring = SpringArm3D.new()
 	_spring.spring_length = SPRING_LENGTH
@@ -552,13 +556,24 @@ func _climb_step(input: Vector2, delta: float) -> void:
 
 ## Look speed multiplier: the look sensitivity, times the aim sensitivity while aiming down sights.
 func look_scale() -> float:
-	return Settings.look_sensitivity * (Settings.aim_sensitivity if aiming else 1.0)
+	var s := Settings.look_sensitivity * (Settings.aim_sensitivity if aiming else 1.0)
+	# Through a magnified scope the same stick throw turns you less, so the picture
+	# moves at about the speed it does on the irons.
+	if aiming and firearm:
+		var mag := float(firearm.sight.get("magnification", 1.0))
+		if mag > ADS_ZOOM:
+			s *= ADS_ZOOM / mag
+	return s
 
 
 ## Field of view aimed down sights: the normal view magnified ADS_ZOOM times
-## (tan of the half-angle divided by 1.5, so things look 1.5x bigger).
+## (tan of the half-angle divided by 1.5, so things look 1.5x bigger), or by the
+## scope's magnification in the "zoom" scope mode.
 func ads_fov() -> float:
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov) / 2.0) / ADS_ZOOM))
+	var zoom := ADS_ZOOM
+	if firearm and Settings.scope_mode != "pip":
+		zoom = maxf(zoom, float(firearm.sight.get("magnification", 1.0)))
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov) / 2.0) / zoom))
 
 
 func _set_crouch(on: bool) -> void:

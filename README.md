@@ -204,6 +204,7 @@ godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: room
 godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge loads, patterns, gel; the Mossberg: pellets, pump, 5+1, shell loading, last in first out, bead, left hand on the pump
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
+godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad
@@ -425,6 +426,28 @@ You have the same hitboxes, DamageModel, wounds and bleeding as everyone else (`
 
 D-pad up treats you with what you carry, taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
 
+## Optics
+
+The M4's carry handle comes off the flat-top rail. In its place goes an optic, and behind it a flip-up rear sight (BUIS) if you want backup irons. The carry handle covers the BUIS spot, so it's one or the other. With the carry handle off and nothing on, you only have the front post: aimed shots are less accurate.
+
+Range "Gun parts" bench:
+
+| Optic | Magnification | Reticle | Weight | Notes |
+|---|---|---|---|---|
+| Micro red dot | 1x | 2 MOA dot | 0.24 lb | lower-1/3 co-witness: the front post shows low in the window |
+| Holographic (EXPS3-style) | 1x | 68 MOA ring + 1 MOA dot | 0.71 lb | 1.2 x 0.8 in window under a hood, 1.74 in over the rail, ergonomics -3 |
+| 4x32 prism | 4x, 7 degree field | lit chevron, holdover bars for 300-600 m | 0.99 lb | 1.5 in eye relief, slower to aim, ergonomics -6 |
+| Flip-up rear sight | - | aperture | 0.13 lb | folds flat when an optic is on |
+
+- **Where your eye goes:** aiming puts your eye on the sight: behind the irons, on a red dot's axis (1.57 in over the rail, 2.77 in over the bore), or at a scope's eye relief. `WeaponDB.sight(gun)` works it out from the build.
+- **Red dot / holographic:** the reticle is drawn on the glass at infinity (`shaders/reticle_lens.gdshader`), so it stays on the target wherever your eye is, and the edge of the window cuts it off if you look in from the side. It's never drawn smaller than about a pixel, so a 2 MOA dot doesn't vanish on the Thor's screen.
+- **Magnified scopes** have two modes (Settings: *Scopes*):
+  - **Zoom** (default): the whole view zooms to the scope's magnification, with the scope's round field of view and reticle drawn over it. The gun model is hidden once you're fully on the scope. Cheap.
+  - **Picture-in-picture:** the view stays at the normal 1.5x aiming zoom and the magnified picture is drawn inside the eyepiece by a second camera (384 px). Move your eye off-centre and the dark ring closes in. Costs a second render while you aim, nothing when you don't.
+  - Either way, looking around through a scope is slowed by the magnification, so the picture moves at the same speed as on the irons.
+
+Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 250, prism 682, BUIS 132).
+
 ## Guns, knives and attachments (WeaponDB)
 
 Weapons are inventory items. You have three weapon slots: Primary (for long guns), Holster and Sheath. Enemies have the same slots and drop their weapon on death, magazine, chambered round and parts included. Guns lie on the floor as their models; A picks one up, straight into an empty slot. Y cycles through what you carry, or leaves you unarmed if you carry nothing.
@@ -441,4 +464,4 @@ In the inventory, drop a magazine or part on a gun (in a grid or in your holster
 - **Suppressor:** shots are about 30% as loud. Enemies hear them at about a third of the distance, there's no muzzle flash, and recoil is 12% softer, but the gun is slower to handle.
 - **Light:** D-pad down turns it on; hold D-pad down for the bullet-path readout.
 
-**M4A1:** you start with one on the sling (30 rounds of M193, one chambered). Its slots are the quad rail (which brings a tactical slot underneath - the M3 light fits), the stock, the folding rear sight, the A2 flash hider and a STANAG magazine well. The furniture is part of the model for now; optics and other attachments come next. The range's supply crate has 30-round magazines of M193, M855 and M856, empties and loose rounds; the parts bench has a spare M4. STANAG magazines are 1x2, so carry spares in a chest rig.
+**M4A1:** you start with one on the sling (30 rounds of M193, one chambered). Its slots are the quad rail (which brings a tactical slot underneath - the M3 light fits), the stock, the flat-top upper rail (carry handle or an optic), a flip-up rear sight spot at the back of that rail, the A2 flash hider and a STANAG magazine well. The rest of the furniture is part of the model for now; handguards and muzzles come next. The range's supply crate has 30-round magazines of M193, M855 and M856, empties and loose rounds; the parts bench has a spare M4. STANAG magazines are 1x2, so carry spares in a chest rig.
