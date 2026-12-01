@@ -173,6 +173,13 @@ PARTS = {  # id: footprint, view direction
     "rail_1911": ((1, 1), (1, 0.3, -0.4)),
     "light_m3": ((1, 1), (1, 0.4, 0.2)),
 }
+M4PARTS = {  # m4_parts_build.py
+    "handguard_m4_std": ((3, 1), (1, 0.15, 0.35)),
+    "handguard_m4_mlok": ((3, 1), (1, 0.15, 0.25)),
+    "fh_3prong": ((1, 1), (1, 0.6, 0.4)),
+    "brake_556": ((1, 1), (1, 0.6, 0.4)),
+    "supp_556": ((2, 1), (1, 0.1, 0.2)),
+}
 OPTICS = {  # optics_build.py
     "rds_micro": ((1, 1), (1, -0.45, 0.3)),
     "holo": ((2, 1), (1, -0.35, 0.25)),
@@ -251,6 +258,8 @@ def m500():
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "optics":
         parts(OPTICS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "m4parts":
+        parts(M4PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m500":
         m500()
     elif len(sys.argv) > 2 and sys.argv[2] == "m4":
@@ -259,8 +268,10 @@ if __name__ == "__main__":
         weapons()
         parts()
         parts(OPTICS)
+        parts(M4PARTS)
     else:
         main()
         weapons()
         parts()
         parts(OPTICS)
+        parts(M4PARTS)

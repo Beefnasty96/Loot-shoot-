@@ -227,3 +227,13 @@ save("shell_in.wav", pad(np.concatenate([push, click]), 0.15), 0.6)
 h = mix(lowpass(noise(0.05), 1400) * env(int(SR * 0.05), 0.0005, 0.01), ring(900, 0.08, 0.02, 0.4))
 h = h + np.concatenate([np.zeros(int(SR * 0.11)), h * 0.5])[:len(h)]
 save("hull.wav", pad(h, 0.3), 0.4)
+
+
+# --- Suppressed 5.56: the can takes the muzzle blast down to a sharp "pfft", but the
+#     bullet is supersonic, so its crack stays; the AR's action clatters audibly.
+n = noise(0.6)
+crack = highpass(n, 3600) * env(len(n), 0.0002, 0.004) * 1.5
+pfft = lowpass(n, 1400) * env(len(n), 0.0005, 0.03) * 1.6
+thud = lowpass(n, 260) * env(len(n), 0.001, 0.04) * 1.2
+clank = np.roll(pad(mix(burst(0.03, 1600, 0.0002, 0.006), ring(2300, 0.08, 0.015, 0.5)), 0.6), int(SR * 0.018))
+save("shot_556_supp.wav", crack + pfft + thud + clank[:len(n)] * 0.8, 0.8)
