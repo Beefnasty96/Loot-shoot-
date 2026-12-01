@@ -435,7 +435,7 @@ Range "Gun parts" bench:
 | Optic | Magnification | Reticle | Weight | Notes |
 |---|---|---|---|---|
 | Micro red dot | 1x | 2 MOA dot | 0.24 lb | lower-1/3 co-witness: the front post shows low in the window |
-| Holographic | 1x | 68 MOA ring + 1 MOA dot | 0.71 lb | big window, ergonomics -3 |
+| Holographic (EXPS3-style) | 1x | 68 MOA ring + 1 MOA dot | 0.71 lb | 1.2 x 0.8 in window under a hood, 1.74 in over the rail, ergonomics -3 |
 | 4x32 prism | 4x, 7 degree field | lit chevron, holdover bars for 300-600 m | 0.99 lb | 1.5 in eye relief, slower to aim, ergonomics -6 |
 | Flip-up rear sight | - | aperture | 0.13 lb | folds flat when an optic is on |
 
@@ -446,7 +446,7 @@ Range "Gun parts" bench:
   - **Picture-in-picture:** the view stays at the normal 1.5x aiming zoom and the magnified picture is drawn inside the eyepiece by a second camera (384 px). Move your eye off-centre and the dark ring closes in. Costs a second render while you aim, nothing when you don't.
   - Either way, looking around through a scope is slowed by the magnification, so the picture moves at the same speed as on the irons.
 
-Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 134, prism 682, BUIS 132).
+Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 430, prism 682, BUIS 132).
 
 ## Guns, knives and attachments (WeaponDB)
 

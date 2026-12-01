@@ -23,7 +23,7 @@ import bpy  # must come first: it provides bmesh and mathutils
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import m1911_build as mb  # noqa: E402
-from m1911_build import box, cyl_y, from_data, material, reset  # noqa: E402
+from m1911_build import box, cyl_x, cyl_y, from_data, material, prism_xz, prism_yz, reset  # noqa: E402
 
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 OUT = os.path.join(ROOT, "assets", "weapons", "parts")
@@ -31,6 +31,7 @@ os.makedirs(OUT, exist_ok=True)
 mb.TEX_DIR = OUT
 
 AXIS = 40.0          # optical axis above the rail top, mm
+HOLO_AXIS = 44.2     # the EXPS3's axis: 1.74 in over the rail
 RAIL_W = 21.2        # Picatinny width, mm
 
 
@@ -108,21 +109,81 @@ def rds_micro():
     export("rds_micro", objs)
 
 
+def rrect(xl, xr, zb, zt, r_top, n=4, taper=0.0):
+    """Closed profile (x, z), counter-clockwise from the bottom left: square bottom
+    corners, rounded top corners of radius r_top with n segments each. `taper`
+    narrows the top by that fraction (sloped side walls)."""
+    pts = [(xl, zb), (xr, zb)]
+    for k in range(n + 1):                                   # top right, 0 -> 90 deg
+        a = math.pi / 2 * k / n
+        pts.append((xr - r_top + r_top * math.cos(a), zt - r_top + r_top * math.sin(a)))
+    for k in range(n + 1):                                   # top left, 90 -> 180 deg
+        a = math.pi / 2 + math.pi / 2 * k / n
+        pts.append((xl + r_top + r_top * math.cos(a), zt - r_top + r_top * math.sin(a)))
+    return [(x * (1.0 - taper * (z - zb) / (zt - zb)), z) for x, z in pts]
+
+
+def ring_y(name, outer, inner, y0, y1, mat):
+    """A frame: the area between two closed (x, z) profiles with the same number of
+    points, extruded along Y (outer walls, inner walls, both end faces)."""
+    n = len(outer)
+    v = [(x, y0, z) for x, z in outer] + [(x, y0, z) for x, z in inner] + \
+        [(x, y1, z) for x, z in outer] + [(x, y1, z) for x, z in inner]
+    O0, I0, O1, I1 = 0, n, 2 * n, 3 * n
+    f = []
+    for i in range(n):
+        k = (i + 1) % n
+        f.append([O0 + i, O0 + k, O1 + k, O1 + i])       # outside
+        f.append([I0 + i, I1 + i, I1 + k, I0 + k])       # inside of the window tunnel
+        f.append([O0 + i, I0 + i, I0 + k, O0 + k])       # rear face
+        f.append([O1 + i, O1 + k, I1 + k, I1 + i])       # front face
+    return from_data(name, v, f, mat)
+
+
 def holo():
+    """After an EOTech EXPS3: 3.8 in long, 2.3 in wide, 1.2 x 0.8 in window, a hood
+    with sloped sides and rounded top corners over the window, the controls in a
+    sloped block behind it (buttons on the left), a transverse CR123 in the front
+    of the base (cap on the right), windage/elevation screws on the right, a
+    quick-detach lever on the left. Axis 1.74 in over the rail (lower 1/3)."""
     reset()
     alu, glass = mats()
-    hw, z0, z1 = 14.0, AXIS - 12.5, AXIS + 12.5      # window half-width, bottom, top
-    objs = clamp(alu, -40.0, 10.0)
-    objs += [
-        box("Base", -16.0, 16.0, -55.0, 30.0, 6.0, z0, alu),
-        box("Battery", -15.0, 15.0, -55.0, -12.0, z0, z0 + 8.0, alu),
-        box("Buttons", -7.0, 7.0, -58.0, -55.0, z0 - 6.0, z0 + 3.0, alu),
-        # The hood: two side walls and a roof round the window, front and rear frames.
-        box("WallL", -hw - 3.0, -hw, -10.0, 30.0, z0, z1, alu),
-        box("WallR", hw, hw + 3.0, -10.0, 30.0, z0, z1, alu),
-        box("Roof", -hw - 3.0, hw + 3.0, -10.0, 30.0, z1, z1 + 3.0, alu),
-        box("Ears", -4.0, 4.0, -6.0, 26.0, z1 + 3.0, z1 + 9.0, alu),
-        quad_y("Lens", -hw, hw, z0, z1, 26.0, glass),
+    ax = HOLO_AXIS
+    win_w, win_b, win_t = 16.0, ax - 10.7, ax + 10.8     # window opening (a bit over 30.5 x 20.3 mm)
+    yb, yf = -50.0, 46.5                                  # back / front of the sight
+    hood_b = -22.0                                        # rear edge of the hood
+    base_top = win_b - 9.0
+    objs = [
+        # Rail clamp (cross-bolt jaws) under the base.
+        box("Clamp", -13.5, 13.5, -16.0, 22.0, 0.0, 6.0, alu),
+        box("JawL", -13.5, -11.0, -16.0, 22.0, -5.5, 0.0, alu),
+        box("JawR", 11.0, 13.5, -16.0, 22.0, -5.5, 0.0, alu),
+        # Raised base, chamfered along its edges.
+        prism_xz("Base", [(-19.0, 6.0), (19.0, 6.0), (21.0, 8.5), (21.0, base_top - 2.0), (19.5, base_top),
+                          (-19.5, base_top), (-21.0, base_top - 2.0), (-21.0, 8.5)], yb, yf, alu),
+        # The hood: one frame round the window from the rear edge to the front.
+        ring_y("Hood", rrect(-21.0, 21.0, base_top, win_t + 7.5, 12.0, n=5, taper=0.14),
+               rrect(-win_w, win_w, win_b, win_t, 5.0, n=5), hood_b, yf, alu),
+        # Control block behind the hood, below the window line, its top sloping down to the back.
+        prism_yz("Controls", [(yb, base_top), (hood_b, base_top), (hood_b, win_b - 1.0), (hood_b - 6.0, win_b - 1.0),
+                              (yb, base_top + 3.5)], -19.0, 19.0, alu),
+        # Brightness up / down and night-vision buttons on the left.
+        box("BtnUp", -23.0, -19.0, -46.0, -41.0, base_top + 1.0, base_top + 6.0, alu),
+        box("BtnDn", -23.0, -19.0, -39.0, -34.0, base_top + 1.0, base_top + 6.0, alu),
+        box("BtnNV", -22.0, -19.0, -31.0, -27.0, base_top + 2.0, base_top + 5.0, alu),
+        # Laser diode housing on the hood floor at the back of the window.
+        box("Diode", -7.0, 7.0, hood_b, hood_b + 9.0, win_b, win_b + 3.0, alu),
+        # Transverse CR123 battery in the front of the base, cap on the right.
+        cyl_x("BatteryCap", 9.5, 21.0, 25.0, 33.0, 15.5, alu, seg=14),
+        box("CapLatch", 25.0, 27.0, 31.0, 35.0, 8.0, 23.0, alu),
+        # Windage and elevation screws on the right.
+        cyl_x("Windage", 4.0, 21.0, 23.5, 2.0, 16.0, alu, seg=10),
+        cyl_x("Elevation", 4.0, 21.0, 23.5, 14.0, 16.0, alu, seg=10),
+        # Quick-detach lever along the left side of the clamp.
+        prism_yz("QDLever", [(-14.0, 1.0), (16.0, 1.0), (21.0, 4.5), (21.0, 10.0), (-14.0, 10.0)], -25.5, -21.0, alu),
+        cyl_x("QDPivot", 3.5, -26.5, -21.0, -11.0, 5.5, alu, seg=10),
+        # Front window (the reticle is drawn on it); set just inside the hood mouth.
+        quad_y("Lens", -win_w, win_w, win_b, win_t, yf - 4.0, glass),
     ]
     export("holo", objs)
 
