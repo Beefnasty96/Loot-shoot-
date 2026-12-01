@@ -48,6 +48,8 @@ var ammo_types: Array[AmmoType] = []
 var selected := 0                    ## Preferred load: reloads pick a magazine of this type first.
 var gun: InvItem                     ## The weapon item in your holster (null = none).
 var stats := {}                      ## WeaponDB.stats(gun)
+var sight := {}                      ## WeaponDB.sight(gun): irons or the mounted optic, and where your eye goes
+var optic_node: Node3D               ## the mounted optic's model in the first-person view (reticle, scope eyepiece)
 var light_on := false
 var chambered: AmmoType:
 	get: return gun.wpn_chamber if gun else null
@@ -161,7 +163,7 @@ func _build_models() -> void:
 	viewmodel.firearm = self
 	viewmodel.weapon_scene = scene
 	viewmodel.arms_scene = load(String(rig.view.arms)) as PackedScene
-	viewmodel.pose = rig.view
+	viewmodel.pose = (rig.view as Dictionary).duplicate()
 	viewmodel.visible = player != null and player.active_weapon == serves
 	_fp_parent.add_child(viewmodel)
 	tp_model = scene.instantiate()
@@ -248,6 +250,9 @@ func register_weapon(root: Node3D, layer: int) -> void:
 	d.beam = null
 	_parts.append(d)
 	_assemble(d)
+	if gun:
+		sight = WeaponDB.sight(gun)
+		_apply_sight()
 
 
 func _find(root: Node, names: Array) -> Node3D:
@@ -291,9 +296,20 @@ func refresh() -> void:
 	if gun and stats.caliber != "":
 		ammo_types = AmmoDB.all_for(stats.caliber)
 		selected = clampi(selected, 0, ammo_types.size() - 1)
+	sight = WeaponDB.sight(gun) if gun else {}
+	optic_node = null
 	for d in _parts:
 		_assemble(d)
+	_apply_sight()
 	changed.emit()
+
+
+## The aimed pose puts your eye where the sight wants it: behind the irons, on a red
+## dot's axis, or at a scope's eye relief.
+func _apply_sight() -> void:
+	if viewmodel == null or sight.is_empty():
+		return
+	viewmodel.pose.aim = -(sight.eye as Vector3)
 
 
 func _assemble(d: Dictionary) -> void:
@@ -306,6 +322,8 @@ func _assemble(d: Dictionary) -> void:
 		d.light.reparent(muzzle, false)
 		d.muzzle = muzzle
 	d.beam = built.light
+	if d.layer == Viewmodel.LAYER and built.optic:
+		optic_node = built.optic
 
 
 func velocity_factor(ammo: AmmoType) -> float:
@@ -554,6 +572,8 @@ func spread_degrees() -> float:
 	var s := moa / 60.0 * 0.5
 	if player.aiming:
 		s += float(rig.sight_hold)
+		if sight.get("kind", "irons") == "none":
+			s += 0.8      # no rear sight or optic: only the front post to point with
 	else:
 		s += float(rig.get("hip_spread", 1.6))
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()

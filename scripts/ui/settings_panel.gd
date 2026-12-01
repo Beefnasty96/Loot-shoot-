@@ -33,6 +33,7 @@ func _init(extra: Array = []) -> void:
 	_check("Invert look up/down", Settings.invert_look_y, func(on): Settings.invert_look_y = on)
 	_choice("Crouch", ["Toggle", "Hold"], 0 if Settings.toggle_crouch else 1, func(i): Settings.toggle_crouch = i == 0)
 	_choice("Lean", ["Hold", "Toggle"], 1 if Settings.toggle_lean else 0, func(i): Settings.toggle_lean = i == 1)
+	_choice("Scopes", ["Zoom", "Picture-in-picture"], 1 if Settings.scope_mode == "pip" else 0, func(i): Settings.scope_mode = "pip" if i == 1 else "zoom")
 	_check("Bullet paths on the range", Settings.show_bullet_paths, func(on): Settings.show_bullet_paths = on)
 	for e: Array in extra:
 		_button(e[0], e[1])

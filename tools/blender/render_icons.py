@@ -173,10 +173,16 @@ PARTS = {  # id: footprint, view direction
     "rail_1911": ((1, 1), (1, 0.3, -0.4)),
     "light_m3": ((1, 1), (1, 0.4, 0.2)),
 }
+OPTICS = {  # optics_build.py
+    "rds_micro": ((1, 1), (1, -0.45, 0.3)),
+    "holo": ((2, 1), (1, -0.35, 0.25)),
+    "prism_4x": ((2, 1), (1, -0.2, 0.2)),
+    "buis_rear": ((1, 1), (1, -0.6, 0.3)),
+}
 
 
-def parts():
-    for pid, (fp, view) in PARTS.items():
+def parts(table=None):
+    for pid, (fp, view) in (table or PARTS).items():
         sc = reset()
         bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "parts", pid + ".glb"))
         meshes = [o for o in sc.objects if o.type == "MESH"]
@@ -190,6 +196,8 @@ def parts():
                 bpy.data.objects.remove(o)
             meshes = [o for o in sc.objects if o.type == "MESH"]
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, pid + ".png"))
+    if table:
+        return
     # Stock parts use the whole-gun picture's look: simple stand-ins.
     import shutil
     shutil.copy(os.path.join(OUT, "barrel_1911_threaded.png"), os.path.join(OUT, "barrel_1911_gi.png"))
@@ -241,14 +249,18 @@ def m500():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[2] == "m500":
+    if len(sys.argv) > 2 and sys.argv[2] == "optics":
+        parts(OPTICS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "m500":
         m500()
     elif len(sys.argv) > 2 and sys.argv[2] == "m4":
         m4()
     elif len(sys.argv) > 2 and sys.argv[2] == "weapons":
         weapons()
         parts()
+        parts(OPTICS)
     else:
         main()
         weapons()
         parts()
+        parts(OPTICS)
