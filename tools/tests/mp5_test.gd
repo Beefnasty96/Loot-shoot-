@@ -3,7 +3,8 @@ extends SceneTree
 ## them, the 30-round magazine, SEMI -> BURST -> AUTO (burst stops at exactly 3),
 ## the model's own parts stay visible (other guns' "Barrel"/"Stock" parts don't
 ## hide them), muzzle and drum sight where they should be, reloading from a pouch,
-## the third-person hold, saving, and MP5s turning up as loot.
+## the peep sight picture (drum silhouette round the front ring), the third-person
+## hold, saving, and MP5s turning up as loot.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd
 
 var f := 0
@@ -144,9 +145,26 @@ func _process(_d: float) -> bool:
 	if f == 272 + 240:
 		check(not fa.reloading and fa.chambered != null and fa.chambered.id == "9_2_jhp124p" and fa.mag_count == 29,
 			"reload from the rig: the +P mag, charged (29 + 1)")
+		Input.action_press("aim")
+	if f == 512 + 70:
+		var ov = p.optic_view
+		check(ov._peep.visible, "aimed: the drum silhouette is drawn round the sight")
+		var drum := _node("RearSight")
+		check(drum != null and not drum.visible, "and the sharp 3D drum is hidden")
+		var ra: float = (ov._peep.material as ShaderMaterial).get_shader_parameter("ra")
+		var c: Vector2 = (ov._peep.material as ShaderMaterial).get_shader_parameter("center")
+		var mid: Vector2 = p.fp_camera.get_viewport().get_visible_rect().size * 0.5
+		check(c.distance_to(mid) < 2.0, "the hole is on the sight line, mid-screen")
+		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 2.5))
+		check(absf(p.fp_camera.fov - want_fov) < 0.5, "peep irons magnify 2.5x (%.1f deg)" % p.fp_camera.fov)
+		print("peep hole radius %.1f px of %.0f" % [ra, mid.y * 2.0])
+		check(ra > 0.025 * mid.y * 2.0 and ra < 0.08 * mid.y * 2.0, "the hole is a small bright circle (%.1f px)" % ra)
+		Input.action_release("aim")
+	if f == 512 + 110:
+		check(not p.optic_view._peep.visible and _node("RearSight").visible, "lower the gun: the drum's back")
 		p.view = 1
 		p._apply_view()
-	if f == 512 + 60:
+	if f == 622 + 60:
 		check(p.character.pose_mode == 3, "third person: long-gun hold")
 		var lh: Vector3 = p.character.grip_left.global_position
 		var rh: Vector3 = p.character.grip_right.global_position

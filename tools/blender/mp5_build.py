@@ -52,6 +52,7 @@ def Pz(y):
 SIGHT_Z = Pz(101.0)            # 46.7 mm: the line through the post tip and the drum's aperture
 FRONT_Y = Py(40.5)             # front post
 REAR_Y = Py(306.0)             # rear aperture
+HOOD_R = 10.0                  # front sight hood ring, outer radius
 PEEP_R = 3.4                   # rear peep radius; the eye sits where the hood ring fills ~2/3 of it
 REC_HW = 14.0                  # receiver half width (28 mm stamped steel)
 TUBE_Z, TUBE_R = Pz(116.5), 7.2
@@ -137,10 +138,13 @@ def build():
     block = box("Block", -9.5, 9.5, fy0, fy1, -10.0, TUBE_Z + TUBE_R + 1.5, steel)
     bevel(block, 1.5, 1)
     hood_z = SIGHT_Z                 # post tip dead centre in the hood ring ("ring in ring")
-    hood = ring_y("Hood", 10.5, 7.6, FRONT_Y - 4.5, FRONT_Y + 4.5, hood_z, steel, seg=16)
-    hood_foot = box("HoodFoot", -5.0, 5.0, FRONT_Y - 4.5, FRONT_Y + 4.5, TUBE_Z + TUBE_R, hood_z - 8.0, steel)
-    post = box("Post", -0.9, 0.9, FRONT_Y - 1.2, FRONT_Y + 1.2, hood_z - 9.0, SIGHT_Z, steel)
-    front = join([block, hood, hood_foot, post], "FrontSight")
+    # A thin ring (inner 0.82 of outer, as it looks through the drum) and a slim post
+    # from its bottom to the centre, a little wider at the foot.
+    hood = ring_y("Hood", HOOD_R, HOOD_R * 0.82, FRONT_Y - 2.0, FRONT_Y + 2.0, hood_z, steel, seg=20)
+    hood_foot = box("HoodFoot", -5.0, 5.0, FRONT_Y - 4.5, FRONT_Y + 4.5, TUBE_Z + TUBE_R, hood_z - HOOD_R + 0.5, steel)
+    post = box("Post", -0.8, 0.8, FRONT_Y - 1.0, FRONT_Y + 1.0, hood_z - HOOD_R * 0.85, SIGHT_Z, steel)
+    post_foot = box("PostFoot", -1.25, 1.25, FRONT_Y - 1.0, FRONT_Y + 1.0, hood_z - HOOD_R * 0.85, hood_z - HOOD_R * 0.68, steel)
+    front = join([block, hood, hood_foot, post, post_foot], "FrontSight")
 
     # ---------------- handguard: the slim polymer one, deeper at the back where your
     # hand goes, its top just under the cocking tube.
@@ -163,8 +167,11 @@ def build():
                                         (Py(300.0), Pz(178.0)), (Py(222.0), Pz(178.0)), (Py(212.0), Pz(170.0))],
                             lambda y: REC_HW - 0.5, poly)
     bevel(housing, 2.0, 1)
-    gpath = [P(238.0, 176.0), P(238.0, 199.0), P(243.0, 207.0), P(256.0, 209.0), P(276.0, 208.0), P(286.0, 199.0)]
-    guard = sweep("Guard", gpath, 9.0, 4.5, poly)
+    # Trigger guard: down from the housing, round the bottom, and up into the front
+    # strap of the grip (one moulding with it on the real gun).
+    gpath = [P(238.5, 175.0), P(238.5, 199.0), P(243.0, 207.0), P(256.0, 209.5), P(276.0, 208.5), P(285.5, 202.0),
+             P(293.0, 193.0)]
+    guard = sweep("Guard", gpath, 11.0, 6.0, poly)
     grip = tapered_prism("Grip", [P(287.0, 176.0), P(305.0, 248.0), P(309.0, 254.0), P(343.0, 241.0), P(346.0, 236.0),
                                   P(326.0, 196.0), P(316.0, 174.0)], lambda y: 15.0, poly)
     bevel(grip, 3.0, 1)
@@ -172,7 +179,7 @@ def build():
     bevel(well, 1.5, 1)
     tgroup = join([housing, guard, grip, well], "TriggerGroup")
 
-    trig_pts = [P(258.0, 183.0), P(257.0, 190.0), P(259.0, 197.0), P(263.0, 201.0)]
+    trig_pts = [P(258.5, 175.0), P(257.5, 183.0), P(257.0, 190.0), P(259.0, 197.0), P(263.0, 201.0)]   # from inside the housing
     trigger = sweep("Trigger", trig_pts, 6.0, 3.5, bright)
     # Selector lever on the left above the grip: a short paddle round its pivot.
     sp = (-(REC_HW + 1.0), Py(270.0), Pz(163.0))
@@ -231,6 +238,7 @@ def build():
         "sight_front": [0.0, FRONT_Y * S, SIGHT_Z * S],
         "sight_rear": [0.0, REAR_Y * S, SIGHT_Z * S],
         "sight_radius_mm": FRONT_Y - REAR_Y,
+        "hood_r_m": HOOD_R * S,
         "sight_height_in": SIGHT_Z / 25.4,
         "handguard_y": [Py(176.0) * S, Py(56.0) * S],
         "rail_top_m": 0.023,                 # the handguard's half depth, for the left hand
