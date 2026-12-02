@@ -131,7 +131,7 @@ const PARTS := {
 		description = "Stainless, 0.578-28 thread. Takes a suppressor.",
 		slots = {muzzle = {accepts = ["muzzle_45"], at = Vector3(0.0, 0.0, -0.141), parent = "Slide"}}},
 	# --- muzzle devices
-	"supp_45": {name = ".45 suppressor", type = "muzzle_45", weight = 0.28, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
+	"supp_45": {name = ".45 suppressor", type = "muzzle_45", field = true, weight = 0.28, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
 		loudness = 0.3, recoil = -0.12, ergo = -10, length = 0.188, flash = false, sound = "shot_45_supp", on_mount = true,
 		scene = "res://assets/weapons/parts/supp_45.glb", value = 700,
 		description = "Subsonic .45 is quiet through a can: about 30% as loud, no flash. Heavy on the front."},
@@ -181,7 +181,7 @@ const PARTS := {
 	"brake_556": {name = "5.56 muzzle brake", type = "muzzle_556", weight = 0.09, recoil = -0.22, loudness = 1.25, flash_scale = 1.4, length = 0.058,
 		on_mount = true, size = Vector2i(1, 1), scene = "res://assets/weapons/parts/brake_556.glb", value = 110,
 		description = "Side ports throw the gas sideways: about a fifth less kick and the muzzle stays down, but it's louder and the flash is bigger."},
-	"supp_556": {name = "5.56 suppressor", type = "muzzle_556", weight = 0.45, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
+	"supp_556": {name = "5.56 suppressor", type = "muzzle_556", field = true, weight = 0.45, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
 		loudness = 0.4, recoil = -0.15, ergo = -8, length = 0.160, flash = false, sound = "shot_556_supp", on_mount = true,
 		scene = "res://assets/weapons/parts/supp_556.glb", value = 900,
 		description = "Direct-thread can, 6.3 in long. Takes the muzzle blast down to about 40% and hides the flash; the bullet still cracks past - 5.56 is supersonic. Heavy on the front."},
@@ -332,6 +332,66 @@ static func walk(item: InvItem, out: Array = [], owner: InvItem = null, slot_nam
 	for sn: String in item.mods:
 		walk(item.mods[sn], out, item, sn)
 	return out
+
+
+## Parts you can swap anywhere, by hand, in a few seconds: things on a rail or with a
+## quick-detach mount (optics, flip-up sights, the carry handle, lights) and
+## suppressors. Everything else - barrels, handguards, stocks, forends, muzzle
+## devices that need a wrench, heat shields, side saddles, 1911 internals - needs a
+## workbench. Magazines always swap.
+const FIELD_TYPES := ["optic", "buis_rear", "rsight_m4", "tactical_rail"]
+
+
+static func field_swappable(item: InvItem) -> bool:
+	if item == null or item.def.is_mag() or item.def.part_id == "":
+		return true
+	var p := part(item.def.part_id)
+	return bool(p.get("field", false)) or String(p.get("type", "")) in FIELD_TYPES
+
+
+## Gun parts as loot: [id, weight]. Common bits turn up often, a scope or a
+## suppressor rarely.
+const LOOT_PARTS := [
+	["handguard_m4_std", 10], ["fh_3prong", 9], ["buis_rear", 9], ["heat_shield_m500", 8], ["grips_1911_rubber", 9],
+	["grips_1911_walnut", 6], ["light_m3", 8], ["saddle_m500", 8], ["sights_1911_gi", 5], ["rail_1911", 6],
+	["rds_micro", 5], ["holo", 4], ["brake_556", 5], ["handguard_m4_mlok", 5], ["stock_m500_pg", 4],
+	["barrel_m500_20", 4], ["sights_1911_night", 4], ["forend_m500_light", 3], ["barrel_1911_threaded", 3],
+	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2],
+]
+
+
+static func loot_part(rng: RandomNumberGenerator) -> InvItem:
+	var total := 0
+	for l: Array in LOOT_PARTS:
+		total += int(l[1])
+	var roll := rng.randi() % total
+	for l: Array in LOOT_PARTS:
+		roll -= int(l[1])
+		if roll < 0:
+			return InvItem.create(String(l[0]))
+	return InvItem.create(String(LOOT_PARTS[0][0]))
+
+
+## A long gun someone left behind: an M4 or a Mossberg, partly loaded, sometimes with
+## a few parts already on it.
+static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
+	var gun: InvItem
+	if rng.randf() < 0.55:
+		var loads := AmmoDB.all_for("5.56 NATO")
+		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+		if rng.randf() < 0.35:
+			gun.mods.erase("upper_rail")
+			gun.mods.upper_rail = InvItem.create(["rds_micro", "holo", "prism_4x"][rng.randi() % 3])
+		if rng.randf() < 0.3:
+			gun.mods.handguard.mods.tactical = InvItem.create("light_m3")
+	else:
+		var shells := AmmoDB.all_for("12 gauge")
+		gun = InvItem.shotgun(shells[rng.randi() % shells.size()], rng.randi_range(0, 5), false)
+		if rng.randf() < 0.3:
+			gun.mods.stock = InvItem.create("stock_m500_pg")
+		if rng.randf() < 0.25:
+			gun.mods.side_saddle = InvItem.create("saddle_m500")
+	return gun
 
 
 ## How you aim the gun: through an optic if one is mounted, else the iron sights.
