@@ -11,6 +11,15 @@ const HOME_NAME := "the stash house"
 
 var current: Profile             ## Null outside a character (tests, test levels).
 var dir := DIR                   ## Tests point this somewhere else.
+## The mission being played ({type, seed, reward}), or empty at home.
+var mission := {}
+## A message for the next screen (how the last mission went): the stash house or
+## the main menu shows it once.
+var notice := ""
+const MENU_SCENE := "res://scenes/main_menu.tscn"
+## Cash for clearing a place and extracting, and per kill.
+const REWARD := {suburban_house = 400, bank = 900, school = 700}
+const PER_KILL := 60
 
 
 func _ready() -> void:
@@ -107,12 +116,145 @@ func delete(id: String) -> void:
 		current = null
 
 
-## Start playing a character: they go to their home base.
+## Start playing a character: they go to their home base. If the game was closed
+## in the middle of a mission, that mission counts as missing in action first.
 func play(p: Profile) -> void:
 	current = p
+	mission = {}
 	p.last_played = int(Time.get_unix_time_from_system())
+	if not p.in_mission.is_empty():
+		var where := _type_name(String(p.in_mission.get("type", "")))
+		_lose_kit(p)
+		p.in_mission = {}
+		notice = "You never made it back from the %s (the game closed mid-mission).\nEverything you carried is lost." % where
+	if p.offers.is_empty():
+		roll_offers(p)
 	save(p)
 	get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
+
+
+static func _type_name(id: String) -> String:
+	var t := MapTypes.get_type(id)
+	return String(t.get("name", "mission")).to_lower()
+
+
+# ------------------------------------------------------------------ missions
+
+## Three jobs for the laptop's mission board: a map type and a layout each.
+func roll_offers(p: Profile) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	p.offers = []
+	var types := MapTypes.available()
+	for i in 3:
+		var t: Dictionary = types[rng.randi() % types.size()] if i >= types.size() else types[i]
+		p.offers.append({type = t.id, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(t.id, 500))})
+	p.offers.shuffle()
+
+
+## Leave home on a mission: what you're wearing and the stash are saved first,
+## and the save remembers you're out (closing the game now means MIA).
+func start_mission(offer: Dictionary, player: Node) -> void:
+	if current == null:
+		return
+	store_player(player)
+	mission = offer.duplicate()
+	current.in_mission = {type = offer.type, seed = offer.seed}
+	current.stats.missions += 1
+	save(current)
+	var t := MapTypes.get_type(String(offer.type))
+	get_node("/root/Loader").go(t.scene, String(t.name).to_lower())
+
+
+func on_mission() -> bool:
+	return current != null and not mission.is_empty()
+
+
+static func _kills(level: Node) -> int:
+	var n := 0
+	if level and "enemies" in level:
+		for e in level.enemies:
+			if is_instance_valid(e) and e.dead:
+				n += 1
+	return n
+
+
+## Made it out: keep everything you're carrying, get paid, go home.
+func extract(player: Node) -> void:
+	if not on_mission():
+		return
+	var level := player.get_parent()
+	var kills := _kills(level)
+	var pay := int(mission.get("reward", 500)) + kills * PER_KILL
+	current.equipment = SaveCodec.equipment_to(player.character.equipment)
+	current.stats.extracts += 1
+	current.stats.kills += kills
+	current.money += pay
+	current.in_mission = {}
+	notice = "Extracted from the %s.\n%d kill%s, paid $%d. Everything you brought out is yours." % [
+		_type_name(String(mission.type)), kills, "" if kills == 1 else "s", pay]
+	mission = {}
+	roll_offers(current)
+	save(current)
+	get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
+
+
+## Killed on a mission (settled the moment you die, so closing the game can't undo
+## it). Standard: everything you carried is gone; you wake up at the stash house in
+## plain clothes. Ironman: the character is deleted.
+func mission_death(player: Node) -> void:
+	if not on_mission() or mission.get("settled", false):
+		return
+	mission.settled = true
+	var level := player.get_parent()
+	current.stats.kills += _kills(level)
+	current.stats.deaths += 1
+	current.in_mission = {}
+	var where := _type_name(String(mission.type))
+	if current.ironman:
+		current.dead = true
+		notice = "%s was killed in the %s.\nIronman: the character and everything they owned are gone." % [current.name, where]
+		delete(current.id)
+		mission.ironman_dead = true
+		return
+	_lose_kit(current)
+	notice = "You were killed in the %s.\nEverything you carried is lost. Your stash is still here." % where
+	roll_offers(current)
+	save(current)
+
+
+## After the death screen: home, or the main menu if that was an Ironman's only life.
+func after_death() -> void:
+	var gone: bool = mission.get("ironman_dead", false)
+	mission = {}
+	if gone or current == null:
+		current = null
+		get_node("/root/Loader").go(MENU_SCENE, "main menu")
+	else:
+		get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
+
+
+## Walk away from a mission without extracting: missing in action. You lose what
+## you carried (an Ironman character survives, but loses it too).
+func abandon_mission() -> void:
+	if not on_mission():
+		return
+	current.in_mission = {}
+	_lose_kit(current)
+	notice = "You left the %s without extracting.\nEverything you carried is lost." % _type_name(String(mission.type))
+	mission = {}
+	roll_offers(current)
+	save(current)
+
+
+## Everything worn and carried is gone; the character is left in plain clothes
+## (empty pockets, no weapons). The stash is untouched.
+static func _lose_kit(p: Profile) -> void:
+	var eq := Equipment.new()
+	eq.equip(GearInstance.create("tshirt", 3))
+	eq.equip(GearInstance.create("pants", 1))
+	eq.equip(GearInstance.create("boots", 0))
+	p.equipment = SaveCodec.equipment_to(eq)
 
 
 ## Copy what the player is wearing and carrying into the current character and save.
@@ -121,6 +263,8 @@ func store_player(player: Node) -> void:
 		return
 	if player.vitals and player.vitals.dead:
 		return          # deaths are settled by the mission, not saved as-is
+	if on_mission():
+		return          # nothing is saved mid-mission: you keep it by extracting
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)
 	# At home: the stash goes in too.
 	var level := player.get_parent()

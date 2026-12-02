@@ -171,6 +171,17 @@ func _page_main() -> Control:
 	sub.text = "Tactical roguelike - test build"
 	sub.add_theme_font_size_override("font_size", 22)
 	box.add_child(sub)
+	var pr := get_node_or_null("/root/Profiles")
+	if pr and pr.notice != "":
+		var n := Label.new()
+		n.name = "Notice"
+		n.text = pr.notice
+		n.add_theme_font_size_override("font_size", 24)
+		n.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD
+		n.custom_minimum_size = Vector2(620, 0)
+		box.add_child(n)
+		pr.notice = ""
 	_button(box, "Play", func(): _show("characters"))
 	_button(box, "Test levels", func(): _show("tests"))
 	_button(box, "Settings", func(): _show("settings"))

@@ -210,7 +210,14 @@ func _update_body() -> void:
 	_hurt_flash.color.a = v.flash * 0.35
 	_shock.color.a = clampf(v.shock() * 0.55 + (0.15 if v.bleeding() == "ARTERIAL BLEED" else 0.0), 0.0, 0.7)
 	if v.dead:
-		_death.text = "YOU DIED\n%s\n\nA: try again      Y: main menu" % v.cause
+		var pr := get_node_or_null("/root/Profiles")
+		if pr and not pr.mission.is_empty():
+			if pr.mission.get("ironman_dead", false):
+				_death.text = "KILLED IN ACTION\n%s\n\nIronman: this character is gone.\nA: main menu" % v.cause
+			else:
+				_death.text = "KILLED IN ACTION\n%s\n\nEverything you carried is lost.\nA: back to the stash house" % v.cause
+		else:
+			_death.text = "YOU DIED\n%s\n\nA: try again      Y: main menu" % v.cause
 	_objective.text = objective_text
 
 
@@ -250,14 +257,27 @@ func _build_pause_panel() -> void:
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
 	pause_buttons.clear()
-	for spec in [["Resume", func(): _set_paused(false)],
-			["Settings", func(): _open_settings()],
-			["Restart", func():
-				_set_paused(false)
-				_reload()],
-			["Main menu", func():
-				_set_paused(false)
-				_to_menu()]]:
+	var pr := get_node_or_null("/root/Profiles")
+	var specs := [["Resume", func(): _set_paused(false)], ["Settings", func(): _open_settings()]]
+	if pr == null or pr.current == null:
+		specs.append(["Restart", func():
+			_set_paused(false)
+			_reload()])
+	if pr and pr.on_mission():
+		# Leaving without extracting is missing in action: ask twice.
+		specs.append(["Abandon mission", func():
+			var b: Button = pause_buttons[pause_buttons.size() - 1]
+			if b.text != "Sure? You lose your kit":
+				b.text = "Sure? You lose your kit"
+				return
+			_set_paused(false)
+			pr.abandon_mission()
+			get_node("/root/Loader").go(pr.HOME_SCENE, pr.HOME_NAME)])
+	else:
+		specs.append(["Main menu", func():
+			_set_paused(false)
+			_to_menu()])
+	for spec in specs:
 		var b := Button.new()
 		b.text = spec[0]
 		b.custom_minimum_size = Vector2(240, 60)
@@ -316,6 +336,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if inventory and inventory.is_open():
 		return
 	if player and player.vitals and player.vitals.dead:
+		var pr := get_node_or_null("/root/Profiles")
+		if pr and not pr.mission.is_empty():
+			if event.is_action_pressed("interact"):
+				pr.after_death()
+			return
 		if event.is_action_pressed("interact"):
 			_reload()
 		elif event.is_action_pressed("switch_weapon"):
@@ -458,7 +483,7 @@ func _process(_delta: float) -> void:
 	var st := Encumbrance.status(kg)
 	_load.text = "Load %s%s" % [Units.pounds(kg), ("  " + st) if st != "" else ""]
 	_load.add_theme_color_override("font_color", Color(0.9, 0.9, 0.86) if st == "" else (Color(1, 0.8, 0.3) if st == "HEAVY" else Color(1, 0.35, 0.3)))
-	var target := player.interact_target() if not inventory.is_open() else null
+	var target := player.interact_target() if not inventory.is_open() and not dead else null
 	_prompt.text = target.prompt() if target and target.has_method("prompt") else ""
 	_hits.text = "\n".join(_hit_lines) if Ballistics.debug_enabled else ""
 
