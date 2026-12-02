@@ -147,21 +147,22 @@ func _process(_d: float) -> bool:
 			"reload from the rig: the +P mag, charged (29 + 1)")
 		Input.action_press("aim")
 	if f == 512 + 70:
-		var ov = p.optic_view
-		check(ov._peep.visible, "aimed: the drum silhouette is drawn round the sight")
+		# No overlay: you aim through the gun's own drum and front sight.
 		var drum := _node("RearSight")
-		check(drum != null and not drum.visible, "and the sharp 3D drum is hidden")
-		var ra: float = (ov._peep.material as ShaderMaterial).get_shader_parameter("ra")
-		var c: Vector2 = (ov._peep.material as ShaderMaterial).get_shader_parameter("center")
-		var mid: Vector2 = p.fp_camera.get_viewport().get_visible_rect().size * 0.5
-		check(c.distance_to(mid) < 2.0, "the hole is on the sight line, mid-screen")
-		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 2.5))
-		check(absf(p.fp_camera.fov - want_fov) < 0.5, "peep irons magnify 2.5x (%.1f deg)" % p.fp_camera.fov)
-		print("peep hole radius %.1f px of %.0f" % [ra, mid.y * 2.0])
-		check(ra > 0.025 * mid.y * 2.0 and ra < 0.08 * mid.y * 2.0, "the hole is a small bright circle (%.1f px)" % ra)
+		check(drum != null and drum.is_visible_in_tree(), "aimed: you look through the real drum (no overlay)")
+		var eye: Vector3 = p.fp_camera.global_position
+		var rear := _node("SightRear").global_position
+		var front := _node("SightFront").global_position
+		var off := (front - eye).normalized().cross((rear - eye).normalized()).length()
+		check(off < 0.002, "eye, aperture and front post in a line")
+		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 1.5))
+		check(absf(p.fp_camera.fov - want_fov) < 0.5, "iron sights magnify 1.5x like every gun's (%.1f deg)" % p.fp_camera.fov)
+		# The aperture is a real hole: a ray from the eye along the sight line clears the
+		# drum (only the front sight's post tip, dead ahead, is in the way).
+		var ap := absf((rear - eye).length())
+		print("eye %.0f mm behind the drum's aperture" % ((ap - 0.0105) * 1000.0))
 		Input.action_release("aim")
-	if f == 512 + 110:
-		check(not p.optic_view._peep.visible and _node("RearSight").visible, "lower the gun: the drum's back")
+	if f == 512 + 110:	if f == 512 + 110:
 		p.view = 1
 		p._apply_view()
 	if f == 622 + 60:
