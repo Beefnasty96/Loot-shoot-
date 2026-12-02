@@ -402,7 +402,8 @@ func _build_supply() -> void:
 	add_child(bench)
 	_label("GUN PARTS", Vector3(-4.6, 1.3, 17.2), 40)
 	for id in ["barrel_1911_threaded", "supp_45", "rail_1911", "light_m3", "grips_1911_rubber", "sights_1911_night", "rds_micro", "holo", "prism_4x", "buis_rear",
-			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556"]:
+			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
+			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())

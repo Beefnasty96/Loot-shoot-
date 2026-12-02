@@ -15,8 +15,10 @@ static func item_to(it: InvItem) -> Dictionary:
 		d.rot = true
 	if it.gear:
 		d.gear = gear_to(it.gear)
-	if it.def.mag_tube:
+	if it.def.mag_tube or not it.shells.is_empty():      # a tube, or a side saddle's shells
 		d.shells = it.shells.map(func(a: AmmoType): return a.id)
+	if it.def.mag_tube:
+		pass
 	elif it.def.is_mag():
 		d.rounds = it.mag_count
 		if it.mag_ammo:
@@ -42,11 +44,11 @@ static func item_from(d: Dictionary) -> InvItem:
 	it.rotated = bool(d.get("rot", false))
 	if def.is_gear():
 		it.gear = gear_from(d.get("gear", {}), def.gear_id)
+	for a_id in d.get("shells", []):
+		var a := AmmoDB.get_ammo(String(a_id))
+		if a:
+			it.shells.append(a)
 	if def.mag_tube:
-		for a_id in d.get("shells", []):
-			var a := AmmoDB.get_ammo(String(a_id))
-			if a:
-				it.shells.append(a)
 		it._tube_sync()
 	elif def.is_mag():
 		it.mag_ammo = AmmoDB.get_ammo(String(d.get("ammo", "")))

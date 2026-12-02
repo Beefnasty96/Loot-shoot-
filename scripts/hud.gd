@@ -462,6 +462,8 @@ func _process(_delta: float) -> void:
 			lines.append("Chamber: %s" % ("empty hull" if f.spent else f.current_ammo_name()))
 			lines.append("Tube: %s" % (("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"))
 			lines.append("Load:  <  %s  >  (%d loose)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo())])
+			if f.saddle():
+				lines.append("Side saddle: %d / %d" % [f.saddle().shells.size(), f.saddle().shells.size() + f.saddle_room()])
 		else:
 			lines.append("Chamber: %s" % f.current_ammo_name())
 			lines.append("Mag: %s" % (f.mag_ammo.display_name if f.has_mag else "none"))

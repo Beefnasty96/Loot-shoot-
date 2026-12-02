@@ -27,7 +27,12 @@ extends RefCounted
 ##   part's own space; red dots have no fixed eye position: your eye stays where it
 ##   is with the iron sights), reticle ({kind: "dot"/"holo"/"chevron", moa: dot size,
 ##   ring: ring radius MOA, color}).
-## Part fields also: flash_scale (muzzle flash size: a brake makes it bigger, a
+## Part fields also: arms (first-person arms to use instead of the rig's: a stock that
+##   changes where the hand goes), muzzle_z (the gun's muzzle moves there: a longer barrel),
+##   beam_at (where a built-in light shines from, in the part's space),
+##   capacity (a side saddle: shells it carries, in the item's `shells`),
+##   model_mesh_only (hide only the model node's own mesh when off: parts ride on it),
+##   flash_scale (muzzle flash size: a brake makes it bigger, a
 ##   three-prong smaller), model_node (the part is this node of the gun's own model: it's
 ##   hidden when the part comes off), blocks (slots on the same owner it covers: the
 ##   carry handle sits over the rear sight's spot on the rail).
@@ -85,7 +90,8 @@ const WEAPONS := {
 	},
 	"m500": {
 		name = "Mossberg 500", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "pump", modes = ["pump"], rpm = 0,
-		barrel_in = 18.5, weight = 3.06, size = Vector2i(6, 2), ergo = 46, recoil = 1.0, moa = 4.0,   # slug accuracy from the bead; buckshot patterns are the load's own
+		barrel_in = 18.5, weight = 1.71, size = Vector2i(6, 2), ergo = 46, recoil = 1.0, moa = 4.0,   # slug accuracy from the bead; buckshot patterns are the load's own
+		# (weight is the receiver, tube and action: barrel 0.75, stock 0.45 and forend 0.15 make the 3.06 kg gun)
 		scene = "res://assets/weapons/m500/m500.glb", sound = "shot_12ga", value = 450,
 		description = "12 gauge pump, 18.5 in cylinder-bore barrel, bead sight, 5 + 1. Pumps itself when you let go of the trigger. X loads shells one at a time from your rig and pockets (any mix; the last one in comes out first).",
 		rig = {
@@ -101,6 +107,11 @@ const WEAPONS := {
 			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.17), right = Vector3(0.018, -0.07, 0.2), left = Vector3(-0.03, -0.05, -0.2)},
 		},
 		slots = {
+			barrel = {accepts = ["barrel_m500"], required = true, default = "barrel_m500_18"},
+			stock = {accepts = ["stock_m500"], required = true, default = "stock_m500_std"},
+			# The forend rides the action bars: whatever's on it moves with the pump.
+			forend = {accepts = ["forend_m500"], required = true, default = "forend_m500_std", parent = "Forend"},
+			side_saddle = {accepts = ["saddle_m500"]},
 			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
 		},
 	},
@@ -191,6 +202,36 @@ const PARTS := {
 	"buis_rear": {name = "Flip-up rear sight (BUIS)", type = "buis_rear", weight = 0.06, size = Vector2i(1, 1), on_mount = true,
 		scene = "res://assets/weapons/parts/buis_rear.glb", value = 80,
 		description = "Folding rear aperture for the back of a flat-top rail. Lines up with the front sight post; looks through a red dot underneath the dot."},
+	# --- Mossberg 500. The standard barrel, stock and forend are pieces of the gun's own
+	#     model; the rest are built in gun space by m500_parts_build.py.
+	"barrel_m500_18": {name = "Mossberg 500 barrel, 18.5 in", type = "barrel_m500", weight = 0.75, barrel_in = 18.5, scene = "",
+		model_node = "Barrel", size = Vector2i(5, 1), value = 120,
+		description = "Plain 18.5 in cylinder-bore barrel with a brass bead.",
+		slots = {heat_shield = {accepts = ["heat_shield_m500"]}}},
+	"barrel_m500_20": {name = "Mossberg 500 barrel, 20 in", type = "barrel_m500", weight = 0.81, barrel_in = 20.0, ergo = -2,
+		muzzle_z = -0.509, scene = "res://assets/weapons/parts/barrel_m500_20.glb", size = Vector2i(5, 1), value = 160,
+		description = "1.5 in longer: a little more velocity from every load and a touch more muzzle weight. Bead sight.",
+		slots = {heat_shield = {accepts = ["heat_shield_m500"]}}},
+	"heat_shield_m500": {name = "Barrel heat shield", type = "heat_shield_m500", weight = 0.09, ergo = 1, size = Vector2i(3, 1),
+		scene = "res://assets/weapons/parts/heat_shield_m500.glb", value = 35,
+		description = "Perforated steel over the barrel: you can grab it after a long string of buckshot."},
+	"stock_m500_std": {name = "Mossberg 500 standard stock", type = "stock_m500", weight = 0.45, scene = "",
+		model_node = ["Stock", "Pad"], size = Vector2i(3, 2), value = 60,
+		description = "Synthetic field stock with a thick recoil pad."},
+	"stock_m500_pg": {name = "Pistol-grip stock", type = "stock_m500", weight = 0.52, ergo = 3, recoil = -0.06, size = Vector2i(3, 2),
+		arms = "res://assets/viewmodels/arms/arms_shotgun_pg.glb",     # the right hand on the pistol grip
+		scene = "res://assets/weapons/parts/stock_m500_pg.glb", value = 110,
+		description = "A real pistol grip and a straight comb: the gun comes straight back into your shoulder instead of rolling up. Easier to hold on target."},
+	"forend_m500_std": {name = "Mossberg 500 ribbed forend", type = "forend_m500", weight = 0.15, scene = "",
+		model_node = "Forend", model_mesh_only = true, size = Vector2i(2, 1), value = 30,
+		description = "The ribbed synthetic slide handle."},
+	"forend_m500_light": {name = "Weapon-light forend", type = "forend_m500", weight = 0.36, ergo = -2, size = Vector2i(2, 1),
+		light = {range = 30.0, energy = 7.5, angle = 22.0}, beam_at = Vector3(-0.017, -0.036, -0.346),
+		scene = "res://assets/weapons/parts/forend_m500_light.glb", value = 260,
+		description = "Slide handle with a light built into the front. D-pad down turns it on; it rides back and forth with the pump."},
+	"saddle_m500": {name = "Side saddle (6 shells)", type = "saddle_m500", weight = 0.1, capacity = 6, size = Vector2i(2, 1),
+		scene = "res://assets/weapons/parts/saddle_m500.glb", value = 70,
+		description = "Shell carrier on the left of the receiver. With the tube full, X fills it from your pockets; reloading takes from it first, and faster."},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
@@ -395,10 +436,15 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 	for e: Dictionary in walk(gun):
 		mounted[(e.item as InvItem).def.part_id] = true
 	for pid: String in PARTS:
-		var mn: String = PARTS[pid].get("model_node", "")
-		if mn != "":
+		var mns = PARTS[pid].get("model_node", [])
+		for mn: String in ([mns] if mns is String else mns):
 			var n := root.find_child(mn, true, false) as Node3D
-			if n:
+			if n == null:
+				continue
+			if PARTS[pid].get("model_mesh_only", false) and n is GeometryInstance3D:
+				# Parts ride on this node (the forend): keep it, just stop drawing its mesh.
+				(n as GeometryInstance3D).layers = layer if mounted.has(pid) else 0
+			else:
 				n.visible = mounted.has(pid)
 	# Nothing on the muzzle thread: the flash comes from the end of the barrel.
 	var marker := out.muzzle as Node3D
@@ -409,6 +455,10 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 		var ms: Dictionary = slots_of(gun).get("muzzle", {})
 		if ms.has("bare_z") and not gun.mods.has("muzzle"):
 			marker.position.z = float(ms.bare_z)
+		for e: Dictionary in walk(gun):
+			var pm := part((e.item as InvItem).def.part_id)
+			if pm.has("muzzle_z"):
+				marker.position.z = float(pm.muzzle_z)
 	_attach(gun, gun, root, model, Vector3.ZERO, layer, out)
 	# A flip-up rear sight lies folded flat (backwards) while an optic is up.
 	var leaf := root.find_child("Part_buis_rear", true, false)
@@ -451,7 +501,7 @@ static func _attach(gun: InvItem, owner: InvItem, root: Node3D, model: Node3D, b
 				spot.spot_attenuation = 1.2
 				spot.shadow_enabled = false
 				spot.visible = false
-				spot.position = Vector3(0, -0.017, -0.045)
+				spot.position = p.get("beam_at", Vector3(0, -0.017, -0.045))
 				inst.add_child(spot)
 				out.light = spot
 			if p.get("type", "") == "optic":

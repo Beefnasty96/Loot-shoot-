@@ -244,6 +244,7 @@ godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: room
 godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge loads, patterns, gel; the Mossberg: pellets, pump, 5+1, shell loading, last in first out, bead, left hand on the pump
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
+godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
@@ -469,6 +470,26 @@ The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`)
 You have the same hitboxes, DamageModel, wounds and bleeding as everyone else (`Vitals`). Hurt legs slow you and stop you sprinting. Hurt arms, pain and blood loss widen your spread and shake your aim. Losing blood greys out your vision, and at 40% lost you die. The HUD shows a body diagram (bottom left) with your bleed status and blood level.
 
 D-pad up treats you with what you carry, taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
+
+## Mossberg 500 parts
+
+The 500's barrel, stock and forend are real parts now (its standard ones are pieces of its own model; the new ones are built in gun space by `tools/blender/m500_parts_build.py`). On the range "Gun parts" bench:
+
+| Part | Weight | Effect |
+|---|---|---|
+| 18.5 in barrel, stock | 1.65 lb | - |
+| 20 in barrel | 1.79 lb | 20 in for the ballistics (a little more velocity), ergonomics -2, muzzle 1.5 in further out |
+| Heat shield (on either barrel) | 0.2 lb | ergonomics +1 |
+| Standard stock | 0.99 lb | - |
+| Pistol-grip stock | 1.15 lb | ergonomics +3, recoil -6%; first-person hands on the pistol grip (`arms_shotgun_pg.glb`) |
+| Ribbed forend, stock | 0.33 lb | - |
+| Weapon-light forend | 0.79 lb | built-in light (D-pad down); it moves with the pump; ergonomics -2 |
+| Side saddle | 0.22 lb | carries 6 shells on the left of the receiver |
+
+- **Side saddle:** with the tube full, X fills the saddle from your pockets. Reloading the tube takes from the saddle first, 30% faster per shell. The shells show on the gun in their hull colours and are saved with it.
+- The forend slot rides the pump (`parent = "Forend"`); the ribbed forend's mesh is hidden but its node keeps moving (`model_mesh_only`). A part can bring its own first-person arms (`arms`) and move the muzzle (`muzzle_z`); a built-in light says where it shines from (`beam_at`).
+- The gun's own weight is now 1.71 kg plus its parts (3.06 kg as it comes).
+- Models: 20 in barrel 190 tris, heat shield 256, pistol-grip stock 188, light forend 670, side saddle 332.
 
 ## M4 handguards and muzzle devices
 

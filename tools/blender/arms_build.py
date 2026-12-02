@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -318,13 +318,13 @@ def build_rifle_arms():
     return b.build("Arms")
 
 
-def build_shotgun_arms():
+def build_shotgun_arms(dims_file="m500_dims.json"):
     """Arms holding the Mossberg 500 (m500_build.py space, measurements from m500_dims.json):
     right hand round the wrist of the stock, index finger on the trigger, thumb over the
     top of the wrist; left hand under the forend, palm up, fingers round the right side
     and the thumb along the left (the game slides the left arm back with the forend)."""
     import json
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", "m500", "m500_dims.json")) as fh:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", "m500", dims_file)) as fh:
         dims = json.load(fh)
     glove = material("Glove", (0.13, 0.13, 0.14), "glove.png", rough=0.85, metal=0.0)
     knuckle = material("KnuckleGuard", (0.2, 0.2, 0.21), "knuckle.png", rough=0.6, metal=0.0)
@@ -406,10 +406,13 @@ if __name__ == "__main__":
     make_textures()
     variant = sys.argv[2] if len(sys.argv) > 2 else ""
     rifle = variant == "rifle"
-    rig, arms = build_rifle_arms() if rifle else (build_shotgun_arms() if variant == "shotgun" else build_arms())
+    if variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
+        rig, arms = build_shotgun_arms("stock_m500_pg_dims.json")
+    else:
+        rig, arms = build_rifle_arms() if rifle else (build_shotgun_arms() if variant == "shotgun" else build_arms())
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
-    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun"}.get(variant, "arms")
+    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()
