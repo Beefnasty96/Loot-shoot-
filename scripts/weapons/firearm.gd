@@ -118,7 +118,7 @@ var _last_hull := Color(0, 0, 0, 0)  ## Colour of the hull in the chamber (for t
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
-	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_12ga", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
+	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
 			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull"]:
 		var path := "res://assets/audio/%s.wav" % key
 		if ResourceLoader.exists(path):
@@ -924,7 +924,8 @@ func _animate(delta: float) -> void:
 			(d.beam as Node3D).visible = light_on and d == active
 		if d.flash.visible:
 			d.flash.rotation.z = randf() * TAU
-			d.flash.scale = Vector3.ONE * randf_range(0.8, 1.3)
+			d.flash.scale = Vector3.ONE * randf_range(0.8, 1.3) * sqrt(float(stats.get("flash_scale", 1.0)))
+			(d.light as OmniLight3D).light_energy = 2.5 * float(stats.get("flash_scale", 1.0))
 
 
 func _play(key: String) -> void:

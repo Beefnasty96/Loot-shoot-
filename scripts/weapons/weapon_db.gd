@@ -27,7 +27,8 @@ extends RefCounted
 ##   part's own space; red dots have no fixed eye position: your eye stays where it
 ##   is with the iron sights), reticle ({kind: "dot"/"holo"/"chevron", moa: dot size,
 ##   ring: ring radius MOA, color}).
-## Part fields also: model_node (the part is this node of the gun's own model: it's
+## Part fields also: flash_scale (muzzle flash size: a brake makes it bigger, a
+##   three-prong smaller), model_node (the part is this node of the gun's own model: it's
 ##   hidden when the part comes off), blocks (slots on the same owner it covers: the
 ##   carry handle sits over the rear sight's spot on the rail).
 ## Part fields: name, type, weight, size_add (extra squares the gun takes up), ergo,
@@ -56,7 +57,7 @@ const WEAPONS := {
 		name = "M4A1 carbine", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 800,
 		barrel_in = 14.5, weight = 2.95, size = Vector2i(5, 2), ergo = 52, recoil = 1.0, moa = 1.5,   # barrel; ammo adds its own (M855: ~3.4 MOA total)
 		scene = "res://assets/weapons/m4a1/m4a1.glb", sound = "shot_556", value = 1800,
-		description = "14.5 in select-fire carbine: flat-top upper with a detachable carry handle, quad rail. Hold Y for semi / auto.",
+		description = "14.5 in select-fire carbine: flat-top upper with a detachable carry handle, quad rail, 1/2-28 threaded muzzle. Hold Y for semi / auto.",
 		rig = {
 			anim = "rifle", travel = 0.075, cycle = 0.062, reload = 2.3, reload_empty = 2.7, mag_axis = Vector3(0.0, -0.99, -0.12),
 			mag_drop = 0.26, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.16,
@@ -76,7 +77,9 @@ const WEAPONS := {
 			# flip-up rear sight at the back.
 			upper_rail = {accepts = ["rsight_m4", "optic"], default = "carry_m4", at = Vector3(0.0, 0.0304, 0.035)},
 			rear_sight = {accepts = ["buis_rear"], at = Vector3(0.0, 0.0304, 0.118)},
-			muzzle = {accepts = ["muzzle_556"], required = true, default = "fh_a2"},
+			# 1/2-28 thread on the barrel; devices are modelled from the thread shoulder.
+			# bare_z: where the muzzle is with nothing on (the end of the barrel).
+			muzzle = {accepts = ["muzzle_556"], default = "fh_a2", at = Vector3(0.0, 0.0, -0.3703), bare_z = -0.386},
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
 	},
@@ -138,18 +141,39 @@ const PARTS := {
 		scene = "res://assets/weapons/parts/rail_1911.glb", value = 45,
 		description = "Clamps under the frame. Adds a rail for a light.",
 		slots = {tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.036, -0.065)}}},
-	# --- M4 furniture (part of the base model for now; the slots are there so optics,
-	#     handguards, stocks and muzzle devices can be swapped in later).
+	# --- M4 furniture. The stock parts are pieces of the M4's own model (model_node);
+	#     the others are their own models, built in gun space (handguards) or from
+	#     the thread shoulder (muzzle devices).
 	"rail_m4_quad": {name = "M4 quad rail (RIS)", type = "handguard_m4", weight = 0.29, scene = "", size = Vector2i(3, 1),
-		description = "Four Picatinny rails round the barrel. Takes a light underneath.",
+		model_node = "Handguard", value = 250,
+		description = "Four Picatinny rails round the barrel. Takes a light underneath. Heavy, and sharp on the hand.",
 		slots = {tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0304, -0.17)}}},
+	"handguard_m4_std": {name = "M4 ribbed handguard", type = "handguard_m4", weight = 0.20, ergo = 3, size = Vector2i(3, 1),
+		scene = "res://assets/weapons/parts/handguard_m4_std.glb", value = 60,
+		description = "The issue oval handguards: ribbed polymer over a double heat shield. Light and comfortable, but nowhere to mount a light."},
+	"handguard_m4_mlok": {name = "Polymer M-LOK handguard", type = "handguard_m4", weight = 0.15, ergo = 5, size = Vector2i(3, 1),
+		scene = "res://assets/weapons/parts/handguard_m4_mlok.glb", value = 45,
+		description = "Drop-in carbine-length polymer handguard with M-LOK slots, a short rail section underneath for a light, and a front lip to stop your hand.",
+		slots = {tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0304, -0.165)}}},
 	"stock_m4_6pos": {name = "M4 six-position stock", type = "stock_m4", weight = 0.23, scene = "", size = Vector2i(2, 1),
+		model_node = "buttstock", value = 50,
 		description = "Collapsible carbine stock, set at the fourth notch."},
 	"carry_m4": {name = "M4 carry handle (rear sight)", type = "rsight_m4", weight = 0.25, scene = "", size = Vector2i(2, 1),
 		model_node = "RearSight", blocks = ["rear_sight"], value = 90,
 		description = "Detachable carry handle on the flat-top rail, with the flip rear aperture lined up with the A2 front sight post. Take it off to mount an optic."},
 	"fh_a2": {name = "A2 birdcage flash hider", type = "muzzle_556", weight = 0.06, scene = "", size = Vector2i(1, 1),
-		description = "Slotted flash hider: keeps the flash out of your eyes, not quieter."},
+		model_node = "flash_hider", value = 15,
+		description = "Slotted birdcage, closed at the bottom so it doesn't kick up dust prone. Cuts the flash, not the noise."},
+	"fh_3prong": {name = "Three-prong flash hider", type = "muzzle_556", weight = 0.07, flash_scale = 0.35, length = 0.056, on_mount = true,
+		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_3prong.glb", value = 90,
+		description = "Open prongs break the muzzle flash up: much less flash than a birdcage, for night work. Rings a bit when it hits something."},
+	"brake_556": {name = "5.56 muzzle brake", type = "muzzle_556", weight = 0.09, recoil = -0.22, loudness = 1.25, flash_scale = 1.4, length = 0.058,
+		on_mount = true, size = Vector2i(1, 1), scene = "res://assets/weapons/parts/brake_556.glb", value = 110,
+		description = "Side ports throw the gas sideways: about a fifth less kick and the muzzle stays down, but it's louder and the flash is bigger."},
+	"supp_556": {name = "5.56 suppressor", type = "muzzle_556", weight = 0.45, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
+		loudness = 0.4, recoil = -0.15, ergo = -8, length = 0.160, flash = false, sound = "shot_556_supp", on_mount = true,
+		scene = "res://assets/weapons/parts/supp_556.glb", value = 900,
+		description = "Direct-thread can, 6.3 in long. Takes the muzzle blast down to about 40% and hides the flash; the bullet still cracks past - 5.56 is supersonic. Heavy on the front."},
 	# --- optics (on a Picatinny rail) and backup iron sights
 	"rds_micro": {name = "Micro red dot (2 MOA)", type = "optic", weight = 0.11, ergo = -1, size = Vector2i(1, 1), on_mount = true,
 		axis_h = 0.040, magnification = 1.0, reticle = {kind = "dot", moa = 2.0, color = Color(1.0, 0.12, 0.08)},
@@ -305,7 +329,7 @@ static func stats(gun: InvItem) -> Dictionary:
 	var w := weapon(gun.def.weapon_id)
 	var st := {
 		weight = float(w.get("weight", 0.0)), ergo = float(w.get("ergo", 50)), recoil = float(w.get("recoil", 1.0)),
-		barrel_in = float(w.get("barrel_in", 5.0)), loudness = 1.0, ads = 1.0, glow = false, light = {}, length = 0.0,
+		barrel_in = float(w.get("barrel_in", 5.0)), loudness = 1.0, ads = 1.0, glow = false, light = {}, length = 0.0, flash_scale = 1.0,
 		flash = true, sound = String(w.get("sound", "")), size = w.get("size", Vector2i(1, 1)), caliber = String(w.get("caliber", "")),
 		moa = float(w.get("moa", 3.0)), working = true, missing = [], magnification = 1.0,
 	}
@@ -320,7 +344,8 @@ static func stats(gun: InvItem) -> Dictionary:
 		recoil_frac += float(p.get("recoil", 0.0))
 		if p.has("barrel_in"):
 			st.barrel_in = p.barrel_in
-		st.loudness = minf(st.loudness, float(p.get("loudness", 1.0)))
+		st.loudness *= float(p.get("loudness", 1.0))
+		st.flash_scale *= float(p.get("flash_scale", 1.0))
 		st.ads *= float(p.get("ads", 1.0))
 		st.glow = st.glow or p.get("glow", false)
 		if p.has("light"):
@@ -375,6 +400,15 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 			var n := root.find_child(mn, true, false) as Node3D
 			if n:
 				n.visible = mounted.has(pid)
+	# Nothing on the muzzle thread: the flash comes from the end of the barrel.
+	var marker := out.muzzle as Node3D
+	if marker:
+		if not marker.has_meta("rest_z"):
+			marker.set_meta("rest_z", marker.position.z)
+		marker.position.z = marker.get_meta("rest_z")
+		var ms: Dictionary = slots_of(gun).get("muzzle", {})
+		if ms.has("bare_z") and not gun.mods.has("muzzle"):
+			marker.position.z = float(ms.bare_z)
 	_attach(gun, gun, root, model, Vector3.ZERO, layer, out)
 	# A flip-up rear sight lies folded flat (backwards) while an optic is up.
 	var leaf := root.find_child("Part_buis_rear", true, false)

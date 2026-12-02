@@ -204,6 +204,7 @@ godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: room
 godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge loads, patterns, gel; the Mossberg: pellets, pump, 5+1, shell loading, last in first out, bead, left hand on the pump
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
+godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
@@ -426,6 +427,24 @@ You have the same hitboxes, DamageModel, wounds and bleeding as everyone else (`
 
 D-pad up treats you with what you carry, taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
 
+## M4 handguards and muzzle devices
+
+The M4's furniture is real parts now. The ones it comes with (quad rail, six-position stock, A2 birdcage, carry handle) are pieces of its own model and vanish when you take them off (`model_node`); the new ones are their own models. On the range "Gun parts" bench:
+
+| Part | Weight | Effect |
+|---|---|---|
+| Quad rail (RIS), stock | 0.64 lb | light slot underneath |
+| Ribbed M4 handguard | 0.44 lb | ergonomics +3, no light slot |
+| Polymer M-LOK handguard | 0.33 lb | ergonomics +5, rail section underneath for a light |
+| A2 birdcage, stock | 0.13 lb | - |
+| Three-prong flash hider | 0.15 lb | a third of the flash |
+| Muzzle brake | 0.20 lb | 22% less recoil, 25% louder, bigger flash |
+| 5.56 suppressor (6.3 in) | 0.99 lb | 40% as loud, no flash, recoil -15%, ergonomics -8, gun one cell longer. The bullet still cracks: 5.56 is supersonic |
+
+- Muzzle devices thread on at the barrel's shoulder; the muzzle flash moves to the tip of whatever is on there, or to the end of the barrel with nothing on (it still works).
+- No handguard: the gun isn't usable (you'd be holding the barrel).
+- Models: `tools/blender/m4_parts_build.py` (ribbed handguard 144 tris, M-LOK 136, three-prong 180, brake 108, suppressor 224).
+
 ## Optics
 
 The M4's carry handle comes off the flat-top rail. In its place goes an optic, and behind it a flip-up rear sight (BUIS) if you want backup irons. The carry handle covers the BUIS spot, so it's one or the other. With the carry handle off and nothing on, you only have the front post: aimed shots are less accurate.
@@ -464,4 +483,4 @@ In the inventory, drop a magazine or part on a gun (in a grid or in your holster
 - **Suppressor:** shots are about 30% as loud. Enemies hear them at about a third of the distance, there's no muzzle flash, and recoil is 12% softer, but the gun is slower to handle.
 - **Light:** D-pad down turns it on; hold D-pad down for the bullet-path readout.
 
-**M4A1:** you start with one on the sling (30 rounds of M193, one chambered). Its slots are the quad rail (which brings a tactical slot underneath - the M3 light fits), the stock, the flat-top upper rail (carry handle or an optic), a flip-up rear sight spot at the back of that rail, the A2 flash hider and a STANAG magazine well. The rest of the furniture is part of the model for now; handguards and muzzles come next. The range's supply crate has 30-round magazines of M193, M855 and M856, empties and loose rounds; the parts bench has a spare M4. STANAG magazines are 1x2, so carry spares in a chest rig.
+**M4A1:** you start with one on the sling (30 rounds of M193, one chambered). Its slots are the handguard, the stock, the flat-top upper rail (carry handle or an optic), a flip-up rear sight spot at the back of that rail, the muzzle thread and a STANAG magazine well. See *M4 handguards and muzzle devices* below. The range's supply crate has 30-round magazines of M193, M855 and M856, empties and loose rounds; the parts bench has a spare M4. STANAG magazines are 1x2, so carry spares in a chest rig.
