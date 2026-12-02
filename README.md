@@ -188,7 +188,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 
 **HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
 - **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
-- **Aiming:** look through the rear drum's aperture at the hooded front post. The sight radius is 13.4 in, HK's figure. It's zeroed at 25 yd with 124gr FMJ. It kicks much less than the M4 (recoil 0.55 vs 1.0) and climbs less on auto.
+- **Aiming:** look through the round peep in the rear drum. The front sight's hood ring sits centred inside it with the post tip in the middle ("ring in ring"), your eye 3.5 in behind the peep. The sight radius is 13.4 in, HK's figure. It's zeroed at 25 yd with 124gr FMJ. It kicks much less than the M4 (recoil 0.55 vs 1.0) and climbs less on auto.
 - **Magazines:** curved 30-round MP5 mags (1x2, its own family: STANAGs don't fit). Reload with X as on the M4 (2.4 s; 3.1 s from empty, as the bolt has to be charged).
 - **At the range:** an MP5 sits on the gun bench. The supply crate has two loaded mags of each 9 mm load, 50 loose rounds of each, and two empty mags.
 - **Loot:** about 3 in 10 long guns in mission caches are MP5s with 9 mm.
@@ -223,8 +223,10 @@ python3 tools/blender/m500_build.py assets/weapons/m500                # Mossber
 python3 tools/blender/arms_build.py assets/viewmodels/arms shotgun    # arms holding the Mossberg
 python3 tools/blender/render_icons.py . m500                          # its icon (shell icons: tools/icons/draw_icons.py)
 python3 tools/blender/mp5_build.py assets/weapons/mp5                  # HK MP5A4 + its magazine (+ mp5_dims.json)
+python3 tools/blender/mp5_parts_build.py .                             # MP5 suppressor, A3 stock, claw mount, light handguard
 python3 tools/blender/arms_build.py assets/viewmodels/arms smg        # arms holding the MP5
-python3 tools/blender/render_icons.py . mp5                           # MP5 and magazine icons
+python3 tools/blender/render_icons.py . mp5                           # MP5, magazine, slim handguard and fixed stock icons
+python3 tools/blender/render_icons.py . mp5parts                      # MP5 part icons
 ```
 
 M4A1: ~10,100 tris, from Beefnasty96's model in `assets/weapons/m4a1/source/`. `m4_import.py` scales it to real size: 14.5 in barrel (bolt face to muzzle), 33.0 in overall with the stock on its last notch (29.75 in collapsed), 2.5 in wide, 8.45 in tall without a magazine (10.1 in with a 30-rounder), sight line 2.56 in over the bore. It swaps the round handguards for a four-rail handguard (top rail level with the flat-top rail, all four the same height) and names the moving parts for the game: bolt carrier (seen through the open ejection port, locks back on empty), charging handle, selector, trigger, magazine. The carry handle sits on the flat-top rail as its own part, ready to come off for optics. Measurements go to `m4_dims.json`, which the rifle arms are built from. The magazine is our own STANAG model (`stanag_build.py`, ~1,100 tris), shaped after a photo of a black USGI 30-rounder: 7 in tall, 0.88 in wide (1 in over the ribs), straight where it sits in the well, then a 20-degree forward curve below it, with the bottom edge square to the curve (sloping up toward the front), so it hangs in the rifle leaning forward like the real thing. Four stiffening ribs down each side (one at the front with a rounded top, one in the middle, a close pair at the rear), a thin flush floorplate with a small front lip, a tan follower and the top round showing. Dropped magazines lie on the floor as that model.
@@ -269,6 +271,7 @@ godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as item
 godot --headless --fixed-fps 60 -s tools/tests/workbench_test.gd   # workbench vs field rules, 3 s field swaps on a mission, parts loot weights, long-gun loot, supply caches (same layout, same caches)
 godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
@@ -529,6 +532,25 @@ The 500's barrel, stock and forend are real parts now (its standard ones are pie
 - The forend slot rides the pump (`parent = "Forend"`); the ribbed forend's mesh is hidden but its node keeps moving (`model_mesh_only`). A part can bring its own first-person arms (`arms`) and move the muzzle (`muzzle_z`); a built-in light says where it shines from (`beam_at`).
 - The gun's own weight is now 1.71 kg plus its parts (3.06 kg as it comes).
 - Models: 20 in barrel 190 tris, heat shield 256, pistol-grip stock 188, light forend 670, side saddle 332.
+
+## MP5 parts
+
+The MP5's handguard and stock are real parts (the slim handguard and fixed stock are pieces of its own model; the new ones are built in gun space by `tools/blender/mp5_parts_build.py`). All four are on the range "Gun parts" bench and turn up as loot.
+
+| Part | Weight | Effect |
+|---|---|---|
+| Slim handguard, stock | 0.2 lb | - |
+| Weapon-light handguard | 0.66 lb | built-in light in its nose (D-pad down), pressure pads; ergonomics -2 (fatter) |
+| Fixed stock (A2), stock | 0.71 lb | - |
+| Retractable stock (A3) | 1.46 lb | the gun takes 3x2 in your gear instead of 4x2; ergonomics +2, recoil +6% (thin cheek weld); 6.3 lb all together, like the real A3 |
+| Claw mount | 0.4 lb | clamps on the receiver notches (field swap, no tools); a Picatinny rail 2.4 in over the bore for the red dot, holo or 4x. See-through: the irons still work under it |
+| 3-lug suppressor | 0.79 lb | 7.9 in long, field swap; about 35% as loud, no flash, recoil -10%, ergonomics -6, one square longer |
+
+- **Suppressed 9 mm:** 124gr and 115gr leave the MP5 supersonic, so the bullet still cracks: 35% as loud. 147gr subsonic has no crack: about 21% as loud, with its own quieter sound (just the "thup" and the bolt). (A can can have a quieter figure for loads under 1,125 fps from that barrel; the .45 can's 30% already assumes subsonic .45.)
+- **Optics on the claw mount sit high** (the holo's window is 4.2 in over the bore), as on the real gun.
+- The gun's own weight is now 2.13 kg plus its parts (2.54 kg as it comes).
+- **Loot MP5s:** 30% come with an A3 stock, 25% with a claw mount and an optic, 20% with the light handguard, a few with the can.
+- Models: suppressor 440 tris, A3 stock 228, claw mount 276, light handguard 400.
 
 ## M4 handguards and muzzle devices
 

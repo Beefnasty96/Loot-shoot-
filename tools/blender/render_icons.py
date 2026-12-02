@@ -187,6 +187,12 @@ M500PARTS = {  # m500_parts_build.py
     "forend_m500_light": ((2, 1), (1, 0.5, 0.3)),
     "saddle_m500": ((2, 1), (-1, 0.1, 0.25)),
 }
+MP5PARTS = {  # mp5_parts_build.py
+    "supp_mp5": ((2, 1), (1, 0.15, 0.15)),
+    "stock_mp5_a3": ((2, 1), (1, 0.15, 0.2)),
+    "claw_mp5": ((2, 1), (1, 0.4, 0.4)),
+    "handguard_mp5_light": ((2, 1), (1, 0.5, 0.2)),
+}
 OPTICS = {  # optics_build.py
     "rds_micro": ((1, 1), (1, -0.45, 0.3)),
     "holo": ((2, 1), (1, -0.35, 0.25)),
@@ -263,10 +269,17 @@ def m500():
 
 
 def mp5():
-    """The MP5A4 from the right side (4x2) and its magazine (1x2), from mp5_build.py's glbs."""
-    for glb, out, fp, view in [("mp5.glb", "mp5a4", (4, 2), (1, 0.0, 0.06)), ("mp5_mag.glb", "mag_mp5", (1, 2), (1, 0.1, 0.05))]:
+    """The MP5A4 from the right side (4x2), its magazine (1x2), and its built-in handguard
+    and fixed stock (the default parts), from mp5_build.py's glbs."""
+    for glb, out, fp, view, only in [("mp5.glb", "mp5a4", (4, 2), (1, 0.0, 0.06), None),
+                                     ("mp5_mag.glb", "mag_mp5", (1, 2), (1, 0.1, 0.05), None),
+                                     ("mp5.glb", "handguard_mp5_slim", (2, 1), (1, 0.5, 0.2), "Handguard"),
+                                     ("mp5.glb", "stock_mp5_a2", (2, 2), (1, 0.1, 0.1), "Stock")]:
         sc = reset()
         bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "mp5", glb))
+        if only:
+            for o in [o for o in sc.objects if o.type == "MESH" and o.name != only]:
+                bpy.data.objects.remove(o)
         meshes = [o for o in sc.objects if o.type == "MESH"]
         bpy.context.view_layer.update()
         for o in meshes:
@@ -285,6 +298,8 @@ if __name__ == "__main__":
         parts(M500PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "mp5":
         mp5()
+    elif len(sys.argv) > 2 and sys.argv[2] == "mp5parts":
+        parts(MP5PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m500":
         m500()
     elif len(sys.argv) > 2 and sys.argv[2] == "m4":
@@ -295,6 +310,8 @@ if __name__ == "__main__":
         parts(OPTICS)
         parts(M4PARTS)
         parts(M500PARTS)
+        parts(MP5PARTS)
+        mp5()
     else:
         main()
         weapons()

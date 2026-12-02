@@ -248,3 +248,15 @@ boom = lowpass(n, 230) * env(len(n), 0.001, 0.05) * 2.6
 tail = lowpass(noise(0.7), 1100) * env(len(n), 0.012, 0.18) * 0.6
 clack = np.roll(pad(mix(burst(0.02, 2200, 0.0002, 0.004), ring(3100, 0.06, 0.01, 0.35)), 0.7), int(SR * 0.02))
 save("shot_9mm.wav", crack + blast + boom + tail + clack[:len(n)] * 0.6 + ring(110, 0.7, 0.035, 0.6), 0.92)
+
+
+# --- Suppressed MP5: the can swallows the blast. 124gr is still supersonic from the
+#     8.9 in barrel, so a smaller crack stays; 147gr subsonic is just a "thup" and the
+#     bolt's clack (the MP5SD-style sound).
+n = noise(0.6)
+pfft = lowpass(n, 900) * env(len(n), 0.0005, 0.026) * 2.0
+thud = lowpass(n, 240) * env(len(n), 0.001, 0.035) * 1.3
+clack = np.roll(pad(mix(burst(0.02, 2200, 0.0002, 0.004), ring(3100, 0.06, 0.01, 0.35)), 0.6), int(SR * 0.014))
+crack = highpass(n, 3200) * env(len(n), 0.0002, 0.004) * 1.2
+save("shot_9mm_supp.wav", crack + pfft + thud + clack[:len(n)] * 0.85, 0.75)
+save("shot_9mm_supp_sub.wav", pfft * 0.8 + thud + clack[:len(n)] * 0.9, 0.6)
