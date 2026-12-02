@@ -29,7 +29,7 @@ import sys
 import bpy  # noqa: F401  (first: it provides bmesh and mathutils)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from m500_build import S, bevel, box, cyl, disk, from_data, join, material, reset, superellipse, sweep, tapered_prism  # noqa: E402
+from m500_build import S, bevel, box, cut, cyl, disk, from_data, join, material, prism_yz, reset, smooth, superellipse, sweep, tapered_prism  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 PX = 1.283                    # mm per photo pixel
@@ -53,7 +53,9 @@ SIGHT_Z = Pz(101.0)            # 46.7 mm: the line through the post tip and the 
 FRONT_Y = Py(40.5)             # front post
 REAR_Y = Py(306.0)             # rear aperture
 HOOD_R = 10.0                  # front sight hood ring, outer radius
-PEEP_R = 3.4                   # rear peep radius; the eye sits where the hood ring fills ~2/3 of it
+DRUM_R = 10.5                  # rear drum radius (knurled)
+DRUM_TILT = 18.0               # its axis tips this far toward the muzzle
+APERTURE_R = 2.6               # rear aperture radius: the front ring fills ~3/4 of it from the eye
 REC_HW = 14.0                  # receiver half width (28 mm stamped steel)
 TUBE_Z, TUBE_R = Pz(116.5), 7.2
 
@@ -94,6 +96,89 @@ def empty(name, loc):
     bpy.context.scene.collection.objects.link(e)
     e.location = (loc[0] * S, loc[1] * S, loc[2] * S)
     return e
+
+
+KNURL_W, KNURL_H = 1024, 256        # texture: once round the drum (66 mm) by its 16 mm height
+KNURL_BAND = 6.5                     # mm of knurling at the top
+
+
+def knurl_maps():
+    """Diamond knurling (1 mm pitch, crossed 30 deg ridges) on the top band of the drum
+    texture, plain below: a colour map (the grooves darker) and a tangent-space normal
+    map from the same height field. Returns the two images."""
+    import numpy as np
+    circ = 2.0 * math.pi * DRUM_R
+    u = (np.arange(KNURL_W) + 0.5) / KNURL_W * circ            # mm round
+    v = (np.arange(KNURL_H) + 0.5) / KNURL_H * 16.0            # mm up from the bottom
+    U, V = np.meshgrid(u, v)
+    pitch = circ / round(circ / 1.0)                             # whole number of diamonds round
+    a = (U + V * math.tan(math.radians(60))) / pitch
+    b = (U - V * math.tan(math.radians(60))) / pitch
+    tri = lambda t: 1.0 - 2.0 * np.abs(t - np.floor(t) - 0.5)    # 0 in a groove, 1 on a crest
+    h = np.minimum(tri(a), tri(b))                               # pyramids: the knurl diamonds
+    band = np.clip((V - (16.0 - KNURL_BAND)) / 0.4, 0.0, 1.0) * np.clip((16.0 - V) / 0.3, 0.0, 1.0)
+    h = h * band
+    du = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * KNURL_W / circ / 2.0
+    dv = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * KNURL_H / 16.0 / 2.0
+    depth = 0.6                                                  # mm crest to groove (a touch deep: it reads)
+    n = np.dstack([-du * depth, -dv * depth, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    nrm = np.dstack([(n + 1.0) * 0.5, np.ones_like(h)])
+    shade = np.where(band > 0.0, 0.18 + 0.82 * np.sqrt(h), 0.5)  # dark grooves, bright crests; plain below
+    col = np.dstack([np.clip(shade[..., None] * np.array([0.9, 0.9, 0.95]), 0, 1), np.ones_like(h)])
+    imgs = []
+    for name, px, colour in (("KnurlColor", col, True), ("KnurlNormal", nrm, False)):
+        img = bpy.data.images.new(name, KNURL_W, KNURL_H, alpha=True)
+        img.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+        img.pixels.foreach_set(px.astype(np.float32).ravel())
+        img.file_format = "PNG"
+        img.pack()
+        imgs.append(img)
+    return imgs
+
+
+def knurl_material():
+    """Blued steel like the rest, with the knurl maps: colour x steel tint, normal map."""
+    m = material("DrumSteel", (0.05, 0.051, 0.056), rough=0.5, metal=0.45)
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    col_img, nrm_img = knurl_maps()
+    tc = nodes.new("ShaderNodeTexImage")
+    tc.image = col_img
+    tint = nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 1.0
+    tint.inputs["A"].default_value = (0.12, 0.122, 0.13, 1.0)   # x 0.5 on the plain part = the gun's black
+    links.new(tc.outputs["Color"], tint.inputs["B"])
+    links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
+    tn = nodes.new("ShaderNodeTexImage")
+    tn.image = nrm_img
+    nm = nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 1.5
+    links.new(tn.outputs["Color"], nm.inputs["Color"])
+    links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def drum_uvs(ob, tilt):
+    """Cylindrical UVs for the drum, from its own (untipped) axis: u round it, v up it
+    (0 at the bottom, 1 at the top), so the knurl band lands round the top."""
+    me = ob.data
+    uv = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        us, vs = [], []
+        for li in poly.loop_indices:
+            x, y, z = (me.vertices[me.loops[li].vertex_index].co / S)
+            yr, zr = y - REAR_Y, z - SIGHT_Z
+            yl = yr * math.cos(-tilt) - zr * math.sin(-tilt)
+            zl = yr * math.sin(-tilt) + zr * math.cos(-tilt)
+            us.append(math.atan2(yl, x) / (2.0 * math.pi) + 0.5)
+            vs.append((zl + 16.0) / 16.0)
+        if max(us) - min(us) > 0.5:          # straddles the seam
+            us = [t + 1.0 if t < 0.5 else t for t in us]
+        for li, a, b in zip(poly.loop_indices, us, vs):
+            uv.data[li].uv = (a, b)
 
 
 def build():
@@ -205,18 +290,57 @@ def build():
     sling = box("SlingPlate", -19.6, 19.6, Py(476.0), Py(437.0), Pz(186.0), Pz(162.0), steel)
     stock = join([stock, pad, sling], "Stock")
 
-    # ---------------- rear drum: a round drum on the sight line, bored out, with a thin
-    # aperture plate at its back face (a round peep, so the front hood sits in it
-    # ring-in-ring); guard ears either side, on a base on the receiver top.
-    ry0, ry1 = REAR_Y - 9.0, REAR_Y + 9.0
-    top = Pz(111.5)
-    parts = [
-        box("DrumBase", -7.0, 7.0, ry0 - 4.0, ry1 + 4.0, top - 0.5, SIGHT_Z - 5.5, steel),
-        ring_y("Drum", 7.5, 5.0, ry0 + 2.0, ry1, SIGHT_Z, steel, seg=16),
-        ring_y("Peep", 7.5, PEEP_R, ry0, ry0 + 2.0, SIGHT_Z, steel, seg=16),
-        box("EarL", -11.5, -10.0, ry0 + 1.0, ry1 - 1.0, top, SIGHT_Z + 7.5, steel),
-        box("EarR", 10.0, 11.5, ry0 + 1.0, ry1 - 1.0, top, SIGHT_Z + 7.5, steel),
-    ]
+    # ---------------- rear sight (after HK's part and photos through it): a knurled drum,
+    # its axis tipped 18 deg toward the muzzle, so from behind its near rim is an arch
+    # over the aperture; the aperture is a hole through the drum's back wall on the sight
+    # line (the far wall dips below the line). It stands on a saddle between two side
+    # wings with rounded tops, whose upper edges slope down toward the front, and a hook
+    # at the front of the saddle grips the receiver.
+    top = Pz(111.5)                  # receiver top
+    tilt = math.radians(-DRUM_TILT)  # negative: the top leans toward the muzzle
+
+    def tipped(name, pts_xy, z0, z1, mat):
+        """A prism along a local vertical axis (section pts_xy), tipped about X by
+        `tilt` round the drum's top centre, which sits on the sight line."""
+        n = len(pts_xy)
+        vs = []
+        for zl in (z0, z1):
+            for x, yl in pts_xy:
+                y = yl * math.cos(tilt) - zl * math.sin(tilt)
+                z = yl * math.sin(tilt) + zl * math.cos(tilt)
+                vs.append((x, REAR_Y + y, SIGHT_Z + z))
+        faces = [list(range(n)), list(range(n, 2 * n))]
+        faces += [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)]
+        return from_data(name, vs, faces, mat)
+
+    # Knurled all round (the wings hide all but the top band).
+    # A plain round drum; the knurling is texture (knurl_material: a diamond pattern in
+    # the colour and normal maps round its top band).
+    ring = [(DRUM_R * math.cos(2 * math.pi * k / 32), DRUM_R * math.sin(2 * math.pi * k / 32)) for k in range(32)]
+    drum = tipped("Drum", ring, -16.0, 0.0, knurl_material())
+    bore = [(8.4 * math.cos(2 * math.pi * k / 20), 8.4 * math.sin(2 * math.pi * k / 20)) for k in range(20)]
+    cut(drum, tipped("DrumBore", bore, -11.0, 3.0, steel))
+    cut(drum, cyl("Aperture", APERTURE_R, REAR_Y - 25.0, REAR_Y, steel, z=SIGHT_Z, verts=28))
+    smooth(drum, 50.0)
+    drum_uvs(drum, tilt)
+
+    # Thick wings, each about a third the drum's width, tops a little under the aperture;
+    # the saddle steps out wider below them.
+    ry_r, ry_f = REAR_Y - 13.0, REAR_Y + 15.0
+    wing_top = SIGHT_Z - 3.2
+    wing = [(ry_r, top - 3.0), (ry_r, wing_top - 2.0), (ry_r + 2.0, wing_top), (REAR_Y + 4.0, wing_top),
+            (ry_f - 3.0, top + 8.0), (ry_f, top + 5.0), (ry_f, top - 3.0)]
+    parts = [drum]
+    for tag, x0, x1 in (("L", -16.5, -10.9), ("R", 10.9, 16.5)):
+        w = prism_yz("Wing" + tag, wing, x0, x1, steel)
+        bevel(w, 1.8, 2)
+        parts.append(w)
+    saddle = box("Saddle", -18.0, 18.0, ry_r - 1.0, ry_f, top - 3.0, top + 1.2, steel)
+    bevel(saddle, 1.0, 1)
+    skirts = [box("Skirt" + t, x0, x1, ry_r + 2.0, ry_f - 2.0, top - 9.0, top - 2.0, steel)
+              for t, x0, x1 in (("L", -(REC_HW + 1.6), -REC_HW + 0.2), ("R", REC_HW - 0.2, REC_HW + 1.6))]
+    hook = box("Hook", -6.0, 6.0, ry_f, ry_f + 4.0, top - 4.0, top + 2.0, steel)
+    parts += [saddle, hook] + skirts
     rear = join(parts, "RearSight")
 
     # ---------------- cocking lever: folded forward along the left of the tube.

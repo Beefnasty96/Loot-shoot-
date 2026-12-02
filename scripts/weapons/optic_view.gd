@@ -9,10 +9,6 @@ extends Node
 ##  - Magnified scope, "pip": a second camera renders the scope's true field of view
 ##    into a small texture shown on the eyepiece ("Ocular"); the main view stays at
 ##    the normal aiming zoom. Only renders while you're aiming.
-##  - Peep iron sights (rig.view.peep: the MP5's drum): aimed in first person, the drum
-##    is drawn as the big curved shape it is that close to your eye, with the
-##    hole round the rear sight's spot on screen, sized so the front ring nearly fills
-##    it ("ring in ring"). The sharp 3D drum is hidden while it's up.
 
 const PIP_PX := 384
 const KINDS := {dot = 0, holo = 1, chevron = 2}
@@ -26,8 +22,6 @@ var _ocular: MeshInstance3D
 var _lens_mat: ShaderMaterial
 var _ocular_mat: ShaderMaterial
 var _overlay: ColorRect
-var _peep: ColorRect
-var _peep_hidden: Node3D              ## the drum we hid while the peep picture is up
 var _vp: SubViewport
 var _cam: Camera3D
 
@@ -49,14 +43,6 @@ func _ready() -> void:
 	_overlay.material = m
 	_overlay.visible = false
 	layer.add_child(_overlay)
-	_peep = ColorRect.new()
-	_peep.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_peep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pm := ShaderMaterial.new()
-	pm.shader = load("res://shaders/peep_overlay.gdshader")
-	_peep.material = pm
-	_peep.visible = false
-	layer.add_child(_peep)
 
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(PIP_PX, PIP_PX)
@@ -107,8 +93,6 @@ func _process(_delta: float) -> void:
 		else:
 			player.fp_camera.cull_mask |= Viewmodel.LAYER
 
-	_update_peep(fa, s, k, first and drawn)
-
 	# Picture-in-picture.
 	if _ocular:
 		_ocular.material_override = _ocular_mat if pip else null
@@ -119,37 +103,6 @@ func _process(_delta: float) -> void:
 		_cam.fov = float(s.fov)
 	else:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-
-
-func _update_peep(fa: Firearm, s: Dictionary, k: float, active: bool) -> void:
-	var on: bool = active and fa != null and fa.viewmodel != null and s.get("kind", "") == "irons" \
-		and bool(fa.rig.get("view", {}).get("peep", false))
-	var front: Node3D = null
-	var rear: Node3D = null
-	if on and is_instance_valid(fa.viewmodel.weapon):
-		front = fa.viewmodel.weapon.find_child("SightFront", true, false) as Node3D
-		rear = fa.viewmodel.weapon.find_child("SightRear", true, false) as Node3D
-	var fade := smoothstep(0.7, 0.95, k) if front and rear else 0.0
-	_peep.visible = fade > 0.0
-	var drum: Node3D = null
-	if _peep.visible:
-		var cam := player.fp_camera
-		var c := cam.unproject_position(rear.global_position)
-		var f := cam.unproject_position(front.global_position)
-		var top := cam.unproject_position(front.global_position + front.global_transform.basis.y * float(fa.rig.view.get("hood_r", 0.01)))
-		var mat := _peep.material as ShaderMaterial
-		mat.set_shader_parameter("size", _peep.get_viewport_rect().size)
-		mat.set_shader_parameter("center", c)
-		mat.set_shader_parameter("ra", maxf(4.0, f.distance_to(top) / 0.85))   # the ring fills 85% of the hole
-		mat.set_shader_parameter("fade", fade)
-		if fade > 0.6:
-			drum = fa.viewmodel.weapon.find_child("RearSight", true, false) as Node3D
-	if drum != _peep_hidden:
-		if is_instance_valid(_peep_hidden):
-			_peep_hidden.visible = true
-		_peep_hidden = drum
-		if drum:
-			drum.visible = false
 
 
 func _bind(optic: Node3D, s: Dictionary) -> void:
