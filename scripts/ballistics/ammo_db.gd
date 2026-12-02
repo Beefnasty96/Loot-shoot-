@@ -2,7 +2,8 @@ class_name AmmoDB
 extends RefCounted
 ## Ammunition catalogue. Figures are typical factory / published gel-test values
 ## (sources noted per load): .45 ACP from a 5" barrel, 5.56 NATO from a 20" barrel
-## (a 14.5" M4 loses ~35 fps per inch of that), 12 gauge from a 30" barrel.
+## (a 14.5" M4 loses ~35 fps per inch of that), 12 gauge from a 30" barrel,
+## 9x19mm from a 4" pistol barrel (an 8.9" MP5 adds ~28 fps an inch: ~1,290 fps for NATO ball).
 ## Add new calibers the same way.
 
 static var _cache: Dictionary = {}
@@ -170,6 +171,46 @@ static func _ensure() -> void:
 		expanded_in = 0.95, expand_min_fps = 900.0, gel_expanded_in = 17.5, gel_unexpanded_in = 24.0,
 		hard_barrier_factor = 1.3, ricochet_factor = 0.8, hull_color = Color(0.1, 0.1, 0.1),
 		notes = "One big soft lead slug: hits like a truck, goes through car doors and walls. Good to about 100 yd."})
+
+
+	# ---------------------------------------------------------------- 9x19mm Parabellum
+	# Pistol bullets (no yaw/fragment model): expansion and gel depth as for .45.
+	# Reference barrel 4"; 9mm picks up ~25-30 fps per extra inch out to ~9" (BBTI's
+	# barrel-length tests), so the MP5's 8.9" adds ~140 fps. 147gr stays subsonic
+	# (~1,120 fps) even from the MP5 - quiet behind a suppressor.
+
+	# 15. NATO ball (M882-class): 124gr FMJ, ~1,150 fps / 4", G1 ~.15, 24-28" in gel.
+	_add({id = "9_1_fmj124", display_name = "124gr FMJ (NATO)", short_name = "FMJ", caliber = "9x19mm",
+		construction = T.FMJ, mass_grains = 124.0, muzzle_fps = 1150.0, reference_barrel_in = 4.0, fps_per_inch = 28.0,
+		bc_g1 = 0.15, diameter_in = 0.355, gel_unexpanded_in = 26.0, hard_barrier_factor = 1.0, ricochet_factor = 1.0, vel_sd_fps = 15.0,
+		notes = "Round-nose ball. Deep and narrow, overpenetrates, the best of the 9s through hard cover."})
+
+	# 16. Bonded +P duty JHP (Gold Dot-class): 124gr, ~1,220 fps / 4", .55-.62" / 12-14" in gel.
+	_add({id = "9_2_jhp124p", display_name = "124gr JHP +P (bonded)", short_name = "JHP+P", caliber = "9x19mm",
+		construction = T.JHP, mass_grains = 124.0, muzzle_fps = 1220.0, reference_barrel_in = 4.0, fps_per_inch = 28.0, plus_p = true,
+		bc_g1 = 0.15, diameter_in = 0.355, expanded_in = 0.6, expand_min_fps = 850.0, gel_expanded_in = 13.5, gel_unexpanded_in = 22.0,
+		clog_chance = 0.12, hard_barrier_factor = 1.2, ricochet_factor = 0.75, vel_sd_fps = 15.0,
+		notes = "Police duty load. Opens to about .60 in and stays in the target; faster from a carbine barrel, opens harder."})
+
+	# 17. 147gr subsonic JHP (HST-class): ~990 fps / 4", .62-.68" / 14-16" in gel, G1 ~.2.
+	_add({id = "9_3_jhp147", display_name = "147gr JHP (subsonic)", short_name = "JHP 147", caliber = "9x19mm",
+		construction = T.JHP, mass_grains = 147.0, muzzle_fps = 990.0, reference_barrel_in = 4.0, fps_per_inch = 24.0,
+		bc_g1 = 0.2, diameter_in = 0.355, expanded_in = 0.65, expand_min_fps = 800.0, gel_expanded_in = 15.0, gel_unexpanded_in = 24.0,
+		clog_chance = 0.12, hard_barrier_factor = 1.15, ricochet_factor = 0.75, vel_sd_fps = 12.0,
+		notes = "Heavy and slow: stays below the speed of sound even from the MP5. Big hollow point, deep, soft recoil."})
+
+	# 18. 115gr FMJ practice ball: ~1,180 fps / 4", G1 ~.125, ~24" in gel.
+	_add({id = "9_4_fmj115", display_name = "115gr FMJ (range)", short_name = "FMJ 115", caliber = "9x19mm",
+		construction = T.FMJ, mass_grains = 115.0, muzzle_fps = 1180.0, reference_barrel_in = 4.0, fps_per_inch = 28.0,
+		bc_g1 = 0.125, diameter_in = 0.355, gel_unexpanded_in = 24.0, hard_barrier_factor = 1.0, ricochet_factor = 1.05, vel_sd_fps = 20.0,
+		notes = "Cheap range ammunition. Like NATO ball, a little lighter and a little less consistent."})
+
+	# 19. Frangible (copper-polymer): 100gr, ~1,250 fps / 4", turns to dust on steel, ~9-10" in gel.
+	_add({id = "9_5_frang100", display_name = "100gr Frangible", short_name = "Frang", caliber = "9x19mm",
+		construction = T.FRANGIBLE, mass_grains = 100.0, muzzle_fps = 1250.0, reference_barrel_in = 4.0, fps_per_inch = 28.0,
+		bc_g1 = 0.09, diameter_in = 0.355, expanded_in = 0.45, expand_min_fps = 300.0, gel_expanded_in = 9.0, gel_unexpanded_in = 10.0,
+		disintegrates_on_hard = true, hard_barrier_factor = 1.0, ricochet_factor = 0.0,
+		notes = "Breaks into powder on steel and masonry: no ricochets in close quarters, no hard-cover penetration."})
 
 
 static func _add(fields: Dictionary) -> void:

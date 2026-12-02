@@ -115,6 +115,28 @@ const WEAPONS := {
 			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
 		},
 	},
+	"mp5a4": {
+		name = "HK MP5A4", kind = "smg", slot = "primary", caliber = "9x19mm", action = "auto", modes = ["semi", "burst", "auto"], rpm = 800,
+		barrel_in = 8.86, weight = 2.54, size = Vector2i(4, 2), ergo = 62, recoil = 0.55, moa = 3.5,
+		scene = "res://assets/weapons/mp5/mp5.glb", sound = "shot_9mm", value = 1600,
+		description = "9mm submachine gun: roller-delayed blowback, fires from a closed bolt, 800 rounds a minute. Fixed stock, hooded front post and rotary diopter drum (340 mm sight radius). Hold Y for semi / 3-round burst / auto.",
+		rig = {
+			anim = "rifle", travel = 0.05, cycle = 0.075, reload = 2.4, reload_empty = 3.1, mag_axis = Vector3(0.0, -0.995, -0.07),
+			mag_drop = 0.22, zero_m = 22.86, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.1,
+			recoil_k = 0.3, view_kick = 0.07, bloom = 0.16, sight_hold = 0.05, hip_spread = 1.0, auto_climb = 0.55,
+			view = {
+				hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0),
+				# Eye on the line through the drum's aperture and the post, 4.3 in behind the drum.
+				aim = Vector3(0.0, -0.0468, -0.27), sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.5,
+				arms = "res://assets/viewmodels/arms/arms_smg.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.051, 0.135), right = Vector3(0.018, -0.06, 0.17), left = Vector3(-0.03, -0.035, -0.084)},
+		},
+		slots = {
+			magazine = {accepts = ["mp5_9mm"], magazine = true},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -238,7 +260,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -349,6 +371,28 @@ static func field_swappable(item: InvItem) -> bool:
 	return bool(p.get("field", false)) or String(p.get("type", "")) in FIELD_TYPES
 
 
+## Every part type that can go anywhere on this gun (its slots, and the slots of
+## parts that fit those, and so on).
+static func _part_types_for(gun: InvItem) -> Dictionary:
+	var types := {}
+	for sn: String in weapon(gun.def.weapon_id).get("slots", {}):
+		for t: String in weapon(gun.def.weapon_id).slots[sn].get("accepts", []):
+			types[t] = true
+	var grew := true
+	while grew:
+		grew = false
+		for pid: String in PARTS:
+			var p: Dictionary = PARTS[pid]
+			if not types.has(String(p.get("type", ""))):
+				continue
+			for sn: String in p.get("slots", {}):
+				for t: String in p.slots[sn].get("accepts", []):
+					if not types.has(t):
+						types[t] = true
+						grew = true
+	return types
+
+
 ## Gun parts as loot: [id, weight]. Common bits turn up often, a scope or a
 ## suppressor rarely.
 const LOOT_PARTS := [
@@ -372,11 +416,15 @@ static func loot_part(rng: RandomNumberGenerator) -> InvItem:
 	return InvItem.create(String(LOOT_PARTS[0][0]))
 
 
-## A long gun someone left behind: an M4 or a Mossberg, partly loaded, sometimes with
+## A long gun someone left behind: an MP5, an M4 or a Mossberg, partly loaded, sometimes with
 ## a few parts already on it.
 static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 	var gun: InvItem
-	if rng.randf() < 0.55:
+	var roll := rng.randf()
+	if roll < 0.3:
+		var nines := AmmoDB.all_for("9x19mm")
+		return InvItem.smg(nines[rng.randi() % nines.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+	if roll < 0.65:
 		var loads := AmmoDB.all_for("5.56 NATO")
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:
@@ -495,7 +543,10 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 	var mounted := {}
 	for e: Dictionary in walk(gun):
 		mounted[(e.item as InvItem).def.part_id] = true
+	var fits := _part_types_for(gun)
 	for pid: String in PARTS:
+		if not String(PARTS[pid].get("type", "")) in fits:
+			continue        # another gun's part (the MP5 has a "Barrel" and a "Stock" too)
 		var mns = PARTS[pid].get("model_node", [])
 		for mn: String in ([mns] if mns is String else mns):
 			var n := root.find_child(mn, true, false) as Node3D

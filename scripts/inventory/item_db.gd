@@ -63,6 +63,13 @@ static func _ensure() -> void:
 	tube.caliber = "12 gauge"
 	tube.mag_family = "tube_m500"
 	tube.mag_tube = true
+	# MP5: curved 30-round steel magazine, 9x19mm.
+	var mp5mag := _add("mag_mp5", "MP5 magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.17, 1, 40,
+		"Curved steel 30-round 9mm magazine for the MP5.")
+	mp5mag.mag_capacity = 30
+	mp5mag.caliber = "9x19mm"
+	mp5mag.mag_family = "mp5_9mm"
+	mp5mag.scene_path = "res://assets/weapons/mp5/mp5_mag.glb"
 	# Weapons and attachments come from WeaponDB. Weight here is the bare weapon/part;
 	# InvItem.weight() adds everything mounted on it.
 	for wid: String in WeaponDB.WEAPONS:
@@ -79,13 +86,14 @@ static func _ensure() -> void:
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge"):
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		r.icon_path = ICONS % ("ammo_" + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
+		var prefix := "ammo_9_" if a.caliber == "9x19mm" else "ammo_"
+		r.icon_path = ICONS % (prefix + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")
 	_add("medkit", "Car first aid kit", "Car kit", C.MEDICAL, Vector2i(2, 1), 0.6, 1, 60, "Bandages and a few pills.")

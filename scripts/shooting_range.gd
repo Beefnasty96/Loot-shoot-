@@ -380,6 +380,13 @@ func _build_supply() -> void:
 		crate.add(InvItem.magazine(null, 0, "mag_stanag"))
 	for a in AmmoDB.all_for("5.56 NATO"):
 		crate.add(InvItem.rounds(a.id, 50))
+	# 9mm for the MP5: two loaded 30-rounders of each load, empties, and loose rounds.
+	for a in AmmoDB.all_for("9x19mm"):
+		for i in 2:
+			crate.add(InvItem.magazine(a, 30, "mag_mp5"))
+		crate.add(InvItem.rounds(a.id, 50))
+	for i in 2:
+		crate.add(InvItem.magazine(null, 0, "mag_mp5"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
@@ -411,6 +418,7 @@ func _build_supply() -> void:
 	bench.add(InvItem.rifle(AmmoDB.get_ammo("556_2_m855"), 30, false))
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
+	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
 	for id in ["gpu", "medkit", "water", "ifak", "painkillers", "painkillers", "beans", "cash", "cash", "cash", "gold", "gold", "docs"]:
 		crate.add(InvItem.create(id))
 

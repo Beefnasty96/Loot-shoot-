@@ -262,6 +262,20 @@ def m500():
     frame_and_render(sc, meshes, (1, 0.0, 0.06), (6, 2), os.path.join(OUT, "m500.png"))
 
 
+def mp5():
+    """The MP5A4 from the right side (4x2) and its magazine (1x2), from mp5_build.py's glbs."""
+    for glb, out, fp, view in [("mp5.glb", "mp5a4", (4, 2), (1, 0.0, 0.06)), ("mp5_mag.glb", "mag_mp5", (1, 2), (1, 0.1, 0.05))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "mp5", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "optics":
         parts(OPTICS)
@@ -269,6 +283,8 @@ if __name__ == "__main__":
         parts(M4PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m500parts":
         parts(M500PARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "mp5":
+        mp5()
     elif len(sys.argv) > 2 and sys.argv[2] == "m500":
         m500()
     elif len(sys.argv) > 2 and sys.argv[2] == "m4":

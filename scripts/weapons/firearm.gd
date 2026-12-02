@@ -119,7 +119,7 @@ var _last_hull := Color(0, 0, 0, 0)  ## Colour of the hull in the chamber (for t
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
-	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
+	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
 			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull"]:
 		var path := "res://assets/audio/%s.wav" % key
 		if ResourceLoader.exists(path):
@@ -410,12 +410,13 @@ func _process(delta: float) -> void:
 		_shots_in_burst = 0
 		_animate(delta)
 		return
-	if mode == "auto":
+	if mode == "auto" or mode == "burst":
 		if Input.is_action_pressed("fire"):
 			if Input.is_action_just_pressed("fire"):
 				_next_shot = maxf(_next_shot, now)
 			# Catch up within the frame so the rate is the gun's, not the frame rate's.
-			while now >= _next_shot and Input.is_action_pressed("fire"):
+			# (3-round burst: up to three per pull; let go early and it stops.)
+			while now >= _next_shot and Input.is_action_pressed("fire") and (mode == "auto" or _shots_in_burst < 3):
 				if not _try_fire(now, true):
 					break
 				_next_shot += 60.0 / maxf(1.0, float(WeaponDB.weapon(gun.def.weapon_id).get("rpm", 600)))
@@ -1000,7 +1001,7 @@ func _animate(delta: float) -> void:
 			var target := deg_to_rad(-105.0) if dust_open else 0.0
 			d.dust.rotation.z = move_toward(d.dust.rotation.z, d.dust_rest.z + target, delta * 30.0)
 		if d.selector:
-			var ang := {"safe": 0.0, "semi": 90.0, "auto": 180.0}.get(mode, 90.0) as float
+			var ang := {"safe": 0.0, "semi": 90.0, "burst": 135.0, "auto": 180.0}.get(mode, 90.0) as float
 			d.selector.rotation = d.selector_rest + Vector3(deg_to_rad(ang), 0, 0)
 		if d.hammer:
 			var down := hammer_down or (_cycle < 0.15 and not slide_locked)

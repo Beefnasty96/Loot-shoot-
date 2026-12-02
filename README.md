@@ -165,6 +165,16 @@ Velocities from the M4 are the Army's figures. Group = the M4's barrel (1.5 MOA)
 | #4 buck | 27 x .24 in, 20.7gr | 1222 fps | 1852 ft-lb | ~9" | ~8 in | Shallow, and stopped by most walls |
 | 1 oz rifled slug | 1 x .715 in, 437.5gr | 1445 fps | 2029 ft-lb | ~15.5" / .95" | ~4.5 MOA group | Flattens; through a stud wall still ~14" deep |
 
+**9x19mm** is quoted from a 4 in pistol barrel and picks up 24-28 fps per inch from the MP5's 8.86 in, so it leaves about 130 fps faster than the box says.
+
+| Load (9x19mm, 4" ref.) | From the MP5 (8.86") | Energy | Gel | Notes |
+| --- | --- | --- | --- | --- |
+| 124gr FMJ (NATO) | 1286 fps | 455 ft-lb | 26 in, doesn't expand | The range load; what the gun is zeroed for |
+| 124gr JHP +P (bonded) | 1356 fps | 506 ft-lb | 13.5 in, .60 in | Duty load |
+| 147gr JHP (subsonic) | 1107 fps | 400 ft-lb | 15 in, .65 in | Stays under the speed of sound, even from the MP5: quieter with a can |
+| 115gr FMJ (range) | 1316 fps | 442 ft-lb | 24 in | Cheap practice ball |
+| 100gr Frangible | 1386 fps | 427 ft-lb | 9 in | Turns to dust on steel; no ricochets |
+
 Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.gd`.
 
 ## Weapons
@@ -174,6 +184,15 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | M1911 (.45 ACP) | Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/preview.png` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
+| HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
+
+**HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
+- **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
+- **Aiming:** look through the rear drum's aperture at the hooded front post. The sight radius is 13.4 in, HK's figure. It's zeroed at 25 yd with 124gr FMJ. It kicks much less than the M4 (recoil 0.55 vs 1.0) and climbs less on auto.
+- **Magazines:** curved 30-round MP5 mags (1x2, its own family: STANAGs don't fit). Reload with X as on the M4 (2.4 s; 3.1 s from empty, as the bolt has to be charged).
+- **At the range:** an MP5 sits on the gun bench. The supply crate has two loaded mags of each 9 mm load, 50 loose rounds of each, and two empty mags.
+- **Loot:** about 3 in 10 long guns in mission caches are MP5s with 9 mm.
+- **The model:** ~1,190 tris, built by `tools/blender/mp5_build.py`. Its outline is traced point by point from a side photo of an MP5A4 at 1.283 mm per pixel (680 mm overall, HK's figure): the receiver tube with the cocking-tube notches, the slim handguard, the hooded front sight, the drum rear sight, the trigger group, the curved magazine and the fixed stock with its pad. Measurements go to `mp5_dims.json`, which the SMG arms (`arms_build.py ... smg`) are built from.
 
 **Mossberg 500 (shotguns):** 18.5 in cylinder-bore barrel, bead sight, standard synthetic stock, 6.75 lb, 5 + 1.
 - **Pumping:** after a shot the empty hull stays in the chamber until you let go of the trigger. Then it pumps: forend back, the hull (in the load's colour) flies out, forward, and the next shell comes up from the tube. The left hand rides the forend.
@@ -203,6 +222,9 @@ python3 tools/blender/render_icons.py . m4                            # M4, STAN
 python3 tools/blender/m500_build.py assets/weapons/m500                # Mossberg 500 (+ m500_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms shotgun    # arms holding the Mossberg
 python3 tools/blender/render_icons.py . m500                          # its icon (shell icons: tools/icons/draw_icons.py)
+python3 tools/blender/mp5_build.py assets/weapons/mp5                  # HK MP5A4 + its magazine (+ mp5_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms smg        # arms holding the MP5
+python3 tools/blender/render_icons.py . mp5                           # MP5 and magazine icons
 ```
 
 M4A1: ~10,100 tris, from Beefnasty96's model in `assets/weapons/m4a1/source/`. `m4_import.py` scales it to real size: 14.5 in barrel (bolt face to muzzle), 33.0 in overall with the stock on its last notch (29.75 in collapsed), 2.5 in wide, 8.45 in tall without a magazine (10.1 in with a 30-rounder), sight line 2.56 in over the bore. It swaps the round handguards for a four-rail handguard (top rail level with the flat-top rail, all four the same height) and names the moving parts for the game: bolt carrier (seen through the open ejection port, locks back on empty), charging handle, selector, trigger, magazine. The carry handle sits on the flat-top rail as its own part, ready to come off for optics. Measurements go to `m4_dims.json`, which the rifle arms are built from. The magazine is our own STANAG model (`stanag_build.py`, ~1,100 tris), shaped after a photo of a black USGI 30-rounder: 7 in tall, 0.88 in wide (1 in over the ribs), straight where it sits in the well, then a 20-degree forward curve below it, with the bottom edge square to the curve (sloping up toward the front), so it hangs in the rifle leaning forward like the real thing. Four stiffening ribs down each side (one at the front with a rounded top, one in the middle, a close pair at the rear), a thin flush floorplate with a small front lip, a tan follower and the top round showing. Dropped magazines lie on the floor as that model.
@@ -246,6 +268,7 @@ godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sig
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
 godot --headless --fixed-fps 60 -s tools/tests/workbench_test.gd   # workbench vs field rules, 3 s field swaps on a mission, parts loot weights, long-gun loot, supply caches (same layout, same caches)
 godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
+godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
@@ -484,7 +507,7 @@ D-pad up treats you with what you carry, taking a few seconds with no shooting m
 **Parts as loot**
 
 - About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
-- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an M4 or a Mossberg, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4 or a Mossberg, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
 - `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts
