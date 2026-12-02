@@ -58,6 +58,14 @@ static func pistol(ammo: AmmoType, rounds_in_mag := 7, chamber := true) -> InvIt
 
 
 ## An M4A1 with a 30-round STANAG magazine of `rounds` and (optionally) one chambered.
+## An MP5 with a 30-round magazine in.
+static func smg(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
+	var it := create("mp5a4")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_mp5")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 static func rifle(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
 	var it := create("m4a1")
 	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_stanag")

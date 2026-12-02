@@ -64,6 +64,25 @@ for key, (bc, shape) in BULLETS.items():
             d.rectangle(S(x - 6, top + 22, x + 6, top + 24), fill=(170, 30, 30))
     save(img, "ammo_" + key)
 
+# ---------------------------------------------------------------- 9x19mm (3 short, slim straight cases)
+NINES = {"9_fmj": ((184, 115, 51), "round"), "9_fmj_115": ((200, 130, 70), "round"), "9_jhpp": ((150, 150, 150), "hollow_p"),
+         "9_jhp_147": ((120, 120, 125), "hollow"), "9_frang": ((90, 100, 130), "round")}
+for key, (bc, shape) in NINES.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((15, 32, 49)):
+        top = 18 + (i % 2) * 4
+        d.rectangle(S(x - 5, top + 12, x + 5, 54), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)   # brass case
+        d.rectangle(S(x - 5, 50, x + 5, 54), fill=(170, 130, 50))
+        if shape == "round":
+            d.chord(S(x - 5, top, x + 5, top + 18), 180, 360, fill=bc, outline=(60, 40, 20), width=SS)
+            d.rectangle(S(x - 5, top + 9, x + 5, top + 13), fill=bc)
+        else:
+            d.polygon(S(x - 5, top + 13, x - 4, top + 5, x + 4, top + 5, x + 5, top + 13), fill=bc, outline=(50, 50, 50))
+            d.ellipse(S(x - 2.5, top + 3, x + 2.5, top + 8), fill=(30, 30, 30))
+        if shape == "hollow_p":
+            d.rectangle(S(x - 5, top + 19, x + 5, top + 21), fill=(170, 30, 30))
+    save(img, "ammo_" + key)
+
 # ---------------------------------------------------------------- loot
 img, d = canvas(1, 1)   # IFAK pouch
 shaded_rect(d, (8, 12, 56, 54), (110, 115, 70, 255))

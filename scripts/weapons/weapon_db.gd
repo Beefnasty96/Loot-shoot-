@@ -38,6 +38,7 @@ extends RefCounted
 ##   carry handle sits over the rear sight's spot on the rail).
 ## Part fields: name, type, weight, size_add (extra squares the gun takes up), ergo,
 ##   recoil (fraction: -0.1 = 10% less), barrel_in, loudness (1 = unsuppressed),
+##   loudness_sub (a can's loudness with a load that's subsonic from this barrel: no crack),
 ##   ads (aim speed multiplier), glow (tritium sights), light ({range, energy,
 ##   angle}), length (m added at the muzzle), flash (false = hides muzzle flash),
 ##   sound (replaces the gunshot), scene (model; "" = part of the base model),
@@ -113,6 +114,39 @@ const WEAPONS := {
 			forend = {accepts = ["forend_m500"], required = true, default = "forend_m500_std", parent = "Forend"},
 			side_saddle = {accepts = ["saddle_m500"]},
 			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
+		},
+	},
+	"mp5a4": {
+		name = "HK MP5A4", kind = "smg", slot = "primary", caliber = "9x19mm", action = "auto", modes = ["semi", "burst", "auto"], rpm = 800,
+		barrel_in = 8.86, weight = 2.13, size = Vector2i(4, 2), ergo = 62, recoil = 0.55, moa = 3.5,
+		# (weight without the handguard 0.09 and fixed stock 0.32: 2.54 kg all together, HK's figure)
+		scene = "res://assets/weapons/mp5/mp5.glb", sound = "shot_9mm", value = 1600,
+		description = "9mm submachine gun: roller-delayed blowback, fires from a closed bolt, 800 rounds a minute. Fixed stock, hooded front post and rotary diopter drum (340 mm sight radius). Hold Y for semi / 3-round burst / auto.",
+		rig = {
+			anim = "rifle", travel = 0.05, cycle = 0.075, reload = 2.4, reload_empty = 3.1, mag_axis = Vector3(0.0, -0.995, -0.07),
+			mag_drop = 0.22, zero_m = 22.86, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.1,
+			recoil_k = 0.3, view_kick = 0.07, bloom = 0.16, sight_hold = 0.05, hip_spread = 1.0, auto_climb = 0.55,
+			view = {
+				hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0),
+				# Eye on the sight line 3.5 in behind the peep. peep: aimed, the drum is drawn
+				# out of focus round the front ring (OpticView); iron_zoom: aiming magnifies 2.5x
+				# so the small ring reads; hood_r: the front ring's radius.
+				peep = true, iron_zoom = 2.5, hood_r = 0.010,
+				aim = Vector3(0.0, -0.0468, -0.259), sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.5,
+				arms = "res://assets/viewmodels/arms/arms_smg.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.051, 0.135), right = Vector3(0.018, -0.06, 0.17), left = Vector3(-0.03, -0.035, -0.084)},
+		},
+		slots = {
+			handguard = {accepts = ["handguard_mp5"], required = true, default = "handguard_mp5_slim"},
+			stock = {accepts = ["stock_mp5"], required = true, default = "stock_mp5_a2"},
+			# The welded notches on the receiver top take a claw mount (and an optic on it).
+			mount = {accepts = ["mount_mp5"]},
+			# Three lugs behind the muzzle: a quick-detach can slides over them, its back
+			# just ahead of the front sight block. bare_z: the end of the barrel.
+			muzzle = {accepts = ["muzzle_mp5"], at = Vector3(0.0, 0.0, -0.192), bare_z = -0.226},
+			magazine = {accepts = ["mp5_9mm"], magazine = true},
 		},
 	},
 	"kabar": {
@@ -232,13 +266,36 @@ const PARTS := {
 	"saddle_m500": {name = "Side saddle (6 shells)", type = "saddle_m500", weight = 0.1, capacity = 6, size = Vector2i(2, 1),
 		scene = "res://assets/weapons/parts/saddle_m500.glb", value = 70,
 		description = "Shell carrier on the left of the receiver. With the tube full, X fills it from your pockets; reloading takes from it first, and faster."},
+	# --- MP5. The slim handguard and fixed stock are pieces of the gun's own model; the
+	#     rest are built in gun space by mp5_parts_build.py (the can from its back face).
+	"handguard_mp5_slim": {name = "MP5 slim handguard", type = "handguard_mp5", weight = 0.09, scene = "",
+		model_node = "Handguard", size = Vector2i(2, 1), value = 40,
+		description = "The slim polymer handguard. Light and narrow; nowhere to put a light."},
+	"handguard_mp5_light": {name = "MP5 weapon-light handguard", type = "handguard_mp5", weight = 0.30, ergo = -2, size = Vector2i(2, 1),
+		light = {range = 30.0, energy = 7.5, angle = 22.0}, beam_at = Vector3(0.0, -0.023, -0.1865),
+		scene = "res://assets/weapons/parts/handguard_mp5_light.glb", value = 300,
+		description = "Wide handguard with a light built into its nose and pressure pads under your fingers. D-pad down turns it on. Fatter in the hand."},
+	"stock_mp5_a2": {name = "MP5 fixed stock (A2)", type = "stock_mp5", weight = 0.32, scene = "",
+		model_node = "Stock", size = Vector2i(2, 2), value = 80,
+		description = "The solid polymer stock: a firm cheek weld and steady in the shoulder."},
+	"stock_mp5_a3": {name = "MP5 retractable stock (A3)", type = "stock_mp5", weight = 0.66, ergo = 2, recoil = 0.06, size = Vector2i(2, 1),
+		size_add = Vector2i(-1, 0), scene = "res://assets/weapons/parts/stock_mp5_a3.glb", value = 220,
+		description = "Two steel struts and a curved butt plate. Collapsed in your gear (the gun takes a square less), pulled out when you shoulder it. Heavier, and a thin cheek weld kicks a little more."},
+	"claw_mp5": {name = "MP5 claw mount (rail)", type = "mount_mp5", field = true, weight = 0.18, ergo = -1, size = Vector2i(2, 1),
+		scene = "res://assets/weapons/parts/claw_mp5.glb", value = 180,
+		description = "Clamps onto the receiver's welded notches with a lever, no tools. A Picatinny rail for an optic up top; the irons still show through underneath. Optics sit high on it.",
+		slots = {optic = {accepts = ["optic"], at = Vector3(0.0, 0.062, 0.070)}}},
+	"supp_mp5": {name = "MP5 3-lug suppressor", type = "muzzle_mp5", field = true, weight = 0.36, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
+		loudness = 0.35, loudness_sub = 0.21, recoil = -0.1, ergo = -6, length = 0.200, flash = false, sound = "shot_9mm_supp", on_mount = true,
+		scene = "res://assets/weapons/parts/supp_mp5.glb", value = 850,
+		description = "Quick-detach can for the 3-lug barrel, 7.9 in long. About a third as loud, no flash. With 147gr subsonic there's no crack either: quieter still."},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -349,6 +406,28 @@ static func field_swappable(item: InvItem) -> bool:
 	return bool(p.get("field", false)) or String(p.get("type", "")) in FIELD_TYPES
 
 
+## Every part type that can go anywhere on this gun (its slots, and the slots of
+## parts that fit those, and so on).
+static func _part_types_for(gun: InvItem) -> Dictionary:
+	var types := {}
+	for sn: String in weapon(gun.def.weapon_id).get("slots", {}):
+		for t: String in weapon(gun.def.weapon_id).slots[sn].get("accepts", []):
+			types[t] = true
+	var grew := true
+	while grew:
+		grew = false
+		for pid: String in PARTS:
+			var p: Dictionary = PARTS[pid]
+			if not types.has(String(p.get("type", ""))):
+				continue
+			for sn: String in p.get("slots", {}):
+				for t: String in p.slots[sn].get("accepts", []):
+					if not types.has(t):
+						types[t] = true
+						grew = true
+	return types
+
+
 ## Gun parts as loot: [id, weight]. Common bits turn up often, a scope or a
 ## suppressor rarely.
 const LOOT_PARTS := [
@@ -357,6 +436,7 @@ const LOOT_PARTS := [
 	["rds_micro", 5], ["holo", 4], ["brake_556", 5], ["handguard_m4_mlok", 5], ["stock_m500_pg", 4],
 	["barrel_m500_20", 4], ["sights_1911_night", 4], ["forend_m500_light", 3], ["barrel_1911_threaded", 3],
 	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2],
+	["claw_mp5", 5], ["stock_mp5_a3", 4], ["handguard_mp5_light", 3], ["supp_mp5", 2],
 ]
 
 
@@ -372,11 +452,26 @@ static func loot_part(rng: RandomNumberGenerator) -> InvItem:
 	return InvItem.create(String(LOOT_PARTS[0][0]))
 
 
-## A long gun someone left behind: an M4 or a Mossberg, partly loaded, sometimes with
+## A long gun someone left behind: an MP5, an M4 or a Mossberg, partly loaded, sometimes with
 ## a few parts already on it.
 static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 	var gun: InvItem
-	if rng.randf() < 0.55:
+	var roll := rng.randf()
+	if roll < 0.3:
+		var nines := AmmoDB.all_for("9x19mm")
+		gun = InvItem.smg(nines[rng.randi() % nines.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+		if rng.randf() < 0.3:
+			gun.mods.stock = InvItem.create("stock_mp5_a3")
+		if rng.randf() < 0.25:
+			var claw := InvItem.create("claw_mp5")
+			claw.mods.optic = InvItem.create(["rds_micro", "holo", "prism_4x"][rng.randi() % 3])
+			gun.mods.mount = claw
+		if rng.randf() < 0.2:
+			gun.mods.handguard = InvItem.create("handguard_mp5_light")
+		if rng.randf() < 0.06:
+			gun.mods.muzzle = InvItem.create("supp_mp5")
+		return gun
+	if roll < 0.65:
 		var loads := AmmoDB.all_for("5.56 NATO")
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:
@@ -430,7 +525,7 @@ static func stats(gun: InvItem) -> Dictionary:
 	var w := weapon(gun.def.weapon_id)
 	var st := {
 		weight = float(w.get("weight", 0.0)), ergo = float(w.get("ergo", 50)), recoil = float(w.get("recoil", 1.0)),
-		barrel_in = float(w.get("barrel_in", 5.0)), loudness = 1.0, ads = 1.0, glow = false, light = {}, length = 0.0, flash_scale = 1.0,
+		barrel_in = float(w.get("barrel_in", 5.0)), loudness = 1.0, loudness_sub = 1.0, ads = 1.0, glow = false, light = {}, length = 0.0, flash_scale = 1.0,
 		flash = true, sound = String(w.get("sound", "")), size = w.get("size", Vector2i(1, 1)), caliber = String(w.get("caliber", "")),
 		moa = float(w.get("moa", 3.0)), working = true, missing = [], magnification = 1.0,
 	}
@@ -446,6 +541,7 @@ static func stats(gun: InvItem) -> Dictionary:
 		if p.has("barrel_in"):
 			st.barrel_in = p.barrel_in
 		st.loudness *= float(p.get("loudness", 1.0))
+		st.loudness_sub *= float(p.get("loudness_sub", p.get("loudness", 1.0)))
 		st.flash_scale *= float(p.get("flash_scale", 1.0))
 		st.ads *= float(p.get("ads", 1.0))
 		st.glow = st.glow or p.get("glow", false)
@@ -495,7 +591,10 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 	var mounted := {}
 	for e: Dictionary in walk(gun):
 		mounted[(e.item as InvItem).def.part_id] = true
+	var fits := _part_types_for(gun)
 	for pid: String in PARTS:
+		if not String(PARTS[pid].get("type", "")) in fits:
+			continue        # another gun's part (the MP5 has a "Barrel" and a "Stock" too)
 		var mns = PARTS[pid].get("model_node", [])
 		for mn: String in ([mns] if mns is String else mns):
 			var n := root.find_child(mn, true, false) as Node3D

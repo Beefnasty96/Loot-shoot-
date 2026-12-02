@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -237,13 +237,13 @@ def build_arms():
     return b.build("Arms")
 
 
-def build_rifle_arms():
+def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json")):
     """Arms holding the M4A1 (m4_import.py space, measurements from m4_dims.json): right
     hand on the A2 pistol grip with the index finger on the trigger and the thumb by the
     selector, left hand under the quad rail, palm up, fingers round the right side and
     the thumb along the left."""
     import json
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", "m4a1", "m4_dims.json")) as fh:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", *dims_rel)) as fh:
         dims = json.load(fh)
     glove = material("Glove", (0.13, 0.13, 0.14), "glove.png", rough=0.85, metal=0.0)
     knuckle = material("KnuckleGuard", (0.2, 0.2, 0.21), "knuckle.png", rough=0.6, metal=0.0)
@@ -251,11 +251,13 @@ def build_rifle_arms():
     b = Builder()
 
     # Pistol grip frame: front strap line from GF0 down the grip, GN across toward the back.
-    ang = math.radians(26.0)
+    # (A gun's dims can give its own grip frame - the MP5's - as "arms_grip".)
+    ag = dims.get("arms_grip", {})
+    ang = math.radians(ag.get("angle", 26.0))
     gd = Vector((-math.sin(ang), -math.cos(ang)))
     gn = Vector((-math.cos(ang), math.sin(ang)))
-    gf0 = Vector((-118.0, -52.0))
-    depth = 46.0
+    gf0 = Vector(ag.get("front_top", (-118.0, -52.0)))
+    depth = ag.get("depth", 46.0)
     half_w = dims["grip_width_m"] * 1000.0 / 2.0
 
     def RG(t, s_, x):
@@ -406,13 +408,15 @@ if __name__ == "__main__":
     make_textures()
     variant = sys.argv[2] if len(sys.argv) > 2 else ""
     rifle = variant == "rifle"
-    if variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
+    if variant == "smg":              # the MP5 (mp5_build.py writes its grip and handguard)
+        rig, arms = build_rifle_arms(("mp5", "mp5_dims.json"))
+    elif variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
         rig, arms = build_shotgun_arms("stock_m500_pg_dims.json")
     else:
         rig, arms = build_rifle_arms() if rifle else (build_shotgun_arms() if variant == "shotgun" else build_arms())
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
-    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg"}.get(variant, "arms")
+    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

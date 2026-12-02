@@ -572,17 +572,25 @@ func look_scale() -> float:
 	# Through a magnified scope the same stick throw turns you less, so the picture
 	# moves at about the speed it does on the irons.
 	if aiming and firearm:
-		var mag := float(firearm.sight.get("magnification", 1.0))
+		var mag := maxf(float(firearm.sight.get("magnification", 1.0)), iron_zoom())
 		if mag > ADS_ZOOM:
 			s *= ADS_ZOOM / mag
 	return s
+
+
+## How much aiming magnifies on this gun's iron sights: ADS_ZOOM, or more for a peep
+## sight (the MP5's drum: rig.view.iron_zoom) so the small front ring reads.
+func iron_zoom() -> float:
+	if firearm == null or firearm.sight.get("kind", "") != "irons" or firearm.rig.is_empty():
+		return ADS_ZOOM
+	return float(firearm.rig.get("view", {}).get("iron_zoom", ADS_ZOOM))
 
 
 ## Field of view aimed down sights: the normal view magnified ADS_ZOOM times
 ## (tan of the half-angle divided by 1.5, so things look 1.5x bigger), or by the
 ## scope's magnification in the "zoom" scope mode.
 func ads_fov() -> float:
-	var zoom := ADS_ZOOM
+	var zoom := iron_zoom()
 	if firearm and Settings.scope_mode != "pip":
 		zoom = maxf(zoom, float(firearm.sight.get("magnification", 1.0)))
 	return rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov) / 2.0) / zoom))

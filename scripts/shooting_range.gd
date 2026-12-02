@@ -380,6 +380,13 @@ func _build_supply() -> void:
 		crate.add(InvItem.magazine(null, 0, "mag_stanag"))
 	for a in AmmoDB.all_for("5.56 NATO"):
 		crate.add(InvItem.rounds(a.id, 50))
+	# 9mm for the MP5: two loaded 30-rounders of each load, empties, and loose rounds.
+	for a in AmmoDB.all_for("9x19mm"):
+		for i in 2:
+			crate.add(InvItem.magazine(a, 30, "mag_mp5"))
+		crate.add(InvItem.rounds(a.id, 50))
+	for i in 2:
+		crate.add(InvItem.magazine(null, 0, "mag_mp5"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
@@ -403,7 +410,8 @@ func _build_supply() -> void:
 	_label("GUN PARTS", Vector3(-4.6, 1.3, 17.2), 40)
 	for id in ["barrel_1911_threaded", "supp_45", "rail_1911", "light_m3", "grips_1911_rubber", "sights_1911_night", "rds_micro", "holo", "prism_4x", "buis_rear",
 			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
-			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500"]:
+			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500",
+			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())
@@ -411,6 +419,7 @@ func _build_supply() -> void:
 	bench.add(InvItem.rifle(AmmoDB.get_ammo("556_2_m855"), 30, false))
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
+	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
 	for id in ["gpu", "medkit", "water", "ifak", "painkillers", "painkillers", "beans", "cash", "cash", "cash", "gold", "gold", "docs"]:
 		crate.add(InvItem.create(id))
 
