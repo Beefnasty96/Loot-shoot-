@@ -1,0 +1,54 @@
+class_name Profile
+extends RefCounted
+## One saved character: who they are, what they look like, what they carry and
+## what's in their stash, and their record. Saved by Profiles as JSON.
+
+const VERSION := 1
+
+var id := ""                      ## File name (no extension).
+var name := ""
+var ironman := false              ## Permadeath: dying deletes the character.
+var dead := false                 ## Kept only so an Ironman's death can be shown before the file goes.
+var created := 0                  ## Unix time.
+var last_played := 0
+var appearance := Appearance.new()
+var money := 0
+var equipment := {}               ## SaveCodec.equipment_to(): what they wear and carry.
+var stash := []                   ## SaveCodec.grid_to() per stash container (the stash house).
+var stats := {missions = 0, extracts = 0, deaths = 0, kills = 0}
+
+
+func to_dict() -> Dictionary:
+	return {
+		version = VERSION, id = id, name = name, ironman = ironman, dead = dead, created = created,
+		last_played = last_played, appearance = SaveCodec.appearance_to(appearance), money = money,
+		equipment = equipment, stash = stash, stats = stats,
+	}
+
+
+static func from_dict(d: Dictionary) -> Profile:
+	var p := Profile.new()
+	p.id = String(d.get("id", ""))
+	p.name = String(d.get("name", "Unnamed"))
+	p.ironman = bool(d.get("ironman", false))
+	p.dead = bool(d.get("dead", false))
+	p.created = int(d.get("created", 0))
+	p.last_played = int(d.get("last_played", 0))
+	p.appearance = SaveCodec.appearance_from(d.get("appearance", {}))
+	p.money = int(d.get("money", 0))
+	p.equipment = d.get("equipment", {})
+	p.stash = d.get("stash", [])
+	var st: Dictionary = d.get("stats", {})
+	for k: String in p.stats:
+		p.stats[k] = int(st.get(k, 0))
+	return p
+
+
+## One line for the character list.
+func summary() -> String:
+	var parts := ["Ironman" if ironman else "Standard"]
+	parts.append("%d missions, %d extracted" % [stats.missions, stats.extracts])
+	if not ironman:
+		parts.append("%d deaths" % stats.deaths)
+	parts.append("$%d" % money)
+	return "  |  ".join(parts)

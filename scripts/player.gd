@@ -106,20 +106,14 @@ func _build() -> void:
 	_model.add_child(character)
 	character.layers = PLAYER_MODEL_LAYER
 	character.pose_mode = CharacterModel.PoseMode.PISTOL
-	for id in ["tshirt", "pants", "boots", "gloves"]:
-		var colour := {"tshirt": 3, "pants": 1, "boots": 0, "gloves": 0}[id] as int
-		character.equipment.equip(GearInstance.create(id, colour))
-	# Starting kit: two spare magazines and some painkillers in your pants pockets,
-	# an M4 on the sling (30 rounds of M193, one chambered).
-	var pockets: Array = character.equipment.get_slot("legs").grids
-	pockets[0].place(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 7), Vector2i.ZERO)
-	pockets[1].place(InvItem.magazine(AmmoDB.get_ammo("45_2_jhp230"), 7), Vector2i.ZERO)
-	pockets[2].place(InvItem.create("painkillers"), Vector2i.ZERO)
-	pockets[3].place(InvItem.create("ifak"), Vector2i.ZERO)
-	# Weapons are items in their own slots: a stock 1911 (loaded, one chambered) and a Ka-Bar.
-	character.equipment.arm(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
-	character.equipment.arm(InvItem.create("kabar"))
-	character.equipment.arm(InvItem.rifle(AmmoDB.get_ammo("556_1_m193"), 29, true))
+	var profile: Profile = get_node("/root/Profiles").current if has_node("/root/Profiles") else null
+	if profile:
+		# Playing a saved character: their looks and everything they own on them.
+		character.appearance = profile.appearance
+		character.apply_appearance()
+		SaveCodec.equipment_from(profile.equipment, character.equipment)
+	else:
+		_test_kit()
 	hitboxes = Npc.build_hitboxes(character, self)
 
 	head = Node3D.new()
@@ -267,6 +261,22 @@ func _med_note(text: String) -> void:
 		return
 	med_notice = text
 	med_notice_time = 2.5
+
+
+## The kit for test levels (no character picked): clothes, two spare magazines,
+## painkillers and an IFAK in the pockets, a 1911, a Ka-Bar and an M4.
+func _test_kit() -> void:
+	for id in ["tshirt", "pants", "boots", "gloves"]:
+		var colour := {"tshirt": 3, "pants": 1, "boots": 0, "gloves": 0}[id] as int
+		character.equipment.equip(GearInstance.create(id, colour))
+	var pockets: Array = character.equipment.get_slot("legs").grids
+	pockets[0].place(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 7), Vector2i.ZERO)
+	pockets[1].place(InvItem.magazine(AmmoDB.get_ammo("45_2_jhp230"), 7), Vector2i.ZERO)
+	pockets[2].place(InvItem.create("painkillers"), Vector2i.ZERO)
+	pockets[3].place(InvItem.create("ifak"), Vector2i.ZERO)
+	character.equipment.arm(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
+	character.equipment.arm(InvItem.create("kabar"))
+	character.equipment.arm(InvItem.rifle(AmmoDB.get_ammo("556_1_m193"), 29, true))
 
 
 func _on_died(cause: String) -> void:

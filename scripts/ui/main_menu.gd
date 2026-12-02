@@ -1,8 +1,10 @@
 extends Node3D
-## Main menu: a slowly turning 1911 behind Play / Settings / Quit.
+## Main menu: a slowly turning 1911 behind Play / Test levels / Settings / Quit.
+## Play opens the character list (saved characters: play or delete, or make a new
+## one); the creator shows the character turning on the right as you change them.
 ## Settings holds the options and the Credits page. Works with the Thor's
-## controls, an Xbox pad (D-pad or left stick to move, A to press, B back) and
-## the touchscreen.
+## controls, an Xbox pad (D-pad or left stick to move, A to press, B back, left /
+## right to change an option) and the touchscreen.
 
 const RANGE_SCENE := "res://scenes/shooting_range.tscn"
 const HOUSE_SCENE := "res://scenes/shoot_house.tscn"
@@ -16,9 +18,22 @@ const CREDITS := [
 	["Ballistics references", "Published factory data and 10% gel tests"],
 ]
 
+const FIRST_NAMES := ["Cole", "Reyes", "Hayes", "Mason", "Vega", "Brooks", "Quinn", "Ryder", "Shaw", "Diaz", "Nash", "Parker",
+	"Grant", "Wade", "Holt", "Kane", "Blake", "Cruz", "Ellis", "Hunter"]
+const HAIR_STYLES := [["Bald", 0.0], ["Buzzed", 0.55], ["Short", 1.0]]
+const BEARDS := [["Clean-shaven", 0.0], ["Stubble", 0.35], ["Full beard", 0.95]]
+const HEIGHTS := [["Short (5'7\")", 0.95], ["Average (5'10\")", 1.0], ["Tall (6'1\")", 1.05]]
+
 var _gun: Node3D
 var _pages := {}
 var _ui: CanvasLayer
+var _preview: CharacterModel          ## the character being made, on the right
+## Creator state: index into each option list.
+var _look := {skin = 2, hair_color = 1, hair = 2, beard = 0, eyes = 0, height = 1}
+var _ironman := false
+var _name_edit: LineEdit
+var _rows := {}                       ## option key -> its button
+var _delete_armed := ""               ## character id whose Delete was pressed once
 
 
 func _ready() -> void:
@@ -30,6 +45,9 @@ func _ready() -> void:
 	_pages.main = _page_main()
 	_pages.settings = _page_settings()
 	_pages.credits = _page_credits()
+	_pages.tests = _page_tests()
+	_pages.characters = _panel().get_parent()
+	_pages.create = _page_create()
 	for k: String in _pages:
 		PadFocus.wrap(PadFocus.focusables(_pages[k]))
 	_show("main")
@@ -38,6 +56,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _gun:
 		_gun.rotate_y(delta * 0.5)
+	if _preview and _preview.visible:
+		_preview.rotate_y(delta * 0.4)
 
 
 func _input(event: InputEvent) -> void:
@@ -48,8 +68,19 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _pages.create.visible and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		var f := get_viewport().gui_get_focus_owner()
+		for k: String in _rows:
+			if _rows[k] == f:
+				_cycle(k, -1 if event.is_action_pressed("ui_left") else 1)
+				get_viewport().set_input_as_handled()
+				return
 	if event.is_action_pressed("ui_cancel"):
-		if _pages.credits.visible:
+		if _pages.create.visible:
+			_show("characters")
+		elif _pages.characters.visible or _pages.tests.visible:
+			_show("main")
+		elif _pages.credits.visible:
 			_show("settings")
 		elif _pages.settings.visible:
 			Settings.save_settings()
@@ -86,6 +117,15 @@ func _build_backdrop() -> void:
 	var model: Node3D = load("res://assets/weapons/m1911/m1911.glb").instantiate()
 	model.position = Vector3(0, 0, 0.03)
 	_gun.add_child(model)
+	# The character preview for the creator: in the starting clothes, on the right.
+	_preview = CharacterModel.new()
+	_preview.position = Vector3(0.85, -1.0, -2.8)
+	_preview.visible = false
+	add_child(_preview)
+	var eq := Equipment.new()
+	Profiles.start_kit(eq)
+	for slot: String in eq.worn:
+		_preview.equipment.equip(eq.worn[slot])
 
 
 # ------------------------------------------------------------------ pages
@@ -131,17 +171,191 @@ func _page_main() -> Control:
 	sub.text = "Tactical roguelike - test build"
 	sub.add_theme_font_size_override("font_size", 22)
 	box.add_child(sub)
-	_button(box, "Play (range)", func(): Loader.go(RANGE_SCENE, "the range"))
-	_button(box, "Play (random mission)", func():
-		var t: Dictionary = MapTypes.pick()
-		Loader.go(t.scene, t.name.to_lower()))
-	_button(box, "Play (suburban house)", func(): Loader.go(MapTypes.get_type("suburban_house").scene, "suburban house"))
-	_button(box, "Play (school)", func(): Loader.go(MapTypes.get_type("school").scene, "school"))
-	_button(box, "Play (bank)", func(): Loader.go(MapTypes.get_type("bank").scene, "bank"))
-	_button(box, "Play (1995 shoot house)", func(): Loader.go(HOUSE_SCENE, "1995 shoot house"))
+	_button(box, "Play", func(): _show("characters"))
+	_button(box, "Test levels", func(): _show("tests"))
 	_button(box, "Settings", func(): _show("settings"))
 	_button(box, "Quit", func(): get_tree().quit())
 	return box.get_parent()
+
+
+## The old quick-play list: levels with the test kit, nothing saved.
+func _page_tests() -> Control:
+	var box := _panel()
+	_title(box, "TEST LEVELS", 44)
+	var sub := Label.new()
+	sub.text = "Test kit (1911, M4, Ka-Bar). Nothing is saved."
+	sub.add_theme_font_size_override("font_size", 22)
+	box.add_child(sub)
+	var go := func(path: String, title: String):
+		Profiles.current = null
+		Loader.go(path, title)
+	_button(box, "Range", func(): go.call(RANGE_SCENE, "the range"))
+	_button(box, "Random mission", func():
+		var t: Dictionary = MapTypes.pick()
+		go.call(t.scene, t.name.to_lower()))
+	_button(box, "Suburban house", func(): go.call(MapTypes.get_type("suburban_house").scene, "suburban house"))
+	_button(box, "School", func(): go.call(MapTypes.get_type("school").scene, "school"))
+	_button(box, "Bank", func(): go.call(MapTypes.get_type("bank").scene, "bank"))
+	_button(box, "1995 shoot house", func(): go.call(HOUSE_SCENE, "1995 shoot house"))
+	_button(box, "Back", func(): _show("main"))
+	return box.get_parent()
+
+
+# ------------------------------------------------------------------ characters
+
+## Saved characters, newest played first: press one to play it. Delete asks twice.
+func _fill_characters() -> void:
+	var box: VBoxContainer = _pages.characters.get_child(0)
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	_title(box, "CHARACTERS", 44)
+	var list := Profiles.list()
+	if list.is_empty():
+		var l := Label.new()
+		l.text = "No characters yet."
+		l.add_theme_font_size_override("font_size", 24)
+		box.add_child(l)
+	for p: Profile in list:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		box.add_child(row)
+		var b := Button.new()
+		b.name = "Play_" + p.id
+		b.text = "%s\n%s" % [p.name, p.summary()]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(640, 84)
+		b.add_theme_font_size_override("font_size", 24)
+		b.pressed.connect(func(): Profiles.play(p))
+		row.add_child(b)
+		var d := Button.new()
+		d.name = "Delete_" + p.id
+		d.text = "Sure?" if _delete_armed == p.id else "Delete"
+		d.custom_minimum_size = Vector2(150, 84)
+		d.add_theme_font_size_override("font_size", 24)
+		d.pressed.connect(func():
+			if _delete_armed == p.id:
+				Profiles.delete(p.id)
+				_delete_armed = ""
+			else:
+				_delete_armed = p.id
+			_show("characters"))
+		row.add_child(d)
+	_button(box, "New character", func(): _new_character())
+	_button(box, "Back", func(): _show("main"))
+	PadFocus.wrap(PadFocus.focusables(box))
+
+
+func _new_character() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	_look = {skin = rng.randi() % Appearance.SKIN_TONES.size(), hair_color = rng.randi() % 6, hair = rng.randi_range(1, 2),
+		beard = rng.randi() % BEARDS.size(), eyes = rng.randi() % Appearance.EYES.size(), height = 1}
+	_ironman = false
+	_name_edit.text = FIRST_NAMES[rng.randi() % FIRST_NAMES.size()]
+	_show("create")
+
+
+func _page_create() -> Control:
+	var box := _panel()
+	_title(box, "NEW CHARACTER", 44)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	box.add_child(name_row)
+	_name_edit = LineEdit.new()
+	_name_edit.placeholder_text = "Name"
+	_name_edit.max_length = 24
+	_name_edit.custom_minimum_size = Vector2(380, 64)
+	_name_edit.add_theme_font_size_override("font_size", 30)
+	name_row.add_child(_name_edit)
+	var rnd := Button.new()
+	rnd.text = "Random"
+	rnd.custom_minimum_size = Vector2(160, 64)
+	rnd.add_theme_font_size_override("font_size", 26)
+	rnd.pressed.connect(func(): _name_edit.text = FIRST_NAMES[randi() % FIRST_NAMES.size()])
+	name_row.add_child(rnd)
+	for k: String in ["skin", "hair_color", "hair", "beard", "eyes", "height"]:
+		var b := Button.new()
+		b.name = "Row_" + k
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(560, 56)
+		b.add_theme_font_size_override("font_size", 26)
+		b.pressed.connect(func(): _cycle(k, 1))
+		box.add_child(b)
+		_rows[k] = b
+	var iron := CheckButton.new()
+	iron.name = "Ironman"
+	iron.text = "Ironman (permadeath)"
+	iron.add_theme_font_size_override("font_size", 26)
+	iron.toggled.connect(func(on: bool):
+		_ironman = on
+		_update_create())
+	box.add_child(iron)
+	var note := Label.new()
+	note.name = "Note"
+	note.add_theme_font_size_override("font_size", 20)
+	note.add_theme_color_override("font_color", Color(0.75, 0.75, 0.68))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD
+	note.custom_minimum_size = Vector2(560, 0)
+	box.add_child(note)
+	_button(box, "Create and play", func(): _create())
+	_button(box, "Back", func(): _show("characters"))
+	return box.get_parent()
+
+
+func _option_count(k: String) -> int:
+	match k:
+		"skin": return Appearance.SKIN_TONES.size()
+		"hair_color": return Appearance.HAIR.size()
+		"hair": return HAIR_STYLES.size()
+		"beard": return BEARDS.size()
+		"eyes": return Appearance.EYES.size()
+		_: return HEIGHTS.size()
+
+
+func _cycle(k: String, step: int) -> void:
+	_look[k] = posmod(int(_look[k]) + step, _option_count(k))
+	_update_create()
+
+
+func _appearance() -> Appearance:
+	var a := Appearance.new()
+	a.skin_tone = Appearance.SKIN_TONES[_look.skin]
+	a.hair_color = Appearance.HAIR[_look.hair_color]
+	a.eye_color = Appearance.EYES[_look.eyes]
+	a.scalp_hair = HAIR_STYLES[_look.hair][1]
+	a.beard = BEARDS[_look.beard][1]
+	a.height = HEIGHTS[_look.height][1]
+	a.brows = 1.0
+	a.underwear_color = Appearance.UNDERWEAR[0]
+	return a
+
+
+func _update_create() -> void:
+	var names := {skin = "Skin tone", hair_color = "Hair colour", hair = "Hair", beard = "Beard", eyes = "Eye colour", height = "Height"}
+	for k: String in _rows:
+		var v: String
+		match k:
+			"hair": v = HAIR_STYLES[_look.hair][0]
+			"beard": v = BEARDS[_look.beard][0]
+			"height": v = HEIGHTS[_look.height][0]
+			_: v = "%d of %d" % [int(_look[k]) + 1, _option_count(k)]
+		_rows[k].text = "<  %s:  %s  >" % [names[k], v]
+	var note: Label = _pages.create.find_child("Note", true, false) if _pages.has("create") else null
+	if note:
+		note.text = ("Ironman: one life. If this character dies on a mission, the character and everything they own are deleted." if _ironman
+			else "Standard: if you die on a mission you lose what you were carrying. Your stash house is kept.")
+	var iron: CheckButton = _pages.create.find_child("Ironman", true, false) if _pages.has("create") else null
+	if iron and iron.button_pressed != _ironman:
+		iron.set_pressed_no_signal(_ironman)
+	if _preview:
+		_preview.appearance = _appearance()
+		_preview.apply_appearance()
+
+
+func _create() -> void:
+	var p := Profiles.create(_name_edit.text, _appearance(), _ironman)
+	Profiles.play(p)
 
 
 func _page_settings() -> Control:
@@ -172,8 +386,19 @@ func _page_credits() -> Control:
 
 
 func _show(page: String) -> void:
+	if page == "characters":
+		_fill_characters()
+	if page == "create":
+		_update_create()
+	if page != "characters":
+		_delete_armed = ""
 	for k: String in _pages:
 		_pages[k].visible = k == page
+	# The character turns on the right while you make one; the 1911 otherwise.
+	if _preview:
+		_preview.visible = page == "create"
+	if _gun:
+		_gun.visible = page != "create"
 	# Focus the first button so the D-pad works straight away.
 	var first: Control = _first_focusable(_pages[page])
 	if first:

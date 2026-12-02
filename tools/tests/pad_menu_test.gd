@@ -55,9 +55,9 @@ func _initialize() -> void:
 	root.add_child(menu)
 	# [action, then a check run a few frames later]
 	steps = [
-		[func(): pass, func(): check(_ftext() == "Play (range)", "the first button is highlighted (%s)" % _ftext())],
-		[func(): _btn(JOY_BUTTON_DPAD_DOWN), func(): check(_ftext() == "Play (random mission)", "D-pad down moves the highlight (%s)" % _ftext())],
-		[func(): _btn(JOY_BUTTON_DPAD_DOWN, false); _stick(1.0), func(): check(_ftext() == "Play (suburban house)", "so does the left stick (%s)" % _ftext())],
+		[func(): pass, func(): check(_ftext() == "Play", "the first button is highlighted (%s)" % _ftext())],
+		[func(): _btn(JOY_BUTTON_DPAD_DOWN), func(): check(_ftext() == "Test levels", "D-pad down moves the highlight (%s)" % _ftext())],
+		[func(): _btn(JOY_BUTTON_DPAD_DOWN, false); _stick(1.0), func(): check(_ftext() == "Settings", "so does the left stick (%s)" % _ftext())],
 		[func(): _stick(0.0); _btn(JOY_BUTTON_DPAD_UP), func(): pass],
 		[func(): _btn(JOY_BUTTON_DPAD_UP, false); _btn(JOY_BUTTON_DPAD_UP), func(): pass],
 		[func(): _btn(JOY_BUTTON_DPAD_UP, false); _btn(JOY_BUTTON_DPAD_UP), func(): check(_ftext() == "Quit", "up from the top wraps to the bottom (%s)" % _ftext())],
@@ -65,7 +65,7 @@ func _initialize() -> void:
 		[func(): _btn(JOY_BUTTON_DPAD_UP, false); _btn(JOY_BUTTON_A); _btn(JOY_BUTTON_A, false), func(): check(menu._pages.settings.visible, "A presses the highlighted button (Settings opens)")],
 		[func(): _btn(JOY_BUTTON_B), func(): check(menu._pages.main.visible, "B goes back")],
 		[func(): _btn(JOY_BUTTON_B, false); var c := _focus(); if c: c.release_focus(), func(): check(_focus() == null, "a tap clears the highlight")],
-		[func(): _btn(JOY_BUTTON_DPAD_DOWN), func(): check(_ftext() == "Play (range)", "and the next press brings it back on the first button (%s)" % _ftext())],
+		[func(): _btn(JOY_BUTTON_DPAD_DOWN), func(): check(_ftext() == "Play", "and the next press brings it back on the first button (%s)" % _ftext())],
 		[func():
 			_btn(JOY_BUTTON_DPAD_DOWN, false)
 			menu.queue_free()

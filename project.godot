@@ -16,6 +16,7 @@ InputSetup="*res://scripts/input_setup.gd"
 Ballistics="*res://scripts/ballistics/ballistics.gd"
 Settings="*res://scripts/settings.gd"
 Loader="*res://scripts/ui/loader.gd"
+Profiles="*res://scripts/save/profiles.gd"
 
 [display]
 
