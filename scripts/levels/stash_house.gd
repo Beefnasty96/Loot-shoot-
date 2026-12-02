@@ -6,7 +6,8 @@ extends LevelKit
 ##   Ground floor: open living room with a stone fireplace, a kitchen, and the
 ##     laptop on a desk (missions).
 ##   Upstairs: an open loft with the gear locker, and a bedroom with a footlocker.
-##   Basement: concrete, with the gun safe, storage shelves and a workbench.
+##   Basement: concrete, with the gun safe, storage shelves and the workbench (the
+##     only place you can swap barrels, handguards, stocks and the like).
 ##   Out back: firing line with four lanes (7, 15, 25 and 50 yd) into a dirt berm.
 ## The four stash containers are the character's stash: filled from the save when
 ## you arrive, written back when you close the inventory and when you leave.
@@ -42,6 +43,7 @@ const SPAWN := Vector3(0.0, 0.05, 2.4)
 var player: Player
 var containers: Array[LootContainer] = []
 var laptop: Laptop
+var workbench: Workbench
 var laptop_screen: LaptopScreen
 var _f: Furniture
 var _hud: Node
@@ -434,6 +436,10 @@ func _furnish() -> void:
 
 	floor_y = BASE_Y
 	_piece("workbench", 2.0, 0.7, Vector2(X0 + 0.45, 0.6), 90.0)
+	workbench = Workbench.new()
+	workbench.name = "Workbench"
+	workbench.position = Vector3(X0 + 0.45, floor_y, 0.6)
+	add_child(workbench)
 	_piece("tool_chest", 0.7, 0.5, Vector2(X0 + 0.4, 2.4), 90.0)
 	_piece("water_heater", 0.6, 0.6, Vector2(X1 - 0.45, 3.1), -90.0)
 	floor_y = 0.0

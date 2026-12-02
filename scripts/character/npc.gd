@@ -46,6 +46,8 @@ const LOOT := [  # id, weight
 	["cash", 25], ["painkillers", 15], ["water", 10], ["beans", 10], ["ifak", 5], ["docs", 3],
 	["gold", 1], ["gpu", 3], ["mag", 6], ["rounds", 8], ["shells", 4],
 ]
+## Chance someone has a gun part in their pockets as well.
+const PART_CHANCE := 0.15
 
 var model: CharacterModel
 var damage := DamageModel.new()
@@ -119,6 +121,12 @@ func randomize_person(rng: RandomNumberGenerator) -> void:
 						it = InvItem.create(l[0])
 				model.equipment.store(it)
 				break
+	# A gun part, rolled on its own generator (seeded from the level's without drawing
+	# from it, so adding loot never moves anyone in a generated layout).
+	var lrng := RandomNumberGenerator.new()
+	lrng.seed = hash(rng.state)
+	if lrng.randf() < PART_CHANCE:
+		model.equipment.store(WeaponDB.loot_part(lrng))
 
 
 ## Hitboxes on a CharacterModel's bones, reporting hits to `receiver` (take_hit). Used by Npc and Player.

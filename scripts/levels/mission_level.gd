@@ -71,6 +71,8 @@ func _ready() -> void:
 	if spawn_enemies:
 		_spawn_enemies()
 		await _safe_start()
+	if spawn_enemies:
+		_place_caches()
 	if on_mission and is_instance_valid(player):
 		# Where you came in is where you leave from.
 		extract_point = ExtractPoint.new()
@@ -178,6 +180,57 @@ func build() -> void:
 
 func _spawn_enemies() -> void:
 	pass
+
+
+var caches: Array[LootContainer] = []     ## Supply caches the hostiles are sitting on.
+
+## One or two supply caches (a hard case on the floor) where some of the hostiles
+## start: a long gun now and then, gun parts, ammunition, a med kit. Same layout,
+## same caches.
+func _place_caches() -> void:
+	if enemies.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = layout_seed * 7919 + 13
+	var posts: Array = enemies.map(func(e): return e.post)
+	var n := mini(posts.size(), 1 + int(posts.size() >= 5))
+	for i in n:
+		var at: Vector3 = posts.pop_at(rng.randi() % posts.size())
+		var c := LootContainer.new("Supply cache", 10, 6)
+		c.name = "SupplyCache%d" % i
+		add_child(c)
+		c.global_position = at + Vector3(rng.randf_range(-0.3, 0.3), 0.0, rng.randf_range(-0.3, 0.3))
+		c.rotation.y = rng.randf() * TAU
+		var case_mesh := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.95, 0.16, 0.38)
+		case_mesh.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.2, 0.24, 0.16)
+		m.roughness = 0.7
+		case_mesh.material_override = m
+		case_mesh.position.y = 0.08
+		c.add_child(case_mesh)
+		_fill_cache(c, rng)
+		caches.append(c)
+
+
+func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
+	if rng.randf() < 0.4:
+		var gun := WeaponDB.loot_long_gun(rng)
+		c.add(gun)
+		var cal: String = WeaponDB.stats(gun).caliber
+		var loads := AmmoDB.all_for(cal)
+		c.add(InvItem.rounds(loads[rng.randi() % loads.size()].id, rng.randi_range(8, 30)))
+		if cal == "5.56 NATO" and rng.randf() < 0.6:
+			c.add(InvItem.magazine(loads[rng.randi() % loads.size()], rng.randi_range(10, 30), "mag_stanag"))
+	for i in rng.randi_range(1, 3):
+		c.add(WeaponDB.loot_part(rng))
+	var cal2 := [".45 ACP", "12 gauge", "5.56 NATO"][rng.randi() % 3] as String
+	var l2 := AmmoDB.all_for(cal2)
+	c.add(InvItem.rounds(l2[rng.randi() % l2.size()].id, rng.randi_range(10, 25)))
+	if rng.randf() < 0.5:
+		c.add(InvItem.create(["ifak", "painkillers"][rng.randi() % 2]))
 
 
 ## Everyone's down (dead or can't fight back).

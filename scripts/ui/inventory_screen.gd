@@ -36,6 +36,9 @@ const GROUND_RADIUS := 2.5
 
 var player: Player
 var source: Node                  ## LootContainer, Npc (body) or null (= the ground)
+var at_bench := false              ## Opened at a workbench: any gun part can be swapped.
+const FIELD_SWAP_TIME := 3.0       ## Seconds of fiddling for a rail part or suppressor on a mission.
+var busy := 0.0                    ## Working on a gun: no other moves until it's done.
 var container: LootContainer      ## Set when the source is a container.
 var _ground: InvGrid
 var _ground_nodes := {}           ## InvItem -> WorldItem already lying there
@@ -57,6 +60,7 @@ var _font: Font
 
 
 func _ready() -> void:
+	add_to_group("inventory_screen")
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -68,7 +72,8 @@ func is_open() -> bool:
 	return visible
 
 
-func open(target: Node = null) -> void:
+func open(target: Node = null, bench := false) -> void:
+	at_bench = bench
 	source = target
 	container = target as LootContainer
 	if target == null:
@@ -83,6 +88,8 @@ func open(target: Node = null) -> void:
 
 
 func close() -> void:
+	if busy > 0.0:
+		return
 	if _held and not _return_held():
 		_flash("No room to put that back. Find it a spot first.")
 		return
@@ -313,6 +320,10 @@ func _draw() -> void:
 	var head := "INVENTORY      Load %s / %s comfortable, %s max   %s   Storage %d squares" % [
 		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG), Units.pounds(Encumbrance.OVERWEIGHT_KG), status, _equipment().storage_cells()]
 	draw_string(_font, Vector2(COL_EQUIP, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+	if at_bench:
+		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "WORKBENCH: any gun part can come off or go on here", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.9, 1.0))
+	elif _rules_on():
+		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "Field: optics, sights, lights and suppressors only (barrels, stocks, handguards... at a workbench)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.62, 0.57))
 	for l in _labels:
 		draw_string(_font, l.pos, l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.size, l.color)
 	# Slots.
@@ -425,6 +436,10 @@ func _process(delta: float) -> void:
 		return
 	if _message_time > 0.0:
 		_message_time -= delta
+	if busy > 0.0:
+		busy = maxf(0.0, busy - delta)
+		_message = "Working on the gun... %.1f s" % busy if busy > 0.0 else "Done."
+		_message_time = 1.0
 	# Held-direction repeat for the cursor.
 	for dir_action in ["ui_left", "ui_right", "ui_up", "ui_down"]:
 		if Input.is_action_pressed(dir_action):
@@ -439,6 +454,9 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if busy > 0.0:
+		get_viewport().set_input_as_handled()     # hands full: wait for the swap to finish
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var ti := _target_at(event.position)
@@ -579,10 +597,14 @@ func _pick() -> void:
 		if WeaponDB.slots_of(owner)[t.slot].get("required", false):
 			_flash("The gun needs its %s: drop a replacement on it to swap." % t.slot)
 			return
+		if not _can_work_on(part):
+			_bench_note(part)
+			return
 		owner.mods.erase(t.slot)
 		_held = part
 		_held_from = {mod_owner = owner, mod_slot = t.slot}
 		_gun_changed(t.gun)
+		_did_work(part)
 		_relayout()
 	else:
 		var eq: Equipment = t.eq
@@ -596,6 +618,29 @@ func _pick() -> void:
 	_changed()
 
 
+## Playing a character, gun work follows the workbench rule (test levels are free).
+func _rules_on() -> bool:
+	var pr := get_node_or_null("/root/Profiles")
+	return pr != null and pr.current != null
+
+
+## May you take this part on or off here? (Anything at a workbench; rail parts,
+## suppressors and magazines anywhere.)
+func _can_work_on(part: InvItem) -> bool:
+	return part == null or not _rules_on() or at_bench or WeaponDB.field_swappable(part)
+
+
+func _bench_note(part: InvItem) -> void:
+	_flash("The %s needs a workbench (the stash house basement). Out here: optics, lights, sights and suppressors only." % part.def.display_name)
+
+
+## A field swap on a mission takes a few seconds.
+func _did_work(part: InvItem) -> void:
+	var pr := get_node_or_null("/root/Profiles")
+	if part and not part.def.is_mag() and not at_bench and pr and pr.on_mission():
+		busy = FIELD_SWAP_TIME
+
+
 ## Can `it` go in slot-type target `t`?
 func _fits_slot(t: Dictionary, it: InvItem) -> bool:
 	match t.kind:
@@ -604,7 +649,7 @@ func _fits_slot(t: Dictionary, it: InvItem) -> bool:
 		"wslot":
 			return it.def.is_weapon() and it.def.weapon_slot == t.slot
 		"mod":
-			return WeaponDB.accepts(t.owner, t.slot, it) and it != t.gun
+			return WeaponDB.accepts(t.owner, t.slot, it) and it != t.gun and _can_work_on(it) and _can_work_on(t.owner.mods.get(t.slot))
 	return false
 
 
@@ -621,6 +666,7 @@ func _install(gun: InvItem, owner: InvItem, slot: String, part: InvItem) -> Dict
 			owner.mods.erase(slot)
 		return {ok = false}
 	_gun_changed(gun)
+	_did_work(part)
 	return {ok = true, old = old}
 
 
@@ -639,12 +685,29 @@ func _slot_for(gun: InvItem, part: InvItem) -> Dictionary:
 	var taken := {}
 	for owner: InvItem in owners:
 		for sn: String in WeaponDB.slots_of(owner):
-			if WeaponDB.accepts(owner, sn, part):
+			if WeaponDB.accepts(owner, sn, part) and _can_work_on(part) and _can_work_on(owner.mods.get(sn)):
 				if not owner.mods.has(sn):
 					return {owner = owner, slot = sn}
 				if taken.is_empty():
 					taken = {owner = owner, slot = sn}
 	return taken
+
+
+## Would the part fit somewhere on the gun if the workbench rule didn't apply?
+func _slot_for_any(gun: InvItem, part: InvItem) -> bool:
+	var owners: Array = [gun]
+	for e: Dictionary in WeaponDB.walk(gun):
+		owners.append(e.item)
+	for owner: InvItem in owners:
+		for sn: String in WeaponDB.slots_of(owner):
+			if WeaponDB.accepts(owner, sn, part):
+				return true
+	return false
+
+
+## It fits, but only by taking off something that needs a workbench.
+func _needs_bench_to_swap(gun: InvItem, part: InvItem) -> bool:
+	return _rules_on() and not at_bench and _slot_for_any(gun, part)
 
 
 ## A gun's parts changed: rebuild the model if it's one of the guns you carry.
@@ -710,7 +773,10 @@ func _drop() -> void:
 		var w := (t.eq as Equipment).get_weapon(t.slot)
 		var where := _slot_for(w, _held) if w else {}
 		if where.is_empty():
-			_flash("That doesn't fit this weapon.")
+			if w and _needs_bench_to_swap(w, _held):
+				_bench_note(_held)
+			else:
+				_flash("That doesn't fit this weapon.")
 			return
 		var pname := _held.def.display_name
 		var r := _install(w, where.owner, where.slot, _held)
@@ -722,7 +788,10 @@ func _drop() -> void:
 		return
 	if t.kind == "wslot" or t.kind == "mod":
 		if not _fits_slot(t, _held):
-			_flash("That doesn't go there.")
+			if t.kind == "mod" and WeaponDB.accepts(t.owner, t.slot, _held):
+				_bench_note(_held if not _can_work_on(_held) else t.owner.mods.get(t.slot))
+			else:
+				_flash("That doesn't go there.")
 			return
 		if t.kind == "wslot":
 			var eq: Equipment = t.eq

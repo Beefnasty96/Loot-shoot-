@@ -244,6 +244,7 @@ godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: room
 godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge loads, patterns, gel; the Mossberg: pellets, pump, 5+1, shell loading, last in first out, bead, left hand on the pump
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
+godot --headless --fixed-fps 60 -s tools/tests/workbench_test.gd   # workbench vs field rules, 3 s field swaps on a mission, parts loot weights, long-gun loot, supply caches (same layout, same caches)
 godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
@@ -470,6 +471,21 @@ The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`)
 You have the same hitboxes, DamageModel, wounds and bleeding as everyone else (`Vitals`). Hurt legs slow you and stop you sprinting. Hurt arms, pain and blood loss widen your spread and shake your aim. Losing blood greys out your vision, and at 40% lost you die. The HUD shows a body diagram (bottom left) with your bleed status and blood level.
 
 D-pad up treats you with what you carry, taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
+
+## Workbench, field swaps and parts loot
+
+**Gun work rules** (when you're playing a character; Test levels stay free):
+
+- **Anywhere, by hand:** things on a rail or a quick-detach mount (optics, the flip-up rear sight, the M4's carry handle, weapon lights), suppressors, and magazines. On a mission a part swap takes **3 seconds**, during which the inventory is busy and can't be closed. At home it's instant.
+- **Workbench only:** barrels, handguards, stocks, forends, muzzle devices that need a wrench (flash hiders, the brake), the heat shield, the side saddle, and 1911 internals (barrels, grips, sights, rail).
+- The **workbench** is in the stash house basement. A on it opens the inventory as a workbench, where anything comes off or goes on. The inventory tells you which rules apply, and why a swap was refused.
+- `WeaponDB.field_swappable(item)` decides: part types in `FIELD_TYPES`, or `field = true` on the part (the suppressors).
+
+**Parts as loot**
+
+- About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an M4 or a Mossberg, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts
 
