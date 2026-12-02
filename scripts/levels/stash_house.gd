@@ -82,6 +82,33 @@ func _ready() -> void:
 	_hud = hud
 	laptop_screen = LaptopScreen.new()
 	add_child(laptop_screen)
+	var pr := get_node_or_null("/root/Profiles")
+	if pr and pr.notice != "":
+		_show_notice(pr.notice)
+		pr.notice = ""
+
+
+## How the last mission went, across the top of the screen for a while.
+func _show_notice(text: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 15
+	add_child(layer)
+	var l := Label.new()
+	l.name = "Notice"
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 30)
+	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	l.add_theme_constant_override("outline_size", 8)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.position.y = 120
+	layer.add_child(l)
+	var tw := create_tween()
+	tw.tween_interval(9.0)
+	tw.tween_property(l, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(layer.queue_free)
 
 
 func _process(_d: float) -> void:

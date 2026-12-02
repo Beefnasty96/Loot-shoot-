@@ -58,12 +58,27 @@ Code: `scripts/save/save_codec.gd` (items, gear, kit, looks <-> dictionaries), `
 
 Where a character lives between missions (`scripts/levels/stash_house.gd`, `scenes/stash_house.tscn`): a two-storey, 32 x 24 ft log cabin with a basement, in a clearing in the pines. Gravel drive and a covered porch out front, a small range out back.
 
-- **Ground floor:** open living room with a stone fireplace, kitchen in the corner, dining table, and the **laptop** on the desk under the front window. A on the laptop opens FIELD OPS: your record (missions, extractions, deaths, kills, cash) and the mission board (the map types; missions arrive in the next update).
+- **Ground floor:** open living room with a stone fireplace, kitchen in the corner, dining table, and the **laptop** on the desk under the front window. A on the laptop opens FIELD OPS: your record (missions, extractions, deaths, kills, cash) and the mission board (see *Missions*).
 - **Upstairs:** a loft with the **gear locker** (8 x 10) and a bedroom with a **footlocker** (10 x 4).
 - **Basement:** poured concrete, bare bulbs, the **gun safe** (8 x 10), **storage shelves** (14 x 8), a workbench and a tool chest.
 - **Range:** out the back door. Firing line with a bench, four lanes: a dummy at 7 yd, steel silhouettes at 15 and 25 yd, a 12 in plate at 50 yd, into a dirt berm with side banks.
 - **The stash:** the four containers are the character's stash. They fill from the save when you arrive and save when you close the inventory, when you quit to the menu, and when the app closes or goes to the background.
 - Built the same every time (not generated). The pines (170) and brush are two MultiMeshes, with a collider per trunk. A on a container or the laptop only reaches things on your own floor.
+
+## Missions
+
+The laptop's mission board offers three jobs, each a map type and a layout (house $400, school $700, bank $900, plus $60 a kill). Pick one and you go in with what you're wearing and carrying.
+
+- **Clear it:** the HUD counts the hostiles still able to fight. When it's clear, a green marker goes up where you came in (the HUD shows how far, in feet).
+- **Extract:** A at the marker. You go home with everything you carry, get paid, and the board gets three new jobs.
+- **Die:** settled the moment it happens, so closing the game doesn't undo it.
+  - Standard character: everything you carried is gone. You're back at the stash house in a T-shirt, pants and boots, and the stash is untouched.
+  - **Ironman:** the character and their save are deleted, and you go back to the main menu.
+- **Abandon:** the pause menu's *Abandon mission* (press twice) takes you home but counts as missing in action: you lose what you carried. There's no Restart on a mission.
+- **Closing the game mid-mission:** nothing is saved while you're out. The save remembers you left, so the next time you play that character, the mission counts as missing in action (kit lost).
+- The stash house (or the main menu after an Ironman death) shows how the last mission went.
+
+Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_mission / roll_offers`, `scripts/levels/extract_point.gd`, `MissionLevel.cleared() / hostiles_left()`.
 
 ## Characters and gear
 
@@ -232,6 +247,7 @@ godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as item
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
+godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray

@@ -16,13 +16,19 @@ var money := 0
 var equipment := {}               ## SaveCodec.equipment_to(): what they wear and carry.
 var stash := []                   ## SaveCodec.grid_to() per stash container (the stash house).
 var stats := {missions = 0, extracts = 0, deaths = 0, kills = 0}
+## The mission board on the laptop: [{type, seed, reward}], rolled again after
+## each mission.
+var offers := []
+## Set while out on a mission ({type, seed}). Still set when the game loads means
+## the game was closed mid-mission: you didn't make it back (MIA).
+var in_mission := {}
 
 
 func to_dict() -> Dictionary:
 	return {
 		version = VERSION, id = id, name = name, ironman = ironman, dead = dead, created = created,
 		last_played = last_played, appearance = SaveCodec.appearance_to(appearance), money = money,
-		equipment = equipment, stash = stash, stats = stats,
+		equipment = equipment, stash = stash, stats = stats, offers = offers, in_mission = in_mission,
 	}
 
 
@@ -38,6 +44,8 @@ static func from_dict(d: Dictionary) -> Profile:
 	p.money = int(d.get("money", 0))
 	p.equipment = d.get("equipment", {})
 	p.stash = d.get("stash", [])
+	p.offers = d.get("offers", [])
+	p.in_mission = d.get("in_mission", {})
 	var st: Dictionary = d.get("stats", {})
 	for k: String in p.stats:
 		p.stats[k] = int(st.get(k, 0))

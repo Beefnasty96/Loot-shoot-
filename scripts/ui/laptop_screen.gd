@@ -1,8 +1,9 @@
 class_name LaptopScreen
 extends CanvasLayer
 ## What's on the stash house laptop: your character's record and the mission
-## board. Missions themselves arrive in the next step; for now the board lists the
-## places you'll be sent. B or Close shuts it.
+## board: three jobs (a map type and a layout each). Pick one and you're sent in
+## with what you're wearing. Clear the place, get back to where you came in and
+## extract to keep what you carry; die and it's gone. B or Close shuts it.
 
 signal closed
 
@@ -92,14 +93,26 @@ func _fill() -> void:
 	else:
 		_label("No character (test level)", 26)
 	_label("MISSION BOARD", 30, Color(0.55, 0.9, 1.0))
-	_label("Clear the place, get back to where you came in, extract. Coming in the next update:", 22, Color(0.65, 0.78, 0.8))
-	for t: Dictionary in MapTypes.available():
-		var b := Button.new()
-		b.text = "%s  -  random layout" % t.name
-		b.disabled = true
-		b.custom_minimum_size = Vector2(600, 52)
-		b.add_theme_font_size_override("font_size", 24)
-		_body.add_child(b)
+	_label("Clear the place, get back to where you came in, extract. You go in with what you're wearing.", 22, Color(0.65, 0.78, 0.8))
+	if prof:
+		if prof.offers.is_empty():
+			pr.roll_offers(prof)
+		for o: Dictionary in prof.offers:
+			var t := MapTypes.get_type(String(o.type))
+			var b := Button.new()
+			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
+			b.text = "%s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), int(o.seed), int(o.reward), pr.PER_KILL]
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size = Vector2(900, 56)
+			b.add_theme_font_size_override("font_size", 24)
+			b.pressed.connect(func():
+				close()
+				pr.start_mission(o, player))
+			_body.add_child(b)
+		var warn := "Ironman: if you die, this character is gone." if prof.ironman else "If you die, you lose everything you carry in. Your stash stays here."
+		_label(warn, 20, Color(0.95, 0.7, 0.4))
+	else:
+		_label("Pick a character from the main menu to take missions.", 22)
 	var close_b := Button.new()
 	close_b.name = "Close"
 	close_b.text = "Close"

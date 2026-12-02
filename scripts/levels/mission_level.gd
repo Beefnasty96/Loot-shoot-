@@ -28,6 +28,7 @@ var nav_bake_ms := 0                 ## How long the navmesh bake took (one main
 
 var _clock := 0.0
 var _cleared := false
+var extract_point: ExtractPoint      ## On a character's mission: where you came in and leave from.
 var _hud: Node
 var _nav: NavigationRegion3D
 
@@ -39,6 +40,10 @@ var is_loaded := false
 
 
 func _ready() -> void:
+	var pr := get_node_or_null("/root/Profiles")
+	var on_mission: bool = pr != null and pr.on_mission()
+	if layout_seed == 0 and on_mission:
+		layout_seed = int(pr.mission.get("seed", 0))     # the layout the laptop offered
 	if layout_seed == 0:
 		var r := RandomNumberGenerator.new()
 		r.randomize()
@@ -66,6 +71,14 @@ func _ready() -> void:
 	if spawn_enemies:
 		_spawn_enemies()
 		await _safe_start()
+	if on_mission and is_instance_valid(player):
+		# Where you came in is where you leave from.
+		extract_point = ExtractPoint.new()
+		extract_point.level = self
+		add_child(extract_point)
+		extract_point.global_position = player.global_position - Vector3(0, 0.05, 0)
+		clear_text = "CLEAR - get back to where you came in (green marker) to extract"
+		player.vitals.died.connect(func(_c): pr.mission_death(player))
 	is_loaded = true
 	loaded.emit()
 
@@ -167,6 +180,19 @@ func _spawn_enemies() -> void:
 	pass
 
 
+## Everyone's down (dead or can't fight back).
+func cleared() -> bool:
+	return _cleared
+
+
+func hostiles_left() -> int:
+	var left := 0
+	for e in enemies:
+		if is_instance_valid(e) and not e.dead and not e.incapacitated():
+			left += 1
+	return left
+
+
 func _process(delta: float) -> void:
 	if _hud == null:
 		return
@@ -182,7 +208,10 @@ func _process(delta: float) -> void:
 	if left == 0 and not _cleared:
 		_cleared = true
 	var t := "%d:%02d" % [int(_clock) / 60, int(_clock) % 60]
-	_hud.objective_text = ("%s  -  %s" % [clear_text, t]) if _cleared else ("Hostiles: %d    %s" % [left, t])
+	var extra := ""
+	if _cleared and extract_point and is_instance_valid(player):
+		extra = "  (%d ft)" % roundi(player.global_position.distance_to(extract_point.global_position) * 3.28084)
+	_hud.objective_text = ("%s%s  -  %s" % [clear_text, extra, t]) if _cleared else ("Hostiles: %d    %s" % [left, t])
 
 
 ## Navmesh for the AI, baked from the static level geometry at load (doors are on their own layer).
