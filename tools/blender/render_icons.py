@@ -180,6 +180,13 @@ M4PARTS = {  # m4_parts_build.py
     "brake_556": ((1, 1), (1, 0.6, 0.4)),
     "supp_556": ((2, 1), (1, 0.1, 0.2)),
 }
+M500PARTS = {  # m500_parts_build.py
+    "barrel_m500_20": ((5, 1), (1, 0.05, 0.15)),
+    "heat_shield_m500": ((3, 1), (1, 0.1, 0.5)),
+    "stock_m500_pg": ((3, 2), (1, 0.0, 0.1)),
+    "forend_m500_light": ((2, 1), (1, 0.5, 0.3)),
+    "saddle_m500": ((2, 1), (-1, 0.1, 0.25)),
+}
 OPTICS = {  # optics_build.py
     "rds_micro": ((1, 1), (1, -0.45, 0.3)),
     "holo": ((2, 1), (1, -0.35, 0.25)),
@@ -260,6 +267,8 @@ if __name__ == "__main__":
         parts(OPTICS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m4parts":
         parts(M4PARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "m500parts":
+        parts(M500PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m500":
         m500()
     elif len(sys.argv) > 2 and sys.argv[2] == "m4":
@@ -269,9 +278,11 @@ if __name__ == "__main__":
         parts()
         parts(OPTICS)
         parts(M4PARTS)
+        parts(M500PARTS)
     else:
         main()
         weapons()
         parts()
         parts(OPTICS)
         parts(M4PARTS)
+        parts(M500PARTS)

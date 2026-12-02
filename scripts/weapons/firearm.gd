@@ -49,6 +49,7 @@ var selected := 0                    ## Preferred load: reloads pick a magazine 
 var gun: InvItem                     ## The weapon item in your holster (null = none).
 var stats := {}                      ## WeaponDB.stats(gun)
 var sight := {}                      ## WeaponDB.sight(gun): irons or the mounted optic, and where your eye goes
+var _filling_saddle := false         ## this load is topping up the side saddle (the tube's full)
 var optic_node: Node3D               ## the mounted optic's model in the first-person view (reticle, scope eyepiece)
 var light_on := false
 var chambered: AmmoType:
@@ -139,11 +140,23 @@ func attach(p: Player, weapon_slot: String, draws_as: String, fp_parent: Node3D,
 	_tp_parent = tp_parent
 
 
+## The first-person arms for this build: the rig's, or a part's (the pistol-grip stock).
+func _arms_path() -> String:
+	if gun == null:
+		return ""
+	for e: Dictionary in WeaponDB.walk(gun):
+		var p := WeaponDB.part((e.item as InvItem).def.part_id)
+		if p.has("arms"):
+			return String(p.arms)
+	return String(rig.view.get("arms", "res://assets/viewmodels/arms/arms.glb"))
+
+
 func _build_models() -> void:
 	var path: String = String(gun.def.scene_path) if gun else ""
-	if path == _scene_path:
+	var build_key := path + "|" + _arms_path()
+	if build_key == _scene_path:
 		return
-	_scene_path = path
+	_scene_path = build_key
 	for d in _parts:
 		if is_instance_valid(d.flash):
 			d.flash.queue_free()
@@ -162,7 +175,7 @@ func _build_models() -> void:
 	viewmodel.player = player
 	viewmodel.firearm = self
 	viewmodel.weapon_scene = scene
-	viewmodel.arms_scene = load(String(rig.view.arms)) as PackedScene
+	viewmodel.arms_scene = load(_arms_path()) as PackedScene
 	viewmodel.pose = (rig.view as Dictionary).duplicate()
 	viewmodel.visible = player != null and player.active_weapon == serves
 	_fp_parent.add_child(viewmodel)
@@ -292,6 +305,8 @@ func bind(item: InvItem) -> void:
 
 ## Re-read stats and rebuild part models (after modding the gun).
 func refresh() -> void:
+	if gun and _fp_parent and _scene_path != String(gun.def.scene_path) + "|" + _arms_path():
+		_build_models()          # a part that changes the hands (rebuilds the models; parts go on below)
 	stats = WeaponDB.stats(gun) if gun else {}
 	if gun and stats.caliber != "":
 		ammo_types = AmmoDB.all_for(stats.caliber)
@@ -301,6 +316,7 @@ func refresh() -> void:
 	for d in _parts:
 		_assemble(d)
 	_apply_sight()
+	_update_saddle()
 	changed.emit()
 
 
@@ -689,14 +705,35 @@ func _pump_k() -> float:
 
 ## X on a pump gun: load shells into the tube one at a time (or pump, if the tube is
 ## full and the chamber empty).
+## The side saddle on the receiver, if there is one (it carries shells on the gun).
+func saddle() -> InvItem:
+	return gun.mods.get("side_saddle") if gun and gun.mods.has("side_saddle") else null
+
+
+func saddle_room() -> int:
+	var sd := saddle()
+	return int(WeaponDB.part(sd.def.part_id).get("capacity", 0)) - sd.shells.size() if sd else 0
+
+
+## Shells to load the tube from: the side saddle's, or loose ones in your rig and pockets.
+func _have_shells() -> bool:
+	return (saddle() != null and not saddle().shells.is_empty()) or not _next_shell_stack().is_empty()
+
+
 func _start_shells() -> void:
 	if reloading or gun == null or not has_mag:
 		return
-	if mag_item.tube_full() or _next_shell_stack().is_empty():
+	_filling_saddle = false
+	if mag_item.tube_full() and saddle_room() > 0 and not _next_shell_stack().is_empty():
+		_filling_saddle = true          # tube's full: top up the side saddle from your pockets
+	elif mag_item.tube_full() or not _have_shells():
 		if (chambered == null or spent) and mag_count > 0:
 			pump()
 		elif mag_item.tube_full():
-			_notify("The tube is full.")
+			var extra := ""
+			if saddle():
+				extra = " So is the side saddle." if saddle_room() <= 0 else " No loose shells for the side saddle."
+			_notify("The tube is full." + extra)
 		else:
 			_notify("No %s shells in your rig or pockets." % stats.caliber)
 		return
@@ -708,26 +745,82 @@ func _start_shells() -> void:
 		player.sprinting = false
 
 
+## Seconds per shell: off the side saddle (right by the loading port) is quicker.
+func _shell_step() -> float:
+	if not _filling_saddle and saddle() and not saddle().shells.is_empty():
+		return float(rig.reload) * 0.7
+	return float(rig.reload)
+
+
+## One loose shell out of your rig or pockets.
+func _take_loose() -> AmmoType:
+	var e := _next_shell_stack()
+	if e.is_empty():
+		return null
+	var it: InvItem = e.item
+	it.count -= 1
+	if it.count <= 0:
+		(e.grid as InvGrid).remove(it)
+	return AmmoDB.get_ammo(it.def.ammo_id)
+
+
 func _update_shells(delta: float) -> void:
 	_shell_t += delta
 	reload_progress += delta
-	if _shell_t < float(rig.reload):
+	var step := _shell_step()
+	if _shell_t < step:
 		return
-	_shell_t -= float(rig.reload)
-	var e := _next_shell_stack()
-	if not e.is_empty() and not mag_item.tube_full():
-		var it: InvItem = e.item
-		mag_item.tube_push(AmmoDB.get_ammo(it.def.ammo_id))
-		it.count -= 1
-		if it.count <= 0:
-			(e.grid as InvGrid).remove(it)
-		_play("shell_in")
-		changed.emit()
-	if _stop_loading or mag_item.tube_full() or _next_shell_stack().is_empty():
+	_shell_t -= step
+	if _filling_saddle:
+		if saddle_room() > 0:
+			var a := _take_loose()
+			if a:
+				saddle().shells.append(a)
+				_play("shell_in")
+				_update_saddle()
+				changed.emit()
+		if _stop_loading or saddle_room() <= 0 or _next_shell_stack().is_empty():
+			reloading = false
+			_filling_saddle = false
+			changed.emit()
+		return
+	if not mag_item.tube_full():
+		var sd := saddle()
+		var a: AmmoType = sd.shells.pop_back() if sd and not sd.shells.is_empty() else _take_loose()
+		if a:
+			mag_item.tube_push(a)
+			_play("shell_in")
+			_update_saddle()
+			changed.emit()
+	if _stop_loading or mag_item.tube_full() or not _have_shells():
 		reloading = false
 		if (chambered == null or spent) and mag_count > 0:
 			pump()
 		changed.emit()
+
+
+## Show the shells in the side saddle (in their hull colours), on every model of the gun.
+func _update_saddle() -> void:
+	var sd := saddle()
+	for d in _parts:
+		var root: Node = d.root
+		if root == null or not is_instance_valid(root):
+			continue
+		var model := root.find_child("Part_saddle_m500", true, false)
+		if model == null:
+			continue
+		for i in 6:
+			var sh := model.find_child("Shell%d" % i, true, false) as Node3D
+			if sh == null:
+				continue
+			sh.visible = sd != null and i < sd.shells.size()
+			if sh.visible:
+				var hull := sh.find_child("Hull%d" % i, true, false) as MeshInstance3D
+				if hull:
+					var m := StandardMaterial3D.new()
+					m.albedo_color = sd.shells[i].hull_color
+					m.roughness = 0.6
+					hull.material_override = m
 
 
 func _start_reload() -> void:
