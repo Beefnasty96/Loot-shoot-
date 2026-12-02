@@ -354,6 +354,8 @@ func interact_target() -> Node3D:
 		var node := n as Node3D
 		var at: Vector3 = node.interact_point() if node.has_method("interact_point") else node.global_position
 		var d := at - global_position
+		if absf(d.y) > 2.0:
+			continue        # another floor
 		d.y = 0.0
 		var dist := d.length()
 		if dist < best_d and (dist < 0.8 or d.normalized().dot(fwd) > 0.3):
