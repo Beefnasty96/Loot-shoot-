@@ -52,6 +52,7 @@ def Pz(y):
 SIGHT_Z = Pz(101.0)            # 46.7 mm: the line through the post tip and the drum's aperture
 FRONT_Y = Py(40.5)             # front post
 REAR_Y = Py(306.0)             # rear aperture
+PEEP_R = 3.4                   # rear peep radius; the eye sits where the hood ring fills ~2/3 of it
 REC_HW = 14.0                  # receiver half width (28 mm stamped steel)
 TUBE_Z, TUBE_R = Pz(116.5), 7.2
 
@@ -135,8 +136,8 @@ def build():
     fy0, fy1 = Py(50.0), Py(32.0)
     block = box("Block", -9.5, 9.5, fy0, fy1, -10.0, TUBE_Z + TUBE_R + 1.5, steel)
     bevel(block, 1.5, 1)
-    hood_z = Pz(100.5)
-    hood = ring_y("Hood", 10.5, 7.6, FRONT_Y - 4.5, FRONT_Y + 4.5, hood_z, steel, seg=12)
+    hood_z = SIGHT_Z                 # post tip dead centre in the hood ring ("ring in ring")
+    hood = ring_y("Hood", 10.5, 7.6, FRONT_Y - 4.5, FRONT_Y + 4.5, hood_z, steel, seg=16)
     hood_foot = box("HoodFoot", -5.0, 5.0, FRONT_Y - 4.5, FRONT_Y + 4.5, TUBE_Z + TUBE_R, hood_z - 8.0, steel)
     post = box("Post", -0.9, 0.9, FRONT_Y - 1.2, FRONT_Y + 1.2, hood_z - 9.0, SIGHT_Z, steel)
     front = join([block, hood, hood_foot, post], "FrontSight")
@@ -197,19 +198,17 @@ def build():
     sling = box("SlingPlate", -19.6, 19.6, Py(476.0), Py(437.0), Pz(186.0), Pz(162.0), steel)
     stock = join([stock, pad, sling], "Stock")
 
-    # ---------------- rear drum: four boxes round a 4 mm aperture on the sight line,
-    # guard ears either side, on a base on the receiver top.
-    ry0, ry1 = REAR_Y - 11.0, REAR_Y + 11.0
+    # ---------------- rear drum: a round drum on the sight line, bored out, with a thin
+    # aperture plate at its back face (a round peep, so the front hood sits in it
+    # ring-in-ring); guard ears either side, on a base on the receiver top.
+    ry0, ry1 = REAR_Y - 9.0, REAR_Y + 9.0
     top = Pz(111.5)
-    h = 2.6                          # half the aperture (a 5 mm hole: reads as a ghost ring this close)
     parts = [
-        box("DrumBase", -9.0, 9.0, ry0 - 4.0, ry1 + 4.0, top - 0.5, top + 3.5, steel),
-        box("DrumL", -8.5, -h, ry0, ry1, top + 3.5, SIGHT_Z + 6.0, steel),
-        box("DrumR", h, 8.5, ry0, ry1, top + 3.5, SIGHT_Z + 6.0, steel),
-        box("DrumT", -h, h, ry0, ry1, SIGHT_Z + h, SIGHT_Z + 6.0, steel),
-        box("DrumB", -h, h, ry0, ry1, top + 3.5, SIGHT_Z - h, steel),
-        box("EarL", -12.0, -10.5, ry0 + 2.0, ry1 - 2.0, top, SIGHT_Z + 9.0, steel),
-        box("EarR", 10.5, 12.0, ry0 + 2.0, ry1 - 2.0, top, SIGHT_Z + 9.0, steel),
+        box("DrumBase", -7.0, 7.0, ry0 - 4.0, ry1 + 4.0, top - 0.5, SIGHT_Z - 5.5, steel),
+        ring_y("Drum", 7.5, 5.0, ry0 + 2.0, ry1, SIGHT_Z, steel, seg=16),
+        ring_y("Peep", 7.5, PEEP_R, ry0, ry0 + 2.0, SIGHT_Z, steel, seg=16),
+        box("EarL", -11.5, -10.0, ry0 + 1.0, ry1 - 1.0, top, SIGHT_Z + 7.5, steel),
+        box("EarR", 10.0, 11.5, ry0 + 1.0, ry1 - 1.0, top, SIGHT_Z + 7.5, steel),
     ]
     rear = join(parts, "RearSight")
 
