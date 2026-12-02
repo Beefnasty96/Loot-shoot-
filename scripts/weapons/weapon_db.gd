@@ -128,9 +128,7 @@ const WEAPONS := {
 			recoil_k = 0.3, view_kick = 0.07, bloom = 0.16, sight_hold = 0.05, hip_spread = 1.0, auto_climb = 0.55,
 			view = {
 				hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0),
-				# Eye on the sight line 3.5 in behind the drum's aperture. iron_zoom: aiming
-				# the irons magnifies 2.5x so the small front ring reads.
-				iron_zoom = 2.5,
+				# Eye on the sight line 3.5 in behind the drum's aperture.
 				aim = Vector3(0.0, -0.0468, -0.259), sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.5,
 				arms = "res://assets/viewmodels/arms/arms_smg.glb",

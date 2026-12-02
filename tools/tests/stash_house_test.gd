@@ -58,6 +58,45 @@ func _process(_d: float) -> bool:
 		for d: Dictionary in back.stash:
 			saved[d.label] = d
 		check(saved.size() == 4 and saved["Footlocker"].items.size() == 1 and saved["Gun safe"].items.size() == 1, "stash saved: the water in the footlocker, the M4 still in the safe")
+		# Only things on your own floor: stand right next to each interactable on its floor
+		# (in reach), then directly over it one floor up and under it one floor down.
+		var same_ok := 0
+		var leaks := []
+		var total := 0
+		for n in root.get_tree().get_nodes_in_group("interactable"):
+			if n == pl or not (n is Node3D) or not n.is_inside_tree():
+				continue
+			var at: Vector3 = n.interact_point() if n.has_method("interact_point") else n.global_position
+			var floor_y := at.y - (1.0 if n.has_method("interact_point") or n.get_class() == "Node3D" else 0.0)
+			total += 1
+			for dy in [0.0, lv.SH, -lv.SH]:
+				pl.global_position = Vector3(at.x, floor_y + dy, at.z + 0.5)
+				pl.rotation.y = 0.0          # facing -Z, towards it
+				var t = pl.interact_target()
+				if dy == 0.0:
+					if t == n:
+						same_ok += 1
+				elif t == n:
+					leaks.append("%s from %s" % [n.name, "above" if dy > 0.0 else "below"])
+		check(leaks.is_empty(), "nothing on another floor is usable: %d interactables, leaks %s" % [total, leaks])
+		check(same_ok >= total - 2, "but they are on their own floor (%d of %d)" % [same_ok, total])
+		# Pines: every trunk ends inside its top cone, with needles round it.
+		var poking := 0
+		for tx: Transform3D in lv.pine_trunks:
+			var top_y := tx.origin.y + tx.basis.y.length() * 0.5
+			var trunk_r := tx.basis.x.length() * 0.45
+			var best := -1.0
+			for cx: Transform3D in lv.pine_crowns:
+				if Vector2(cx.origin.x - tx.origin.x, cx.origin.z - tx.origin.z).length() > 0.01:
+					continue
+				var h := cx.basis.y.length()
+				var apex := cx.origin.y + h * 0.5
+				if top_y < cx.origin.y - h * 0.5 or top_y > apex:
+					continue
+				best = maxf(best, cx.basis.x.length() * (apex - top_y) / h * cos(PI / 8.0))
+			if best < trunk_r + 0.1:
+				poking += 1
+		check(lv.pine_trunks.size() > 100 and poking == 0, "no trunk pokes out of the top of its pine (%d of %d do)" % [poking, lv.pine_trunks.size()])
 		# The laptop.
 		pl.global_position = Vector3(-2.55, 0.05, 2.45)
 		pl.rotation.y = PI          # facing south, at the desk

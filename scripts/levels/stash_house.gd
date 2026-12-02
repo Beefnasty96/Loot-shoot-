@@ -15,6 +15,7 @@ extends LevelKit
 
 const LOG_T := 0.2                 ## Log walls.
 const SH := 2.74                   ## Floor to floor.
+const TRUNK_FRAC := 0.7             ## Pine trunks end this far up the tree, inside the top crown.
 const SLAB := 0.3                  ## Floor structure between storeys.
 const X0 := -4.875                 ## Cabin footprint: 32 x 24 ft.
 const X1 := 4.875
@@ -43,6 +44,8 @@ const SPAWN := Vector3(0.0, 0.05, 2.4)
 var player: Player
 var containers: Array[LootContainer] = []
 var laptop: Laptop
+var pine_trunks: Array = []          ## Transforms of the trunk and crown instances (for tests:
+var pine_crowns: Array = []          ## a headless MultiMesh doesn't keep them).
 var workbench: Workbench
 var laptop_screen: LaptopScreen
 var _f: Furniture
@@ -587,7 +590,10 @@ func _forest() -> void:
 	bush.rings = 4
 	var tt: Array = []
 	for t: Array in trunks:
-		tt.append(Transform3D(Basis().scaled(Vector3(t[2], t[1], t[2])), Vector3(t[0].x, t[1] / 2.0, t[0].y)))
+		# The trunk stops inside the top cone (its tip is at 87% of the tree's height; at
+		# 70% it's still over a metre across); full height, it poked out as a stick.
+		var th: float = t[1] * TRUNK_FRAC
+		tt.append(Transform3D(Basis().scaled(Vector3(t[2], th, t[2])), Vector3(t[0].x, th / 2.0, t[0].y)))
 		# Collider: just the trunk.
 		var body := StaticBody3D.new()
 		body.set_meta("material", "wood")
@@ -600,6 +606,8 @@ func _forest() -> void:
 		body.add_child(cs)
 		add_child(body)
 	_multimesh("Trunks", trunk_mesh, bark, tt)
+	pine_trunks = tt
+	pine_crowns = crowns
 	_multimesh("Crowns", cone, needles, crowns)
 	_multimesh("Brush", bush, leaf, brush, false)
 

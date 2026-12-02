@@ -155,8 +155,8 @@ func _process(_d: float) -> bool:
 		var front := _node("SightFront").global_position
 		var off := (front - eye).normalized().cross((rear - eye).normalized()).length()
 		check(off < 0.002, "eye, aperture and front post in a line")
-		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 2.5))
-		check(absf(p.fp_camera.fov - want_fov) < 0.5, "the MP5's irons magnify 2.5x (%.1f deg)" % p.fp_camera.fov)
+		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 1.5))
+		check(absf(p.fp_camera.fov - want_fov) < 0.5, "iron sights magnify 1.5x like every gun's (%.1f deg)" % p.fp_camera.fov)
 		# The aperture is a real hole: a ray from the eye along the sight line clears the
 		# drum (only the front sight's post tip, dead ahead, is in the way).
 		var ap := absf((rear - eye).length())
