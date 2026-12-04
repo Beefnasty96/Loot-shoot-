@@ -387,12 +387,17 @@ func _build_supply() -> void:
 		crate.add(InvItem.rounds(a.id, 50))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_mp5"))
+	# .308 for the Remington 700: a box (20) of each load, two of the match loads.
+	for a in AmmoDB.all_for(".308 Win"):
+		crate.add(InvItem.rounds(a.id, 20))
+	crate.add(InvItem.rounds("308_2_m118lr", 20))
+	crate.add(InvItem.rounds("308_3_168smk", 20))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
 		crate.add(InvItem.rounds(a.id, 20))
 	# Gun parts bench: attachments for the 1911, 8-round mags and a spare pistol.
-	var bench := LootContainer.new("Gun parts", 10, 10)
+	var bench := LootContainer.new("Gun parts", 10, 12)
 	bench.position = Vector3(-4.6, 0.45, 17.2)
 	bench.set_meta("material", "wood_crate")
 	var bm := MeshInstance3D.new()
@@ -411,7 +416,7 @@ func _build_supply() -> void:
 	for id in ["barrel_1911_threaded", "supp_45", "rail_1911", "light_m3", "grips_1911_rubber", "sights_1911_night", "rds_micro", "holo", "prism_4x", "buis_rear",
 			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
 			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500",
-			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light"]:
+			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light", "scope_mildot"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())
@@ -420,6 +425,10 @@ func _build_supply() -> void:
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
+	# A Remington 700 with the 3.5-10x scope on, four of M118LR in the box, chamber empty.
+	var r700 := InvItem.bolt_rifle(AmmoDB.get_ammo("308_2_m118lr"), 4, false)
+	r700.mods.optic = InvItem.create("scope_mildot")
+	bench.add(r700)
 	for id in ["gpu", "medkit", "water", "ifak", "painkillers", "painkillers", "beans", "cash", "cash", "cash", "gold", "gold", "docs"]:
 		crate.add(InvItem.create(id))
 

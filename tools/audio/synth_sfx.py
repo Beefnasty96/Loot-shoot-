@@ -260,3 +260,30 @@ clack = np.roll(pad(mix(burst(0.02, 2200, 0.0002, 0.004), ring(3100, 0.06, 0.01,
 crack = highpass(n, 3200) * env(len(n), 0.0002, 0.004) * 1.2
 save("shot_9mm_supp.wav", crack + pfft + thud + clack[:len(n)] * 0.85, 0.75)
 save("shot_9mm_supp_sub.wav", pfft * 0.8 + thud + clack[:len(n)] * 0.9, 0.6)
+
+# --- .308 Win from a 20 in barrel: a loud, sharp supersonic crack and a big, deep blast
+#     (much more powder than 5.56), a longer boom and a rolling tail outdoors.
+n = noise(1.4)
+crack = highpass(n, 3000) * env(len(n), 0.0002, 0.007) * 2.6
+blast = lowpass(n, 800) * env(len(n), 0.0004, 0.045) * 4.0
+boom = lowpass(n, 170) * env(len(n), 0.001, 0.1) * 5.5
+tail = lowpass(noise(1.4), 1100) * env(len(n), 0.02, 0.4) * 1.0
+save("shot_308.wav", crack + blast + boom + tail + ring(78, 1.4, 0.07, 1.1), 0.97)
+
+# --- Turn-bolt: lift (the cocking cam: a dry snick), back (steel sliding, extractor
+#     click), forward (sliding, the round chambering), down (locking lugs: a solid clack).
+#     A round pressed into the internal box (a click past the feed lips).
+snick = mix(burst(0.03, 1800, 0.0002, 0.006) * 1.0, ring(2600, 0.06, 0.012, 0.35))
+save("bolt_up.wav", pad(snick, 0.12), 0.7)
+slide = lowpass(noise(0.16), 2600) * env(int(SR * 0.16), 0.01, 0.07) * 0.7
+tick = mix(burst(0.012, 2800, 0.0001, 0.003), ring(3600, 0.04, 0.008, 0.4))
+save("bolt_back.wav", pad(np.concatenate([slide, tick]), 0.28), 0.75)
+seat = mix(burst(0.03, 700, 0.0002, 0.008) * 1.1, ring(1500, 0.08, 0.018, 0.5))
+save("bolt_fwd.wav", pad(np.concatenate([slide * 0.8, seat]), 0.3), 0.8)
+lock = mix(burst(0.035, 600, 0.0002, 0.009) * 1.4, ring(980, 0.12, 0.028, 0.7), ring(2400, 0.06, 0.012, 0.3))
+save("bolt_down.wav", pad(lock, 0.16), 0.8)
+press = lowpass(noise(0.06), 1500) * env(int(SR * 0.06), 0.008, 0.02) * 0.6
+lip = mix(burst(0.012, 2600, 0.0001, 0.003), ring(3800, 0.04, 0.007, 0.45))
+save("round_in.wav", pad(np.concatenate([press, lip]), 0.13), 0.55)
+# Scope power ring: a soft detent click.
+save("scope_click.wav", pad(mix(burst(0.008, 3000, 0.0001, 0.002) * 0.6, ring(4200, 0.03, 0.005, 0.25)), 0.06), 0.4)

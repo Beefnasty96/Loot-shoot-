@@ -146,6 +146,33 @@ const WEAPONS := {
 			magazine = {accepts = ["mp5_9mm"], magazine = true},
 		},
 	},
+	"r700": {
+		name = "Remington 700 SPS Tactical", kind = "rifle", slot = "primary", caliber = ".308 Win", action = "bolt", modes = ["bolt"], rpm = 0,
+		barrel_in = 20.0, weight = 3.4, size = Vector2i(6, 2), ergo = 36, recoil = 1.0, moa = 0.75,
+		irons = false,       # no sights of its own: a scope goes on the rail
+		scene = "res://assets/weapons/r700/r700.glb", sound = "shot_308", value = 950,
+		description = ".308 bolt-action rifle: 20 in heavy barrel, overmoulded stock, 4 + 1 in the internal box, a Picatinny base for a scope (no iron sights). Works the bolt when you let go of the trigger; X loads rounds one at a time.",
+		rig = {
+			anim = "bolt", travel = 0.084, cycle = 1.0, reload = 0.55, reload_empty = 0.45, bolt_lift = 60.0,
+			# The knob and where the right hand holds the grip (gun space), for working the bolt.
+			knob = Vector3(0.045, -0.0355, 0.1392), grip_hand = Vector3(0.022, -0.062, 0.205),
+			mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 91.44, zero_ammo = "308_2_m118lr", casing = Vector2(0.006, 0.0513), flash = 0.2,
+			recoil_k = 0.42, view_kick = 0.09, bloom = 0.6, sight_hold = 0.004, hip_spread = 2.2, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.12, -0.13, -0.33), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.045, -0.28), sprint = Vector3(0.06, -0.16, -0.32), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.03, 0.04, -0.02), reload_rot = Vector3(4.0, 8.0, -26.0), kick_pos = Vector3(0.0, 0.006, 0.06), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_bolt.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.071, 0.207), right = Vector3(0.018, -0.075, 0.245), left = Vector3(-0.03, -0.045, -0.16)},
+		},
+		slots = {
+			# One-piece Picatinny base on the receiver (rail top 27 mm over the bore).
+			optic = {accepts = ["optic"], at = Vector3(0.0, 0.0272, 0.050)},
+			magazine = {accepts = ["box_r700"], magazine = true, required = true, default = "box_r700"},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -230,6 +257,14 @@ const PARTS := {
 		reticle = {kind = "chevron", moa = 2.0, color = Color(1.0, 0.2, 0.1)},
 		scene = "res://assets/weapons/parts/prism_4x.glb", value = 1200,
 		description = "4x magnification, 7 degree field, an illuminated chevron with bullet-drop marks for 300-600 m. Eye relief is short: 1.5 in. Slower to get on target."},
+	# Variable rifle scope: magnification set with the D-pad while aiming (zoom = min,
+	# max power); its field of view is fov_x1 / power. First focal plane: the mil-dots
+	# measure true at every power.
+	"scope_mildot": {name = "3.5-10x40 tactical scope (mil-dot)", type = "optic", weight = 0.62, ergo = -8, ads = 0.75, size = Vector2i(3, 1),
+		on_mount = true, axis_h = 0.024, magnification = 10.0, zoom = Vector2(3.5, 10.0), fov_x1 = 20.0, eye_relief = 0.092, ocular_z = 0.1345,
+		reticle = {kind = "mildot", moa = 0.86, color = Color(0.02, 0.02, 0.02)},
+		scene = "res://assets/weapons/parts/scope_mildot.glb", value = 1500,
+		description = "3.5-10x variable, 30 mm tube, in rings. While aiming, D-pad left / right turn the power down / up. Mil-dot reticle in the first focal plane: dots 1 mil apart (3.6 in at 100 yd) at every power, for holdover and ranging. 3.6 in of eye relief."},
 	"buis_rear": {name = "Flip-up rear sight (BUIS)", type = "buis_rear", weight = 0.06, size = Vector2i(1, 1), on_mount = true,
 		scene = "res://assets/weapons/parts/buis_rear.glb", value = 80,
 		description = "Folding rear aperture for the back of a flat-top rail. Lines up with the front sight post; looks through a red dot underneath the dot."},
@@ -292,12 +327,15 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
 ##         "pump" (Forend and Bolt ride back `travel` m per pump; cycle = one pump, reload = one shell,
-##         reload_empty = getting the first shell to the loading port; tube magazine, no mag swaps)
+##         reload_empty = getting the first shell to the loading port; tube magazine, no mag swaps) or
+##         "bolt" (a turn-bolt: Bolt turns bolt_lift deg and runs back `travel` m, Shroud runs back;
+##         cycle = one full bolt cycle, reload = one round, reload_empty = opening the bolt;
+##         knob / grip_hand: where the right hand goes to work it; internal box magazine)
 ##   travel: m the slide/bolt runs back; cycle: s for one cycle; reload(_empty): s
 ##   mag_axis / mag_drop: direction (gun space) and distance the magazine comes out
 ##   zero_m / zero_ammo: where the sights cross the bullet path, for which load
@@ -432,7 +470,7 @@ const LOOT_PARTS := [
 	["grips_1911_walnut", 6], ["light_m3", 8], ["saddle_m500", 8], ["sights_1911_gi", 5], ["rail_1911", 6],
 	["rds_micro", 5], ["holo", 4], ["brake_556", 5], ["handguard_m4_mlok", 5], ["stock_m500_pg", 4],
 	["barrel_m500_20", 4], ["sights_1911_night", 4], ["forend_m500_light", 3], ["barrel_1911_threaded", 3],
-	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2],
+	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2], ["scope_mildot", 1],
 	["claw_mp5", 5], ["stock_mp5_a3", 4], ["handguard_mp5_light", 3], ["supp_mp5", 2],
 ]
 
@@ -468,7 +506,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		if rng.randf() < 0.06:
 			gun.mods.muzzle = InvItem.create("supp_mp5")
 		return gun
-	if roll < 0.65:
+	if roll >= 0.9:
+		# A Remington 700, usually with a scope on (it has no iron sights).
+		var threes := AmmoDB.all_for(".308 Win")
+		gun = InvItem.bolt_rifle(threes[rng.randi() % threes.size()], rng.randi_range(0, 4), false)
+		if rng.randf() < 0.6:
+			gun.mods.optic = InvItem.create("scope_mildot")
+		return gun
+	if roll < 0.6:
 		var loads := AmmoDB.all_for("5.56 NATO")
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:
@@ -494,7 +539,7 @@ static func sight(gun: InvItem) -> Dictionary:
 	var iron_eye: Vector3 = -(r.view.aim as Vector3)
 	var out := {kind = "irons", part = "", magnification = 1.0, fov = 0.0, reticle = {}, eye = iron_eye}
 	var w := weapon(gun.def.weapon_id)
-	var has_rear := true
+	var has_rear := bool(w.get("irons", true))
 	if w.get("slots", {}).has("rear_sight"):
 		has_rear = gun.mods.has("rear_sight") or (gun.mods.has("upper_rail") and part(gun.mods.upper_rail.def.part_id).type == "rsight_m4")
 	for e: Dictionary in walk(gun):
@@ -510,10 +555,25 @@ static func sight(gun: InvItem) -> Dictionary:
 		if p.has("eye_relief"):
 			# Keep the eyepiece past the camera's near plane (0.05 m) so it never clips.
 			eye.z = at.z + float(p.get("ocular_z", 0.0)) + maxf(float(p.eye_relief), 0.065)
-		return {kind = "optic", part = it.def.part_id, magnification = float(p.get("magnification", 1.0)),
+		var out_o := {kind = "optic", part = it.def.part_id, magnification = float(p.get("magnification", 1.0)),
 			fov = float(p.get("fov", 0.0)), reticle = p.get("reticle", {}), eye = eye}
+		if p.has("zoom"):
+			# Variable power: the setting lives on the scope item (meta "power").
+			var z: Vector2 = p.zoom
+			var power := clampf(float(it.get_meta("power", z.x)), z.x, z.y)
+			out_o.merge({magnification = power, fov = float(p.fov_x1) / power, zoom = z, item = it}, true)
+		return out_o
 	if not has_rear:
 		out.kind = "none"           # front post only: you can point it, not really aim it
+	return out
+
+
+## The powers a variable scope clicks through (min to max, evenly in ratio: 3.5x-10x
+## gives 3.5, 4.4, 5.4, 6.8, 8.1, 10).
+static func zoom_steps(z: Vector2) -> Array[float]:
+	var out: Array[float] = []
+	for i in 6:
+		out.append(snappedf(z.x * pow(z.y / z.x, i / 5.0), 0.1))
 	return out
 
 

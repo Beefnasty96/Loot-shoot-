@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -297,24 +297,30 @@ def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json")):
         b.finger("R", name, pts, [fw, fw * 0.95, fw * 0.88, fw * 0.8], outward(t), glove, "Hand.R")
 
     # ================= LEFT HAND (under the quad rail) =================
+    # A forend below the barrel (the Remington 700's) gives its middle's height:
+    # the hand wraps round that instead of the bore.
+    fcz = dims.get("forend_center_z_m", 0.0) * 1000.0
+
+    def LV(v):
+        return Vector((v[0], v[1], v[2] + fcz))
     y0, y1 = dims["handguard_y"]
     yh = (y0 + y1) / 2.0 * 1000.0
     R = dims["rail_top_m"] * 1000.0      # rail tops this far from the bore, all round
-    l_wrist = Vector((-58 - (R - 24), yh - 14, -44 - (R - 24)))
-    l_elbow = Vector((-200, yh - 320, -290))
-    l_knuckles = Vector((12, yh, -R - 7))
+    l_wrist = LV((-58 - (R - 24), yh - 14, -44 - (R - 24)))
+    l_elbow = LV((-200, yh - 320, -290))
+    l_knuckles = LV((12, yh, -R - 7))
     b.bone("Forearm.L", l_elbow, l_wrist)
     b.bone("Hand.L", l_wrist, l_knuckles, "Forearm.L")
     b.segment(l_elbow, l_wrist + (l_elbow - l_wrist).normalized() * 45, 80, 70, 70, 62, (-0.3, 0, 1), sleeve, "Forearm.L")
     b.segment(l_wrist + (l_elbow - l_wrist).normalized() * 55, l_wrist, 62, 52, 56, 46, (-0.3, 0, 1), glove, "Forearm.L")
-    b.segment(Vector((-40, yh, -R - 12)), Vector((12, yh, -R - 9)), 78, 24, 80, 22, (0, 0, -1), glove, "Hand.L")
-    b.segment(Vector((-36, yh - 4, -R - 14)), l_wrist, 66, 28, 56, 44, (0, 0, -1), glove, "Hand.L")
-    b.segment(Vector((-22, yh, -R - 25)), Vector((10, yh, -R - 22)), 64, 6, 66, 6, (0, 0, -1), knuckle, "Hand.L")
+    b.segment(LV((-40, yh, -R - 12)), LV((12, yh, -R - 9)), 78, 24, 80, 22, (0, 0, -1), glove, "Hand.L")
+    b.segment(LV((-36, yh - 4, -R - 14)), l_wrist, 66, 28, 56, 44, (0, 0, -1), glove, "Hand.L")
+    b.segment(LV((-22, yh, -R - 25)), LV((10, yh, -R - 22)), 64, 6, 66, 6, (0, 0, -1), knuckle, "Hand.L")
     for name, dy, fw in (("Index", 27, 18), ("Middle", 9, 19), ("Ring", -9, 18), ("Pinky", -26, 15)):
         y = yh + dy
-        pts = [Vector((14, y, -R - 7)), Vector((R + 3, y, -R + 6)), Vector((R + 6, y, -1)), Vector((R + 3, y, R - 12))]
-        b.finger("L", name, pts, [fw, fw * 0.95, fw * 0.88, fw * 0.8], lambda mid: Vector((mid.x, 0, mid.z)).normalized(), glove, "Hand.L")
-    thumb_l = [Vector((-24, yh - 18, -R - 10)), Vector((-R - 5, yh + 2, -R - 1)), Vector((-R - 6, yh + 20, -R + 6)), Vector((-R - 5, yh + 36, -R + 11))]
+        pts = [LV((14, y, -R - 7)), LV((R + 3, y, -R + 6)), LV((R + 6, y, -1)), LV((R + 3, y, R - 12))]
+        b.finger("L", name, pts, [fw, fw * 0.95, fw * 0.88, fw * 0.8], lambda mid: Vector((mid.x, 0, mid.z - fcz)).normalized(), glove, "Hand.L")
+    thumb_l = [LV((-24, yh - 18, -R - 10)), LV((-R - 5, yh + 2, -R - 1)), LV((-R - 6, yh + 20, -R + 6)), LV((-R - 5, yh + 36, -R + 11))]
     b.finger("L", "Thumb", thumb_l, [26, 22, 20, 18], lambda mid: Vector((-0.8, 0, -0.6)), glove, "Hand.L")
 
     return b.build("Arms")
@@ -410,13 +416,15 @@ if __name__ == "__main__":
     rifle = variant == "rifle"
     if variant == "smg":              # the MP5 (mp5_build.py writes its grip and handguard)
         rig, arms = build_rifle_arms(("mp5", "mp5_dims.json"))
+    elif variant == "bolt":           # the Remington 700 (r700_build.py writes its grip and forend)
+        rig, arms = build_rifle_arms(("r700", "r700_dims.json"))
     elif variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
         rig, arms = build_shotgun_arms("stock_m500_pg_dims.json")
     else:
         rig, arms = build_rifle_arms() if rifle else (build_shotgun_arms() if variant == "shotgun" else build_arms())
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
-    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg"}.get(variant, "arms")
+    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

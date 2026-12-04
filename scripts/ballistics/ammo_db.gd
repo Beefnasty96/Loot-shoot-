@@ -3,7 +3,8 @@ extends RefCounted
 ## Ammunition catalogue. Figures are typical factory / published gel-test values
 ## (sources noted per load): .45 ACP from a 5" barrel, 5.56 NATO from a 20" barrel
 ## (a 14.5" M4 loses ~35 fps per inch of that), 12 gauge from a 30" barrel,
-## 9x19mm from a 4" pistol barrel (an 8.9" MP5 adds ~28 fps an inch: ~1,290 fps for NATO ball).
+## 9x19mm from a 4" pistol barrel (an 8.9" MP5 adds ~28 fps an inch: ~1,290 fps for NATO ball),
+## .308 Winchester from the 24" SAAMI test barrel (a 20" Remington 700 loses ~25 fps an inch).
 ## Add new calibers the same way.
 
 static var _cache: Dictionary = {}
@@ -211,6 +212,56 @@ static func _ensure() -> void:
 		bc_g1 = 0.09, diameter_in = 0.355, expanded_in = 0.45, expand_min_fps = 300.0, gel_expanded_in = 9.0, gel_unexpanded_in = 10.0,
 		disintegrates_on_hard = true, hard_barrier_factor = 1.0, ricochet_factor = 0.0,
 		notes = "Breaks into powder on steel and masonry: no ricochets in close quarters, no hard-cover penetration."})
+	_add_308()
+
+
+static func _add_308() -> void:
+	var T := AmmoType.Construction
+	# .308 Winchester / 7.62x51mm NATO. Velocities from a 24" barrel, ~25 fps per inch
+	# (a 20" Remington 700 SPS Tactical gives ~100 fps less). Big, heavy rifle bullets:
+	# they yaw later than 5.56 (6-7 in for ball) and keep their speed to long range.
+	# 1. M80 ball: 147gr FMJBT, ~2,800 fps / 24" (2,750 from the M14's 22"), G1 ~.40.
+	#    Yaws at ~6.3 in (16 cm, Fackler); breaks at the cannelure when fast up close.
+	_add({id = "308_1_m80", display_name = "M80 147gr ball", short_name = "M80", caliber = ".308 Win",
+		construction = T.FMJ, mass_grains = 147.0, muzzle_fps = 2800.0, reference_barrel_in = 24.0, fps_per_inch = 25.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0, split_min_fps = 2300.0,
+		bc_g1 = 0.40, diameter_in = 0.308, gel_unexpanded_in = 24.0, gel_nose_in = 110.0, hard_ref_in = 46.0,
+		yaw_neck_in = 6.3, frag_min_fps = 2600.0, gel_frag_in = 12.0, frag_wound_ratio = 2.4, tumble_wound_ratio = 1.8,
+		frag_retained = 0.6, hard_barrier_factor = 0.95, ricochet_factor = 1.0,
+		notes = "Military ball. Hits hard and goes deep; through car doors and most walls. About 2.5 MOA."})
+	# 2. M118LR: 175gr Sierra MatchKing HPBT, ~2,650 fps / 24", G1 .505. The US sniper load:
+	#    flat, wind-bucking, about 1 MOA. Open-tip match bullet: yaws ~5-6 in, often breaks up.
+	_add({id = "308_2_m118lr", display_name = "M118LR 175gr match", short_name = "M118LR", caliber = ".308 Win",
+		construction = T.FMJ, mass_grains = 175.0, muzzle_fps = 2650.0, reference_barrel_in = 24.0, fps_per_inch = 24.0,
+		dispersion_moa = 0.9, vel_sd_fps = 10.0, split_min_fps = 2000.0,
+		bc_g1 = 0.505, diameter_in = 0.308, gel_unexpanded_in = 26.0, gel_nose_in = 115.0, hard_ref_in = 44.0,
+		yaw_neck_in = 5.5, frag_min_fps = 2300.0, gel_frag_in = 13.0, frag_wound_ratio = 2.3, tumble_wound_ratio = 1.8,
+		frag_retained = 0.65, hard_barrier_factor = 1.05, ricochet_factor = 0.95,
+		notes = "Long-range match load: the flattest and most accurate (~0.9 MOA), least moved by wind."})
+	# 3. 168gr match HPBT (Federal Gold Medal Match class): ~2,650 fps / 24", G1 .462.
+	_add({id = "308_3_168smk", display_name = "168gr match HPBT", short_name = "168 SMK", caliber = ".308 Win",
+		construction = T.FMJ, mass_grains = 168.0, muzzle_fps = 2650.0, reference_barrel_in = 24.0, fps_per_inch = 24.0,
+		dispersion_moa = 1.0, vel_sd_fps = 12.0, split_min_fps = 2000.0,
+		bc_g1 = 0.462, diameter_in = 0.308, gel_unexpanded_in = 22.0, gel_nose_in = 105.0, hard_ref_in = 42.0,
+		yaw_neck_in = 4.0, frag_min_fps = 2300.0, gel_frag_in = 11.0, frag_wound_ratio = 2.5, tumble_wound_ratio = 1.8,
+		frag_retained = 0.6, hard_barrier_factor = 1.05, ricochet_factor = 0.95,
+		notes = "Police sniper favourite: about 1 MOA, yaws early and breaks up, so it stops sooner."})
+	# 4. 150gr soft point (hunting): ~2,820 fps / 24", G1 ~.31. Expands to ~.6 in, ~18 in deep.
+	_add({id = "308_4_sp150", display_name = "150gr soft point", short_name = "SP 150", caliber = ".308 Win",
+		construction = T.JHP, mass_grains = 150.0, muzzle_fps = 2820.0, reference_barrel_in = 24.0, fps_per_inch = 25.0,
+		dispersion_moa = 1.8, vel_sd_fps = 20.0, bc_g1 = 0.314, diameter_in = 0.308,
+		expanded_in = 0.6, expand_min_fps = 1800.0, gel_expanded_in = 18.0, gel_unexpanded_in = 26.0,
+		hard_barrier_factor = 1.3, ricochet_factor = 0.8,
+		notes = "Hunting load: mushrooms to about .6 in and stays in the target. Soft lead nose: poor through steel."})
+	# 5. M61 AP: 150.5gr with a hardened steel core, ~2,750 fps / 22" (~2,800 / 24"), black tip.
+	#    Specified to hole 7 mm of armour plate at 500 m; breaks up little in tissue.
+	_add({id = "308_5_m61ap", display_name = "M61 150gr AP", short_name = "M61 AP", caliber = ".308 Win",
+		construction = T.PENETRATOR, mass_grains = 150.5, muzzle_fps = 2800.0, reference_barrel_in = 24.0, fps_per_inch = 25.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0, split_min_fps = 0.0,
+		bc_g1 = 0.39, diameter_in = 0.308, gel_unexpanded_in = 28.0, gel_nose_in = 120.0, hard_ref_in = 70.0,
+		yaw_neck_in = 7.0, frag_min_fps = 0.0, tumble_wound_ratio = 1.7,
+		hard_barrier_factor = 0.45, ricochet_factor = 0.85,
+		notes = "Armour-piercing, black tip: a hardened steel core punches through steel plate, cars and masonry."})
 
 
 static func _add(fields: Dictionary) -> void:

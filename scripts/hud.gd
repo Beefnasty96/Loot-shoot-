@@ -240,7 +240,7 @@ func _build_pause_panel() -> void:
 		"R2 ................ fire            L2 ................ aim down sights",
 		"X ................. reload (hold: check magazine)",
 		"Y ................. switch 1911 / Ka-Bar (knife: R2 slash, L2+R2 stab)",
-		"D-pad left/right .. load for your NEXT magazine",
+		"D-pad left/right .. load for your NEXT magazine (aiming a variable scope: power)",
 		"D-pad down ........ weapon light (hold: bullet paths + ballistics readout)",
 		"R3 ................ first / third person",
 		"L3 ................ sprint (3rd person, standing: swap shoulder)",
@@ -459,15 +459,19 @@ func _process(_delta: float) -> void:
 		_ammo_big.text = mag + chamber
 		var lines := []
 		if f.pump_gun:
-			lines.append("Chamber: %s" % ("empty hull" if f.spent else f.current_ammo_name()))
-			lines.append("Tube: %s" % (("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"))
+			lines.append("Chamber: %s" % (("empty case" if f.bolt_gun else "empty hull") if f.spent else f.current_ammo_name()))
+			lines.append("%s: %s" % ["Magazine" if f.bolt_gun else "Tube", ("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"])
 			lines.append("Load:  <  %s  >  (%d loose)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo())])
+			if f.sight.has("zoom"):
+				lines.append("Scope: %.1fx  (aim + D-pad left / right)" % float(f.sight.magnification))
 			if f.saddle():
 				lines.append("Side saddle: %d / %d" % [f.saddle().shells.size(), f.saddle().shells.size() + f.saddle_room()])
 		else:
 			lines.append("Chamber: %s" % f.current_ammo_name())
 			lines.append("Mag: %s" % (f.mag_ammo.display_name if f.has_mag else "none"))
 			lines.append("Next mag:  <  %s  >  (%d spare)" % [f.next_ammo().display_name, f.spare_count(f.next_ammo())])
+			if f.sight.has("zoom"):
+				lines.append("Scope: %.1fx  (aim + D-pad left / right)" % float(f.sight.magnification))
 		if f.gun:
 			var modes: Array = WeaponDB.weapon(f.gun.def.weapon_id).get("modes", ["semi"])
 			var sel := ("   [%s]" % f.mode.to_upper()) if modes.size() > 1 else ""
