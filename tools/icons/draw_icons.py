@@ -181,3 +181,22 @@ for key, (hc, kind) in SHELLS.items():
             for k in range(6):                                                                                 # crimp star
                 d.line(S(x, top + 3, x + (6 if k % 2 else -6) * (1 if k < 3 else 0.5), top + (1 if k % 3 else 4)), fill=(30, 15, 15), width=SS)
     save(img, "ammo_" + key)
+
+# ---------------------------------------------------------------- .308 Win (2 long, fat bottlenecked cartridges)
+THREES = {"308_m80": ((184, 115, 51), None, False), "308_m118lr": ((184, 115, 51), None, True),
+          "308_168_smk": ((190, 120, 55), None, True), "308_sp_150": ((184, 115, 51), (150, 150, 155), False),
+          "308_m61_ap": ((184, 115, 51), (25, 25, 25), False)}
+for key, (bc, tip, hollow) in THREES.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((21, 43)):
+        top = 3 + i * 4
+        d.rectangle(S(x - 7, top + 25, x + 7, 60), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)        # case body
+        d.polygon(S(x - 7, top + 25, x + 7, top + 25, x + 4, top + 20, x - 4, top + 20), fill=(205, 165, 70), outline=(90, 70, 20))
+        d.rectangle(S(x - 4, top + 15, x + 4, top + 20), fill=(205, 165, 70))                               # neck
+        d.rectangle(S(x - 7, 56, x + 7, 60), fill=(170, 130, 50))
+        d.polygon(S(x - 4, top + 15, x + 4, top + 15, x + 3, top + 6, x, top, x - 3, top + 6), fill=bc, outline=(60, 40, 20))
+        if tip:
+            d.polygon(S(x - 2.4, top + 5, x + 2.4, top + 5, x, top), fill=tip)
+        if hollow:
+            d.ellipse(S(x - 1, top - 0.5, x + 1, top + 1.5), fill=(40, 30, 20))
+    save(img, "ammo_" + key)

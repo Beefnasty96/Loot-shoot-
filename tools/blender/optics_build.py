@@ -202,6 +202,62 @@ def prism_4x():
     export("prism_4x", objs)
 
 
+SCOPE_AXIS = 24.0    # the 3.5-10x40's axis over the rail top (medium 30 mm rings)
+
+
+def cone_y(name, r0, r1, y0, y1, cz, mat, seg=20):
+    """A closed frustum along Y (scope bells)."""
+    v = [(r0 * math.cos(2 * math.pi * i / seg), y0, cz + r0 * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+    v += [(r1 * math.cos(2 * math.pi * i / seg), y1, cz + r1 * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+    f = [list(range(seg))[::-1], list(range(seg, 2 * seg))]
+    f += [[i, (i + 1) % seg, seg + (i + 1) % seg, seg + i] for i in range(seg)]
+    return from_data(name, v, f, mat)
+
+
+def cyl_z(name, r, z0, z1, cx, cy, mat, seg=14):
+    """An upright cylinder (the elevation turret)."""
+    v = [(cx + r * math.cos(2 * math.pi * i / seg), cy + r * math.sin(2 * math.pi * i / seg), z0) for i in range(seg)]
+    v += [(cx + r * math.cos(2 * math.pi * i / seg), cy + r * math.sin(2 * math.pi * i / seg), z1) for i in range(seg)]
+    f = [list(range(seg))[::-1], list(range(seg, 2 * seg))]
+    f += [[i, (i + 1) % seg, seg + (i + 1) % seg, seg + i] for i in range(seg)]
+    return from_data(name, v, f, mat)
+
+
+def scope_mildot():
+    """3.5-10x40 tactical scope in two 30 mm rings (Leupold Mark 4-class): 307 mm long,
+    50 mm objective bell, 42 mm eyepiece, elevation turret on top, windage on the right.
+    The mount point (origin) is the rail top midway between the rings."""
+    reset()
+    alu, glass = mats()
+    A = SCOPE_AXIS
+    objs = []
+    for tag, y in (("F", 38.0), ("R", -38.0)):
+        objs += clamp(alu, y - 7.0, y + 7.0)
+        objs.append(box("RingPost" + tag, -9.0, 9.0, y - 6.0, y + 6.0, 5.0, A - 13.0, alu))
+        objs.append(tube("Ring" + tag, 18.5, 15.0, y - 6.5, y + 6.5, A, alu, seg=18))
+        for side in (-1.0, 1.0):
+            objs.append(box("RingScrew" + tag + ("L" if side < 0 else "R"), side * 17.0 - 2.5, side * 17.0 + 2.5, y - 3.0, y + 3.0, A - 3.0, A + 3.0, alu))
+    objs += [
+        cyl_y("MainTube", 15.0, -88.0, 100.0, 0.0, A, alu, seg=20),
+        cyl_y("Saddle", 17.5, -14.0, 20.0, 0.0, A, alu, seg=20),
+        cyl_z("Elevation", 12.0, A + 14.0, A + 31.0, 0.0, 3.0, alu),
+        cyl_z("ElevationCap", 10.5, A + 31.0, A + 33.0, 0.0, 3.0, alu),
+        cyl_x("Windage", 12.0, 14.0, 31.0, 3.0, A, alu, seg=14),
+        cyl_y("PowerRing", 17.0, -74.0, -58.0, 0.0, A, alu, seg=20),
+        box("PowerLever", -2.0, 2.0, -70.0, -62.0, A + 16.0, A + 21.0, alu),
+        cone_y("OcularBell", 15.0, 20.0, -100.0, -88.0, A, alu),
+        cyl_y("Eyepiece", 20.5, -130.0, -100.0, 0.0, A, alu, seg=20),
+        cyl_y("EyeRing", 21.0, -134.0, -130.0, 0.0, A, alu, seg=20),
+        cone_y("ObjectiveBell", 15.0, 25.0, 100.0, 126.0, A, alu),
+        cyl_y("Objective", 25.0, 126.0, 168.0, 0.0, A, alu, seg=22),
+        tube("Sunshade", 25.0, 21.5, 168.0, 172.0, A, alu, seg=22),
+        disk_y("Lens", 21.5, 169.0, A, glass, seg=20),
+        # The eyepiece glass faces back; its rear face is the ocular plane (134.5 mm behind the mount).
+        disk_y("Ocular", 17.5, -134.5, A, glass, seg=18),
+    ]
+    export("scope_mildot", objs)
+
+
 def buis_rear():
     reset()
     alu, _ = mats()
@@ -235,3 +291,4 @@ if __name__ == "__main__":
     holo()
     prism_4x()
     buis_rear()
+    scope_mildot()

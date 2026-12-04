@@ -23,6 +23,21 @@ vec2 reticle(int kind, vec2 m, float dot_moa, float ring_moa, float px) {
 			float w = max(1.0, px * 0.7);
 			glow = max(glow, 1.0 - smoothstep(w, w + px, abs(r - ring_moa)));
 		}
+	} else if (kind == 3) {
+		// Mil-dot (first focal plane, so it's true at every power): a thin black cross,
+		// 0.25 mil dots at 1-4 mils each way, and heavy posts from 5 mils out.
+		float mil = 3.4377;
+		vec2 a = abs(m);
+		black = max(ret_line(m, vec2(-5.0 * mil, 0.0), vec2(5.0 * mil, 0.0), 0.07, px),
+				ret_line(m, vec2(0.0, -5.0 * mil), vec2(0.0, 5.0 * mil), 0.07, px));
+		// Heavy posts: half a mil thick (USMC pattern).
+		black = max(black, ret_line(vec2(a.x, m.y), vec2(5.0 * mil, 0.0), vec2(60.0 * mil, 0.0), 0.86, px));
+		black = max(black, ret_line(vec2(m.x, a.y), vec2(0.0, 5.0 * mil), vec2(0.0, 60.0 * mil), 0.86, px));
+		float rad = max(dot_moa * 0.5, px * 1.1);
+		for (int i = 1; i <= 4; i++) {
+			float d = min(length(vec2(a.x - float(i) * mil, m.y)), length(vec2(m.x, a.y - float(i) * mil)));
+			black = max(black, 1.0 - smoothstep(rad, rad + px, d));
+		}
 	} else {
 		// Prism chevron: tip on the aim point, arms down and out, a black post below
 		// with holdover bars for 300 / 400 / 500 / 600 m.

@@ -14,13 +14,13 @@ Every push to `main` builds an APK automatically (GitHub Actions, about 5 minute
 
 ## Current step: shooting range (v0.4)
 
-The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a 100 yd range with five lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) running out of the yard, a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
+The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a range running out of the yard: five close lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) between walls, then an open field with **hanging steel at 200 / 300 / 500 / 800 / 1,000 yd** and a berm beyond (see *Long range*), a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
 
 | Thor control | Action |
 | --- | --- |
 | R2 | Fire (semi; full auto runs while held) |
 | X | Reload (hold: check magazine) |
-| D-pad left / right | Load for your **next** magazine |
+| D-pad left / right | Load for your **next** magazine (aiming a variable scope: magnification down / up) |
 | D-pad down | Bullet paths + ballistics readout |
 | Select | Inventory |
 | A | Search crate or body / pick up item / use (mirror: new look) |
@@ -175,6 +175,16 @@ Velocities from the M4 are the Army's figures. Group = the M4's barrel (1.5 MOA)
 | 115gr FMJ (range) | 1316 fps | 442 ft-lb | 24 in | Cheap practice ball |
 | 100gr Frangible | 1386 fps | 427 ft-lb | 9 in | Turns to dust on steel; no ricochets |
 
+**.308 Winchester** is quoted from the 24 in SAAMI test barrel and loses about 25 fps per inch from the Remington 700's 20 in.
+
+| Load (.308 Win, 24" ref.) | From the R700 (20") | Energy | Gel | Notes |
+| --- | --- | --- | --- | --- |
+| M80 147gr ball | 2700 fps | 2380 ft-lb | yaws at 6.3 in, breaks up when fast, ~24 in | Military ball, ~2.5 MOA |
+| M118LR 175gr match (SMK) | 2554 fps | 2535 ft-lb | yaws at 5.5 in, ~26 in | The long-range load: flattest, least wind drift, ~0.9 MOA; what the rifle is zeroed for (100 yd) |
+| 168gr match HPBT | 2554 fps | 2433 ft-lb | yaws early (4 in), breaks up | Police sniper load, ~1 MOA |
+| 150gr soft point | 2720 fps | 2464 ft-lb | 18 in, .60 in | Hunting: expands, stays in; poor on steel |
+| M61 150gr AP (black tip) | 2700 fps | 2429 ft-lb | 28 in, doesn't break up | Hardened steel core: through plate, cars, masonry |
+
 Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.gd`.
 
 ## Weapons
@@ -185,6 +195,16 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
+| Remington 700 SPS Tactical (.308 Win) | Primary slot. Bolt action, 4+1 internal box, round-by-round loading, no iron sights (Picatinny base for a scope) | `assets/weapons/r700/r700.glb` |
+
+**Remington 700 SPS Tactical (our first sniper rifle):** 20 in heavy barrel, overmoulded stock, 39.6 in overall, 7.5 lb (8.9 lb with the scope), 4 + 1 in .308 Win, sub-MOA (0.75 MOA mechanical; the load adds its own).
+- **Working the bolt:** fire, and the case stays in the chamber until you let go of the trigger. Then your right hand leaves the grip for the knob, lifts it 60 degrees, pulls it back (the case flies out), pushes it home (the next round comes up from the box), turns it down and goes back to the grip: about a second. You can't fire mid-cycle.
+- **Loading:** X opens the bolt (a fired case flies out) and presses loose rounds into the internal box one at a time (0.55 s each), your chosen load first (D-pad left/right). Tap fire to stop. Then it closes the bolt: on the top round if the chamber was empty. A live round in the chamber stays, so you can top up to 4 + 1. The box is last in, first out: load an AP round last and it fires next. Hold X to see what's in it.
+- **Sights:** none of its own. Bare, you can only point it (aimed shots are much less accurate). A scope goes on the one-piece Picatinny base on the receiver (27 mm over the bore), and the red dot, holo and 4x fit it too.
+- **Accuracy:** aimed and still, about 1.7 MOA with M118LR (the rifle's 0.75 MOA and the load's 0.9 combined, plus a little for your hold; crouching tightens it). Moving, hurt or right after a shot it opens up; from the hip it's very poor. The kick is about 3.7 degrees of muzzle climb.
+- **At the range:** a scoped R700 with four M118LR in the box (chamber empty: work the bolt) on the gun bench, which is now 10 x 12. The supply crate has a 20-round box of each .308 load, plus two more of the match loads.
+- **Loot:** about 1 long gun in 10 in mission caches is an R700, 6 in 10 of them with the scope; .308 turns up loose too.
+- **The model:** ~2,570 tris, built by `tools/blender/r700_build.py`. Its outline is traced from a right-side photo at 1.0255 mm per pixel (39.6 in overall, Remington's figure), with the stock lofted along the traced top and bottom lines, the barrel's measured taper (1.09 in at the shank to 0.81 in), the round receiver with the ejection port cut through it, the bolt (turns and runs back) and shroud, the bottom metal and sling studs. Measurements go to `r700_dims.json`, which the bolt-gun arms (`arms_build.py ... bolt`) are built from: the left hand wraps the forend's middle, 0.7 in under the bore.
 
 **HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
 - **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
@@ -227,6 +247,10 @@ python3 tools/blender/mp5_parts_build.py .                             # MP5 sup
 python3 tools/blender/arms_build.py assets/viewmodels/arms smg        # arms holding the MP5
 python3 tools/blender/render_icons.py . mp5                           # MP5, magazine, slim handguard and fixed stock icons
 python3 tools/blender/render_icons.py . mp5parts                      # MP5 part icons
+python3 tools/blender/r700_build.py assets/weapons/r700                # Remington 700 SPS Tactical (+ r700_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms bolt       # arms holding the R700 (the right hand works the bolt in game)
+python3 tools/blender/render_icons.py . r700                          # R700 icon
+python3 tools/blender/render_icons.py . scope                         # 3.5-10x scope icon (optics_build.py builds the scope)
 ```
 
 M4A1: ~10,100 tris, from Beefnasty96's model in `assets/weapons/m4a1/source/`. `m4_import.py` scales it to real size: 14.5 in barrel (bolt face to muzzle), 33.0 in overall with the stock on its last notch (29.75 in collapsed), 2.5 in wide, 8.45 in tall without a magazine (10.1 in with a 30-rounder), sight line 2.56 in over the bore. It swaps the round handguards for a four-rail handguard (top rail level with the flat-top rail, all four the same height) and names the moving parts for the game: bolt carrier (seen through the open ejection port, locks back on empty), charging handle, selector, trigger, magazine. The carry handle sits on the flat-top rail as its own part, ready to come off for optics. Measurements go to `m4_dims.json`, which the rifle arms are built from. The magazine is our own STANAG model (`stanag_build.py`, ~1,100 tris), shaped after a photo of a black USGI 30-rounder: 7 in tall, 0.88 in wide (1 in over the ribs), straight where it sits in the well, then a 20-degree forward curve below it, with the bottom edge square to the curve (sloping up toward the front), so it hangs in the rifle leaning forward like the real thing. Four stiffening ribs down each side (one at the front with a rounded top, one in the middle, a close pair at the rear), a thin flush floorplate with a small front lip, a tan follower and the top round showing. Dropped magazines lie on the floor as that model.
@@ -271,6 +295,8 @@ godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as item
 godot --headless --fixed-fps 60 -s tools/tests/workbench_test.gd   # workbench vs field rules, 3 s field swaps on a mission, parts loot weights, long-gun loot, supply caches (same layout, same caches)
 godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
+godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
@@ -510,7 +536,7 @@ D-pad up treats you with what you carry, taking a few seconds with no shooting m
 **Parts as loot**
 
 - About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
-- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4 or a Mossberg, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
 - `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts
@@ -570,6 +596,15 @@ The M4's furniture is real parts now. The ones it comes with (quad rail, six-pos
 - No handguard: the gun isn't usable (you'd be holding the barrel).
 - Models: `tools/blender/m4_parts_build.py` (ribbed handguard 144 tris, M-LOK 136, three-prong 180, brake 108, suppressor 224).
 
+## Long range
+
+Past the close lanes the shooting range opens into a field out to a berm beyond 1,000 yd (thin fog: about 58% of the light gets through at 1,000 yd).
+
+- **Steel:** IPSC-style silhouettes hang on chains at 200, 300 and 500 yd (18 x 30 in) and at 800 and 1,000 yd (a third bigger), painted white. Each has a mark on the firing line between the close lanes; stand on it and the line of fire is clear.
+- **Hits:** the plate swings back on its chains, and it rings. The ring travels at the speed of sound, so far off you see the swing first and hear it later: 0.5 s at 200 yd, 2.7 s at 1,000 yd (`scripts/levels/steel_target.gd`; reactive targets hook into impacts through the collider meta `shot_target`).
+- **Distance boards** every 100 yd on the right of the line of fire, with a painted line across. Each target's distance is on a board beside it, readable through the scope.
+- **Holdover** with the R700 (M118LR, 100 yd zero): about 10.5 mils at 1,000 yd. Read the rest off the mil-dots by trial: watch for the swing.
+
 ## Optics
 
 The M4's carry handle comes off the flat-top rail. In its place goes an optic, and behind it a flip-up rear sight (BUIS) if you want backup irons. The carry handle covers the BUIS spot, so it's one or the other. With the carry handle off and nothing on, you only have the front post: aimed shots are less accurate.
@@ -581,6 +616,7 @@ Range "Gun parts" bench:
 | Micro red dot | 1x | 2 MOA dot | 0.24 lb | lower-1/3 co-witness: the front post shows low in the window |
 | Holographic (EXPS3-style) | 1x | 68 MOA ring + 1 MOA dot | 0.71 lb | 1.2 x 0.8 in window under a hood, 1.74 in over the rail, ergonomics -3 |
 | 4x32 prism | 4x, 7 degree field | lit chevron, holdover bars for 300-600 m | 0.99 lb | 1.5 in eye relief, slower to aim, ergonomics -6 |
+| 3.5-10x40 tactical scope | 3.5x-10x (5.7-2 degree field) | mil-dot, first focal plane | 1.37 lb | in 30 mm rings, 3.6 in eye relief, 2 in over the rail, ergonomics -8 |
 | Flip-up rear sight | - | aperture | 0.13 lb | folds flat when an optic is on |
 
 - **Where your eye goes:** aiming puts your eye on the sight: behind the irons, on a red dot's axis (1.57 in over the rail, 2.77 in over the bore), or at a scope's eye relief. `WeaponDB.sight(gun)` works it out from the build.
@@ -590,7 +626,11 @@ Range "Gun parts" bench:
   - **Picture-in-picture:** the view stays at the normal 1.5x aiming zoom and the magnified picture is drawn inside the eyepiece by a second camera (384 px). Move your eye off-centre and the dark ring closes in. Costs a second render while you aim, nothing when you don't.
   - Either way, looking around through a scope is slowed by the magnification, so the picture moves at the same speed as on the irons.
 
-Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 250, prism 682, BUIS 132).
+- **Variable scopes** (the 3.5-10x): while aiming, D-pad left/right turn the power down/up in six steps (3.5, 4.3, 5.3, 6.6, 8.1, 10x), with a click. Not aiming, the D-pad picks loads as usual. The HUD shows the power. The setting stays with the scope until the game is closed.
+- **Mil-dot reticle:** a fine black cross with 0.25 mil dots 1 mil apart out to 4 mils each way, then heavy half-mil posts. It's in the first focal plane, so it measures true at every power: 1 mil is 3.6 in at 100 yd, 10.8 in at 300 yd. Use it for holdover (the rifle's zeroed at 100 yd with M118LR) and for ranging (a 6 ft man who's 2 mils tall is 1,000 yd away).
+- **Scope picture size (zoom mode):** the view closes in until the scope's true field of view fills 85% of the screen's height (`Player.SCOPE_FILL`). You see exactly what the scope shows (5.7 degrees across at 3.5x, 2 degrees at 10x), as big as the Thor's screen allows; a scope's eyepiece only shows about 20-28 degrees, which at true size was a small circle a quarter of the screen high. This applies to every magnified optic in zoom mode (the 4x prism too). Looking around is slowed to match. Picture-in-picture is unchanged.
+
+Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 250, prism 682, BUIS 132, 3.5-10x scope 1,450).
 
 ## Guns, knives and attachments (WeaponDB)
 

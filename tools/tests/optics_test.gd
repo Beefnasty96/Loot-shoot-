@@ -81,12 +81,15 @@ func _process(_d: float) -> bool:
 		_mount("upper_rail", "prism_4x")
 	if f == 240:
 		var s: Dictionary = p.primary_fa.sight
-		var want := rad_to_deg(2.0 * atan(tan(deg_to_rad(S.fov) / 2.0) / 4.0))
+		# The scope's 7 deg true field fills 85% of the screen height.
+		var want := rad_to_deg(2.0 * atan(tan(deg_to_rad(7.0) / 2.0) / 0.85))
 		check(s.magnification == 4.0, "4x prism mounted")
-		check(absf(p.fp_camera.fov - want) < 1.0, "zoom mode: the view zooms to 4x (%.1f deg)" % p.fp_camera.fov)
+		check(absf(p.fp_camera.fov - want) < 0.5, "zoom mode: the view closes in until the scope's field fills the screen (%.1f deg)" % p.fp_camera.fov)
 		check(p.optic_view._overlay.visible, "with the scope's shadow and reticle over it")
+		var rad: float = (p.optic_view._overlay.material as ShaderMaterial).get_shader_parameter("radius")
+		check(absf(rad - 0.85) < 0.03, "the scope picture is 85%% of the screen height (%.2f)" % rad)
 		check(p.optic_view.scoped and (p.fp_camera.cull_mask & p.viewmodel.LAYER) == 0, "the gun model is hidden behind the scope picture")
-		check(absf(p.look_scale() - S.look_sensitivity * S.aim_sensitivity * 1.5 / 4.0) < 0.001, "looking around is slowed to match the magnification")
+		check(absf(p.look_scale() - S.look_sensitivity * S.aim_sensitivity * 1.5 / p.view_zoom()) < 0.001 and p.view_zoom() > 4.0, "looking around is slowed to match the zoom (%.1fx)" % p.view_zoom())
 		var c := _lens_in_cam("Ocular")
 		print("eyepiece centre in camera space: %s" % c)
 		check(absf(c.x) < 0.001 and absf(c.y) < 0.001 and c.z < -0.06, "eye centred behind the eyepiece, clear of the near plane")

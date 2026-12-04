@@ -29,6 +29,7 @@ var _kick := 0.0         ## Recoil impulse, decays quickly.
 var _kick_vel := 0.0
 var _skel: Skeleton3D             ## The arms' skeleton (the left arm rides the pump).
 var _left_bone := -1
+var _right_bone := -1                ## (the right arm works a bolt)
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _ready() -> void:
 	if not sk.is_empty():
 		_skel = sk[0]
 		_left_bone = _skel.find_bone("Forearm.L")
+		_right_bone = _skel.find_bone("Forearm.R")
 	if player:
 		_last_yaw = player.rotation.y
 		_last_pitch = player.pitch
@@ -130,6 +132,10 @@ func _process(delta: float) -> void:
 	if _skel and _left_bone >= 0 and firearm and firearm.pump_gun:
 		var back := weapon.global_basis * Vector3(0, 0, firearm.forend_offset())
 		_skel.set_bone_pose_position(_left_bone, _skel.get_bone_rest(_left_bone).origin + _skel.global_basis.inverse() * back)
+	# Bolt guns: the right hand leaves the grip for the bolt knob and back.
+	if _skel and _right_bone >= 0 and firearm and firearm.bolt_gun:
+		var off := weapon.global_basis * firearm.bolt_hand_offset()
+		_skel.set_bone_pose_position(_right_bone, _skel.get_bone_rest(_right_bone).origin + _skel.global_basis.inverse() * off)
 
 
 ## Fire impulse; 1.0 is a 230gr ball round.

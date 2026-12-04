@@ -23,6 +23,13 @@ extends Node
 ##   loose shells in your rig and pockets, your chosen load first; tap fire to stop. The
 ##   tube is last-in, first-out, so you can top it up with a slug to fire next. A shotshell
 ##   fires every pellet as its own projectile, spread in the load's pattern.
+## - Bolt guns (rig.anim "bolt", the Remington 700) work the same way with a bolt: let
+##   go of the trigger and your hand goes to the knob, lifts it, pulls it back (out
+##   flies the case), pushes it home (the next round off the internal box) and turns it
+##   down. X opens the bolt and presses rounds into the box one at a time (any mix; the
+##   last one in fires first), then closes it (on the top round, if the chamber's
+##   empty: a live round already in there stays, so you can top up to 4 + 1).
+## - Variable scopes: while aiming, D-pad left/right turn the magnification down/up.
 ## - Sights are zeroed for the rig's zero load and distance (1911: 25 yd, 230gr ball;
 ##   M4: 50 yd, M193 - which crosses again near 200 yd). Aimed shots follow real
 ##   sight geometry; hip fire converges on whatever the crosshair is on.
@@ -108,7 +115,8 @@ var _tp_parent: Node3D
 var _next_shot := 0.0
 var _charge := 1.0                   ## 0..1 through a charging-handle pull (1 = done).
 var _shots_in_burst := 0
-var pump_gun := false                ## rig.anim == "pump": tube magazine, pumped by hand.
+var pump_gun := false                ## rig.anim "pump" or "bolt": internal magazine, worked by hand.
+var bolt_gun := false                ## rig.anim == "bolt": the action is a turn-bolt.
 var spent := false                   ## Pump: a fired hull still in the chamber.
 var _pump := 1.0                     ## 0..1 through a pump stroke (1 = done).
 var _pump_stage := 0
@@ -121,7 +129,8 @@ var _last_hull := Color(0, 0, 0, 0)  ## Colour of the hull in the chamber (for t
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
 	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
-			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull"]:
+			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull",
+			"shot_308", "bolt_up", "bolt_back", "bolt_fwd", "bolt_down", "round_in", "scope_click"]:
 		var path := "res://assets/audio/%s.wav" % key
 		if ResourceLoader.exists(path):
 			_streams[key] = load(path)
@@ -225,7 +234,10 @@ func register_weapon(root: Node3D, layer: int) -> void:
 		magazine = root.find_child("Magazine", true, false),
 		muzzle = root.find_child("Muzzle", true, false),
 		port = root.find_child("EjectionPort", true, false),
+		shroud = root.find_child("Shroud", true, false),
 	}
+	d.slide_rot_rest = d.slide.rotation if d.slide else Vector3.ZERO
+	d.shroud_rest = d.shroud.position if d.shroud else Vector3.ZERO
 	d.slide_rest = d.slide.position if d.slide else Vector3.ZERO
 	d.trigger_rest = d.trigger.position if d.trigger else Vector3.ZERO
 	d.mag_rest = d.magazine.position if d.magazine else Vector3.ZERO
@@ -292,7 +304,8 @@ func bind(item: InvItem) -> void:
 	var modes: Array = WeaponDB.weapon(gun.def.weapon_id).get("modes", ["semi"]) if gun else ["semi"]
 	if not (mode in modes):
 		mode = modes[0]
-	pump_gun = String(rig.anim) == "pump"
+	pump_gun = String(rig.anim) == "pump" or String(rig.anim) == "bolt"
+	bolt_gun = String(rig.anim) == "bolt"
 	_build_models()
 	dust_open = false
 	_charge = 1.0
@@ -437,9 +450,11 @@ func _process(delta: float) -> void:
 	if notice_time > 0.0:
 		notice_time -= delta
 	if Input.is_action_just_pressed("ammo_next"):
-		_cycle_preferred(1)
+		if not zoom_scope(1):
+			_cycle_preferred(1)
 	if Input.is_action_just_pressed("ammo_prev"):
-		_cycle_preferred(-1)
+		if not zoom_scope(-1):
+			_cycle_preferred(-1)
 
 	# Tap X to reload, hold to check the magazine.
 	if Input.is_action_just_pressed("reload"):
@@ -505,6 +520,29 @@ func _try_fire(now: float, auto := false) -> bool:
 		_eject_casing()
 	shot_fired.emit(ammo)
 	changed.emit()
+	return true
+
+
+## While aiming through a variable scope: one step of magnification up (+1) or down
+## (-1). Returns false (and does nothing) otherwise, so the D-pad picks loads as usual.
+func zoom_scope(step: int) -> bool:
+	if gun == null or player == null or not player.aiming or not sight.has("zoom"):
+		return false
+	var opt: InvItem = sight.get("item")
+	var z: Vector2 = sight.zoom
+	var powers := WeaponDB.zoom_steps(z)
+	var now := float(sight.magnification)
+	var i := 0
+	for k in powers.size():
+		if absf(powers[k] - now) < absf(powers[i] - now):
+			i = k
+	var j := clampi(i + step, 0, powers.size() - 1)
+	if j != i and opt:
+		opt.set_meta("power", powers[j])
+		sight = WeaponDB.sight(gun)
+		_play("scope_click")
+		changed.emit()
+	_notify("Scope: %.1fx" % float(sight.magnification))
 	return true
 
 
@@ -671,30 +709,92 @@ func pump() -> void:
 	_pump_stage = 0
 	if player:
 		player.sprinting = false
-	_play("pump_back")
+	if not bolt_gun:
+		_play("pump_back")
+
+
+## Bolt cycle timeline (fractions of rig.cycle): hand to the knob, lift, back (the
+## case flies out at the end of the stroke), forward (picks up the next round), down,
+## hand back to the grip.
+const BOLT_T := {reach = 0.12, lift = 0.24, back = 0.46, fwd = 0.72, down = 0.86}
 
 
 func _advance_pump(delta: float) -> void:
 	if _pump >= 1.0:
 		return
+	var was := _pump
 	_pump = minf(1.0, _pump + delta / float(rig.cycle))
-	if _pump_stage == 0 and _pump >= 0.4:
+	var eject_at := BOLT_T.back if bolt_gun else 0.4
+	var feed_at := (BOLT_T.back + BOLT_T.fwd) / 2.0 if bolt_gun else 0.55
+	if bolt_gun:
+		if was < BOLT_T.reach and _pump >= BOLT_T.reach:
+			_play("bolt_up")
+		if was < BOLT_T.lift and _pump >= BOLT_T.lift:
+			_play("bolt_back")
+		if was < BOLT_T.fwd and _pump >= BOLT_T.fwd:
+			_play("bolt_down")
+	if _pump_stage == 0 and _pump >= eject_at:
 		_pump_stage = 1
 		if spent:
 			spent = false
-			_eject_casing(true)
+			_eject_casing(not bolt_gun)
 		elif chambered != null:
-			# Pumped with a live shell in: it flies out with the empties.
+			# Worked with a live round in: it flies out with the empties.
 			chambered = null
-			_eject_casing(true)
+			_eject_casing(not bolt_gun)
 		changed.emit()
-	if _pump_stage == 1 and _pump >= 0.55:
+	if _pump_stage == 1 and _pump >= feed_at:
 		_pump_stage = 2
-		if has_mag and mag_count > 0:
+		if has_mag and mag_count > 0 and chambered == null:
 			chambered = mag_item.tube_pop()
 		hammer_down = false
-		_play("pump_fwd")
+		_play("bolt_fwd" if bolt_gun else "pump_fwd")
 		changed.emit()
+
+
+## Bolt guns: how far the bolt is turned up (0..1) and run back (m) now.
+func bolt_pose() -> Vector2:
+	if not bolt_gun:
+		return Vector2.ZERO
+	if reloading:
+		var open := clampf(_load_k * 1.6, 0.0, 1.0)
+		return Vector2(minf(1.0, open * 2.0), float(rig.travel) * smoothstep(0.4, 1.0, open))
+	var k := _pump
+	var T := BOLT_T
+	if k >= 1.0 or k < T.reach:
+		return Vector2.ZERO
+	if k < T.lift:
+		return Vector2(smoothstep(T.reach, T.lift, k), 0.0)
+	if k < T.back:
+		return Vector2(1.0, float(rig.travel) * smoothstep(T.lift, T.back, k))
+	if k < T.fwd:
+		return Vector2(1.0, float(rig.travel) * (1.0 - smoothstep(T.back, T.fwd, k)))
+	if k < T.down:
+		return Vector2(1.0 - smoothstep(T.fwd, T.down, k), 0.0)
+	return Vector2.ZERO
+
+
+## Bolt guns: where the right hand should be, as an offset (gun space, m) from where
+## it rests on the grip; zero when it's on the grip. It goes to the knob, follows it
+## through the cycle (or sits on it with the bolt open while loading), and comes back.
+func bolt_hand_offset() -> Vector3:
+	if not bolt_gun or not rig.has("knob"):
+		return Vector3.ZERO
+	var k := 1.0
+	if reloading:
+		k = smoothstep(0.0, 0.5, _load_k)
+	elif _pump >= 1.0:
+		k = 0.0
+	elif _pump < BOLT_T.reach:
+		k = smoothstep(0.0, BOLT_T.reach, _pump)
+	elif _pump > BOLT_T.down:
+		k = 1.0 - smoothstep(BOLT_T.down, 1.0, _pump)
+	if k <= 0.0:
+		return Vector3.ZERO
+	var bp := bolt_pose()
+	var knob: Vector3 = (rig.knob as Vector3).rotated(Vector3(0, 0, 1), deg_to_rad(float(rig.get("bolt_lift", 60.0)) * bp.x))
+	knob.z += bp.y
+	return (knob - (rig.grip_hand as Vector3)) * k
 
 
 ## How far the forend (and the left hand on it) is back, m.
@@ -742,10 +842,18 @@ func _start_shells() -> void:
 			var extra := ""
 			if saddle():
 				extra = " So is the side saddle." if saddle_room() <= 0 else " No loose shells for the side saddle."
-			_notify("The tube is full." + extra)
+			_notify(("The magazine is full." if bolt_gun else "The tube is full.") + extra)
 		else:
-			_notify("No %s shells in your rig or pockets." % stats.caliber)
+			_notify("No %s %s in your rig or pockets." % [stats.caliber, "rounds" if bolt_gun else "shells"])
 		return
+	if bolt_gun:
+		# Open the bolt: a fired case flies out. A live round stays put (you press the
+		# rounds in past it), so you can top up to 4 + 1.
+		if spent:
+			spent = false
+			_eject_casing(false)
+		_pump = 1.0
+		_play("bolt_up")
 	reloading = true
 	_stop_loading = false
 	reload_progress = 0.0
@@ -798,12 +906,16 @@ func _update_shells(delta: float) -> void:
 		var a: AmmoType = sd.shells.pop_back() if sd and not sd.shells.is_empty() else _take_loose()
 		if a:
 			mag_item.tube_push(a)
-			_play("shell_in")
+			_play("round_in" if bolt_gun else "shell_in")
 			_update_saddle()
 			changed.emit()
 	if _stop_loading or mag_item.tube_full() or not _have_shells():
 		reloading = false
-		if (chambered == null or spent) and mag_count > 0:
+		if bolt_gun:
+			# Close the bolt from fully back: it picks up the top round on the way home.
+			_pump = BOLT_T.back
+			_pump_stage = 1
+		elif (chambered == null or spent) and mag_count > 0:
 			pump()
 		changed.emit()
 
@@ -919,8 +1031,9 @@ func _mag_check() -> void:
 		var names: Array[String] = []
 		for i in range(mag_item.shells.size() - 1, -1, -1):
 			names.append(mag_item.shells[i].short_name)
-		mag_check_text = "Tube: %d/%d  %s\nChamber: %s" % [mag_count, mag_item.def.mag_capacity,
-			("(next: " + ", ".join(names) + ")") if not names.is_empty() else "empty", "empty hull" if spent else current_ammo_name()]
+		mag_check_text = "%s: %d/%d  %s\nChamber: %s" % ["Magazine" if bolt_gun else "Tube", mag_count, mag_item.def.mag_capacity,
+			("(next: " + ", ".join(names) + ")") if not names.is_empty() else "empty",
+			("empty case" if bolt_gun else "empty hull") if spent else current_ammo_name()]
 		mag_check_time = 2.5
 		changed.emit()
 		return
@@ -994,8 +1107,15 @@ func _animate(delta: float) -> void:
 	_flash_time -= delta
 	var trigger_back := Input.is_action_pressed("fire") and not reloading
 	var active := _active_part()
+	var bp := bolt_pose()
 	for d in _parts:
-		if pump_gun:
+		if bolt_gun:
+			if d.slide:
+				d.slide.position = d.slide_rest + Vector3(0, 0, bp.y)
+				d.slide.rotation = d.slide_rot_rest + Vector3(0, 0, deg_to_rad(float(rig.get("bolt_lift", 60.0)) * bp.x))
+			if d.get("shroud"):
+				(d.shroud as Node3D).position = d.shroud_rest + Vector3(0, 0, bp.y)
+		elif pump_gun:
 			var back := Vector3(0, 0, forend_offset())
 			if d.slide:
 				d.slide.position = d.slide_rest + back

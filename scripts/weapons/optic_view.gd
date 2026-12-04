@@ -11,7 +11,7 @@ extends Node
 ##    the normal aiming zoom. Only renders while you're aiming.
 
 const PIP_PX := 384
-const KINDS := {dot = 0, holo = 1, chevron = 2}
+const KINDS := {dot = 0, holo = 1, chevron = 2, mildot = 3}
 
 var player: Player
 var scoped := false                   ## zoom mode: scope picture fully up, gun model hidden
@@ -97,6 +97,7 @@ func _process(_delta: float) -> void:
 	if _ocular:
 		_ocular.material_override = _ocular_mat if pip else null
 	if pip and k > 0.05:
+		_ocular_mat.set_shader_parameter("fov_moa", float(s.get("fov", 7.0)) * 60.0)   # a variable scope's power can change
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_cam.global_transform = player.fp_camera.global_transform
 		_cam.far = player.fp_camera.far

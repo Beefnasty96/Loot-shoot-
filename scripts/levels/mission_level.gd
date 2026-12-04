@@ -228,7 +228,7 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 			c.add(InvItem.magazine(loads[rng.randi() % loads.size()], rng.randi_range(10, 30), "mag_mp5"))
 	for i in rng.randi_range(1, 3):
 		c.add(WeaponDB.loot_part(rng))
-	var cal2 := [".45 ACP", "12 gauge", "5.56 NATO", "9x19mm"][rng.randi() % 4] as String
+	var cal2 := [".45 ACP", "12 gauge", "5.56 NATO", "9x19mm", ".308 Win"][rng.randi() % 5] as String
 	var l2 := AmmoDB.all_for(cal2)
 	c.add(InvItem.rounds(l2[rng.randi() % l2.size()].id, rng.randi_range(10, 25)))
 	if rng.randf() < 0.5:

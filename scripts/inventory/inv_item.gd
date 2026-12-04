@@ -82,6 +82,15 @@ static func shotgun(ammo: AmmoType, shells_in_tube := 5, chamber := true) -> Inv
 	return it
 
 
+## A Remington 700 with `rounds` in its internal box and (optionally) one chambered.
+static func bolt_rifle(ammo: AmmoType, rounds := 4, chamber := true) -> InvItem:
+	var it := create("r700")
+	for i in mini(rounds, it.wpn_mag.def.mag_capacity):
+		it.wpn_mag.tube_push(ammo)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## Tube magazines: load one shell (it goes to the back, so it feeds first). False if full.
 func tube_push(ammo: AmmoType) -> bool:
 	if shells.size() >= def.mag_capacity:

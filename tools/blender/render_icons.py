@@ -198,6 +198,7 @@ OPTICS = {  # optics_build.py
     "holo": ((2, 1), (1, -0.35, 0.25)),
     "prism_4x": ((2, 1), (1, -0.2, 0.2)),
     "buis_rear": ((1, 1), (1, -0.6, 0.3)),
+    "scope_mildot": ((3, 1), (1, -0.25, 0.18)),
 }
 
 
@@ -289,6 +290,19 @@ def mp5():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def r700():
+    """The Remington 700 from the right side (6x2), from r700_build.py's glb."""
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "r700", "r700.glb"))
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    frame_and_render(sc, meshes, (1, 0.0, 0.05), (6, 2), os.path.join(OUT, "r700.png"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "optics":
         parts(OPTICS)
@@ -298,6 +312,10 @@ if __name__ == "__main__":
         parts(M500PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "mp5":
         mp5()
+    elif len(sys.argv) > 2 and sys.argv[2] == "r700":
+        r700()
+    elif len(sys.argv) > 2 and sys.argv[2] == "scope":
+        parts({"scope_mildot": OPTICS["scope_mildot"]})
     elif len(sys.argv) > 2 and sys.argv[2] == "mp5parts":
         parts(MP5PARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m500":
