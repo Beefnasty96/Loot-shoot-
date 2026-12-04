@@ -18,7 +18,7 @@ var mission := {}
 var notice := ""
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 ## Cash for clearing a place and extracting, and per kill.
-const REWARD := {suburban_house = 400, bank = 900, school = 700}
+const REWARD := {suburban_house = 400, bank = 900, school = 700, theater = 800}
 const PER_KILL := 60
 
 

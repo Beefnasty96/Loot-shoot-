@@ -374,7 +374,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School" and "Bank" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school and bank are ready. Capitol building, car shop, mall, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
+Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank" and "Movie theater" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank and movie theater are ready. Capitol building, car shop, mall, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
@@ -449,6 +449,24 @@ Built on the school's generator (same storey height, staff corridor, stairs, roo
 - **Furniture (`scripts/levels/gen/bank_furniture.gd`):** teller counters (42 in, a 34 in ADA position, brass cages in old banks), counter gates, stanchions, check desks, ATMs, coin machines, brochure racks, coffee bars, lobby seats, executive desks, credenzas, board tables, cubicles, safe-deposit walls, cash carts, gold pallets, money bags, count tables, coin sorters, cash recyclers, server racks, tube terminals, lane pedestals, officers' rails, rate boards, wall art, security cameras and chandeliers. Most of the school's pieces are used too.
 - **Textures:** `assets/textures/bank/` has 29 new textures made by `tools/textures/make_bank_textures.py`: 5 marbles (carrara, crema, nero, verde, checkerboard), 3 large porcelain tiles, 3 vinyl planks, 3 bank carpets, limestone, grey and sandstone ashlar, rusticated limestone, travertine, 3 stucco finishes, mahogany, walnut and oak paneling, 3 granite counters and smooth plaster. The bank also uses the school's textures.
 - **Seeds:** the seed and a summary are on the sign out front. `layout_seed` rebuilds that exact bank.
+
+### Movie theater (`scripts/levels/gen/theater_map.gd`)
+
+Built on the school's generator (corridor, stairs, roof ladder and hatch), with its own rooms, auditoriums, facades and site. Laid out from cinema design guides (UNIC, SMPTE EG18, THX) and real multiplex plans.
+
+- **Four kinds of building:**
+  - **Multiplex** (8-16 screens): colour-blocked panel walls (purple, yellow, red, teal, orange), a glass lobby front, a sign tower with the screen count, the name across the glass, a canopy over the doors.
+  - **Rotunda** (8-14 screens): brick, with an eight-sided brick drum at the doors, glass doors and tall windows, a dome with a lantern, a chandelier inside.
+  - **Downtown** (2-6 screens): brick, a marquee over the doors (letter boards on three sides, chaser lights, a lit soffit), a neon blade sign with the name down it, a ticket booth out front, a cornice.
+  - **Strip mall** (4-9 screens): a low stucco box, red letters over a canopy along the front.
+- **Plan:** a long corridor with auditoriums both sides. The lobby (two storeys) is in the middle of the front, with a bay beside it (restrooms off the corridor, the party room or manager's office behind, opening off the lobby). A staff bay at the end of the back row (both ends in a big theater) has the stair up to the booth, a break room and two stock rooms. The **projection booth** runs the length of the building upstairs over the corridor, with a projector, a server rack and a port at every auditorium (film platters and cans in some).
+- **Auditoriums:** two storeys tall, the screen on the outside wall, the seats rising toward the corridor. You come in from the corridor down a passage along one side wall to the screen end, where the exit door is (doors left or right of the screen, like real multiplexes). Three kinds of house: **stadium** (2-3 flat rows, a crossover aisle, then 15-18 in risers, 21 in rocker seats in rows 44-48 in apart), **recliners** (35 in seats, rows 70 in apart, bigger risers) and the **old sloped** house (shallow 5-6 in steps). Aisles by the passage, at the far wall when rows would be too long to it, and down the middle (14-16 seats between aisles at most). Aisle steps (two a riser) with step lights and a handrail; the wall between the passage and the stadium steps up with it. Seats are one MultiMesh per auditorium with a collider per row. Drapes (red, charcoal, navy, burgundy) or acoustic panels on the walls, a black ceiling, sconces, surround speakers, two dimmed house lights you can shoot out, the screen's glow lighting the room, and the projector beam in the dark.
+- **Lobby:** the concession stand across the back or along a side (back counter with popcorn machines, soda towers and a hot dog roller, a front counter with lit candy cases and registers, lit menu boards), the ticket taker's podium at the corridor, a box office counter with stanchions (or ticket kiosks), Pic'n'Mix, arcade cabinets and a claw machine, lit poster cases, standees, lobby seats and high tops, neon wall art and a neon cove, pendant lights you can shoot out, the confetti carpet (a burgundy and gold lattice downtown).
+- **Corridor:** each auditorium's number over its door, poster cases between the doors, exit signs at the end doors.
+- **Site:** a big parking lot (five rows of stalls, lot lights) and a pylon sign with the name and a letter board.
+- **Occupants:** 6 to 16, more in bigger theaters. One watches the doors from the lobby, one is up in the booth.
+- **Furniture (`scripts/levels/gen/theater_furniture.gd`):** concession counters, menu boards, popcorn carts, Pic'n'Mix, ticket kiosks, the ticket podium, arcade cabinets, claw machines, poster cases, standees, neon art, high tops, trash cabinets, screen numbers, projectors, film platters and cans, and the auditorium seats. The bank's and school's pieces are used too.
+- **Textures:** `assets/textures/theater/` has 14 new textures made by `tools/textures/make_theater_textures.py`: three confetti carpets (navy, black, purple), a burgundy lattice carpet, charcoal and burgundy auditorium carpet, four pleated drapes and four acoustic panels. The theater also uses the school's and the bank's textures.
 
 ## Performance (for the Thor)
 
@@ -649,3 +667,4 @@ In the inventory, drop a magazine or part on a gun (in a grid or in your holster
 - **Light:** D-pad down turns it on; hold D-pad down for the bullet-path readout.
 
 **M4A1:** you start with one on the sling (30 rounds of M193, one chambered). Its slots are the handguard, the stock, the flat-top upper rail (carry handle or an optic), a flip-up rear sight spot at the back of that rail, the muzzle thread and a STANAG magazine well. See *M4 handguards and muzzle devices* below. The range's supply crate has 30-round magazines of M193, M855 and M856, empties and loose rounds; the parts bench has a spare M4. STANAG magazines are 1x2, so carry spares in a chest rig.
+

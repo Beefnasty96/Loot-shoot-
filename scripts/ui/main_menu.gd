@@ -207,6 +207,7 @@ func _page_tests() -> Control:
 	_button(box, "Suburban house", func(): go.call(MapTypes.get_type("suburban_house").scene, "suburban house"))
 	_button(box, "School", func(): go.call(MapTypes.get_type("school").scene, "school"))
 	_button(box, "Bank", func(): go.call(MapTypes.get_type("bank").scene, "bank"))
+	_button(box, "Movie theater", func(): go.call(MapTypes.get_type("theater").scene, "movie theater"))
 	_button(box, "1995 shoot house", func(): go.call(HOUSE_SCENE, "1995 shoot house"))
 	_button(box, "Back", func(): _show("main"))
 	return box.get_parent()
