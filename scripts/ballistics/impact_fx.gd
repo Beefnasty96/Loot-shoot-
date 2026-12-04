@@ -56,6 +56,9 @@ func spawn(info: Dictionary) -> void:
 		_puff(pos, normal, props, 1.0)
 	_sound("ricochet" if result == "ricochet" else String(props.fx), pos)
 	var fixture: Object = info.collider.get_meta("light_fixture") if is_instance_valid(info.collider) and info.collider.has_meta("light_fixture") else null
+	var target: Object = info.collider.get_meta("shot_target") if is_instance_valid(info.collider) and info.collider.has_meta("shot_target") else null
+	if target != null and is_instance_valid(target):
+		target.hit(info)                      # a reactive target (SteelTarget: swings and rings)
 	if fixture != null and is_instance_valid(fixture):
 		fixture.hit(info.collider, info)      # the light goes out (LightFixture)
 	elif props.get("breakable", false) and result != "ricochet":

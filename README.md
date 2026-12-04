@@ -14,13 +14,13 @@ Every push to `main` builds an APK automatically (GitHub Actions, about 5 minute
 
 ## Current step: shooting range (v0.4)
 
-The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a 100 yd range with five lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) running out of the yard, a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
+The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a range running out of the yard: five close lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) between walls, then an open field with **hanging steel at 200 / 300 / 500 / 800 / 1,000 yd** and a berm beyond (see *Long range*), a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
 
 | Thor control | Action |
 | --- | --- |
 | R2 | Fire (semi; full auto runs while held) |
 | X | Reload (hold: check magazine) |
-| D-pad left / right | Load for your **next** magazine |
+| D-pad left / right | Load for your **next** magazine (aiming a variable scope: magnification down / up) |
 | D-pad down | Bullet paths + ballistics readout |
 | Select | Inventory |
 | A | Search crate or body / pick up item / use (mirror: new look) |
@@ -295,6 +295,7 @@ godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as item
 godot --headless --fixed-fps 60 -s tools/tests/workbench_test.gd   # workbench vs field rules, 3 s field swaps on a mission, parts loot weights, long-gun loot, supply caches (same layout, same caches)
 godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
@@ -595,6 +596,15 @@ The M4's furniture is real parts now. The ones it comes with (quad rail, six-pos
 - No handguard: the gun isn't usable (you'd be holding the barrel).
 - Models: `tools/blender/m4_parts_build.py` (ribbed handguard 144 tris, M-LOK 136, three-prong 180, brake 108, suppressor 224).
 
+## Long range
+
+Past the close lanes the shooting range opens into a field out to a berm beyond 1,000 yd (thin fog: about 58% of the light gets through at 1,000 yd).
+
+- **Steel:** IPSC-style silhouettes hang on chains at 200, 300 and 500 yd (18 x 30 in) and at 800 and 1,000 yd (a third bigger), painted white. Each has a mark on the firing line between the close lanes; stand on it and the line of fire is clear.
+- **Hits:** the plate swings back on its chains, and it rings. The ring travels at the speed of sound, so far off you see the swing first and hear it later: 0.5 s at 200 yd, 2.7 s at 1,000 yd (`scripts/levels/steel_target.gd`; reactive targets hook into impacts through the collider meta `shot_target`).
+- **Distance boards** every 100 yd on the right of the line of fire, with a painted line across. Each target's distance is on a board beside it, readable through the scope.
+- **Holdover** with the R700 (M118LR, 100 yd zero): about 10.5 mils at 1,000 yd. Read the rest off the mil-dots by trial: watch for the swing.
+
 ## Optics
 
 The M4's carry handle comes off the flat-top rail. In its place goes an optic, and behind it a flip-up rear sight (BUIS) if you want backup irons. The carry handle covers the BUIS spot, so it's one or the other. With the carry handle off and nothing on, you only have the front post: aimed shots are less accurate.
@@ -617,7 +627,8 @@ Range "Gun parts" bench:
   - Either way, looking around through a scope is slowed by the magnification, so the picture moves at the same speed as on the irons.
 
 - **Variable scopes** (the 3.5-10x): while aiming, D-pad left/right turn the power down/up in six steps (3.5, 4.3, 5.3, 6.6, 8.1, 10x), with a click. Not aiming, the D-pad picks loads as usual. The HUD shows the power. The setting stays with the scope until the game is closed.
-- **Mil-dot reticle:** a fine black cross with 0.25 mil dots 1 mil apart out to 4 mils each way, then heavy half-mil posts. It's in the first focal plane, so it measures true at every power: 1 mil is 3.6 in at 100 yd, 10.8 in at 300 yd. Use it for holdover (the rifle's zeroed at 100 yd with M118LR) and for ranging (a 6 ft man who's 2 mils tall is 1,000 yd away). At low power the dots are tiny, as on the real thing; turn it up to use them. The scope picture is true to life: its field is about 20 degrees across through the eyepiece, so it fills about a quarter of the screen's height.
+- **Mil-dot reticle:** a fine black cross with 0.25 mil dots 1 mil apart out to 4 mils each way, then heavy half-mil posts. It's in the first focal plane, so it measures true at every power: 1 mil is 3.6 in at 100 yd, 10.8 in at 300 yd. Use it for holdover (the rifle's zeroed at 100 yd with M118LR) and for ranging (a 6 ft man who's 2 mils tall is 1,000 yd away).
+- **Scope picture size (zoom mode):** the view closes in until the scope's true field of view fills 85% of the screen's height (`Player.SCOPE_FILL`). You see exactly what the scope shows (5.7 degrees across at 3.5x, 2 degrees at 10x), as big as the Thor's screen allows; a scope's eyepiece only shows about 20-28 degrees, which at true size was a small circle a quarter of the screen high. This applies to every magnified optic in zoom mode (the 4x prism too). Looking around is slowed to match. Picture-in-picture is unchanged.
 
 Models: `tools/blender/optics_build.py` (red dot 226 tris, holographic 250, prism 682, BUIS 132, 3.5-10x scope 1,450).
 

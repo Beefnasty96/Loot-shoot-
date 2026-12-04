@@ -13,6 +13,7 @@ enum View { FIRST, THIRD }
 @export var acceleration := 14.0
 @export var look_speed_deg := 170.0   ## Degrees per second at full right-stick deflection.
 const ADS_ZOOM := 1.5                  ## Aiming down sights magnifies the view 1.5x.
+const SCOPE_FILL := 0.85             ## Zoom scope mode: the scope picture's radius, fraction of half the screen height.
 @export var mouse_sensitivity := 0.12 ## Degrees per pixel (PC testing).
 @export var fov_normal := 75.0
 @export var fov_aim := 50.0
@@ -575,19 +576,38 @@ func look_scale() -> float:
 	# Through a magnified scope the same stick throw turns you less, so the picture
 	# moves at about the speed it does on the irons.
 	if aiming and firearm:
-		var mag := float(firearm.sight.get("magnification", 1.0))
+		var mag := view_zoom()
 		if mag > ADS_ZOOM:
 			s *= ADS_ZOOM / mag
 	return s
 
 
+## How many times bigger things look aimed than with the plain view: ADS_ZOOM on
+## irons and red dots; through a magnified scope, its magnification (picture-in-
+## picture) or however far the zoom view closes in to fill the screen with its field.
+func view_zoom() -> float:
+	if firearm == null:
+		return ADS_ZOOM
+	var mag := float(firearm.sight.get("magnification", 1.0))
+	if mag > 1.01 and Settings.scope_mode != "pip":
+		return tan(deg_to_rad(Settings.fov) / 2.0) / tan(deg_to_rad(ads_fov()) / 2.0)
+	return maxf(ADS_ZOOM, mag)
+
+
 ## Field of view aimed down sights: the normal view magnified ADS_ZOOM times
 ## (tan of the half-angle divided by 1.5, so things look 1.5x bigger), or by the
-## scope's magnification in the "zoom" scope mode.
+## scope's magnification in the "zoom" scope mode, where its field of view fills
+## SCOPE_FILL of the screen height (a scope's eyepiece only shows ~20-28 degrees, a
+## small circle at true size on a handheld screen).
 func ads_fov() -> float:
 	var zoom := ADS_ZOOM
 	if firearm and Settings.scope_mode != "pip":
-		zoom = maxf(zoom, float(firearm.sight.get("magnification", 1.0)))
+		var s: Dictionary = firearm.sight
+		if float(s.get("magnification", 1.0)) > 1.01 and float(s.get("fov", 0.0)) > 0.0:
+			# The scope's true field of view fills SCOPE_FILL of the screen height: you
+			# see exactly what it shows, as big as the Thor's screen allows.
+			return rad_to_deg(2.0 * atan(tan(deg_to_rad(float(s.fov)) / 2.0) / SCOPE_FILL))
+		zoom = maxf(zoom, float(s.get("magnification", 1.0)))
 	return rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov) / 2.0) / zoom))
 
 

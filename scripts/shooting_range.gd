@@ -1,10 +1,13 @@
 extends Node3D
-## Grey-box shooting range, built in code: open yard with cover, a 100 yd range
-## (five lanes: 25 ft, 25 / 50 / 75 / 100 yd) running out of the yard's north-west
-## corner, a two-room building with a roof, and stairs to a platform.
+## Grey-box shooting range, built in code: open yard with cover, a range running out
+## of the yard's north-west corner (five close lanes: 25 ft, 25 / 50 / 75 / 100 yd,
+## then hanging steel at 200 / 300 / 500 / 800 / 1,000 yd across an open field to a
+## berm), a two-room building with a roof, and stairs to a platform.
 ## Everything sits on a 1 m checker grid so distances are easy to judge.
 
 const WALL_T := 0.3
+
+var steel_targets: Array = []        ## the long-range SteelTargets (200-1,000 yd)
 
 var _mat_floor: StandardMaterial3D
 var _mat_wall: StandardMaterial3D
@@ -95,12 +98,13 @@ func _wall_z(x: float, z0: float, z1: float, h: float, y0 := 0.0) -> void:
 	_box(Vector3(WALL_T, h, z1 - z0), Vector3(x, y0 + h / 2.0, (z0 + z1) / 2.0), _mat_wall, Vector3.ZERO, _wall_ballistic)
 
 
-func _label(text: String, pos: Vector3, size := 96) -> void:
+## A floating label (billboard: turns to face you; otherwise it faces the firing line).
+func _label(text: String, pos: Vector3, size := 96, billboard := true) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = size
 	l.outline_size = 12
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED if billboard else BaseMaterial3D.BILLBOARD_DISABLED
 	l.position = pos
 	add_child(l)
 
@@ -117,7 +121,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.55, 0.62, 0.70)
-	env.fog_density = 0.004    # thin enough to see the 100 yd target
+	env.fog_density = 0.0006   # thin enough to see the 1,000 yd steel (~58% through)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -151,11 +155,20 @@ func _build_yard() -> void:
 	_label("SPAWN", Vector3(0, 2.5, 21), 72)
 
 
-## The range: a strip x LANE_X0..LANE_X1 from the yard out to a berm past 100 yd.
+## The range: a strip x LANE_X0..LANE_X1 from the yard (walled to 100 yd), then an open
+## field out to a berm past 1,000 yd.
 const LANE_X0 := -24.0
 const LANE_X1 := -13.0
 const FIRING_LINE_Z := 18.0
-const RANGE_END_Z := -84.0
+const WALLED_END_Z := -84.0
+const RANGE_END_Z := FIRING_LINE_Z - 914.4 - 25.0
+## Long-range steel, each in the clear gap between a close lane's post and the next
+## lane's dummy (stand on its mark on the line and the line of fire is clear):
+## [x, label, metres from the line, silhouette scale].
+const FAR_LANES := [
+	[-14.7, "200 yd", 182.88, 1.0], [-16.7, "300 yd", 274.32, 1.0], [-18.7, "500 yd", 457.2, 1.0],
+	[-20.7, "800 yd", 731.52, 1.33], [-23.1, "1000 yd", 914.4, 1.33],
+]
 ## Lanes from the yard side out: [x, distance label, metres from the line].
 const LANES := [
 	[-14.0, "25 ft", 7.62], [-16.0, "25 yd", 22.86], [-18.0, "50 yd", 45.72], [-20.0, "75 yd", 68.58], [-22.0, "100 yd", 91.44],
@@ -163,27 +176,62 @@ const LANES := [
 
 
 func _build_range_extension() -> void:
-	# Ground and walls for the part of the range beyond the yard.
-	var length_m := -24.0 - RANGE_END_Z
-	var mid := (-24.0 + RANGE_END_Z) / 2.0
+	# The close range: 1 m grid ground between walls out to just past 100 yd.
+	var length_m := -24.0 - WALLED_END_Z
+	var mid := (-24.0 + WALLED_END_Z) / 2.0
 	_box(Vector3(LANE_X1 - LANE_X0, 1, length_m), Vector3((LANE_X0 + LANE_X1) / 2.0, -0.5, mid), _mat_floor)
-	_wall_z(LANE_X0, RANGE_END_Z, -24, 4)
-	_wall_z(LANE_X1, RANGE_END_Z, -24, 4)
-	# Backstop berm (tall, so high shots don't leave the range).
-	_box(Vector3(LANE_X1 - LANE_X0, 8, 2.0), Vector3((LANE_X0 + LANE_X1) / 2.0, 4.0, RANGE_END_Z + 1.0), _mat_cover, Vector3.ZERO, "concrete")
+	_wall_z(LANE_X0, WALLED_END_Z, -24, 4)
+	_wall_z(LANE_X1, WALLED_END_Z, -24, 4)
+	# Beyond: an open field (5 m grid, greener) out past 1,000 yd.
+	var field := _checker_material(Color(0.44, 0.48, 0.38), Color(0.41, 0.45, 0.35), 5.0)
+	var fx0 := -160.0
+	var fx1 := 110.0
+	var fz0 := WALLED_END_Z
+	var fz1 := RANGE_END_Z - 40.0
+	_box(Vector3(fx1 - fx0, 1, fz0 - fz1), Vector3((fx0 + fx1) / 2.0, -0.5, (fz0 + fz1) / 2.0), field)
+	# The rest of the field's near edge (beside the walled range) up to the yard wall.
+	_box(Vector3(LANE_X0 - fx0, 1, -24.0 - WALLED_END_Z), Vector3((fx0 + LANE_X0) / 2.0, -0.5, mid), field)
+	_box(Vector3(fx1 - LANE_X1, 1, -24.0 - WALLED_END_Z), Vector3((LANE_X1 + fx1) / 2.0, -0.5, mid), field)
+	# Backstop berm: wide and tall, so misses and high shots stop.
+	_box(Vector3(70.0, 14.0, 8.0), Vector3((LANE_X0 + LANE_X1) / 2.0, 7.0, RANGE_END_Z - 4.0), _mat_cover, Vector3.ZERO, "concrete")
+	# Distance boards every 100 yd beside the line of fire (left side), and a painted line across.
+	for yd in range(200, 1001, 100):
+		var z := FIRING_LINE_Z - yd * 0.9144
+		_box(Vector3(0.15, 1.6, 0.15), Vector3(LANE_X1 + 1.5, 0.8, z), _mat_accent)
+		_box(Vector3(1.6, 0.9, 0.06), Vector3(LANE_X1 + 1.5, 1.9, z), _mat_accent)
+		_label("%d YD" % yd, Vector3(LANE_X1 + 1.5, 1.9, z + 0.05), 110, false)
+		_box(Vector3(LANE_X1 - LANE_X0, 0.02, 0.25), Vector3((LANE_X0 + LANE_X1) / 2.0, 0.01, z), _mat_accent)
 
 
 func _build_lane() -> void:
 	# Five lanes from one firing line: a post and a sign beside each target.
 	_box(Vector3(LANE_X1 - LANE_X0 - 1.0, 0.05, 0.2), Vector3((LANE_X0 + LANE_X1) / 2.0, 0.03, FIRING_LINE_Z), _mat_accent)
-	_label("FIRING LINE - 100 YD RANGE", Vector3((LANE_X0 + LANE_X1) / 2.0, 3.4, FIRING_LINE_Z - 1.5), 48)
+	_label("FIRING LINE - 1000 YD RANGE", Vector3((LANE_X0 + LANE_X1) / 2.0, 3.4, FIRING_LINE_Z - 1.5), 48)
 	for lane: Array in LANES:
 		var x: float = lane[0]
 		var z: float = FIRING_LINE_Z - float(lane[2])
 		_box(Vector3(0.08, 0.05, 0.4), Vector3(x, 0.03, FIRING_LINE_Z - 0.3), _mat_accent)   # lane mark on the line
 		_label(lane[1], Vector3(x, 0.35, FIRING_LINE_Z - 1.2), 24)
 		_box(Vector3(0.2, 2.0, 0.2), Vector3(x + 0.75, 1.0, z), _mat_accent)
-		_label(lane[1], Vector3(x + 0.75, 2.4, z), int(clampf(48.0 + float(lane[2]) * 2.2, 48.0, 260.0)))
+		_label(lane[1], Vector3(x + 0.75, 2.6, z), int(clampf(48.0 + float(lane[2]) * 2.2, 48.0, 160.0)))
+		# A backstop behind each close target (1 m wide: the long lanes pass 0.2 m clear).
+		_box(Vector3(1.0, 2.4, 0.6), Vector3(x, 1.2, z - 3.0), _mat_cover, Vector3.ZERO, "concrete")
+	# Long-range steel: hanging silhouettes that swing and ring when hit.
+	steel_targets.clear()
+	for lane: Array in FAR_LANES:
+		var x: float = lane[0]
+		var d: float = lane[2]
+		var st := SteelTarget.new()
+		st.shape = "ipsc"
+		st.size_k = lane[3]
+		st.label = lane[1]
+		st.position = Vector3(x, 0.0, FIRING_LINE_Z - d)
+		add_child(st)
+		steel_targets.append(st)
+		_box(Vector3(0.08, 0.05, 0.4), Vector3(x, 0.03, FIRING_LINE_Z - 0.3), _mat_accent)
+		_label(lane[1], Vector3(x, 0.35, FIRING_LINE_Z - 1.2), 24)
+		# Its distance on a board beside it (readable through the scope, not over the plate).
+		_label(lane[1].to_upper(), Vector3(x + 1.6, 0.6, FIRING_LINE_Z - d), 100, false)
 
 
 func _build_house() -> void:

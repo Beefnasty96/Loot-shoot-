@@ -271,7 +271,7 @@ func _process(_d: float) -> bool:
 			mean += d / dys.size()
 		check(dys.size() == 6 and absf(mean) < 12.0, "zeroed at 50 yd: the group centres on the front post (mean %+.1f cm)" % mean)
 		# The 100 yd lane: five lanes, the last target 100 yd out.
-		check(rs.LANES.size() == 5 and absf(float(rs.LANES[4][2]) - 91.44) < 0.01, "the range is 100 yd: lanes at 25 ft and 25 / 50 / 75 / 100 yd")
+		check(rs.LANES.size() == 5 and absf(float(rs.LANES[4][2]) - 91.44) < 0.01, "close lanes at 25 ft and 25 / 50 / 75 / 100 yd")
 		p.global_position = Vector3(-22.0, 0.05, 18.0)
 		p.rotation = Vector3.ZERO
 		p._recoil_recover = 0.0

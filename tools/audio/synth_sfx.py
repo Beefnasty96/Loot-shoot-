@@ -287,3 +287,9 @@ lip = mix(burst(0.012, 2600, 0.0001, 0.003), ring(3800, 0.04, 0.007, 0.45))
 save("round_in.wav", pad(np.concatenate([press, lip]), 0.13), 0.55)
 # Scope power ring: a soft detent click.
 save("scope_click.wav", pad(mix(burst(0.008, 3000, 0.0001, 0.002) * 0.6, ring(4200, 0.03, 0.005, 0.25)), 0.06), 0.4)
+
+# --- A hanging AR500 steel plate struck by a rifle bullet: a sharp "ping" and a long,
+#     bright ring with a couple of inharmonic partials (heard from a long way off).
+hitp = burst(0.01, 2000, 0.0001, 0.003) * 1.2
+bell = mix(ring(1180, 1.4, 0.35, 0.9), ring(2730, 1.0, 0.22, 0.5), ring(4410, 0.7, 0.12, 0.3), ring(640, 1.2, 0.3, 0.35))
+save("steel_ring.wav", pad(hitp, 1.4) + bell, 0.85)

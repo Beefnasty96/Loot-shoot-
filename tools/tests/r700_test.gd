@@ -155,10 +155,10 @@ func _process(_d: float) -> bool:
 			fa.zoom_scope(1)
 		check(is_equal_approx(fa.sight.magnification, 10.0), "to 10x and no further")
 	if f == t0 + 240 and t0 > 0:
-		var want := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 10.0))
+		var want := rad_to_deg(2.0 * atan(tan(deg_to_rad(2.0) / 2.0) / 0.85))     # 10x: its 2 deg field fills the screen
 		var sm: String = root.get_node("/root/Settings").scope_mode
 		if sm != "pip":
-			check(absf(p.fp_camera.fov - want) < 0.5, "the view zooms to 10x (%.1f deg)" % p.fp_camera.fov)
+			check(absf(p.fp_camera.fov - want) < 0.5, "the view closes in on the 10x field (%.1f deg)" % p.fp_camera.fov)
 		check(p.look_scale() < 0.25, "and the look slows down to match (%.2f)" % p.look_scale())
 		Input.action_release("aim")
 		print("FAILS: %d" % fails)
