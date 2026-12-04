@@ -22,7 +22,7 @@ const TIPS := [
 	"Shoot out the lights: in the dark they can't see you as far.",
 	"Your weapon light gives you away in a dark room.",
 	"Glass takes two to four hits before it breaks.",
-	"Every school, bank and house is new each time it loads.",
+	"Every school, bank, theater and house is new each time it loads.",
 	"Restart from the pause menu for a fresh layout.",
 	"Enemies hear gunshots and come to look.",
 	"Lean round corners to see without stepping out.",

@@ -10,6 +10,7 @@ const LEVELS := [
 	["res://scenes/suburban_house.tscn", 1], ["res://scenes/suburban_house.tscn", 2], ["res://scenes/suburban_house.tscn", 3],
 	["res://scenes/suburban_house.tscn", 4], ["res://scenes/suburban_house.tscn", 5], ["res://scenes/suburban_house.tscn", 6],
 	["res://scenes/bank.tscn", 1], ["res://scenes/bank.tscn", 3], ["res://scenes/bank.tscn", 4], ["res://scenes/bank.tscn", 7],
+	["res://scenes/theater.tscn", 1], ["res://scenes/theater.tscn", 2], ["res://scenes/theater.tscn", 7], ["res://scenes/theater.tscn", 12],
 ]
 var fails := 0
 var li := -1

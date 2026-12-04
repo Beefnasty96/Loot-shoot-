@@ -18,6 +18,8 @@ var LEVELS := [
 	["bank #1 (classic 1 st)", "res://scenes/bank.tscn", 1],
 	["bank #3 (modern 2 st)", "res://scenes/bank.tscn", 3],
 	["bank #4 (classic 3 st)", "res://scenes/bank.tscn", 4],
+	["theater #3 (multiplex 15)", "res://scenes/theater.tscn", 3],
+	["theater #7 (strip 5)", "res://scenes/theater.tscn", 7],
 ]
 var li := -1
 var lv: Node
