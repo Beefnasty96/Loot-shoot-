@@ -77,6 +77,13 @@ static func _ensure() -> void:
 	mp5mag.caliber = "9x19mm"
 	mp5mag.mag_family = "mp5_9mm"
 	mp5mag.scene_path = "res://assets/weapons/mp5/mp5_mag.glb"
+	# MAC-10: straight 30-round .45 box (the M3 Grease Gun's), up through the grip.
+	var macmag := _add("mag_mac10", "MAC-10 magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.25, 1, 45,
+		"Straight steel 30-round .45 ACP magazine for the MAC-10. Drop loose rounds on it to load.")
+	macmag.mag_capacity = 30
+	macmag.caliber = ".45 ACP"
+	macmag.mag_family = "mac10_45"
+	macmag.scene_path = "res://assets/weapons/mac10/mac10_mag.glb"
 	# Weapons and attachments come from WeaponDB. Weight here is the bare weapon/part;
 	# InvItem.weight() adds everything mounted on it.
 	for wid: String in WeaponDB.WEAPONS:

@@ -339,6 +339,11 @@ func refresh() -> void:
 func _apply_sight() -> void:
 	if viewmodel == null or sight.is_empty():
 		return
+	# The poses can change with the parts (a folding stock pulled out to the shoulder).
+	var vp := WeaponDB.view_pose(gun)
+	for k: String in vp:
+		if k != "arms":
+			viewmodel.pose[k] = vp[k]
 	viewmodel.pose.aim = -(sight.eye as Vector3)
 
 
@@ -1093,7 +1098,14 @@ func _animate(delta: float) -> void:
 		slide_k = _cycle / 0.33
 	elif _cycle < 1.0:
 		slide_k = 1.0 - (_cycle - 0.33) / 0.67
+	# Open bolt (the MAC-10): it rests back, cocked, and runs forward to fire - the
+	# cycle the other way round - and stays forward when empty until it's charged.
+	var open_k := 1.0 - slide_k
+	if _charge < 1.0:
+		open_k = smoothstep(0.0, 0.45, _charge)
 	slide_k = maxf(slide_k, charge_k)
+	if rig.get("open_bolt", false):
+		slide_k = open_k
 	var mag_off := 0.0
 	var mag_visible := true
 	if reloading:
@@ -1236,10 +1248,13 @@ func _eject_casing(hull := false) -> void:
 		var old: Node = _casings.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
+	# (A weak reference: at 1,100 rpm the oldest casings are gone before their timers run.)
+	var ref: WeakRef = weakref(body)
 	get_tree().create_timer(8.0).timeout.connect(func():
-		if is_instance_valid(body):
-			_casings.erase(body)
-			body.queue_free())
+		var b: Node = ref.get_ref()
+		if b:
+			_casings.erase(b)
+			b.queue_free())
 
 
 func _make_flash_texture() -> ImageTexture:

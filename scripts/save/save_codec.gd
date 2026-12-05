@@ -25,6 +25,8 @@ static func item_to(it: InvItem) -> Dictionary:
 			d.ammo = it.mag_ammo.id
 	if it.wpn_chamber:
 		d.chamber = it.wpn_chamber.id
+	if bool(it.get_meta("extended", false)):        # a folding stock, pulled out
+		d.ext = true
 	if not it.mods.is_empty():
 		var m := {}
 		for slot: String in it.mods:
@@ -55,6 +57,8 @@ static func item_from(d: Dictionary) -> InvItem:
 		it.mag_count = clampi(int(d.get("rounds", 0)), 0, def.mag_capacity) if it.mag_ammo else 0
 	if d.has("chamber"):
 		it.wpn_chamber = AmmoDB.get_ammo(String(d.chamber))
+	if d.get("ext", false):
+		it.set_meta("extended", true)
 	var mods: Dictionary = d.get("mods", {})
 	for slot: String in mods:
 		var m := item_from(mods[slot])
