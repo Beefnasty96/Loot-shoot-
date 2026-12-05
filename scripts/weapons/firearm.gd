@@ -241,6 +241,13 @@ func register_weapon(root: Node3D, layer: int) -> void:
 	d.slide_rest = d.slide.position if d.slide else Vector3.ZERO
 	d.trigger_rest = d.trigger.position if d.trigger else Vector3.ZERO
 	d.mag_rest = d.magazine.position if d.magazine else Vector3.ZERO
+	# A gun whose magazines differ in length (the Glock's 10 and 13): one model piece each.
+	d.mag_models = {}
+	if d.magazine:
+		for id: String in rig.get("mag_models", {}):
+			var piece := d.magazine.find_child(String(rig.mag_models[id]), true, false) as Node3D
+			if piece:
+				d.mag_models[id] = piece
 	d.hammer_rest = d.hammer.rotation if d.hammer else Vector3.ZERO
 	d.charging_rest = d.charging.position if d.charging else Vector3.ZERO
 	d.forend_rest = d.forend.position if d.forend else Vector3.ZERO
@@ -1151,6 +1158,13 @@ func _animate(delta: float) -> void:
 		if d.magazine:
 			d.magazine.position = d.mag_rest + (rig.mag_axis as Vector3) * mag_off
 			d.magazine.visible = mag_visible and (has_mag or mag_off > 0.0)
+			if not (d.mag_models as Dictionary).is_empty():
+				var mi: InvItem = mag_item if mag_item else _outgoing      # (the one dropping out, mid-reload)
+				var cur: String = mi.def.id if mi else ""
+				if not d.mag_models.has(cur):
+					cur = (d.mag_models.keys() as Array)[0]
+				for id: String in d.mag_models:
+					(d.mag_models[id] as Node3D).visible = id == cur
 		var flashing: bool = _flash_time > 0.0 and d == active and stats.get("flash", true)
 		d.flash.visible = flashing
 		d.light.visible = flashing

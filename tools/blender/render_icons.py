@@ -198,6 +198,11 @@ MAC10PARTS = {  # mac10_parts_build.py
     "strap_mac10": ((1, 1), (1, 0.3, 0.2)),
     "rail_mac10": ((1, 1), (1, 0.4, 0.4)),
 }
+GLOCKPARTS = {  # glock30_parts_build.py, optics_build.py
+    "barrel_g30_threaded": ((2, 1), (1, 0.3, 0.2)),
+    "plate_g30_rmr": ((1, 1), (1, 0.3, 0.6)),
+    "rds_pistol": ((1, 1), (1, -0.45, 0.3)),
+}
 OPTICS = {  # optics_build.py
     "rds_micro": ((1, 1), (1, -0.45, 0.3)),
     "holo": ((2, 1), (1, -0.35, 0.25)),
@@ -314,6 +319,27 @@ def mac10():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def glock30():
+    """The Glock 30 from the right side (2x1) with its 10-round magazine, both magazines
+    on their own, and its built-in barrel and cover plate, from glock30_build.py's glbs."""
+    for glb, out, fp, view, keep in [("glock30.glb", "glock30", (2, 1), (1, 0.0, 0.06), None),
+                                     ("mag_g30.glb", "mag_g30", (1, 1), (1, 0.1, 0.05), None),
+                                     ("mag_g21.glb", "mag_g21", (1, 2), (1, 0.1, 0.05), None),
+                                     ("glock30.glb", "barrel_g30", (1, 1), (1, 0.3, 0.2), "Barrel"),
+                                     ("glock30.glb", "cover_g30", (1, 1), (1, 0.3, 0.6), "MosCover")]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "glock30", glb))
+        for o in [o for o in sc.objects if o.type == "MESH" and ((keep and o.name != keep) or (not keep and o.name == "Mag13"))]:
+            bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def r700():
     """The Remington 700 from the right side (6x2), from r700_build.py's glb."""
     sc = reset()
@@ -342,6 +368,9 @@ if __name__ == "__main__":
         parts({"scope_mildot": OPTICS["scope_mildot"]})
     elif len(sys.argv) > 2 and sys.argv[2] == "mp5parts":
         parts(MP5PARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
+        glock30()
+        parts(GLOCKPARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":
         mac10()
         parts(MAC10PARTS)
@@ -359,6 +388,8 @@ if __name__ == "__main__":
         mp5()
         mac10()
         parts(MAC10PARTS)
+        glock30()
+        parts(GLOCKPARTS)
     else:
         main()
         weapons()

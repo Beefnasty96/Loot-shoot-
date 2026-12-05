@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -54,10 +54,34 @@ def make_textures():
 
 # --------------------------------------------------------------------- geometry helpers
 
+# The pistol hold is laid out on the 1911's grip (m1911_build's gp). Another pistol moves
+# that frame (pistol_grip): a different grip angle, front strap and depth (k scales the
+# across-the-grip offsets), and SHIFT moves the free points (thumbs, trigger finger).
+GRIP = {"k": 1.0, "shift": Vector((0.0, 0.0, 0.0))}
+
+
 def G(t, s, x):
     """Grip coordinates (t down the front strap, s back across the grip, x sideways) -> world mm."""
-    y, z = gp(t, s)
+    y, z = gp(t, s * GRIP["k"])
     return Vector((x, y, z))
+
+
+def A(x, y, z):
+    """A point placed by hand on the 1911 (a thumb, the trigger finger), moved with the grip."""
+    return Vector((x, y, z)) + GRIP["shift"]
+
+
+def pistol_grip(angle_deg, front_top, depth, shift):
+    """Lay the pistol hold on another grip: front_top is where the 1911's front strap top
+    (F0) falls on it, shift where its trigger is relative to the 1911's."""
+    global GRIP_DEPTH
+    a = math.radians(angle_deg)
+    mb.D = Vector((-math.sin(a), -math.cos(a)))
+    mb.N = Vector((-math.cos(a), math.sin(a)))
+    mb.F0 = Vector(front_top)
+    GRIP["k"] = depth / GRIP_DEPTH
+    GRIP_DEPTH = depth
+    GRIP["shift"] = Vector(shift)
 
 
 def grip_center(t):
@@ -200,11 +224,11 @@ def build_arms():
     b.segment(G(44, 24, 41), G(44, -3, 41), 66, 6, 70, 6, (1, 0, 0), knuckle, "Hand.R")
 
     # Thumb: wraps behind the grip under the beavertail and lies along the left side on the safety.
-    thumb = [G(10, 58, 14), Vector((-12, -70, -22)), Vector((-20, -46, -16)), Vector((-20, -24, -14))]
+    thumb = [G(10, 58, 14), A(-12, -70, -22), A(-20, -46, -16), A(-20, -24, -14)]
     b.finger("R", "Thumb", thumb, [26, 22, 20, 18], lambda mid: Vector((-0.6, 0, 0.8)), glove, "Hand.R")
 
     # Index finger: along the right side of the frame, into the guard, pad on the trigger face.
-    index = [G(5, -4, 22), Vector((15, 3, -36)), Vector((-1, 8, -39)), Vector((-8, 0, -40))]
+    index = [G(5, -4, 22), A(15, 3, -36), A(-1, 8, -39), A(-8, 0, -40)]
     b.finger("R", "Index", index, [19, 18, 16, 15], lambda mid: Vector((0.3, 0.2, 1)).normalized(), glove, "Hand.R")
 
     # Middle, ring, pinky wrap around the front strap below the trigger guard.
@@ -226,7 +250,7 @@ def build_arms():
     b.segment(G(58, 20, -51), G(58, -5, -51), 56, 6, 58, 6, (-1, 0, 0), knuckle, "Hand.L")
 
     # Support thumb points forward along the left side of the frame, under the right thumb.
-    thumb_l = [G(30, 50, -28), Vector((-26, -54, -30)), Vector((-23, -30, -27)), Vector((-21, -7, -26))]
+    thumb_l = [G(30, 50, -28), A(-26, -54, -30), A(-23, -30, -27), A(-21, -7, -26)]
     b.finger("L", "Thumb", thumb_l, [26, 22, 20, 18], lambda mid: Vector((-0.8, 0, 0.6)), glove, "Hand.L")
 
     # Fingers wrap around the front, outside the right hand's fingers.
@@ -420,6 +444,9 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("mp5", "mp5_dims.json"))
     elif variant == "bolt":           # the Remington 700 (r700_build.py writes its grip and forend)
         rig, arms = build_rifle_arms(("r700", "r700_dims.json"))
+    elif variant == "glock30":        # the Glock 30: the pistol hold on its 22 degree, 52 mm grip (glock30_build.py)
+        pistol_grip(22.0, (-6.3, -32.3), 52.0, (0.0, 7.5, 1.0))
+        rig, arms = build_arms()
     elif variant == "mac10":          # the MAC-10, left hand round the front of the receiver (mac10_build.py writes the hold)
         rig, arms = build_rifle_arms(("mac10", "mac10_dims.json"))
     elif variant == "mac10_strap":    # the MAC-10, left hand through the strap (its bottom loop, mac10_parts_build.py)
@@ -432,7 +459,7 @@ if __name__ == "__main__":
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
-            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap"}.get(variant, "arms")
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

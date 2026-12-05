@@ -1,0 +1,47 @@
+{
+ "barrel_in": 3.7795275590551185,
+ "overall_length_mm": 177.2,
+ "height_with_mag_mm": 119.49379585479232,
+ "sight_front": [
+  0.0,
+  0.0885,
+  0.0169
+ ],
+ "sight_rear": [
+  0.0,
+  -0.0615,
+  0.0169
+ ],
+ "sight_radius_mm": 150.0,
+ "sight_height_mm": 16.9,
+ "slide_top_m": 0.0125,
+ "slide_travel_m": 0.046,
+ "muzzle_y": 0.09559999999999999,
+ "optic_cut": {
+  "y": [
+   -0.054,
+   -0.021
+  ],
+  "floor_m": 0.010400000000000001
+ },
+ "grip": {
+  "angle": 22.0,
+  "front": [
+   -11.0,
+   -44.0
+  ],
+  "depth": 52.0,
+  "half_width": 16.0
+ },
+ "trigger_face": [
+  0.0054,
+  -0.034
+ ],
+ "trigger_reach_mm": 68.44354436088278,
+ "mag_axis": [
+  0.0,
+  -0.9271838545667874,
+  0.374606593415912
+ ],
+ "mag13_extra_mm": 18.0
+}

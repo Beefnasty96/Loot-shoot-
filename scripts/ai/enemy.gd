@@ -120,12 +120,22 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 	if weapon == "pistol":
 		var loads := [AmmoDB.get_ammo("45_1_fmj230"), AmmoDB.get_ammo("45_2_jhp230"), AmmoDB.get_ammo("45_3_jhp185p")]
 		var load_type: AmmoType = loads[rng.randi() % loads.size()]
-		weapon_item = InvItem.pistol(load_type, 7, true)
-		# Some carry a few aftermarket bits.
-		if rng.randf() < 0.25:
-			weapon_item.mods["grips"] = InvItem.create("grips_1911_rubber")
-		if rng.randf() < 0.15:
-			weapon_item.mods["sights"] = InvItem.create("sights_1911_night")
+		# About one in three carries a Glock 30 instead, now and then with the 13-rounder.
+		# (Its own generator, seeded from the level's without drawing from it, so the
+		# rest of a generated layout doesn't change.)
+		var grng := RandomNumberGenerator.new()
+		grng.seed = hash(rng.state)
+		if grng.randf() < 0.3:
+			weapon_item = InvItem.glock30(load_type, 10, true)
+			if grng.randf() < 0.2:
+				weapon_item.wpn_mag = InvItem.magazine(load_type, 13, "mag_g21")
+		else:
+			weapon_item = InvItem.pistol(load_type, 7, true)
+			# Some carry a few aftermarket bits.
+			if rng.randf() < 0.25:
+				weapon_item.mods["grips"] = InvItem.create("grips_1911_rubber")
+			if rng.randf() < 0.15:
+				weapon_item.mods["sights"] = InvItem.create("sights_1911_night")
 		model.equipment.arm(weapon_item)
 		_stats = WeaponDB.stats(weapon_item)
 		for i in rng.randi_range(1, 2):            # spare magazines in their pockets (lootable)
