@@ -13,11 +13,11 @@ wide, 35 mm wide overall, 122 mm high with the magazine, 96 mm barrel, 150 mm si
 Same space as the other builders: mm -> m, +Y = muzzle, +Z = up, +X = right, breech face
 at Y = 0, bore at Z = 0; exported Y-up so Godot sees -Z forward.
 
-Shapes: the slide is extruded from its real cross-section (flat sides, the 45 degree top
-chamfers) with the nose bevelled; the grip is lofted from rounded sections square to its
-axis (the D-shaped front strap with its two finger grooves, flatter back strap, the flare
-at the bottom); the trigger guard is a rounded bar along its outline (the square front
-with the little hook); the frame carries the Gen4 rough texture as a normal map.
+Shapes: angular, like the real gun. The slide is extruded from its real cross-section
+(flat sides, the 45 degree top chamfers) with the nose bevelled; the grip is lofted from
+flat-sided, corner-chamfered sections square to its axis (two shallow finger grooves,
+the flare at the bottom); the trigger guard is a flat band (the square front with the
+little hook); the grip carries the Gen4 rough texture as a normal map.
 
 Game nodes: Frame, Slide (origin at 0 so parts on it are built in gun space; it carries
 the sights, the Barrel, the MosCover plate over the optic cut and the Muzzle, SightFront,
@@ -32,7 +32,7 @@ import sys
 import bpy  # noqa: F401  (first: it provides bmesh and mathutils)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from m500_build import S, bevel, box, cut, cyl, from_data, join, material, prism_yz, reset, ring_loft, smooth  # noqa: E402
+from m500_build import S, bevel, box, cut, cyl, join, material, prism_yz, reset, ring_loft, smooth, sweep  # noqa: E402
 from m1911_build import prism_xz, uv_box  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 
@@ -79,7 +79,7 @@ def magazine(name, length, mats):
     steel, poly, dark = mats
     body = prism_yz(name + "Body", [axp(-1.0, -MAG_HD), axp(-1.0, MAG_HD), axp(length, MAG_HD), axp(length, -MAG_HD)],
                     -MAG_HW, MAG_HW, poly)
-    bevel(body, 3.0, 2)
+    bevel(body, 2.0, 1)
     lips = prism_yz(name + "Lips", [axp(-3.0, -MAG_HD + 6), axp(-3.0, MAG_HD - 4), axp(0.0, MAG_HD - 4), axp(0.0, -MAG_HD + 6)],
                     -MAG_HW + 2.5, MAG_HW - 2.5, steel)
     follower = prism_yz(name + "Top", [axp(-0.5, -MAG_HD + 3), axp(-0.5, MAG_HD - 2), axp(0.5, MAG_HD - 2), axp(0.5, -MAG_HD + 3)],
@@ -131,34 +131,11 @@ def rtf_material():
     return m
 
 
-def se(c, s, a, b, pa=2.6, pb=2.6):
-    """A superellipse point: half sizes a (x) and b, exponents for each."""
-    return (a * math.copysign(abs(c) ** (2 / pa), c), b * math.copysign(abs(s) ** (2 / pb), s))
-
-
-def pipe(name, path, hx, hn, mat, n=16, p=2.8):
-    """A rounded bar (half width hx across X, half thickness hn) along a y-z path."""
-    from mathutils import Vector
-    rings = []
-    m = len(path)
-    for i, (y, z) in enumerate(path):
-        ya, za = path[max(0, i - 1)]
-        yb, zb = path[min(m - 1, i + 1)]
-        t = Vector((yb - ya, zb - za)).normalized()
-        nv = Vector((-t.y, t.x))
-        ring = []
-        for k in range(n):
-            a = 2 * math.pi * k / n
-            x, d = se(math.cos(a), math.sin(a), hx, hn, p, p)
-            ring.append((x, y + nv.x * d, z + nv.y * d))
-        rings.append(ring)
-    return ring_loft(name, rings, mat)
-
-
 def grip_loft(mat, dark):
-    """The grip: rounded sections square to its axis, from inside the frame down to the
-    bottom (square to the axis too). The front strap is D-shaped with two finger grooves,
-    the back strap flatter; the bottom flares a little at the magazine well."""
+    """The grip: flat-sided sections square to its axis (a rectangle with its corners
+    chamfered off - bigger chamfers at the front strap), from inside the frame down to
+    the bottom (square to the axis too). Two shallow finger grooves down the front strap,
+    the bottom flares a little at the magazine well, the top narrows into the frame."""
     zc0 = -24.0
     c0 = (GRIP_FRONT[0] + (zc0 - 26.0 * F[1] - GRIP_FRONT[1]) * math.tan(GRIP_A) - 26.0 * F[0], zc0)
     zb = FRONT_BOT_Z + GRIP_DEPTH * math.sin(GRIP_A)
@@ -171,21 +148,19 @@ def grip_loft(mat, dark):
         c = (c0[0] + D[0] * u, c0[1] + D[1] * u)
         bf = GRIP_DEPTH / 2.0
         # Finger grooves on the front strap (the G30's two), the undercut under the guard.
-        bf += 1.3 * math.cos((u - 32.0) / 18.0 * 2 * math.pi) * (1.0 if 14.0 < u < 62.0 else 0.0)
+        bf += 0.8 * math.cos((u - 32.0) / 18.0 * 2 * math.pi) * (1.0 if 14.0 < u < 62.0 else 0.0)
         bf -= 1.2 * max(0.0, 1.0 - abs(u - 8.0) / 6.0)
         flare = max(0.0, (u - (u_end - 7.0)) / 7.0) * 1.2
         # Up top it narrows into the frame (13 mm a side), hidden inside the band and tang.
         narrow = min(1.0, max(0.0, (u - 2.0) / 12.0))
         hw, bb = 12.8 + (GRIP_HW - 12.8) * narrow + flare, GRIP_DEPTH / 2.0 + flare
         bf += flare
-        ring = []
-        for k in range(28):
-            a = 2 * math.pi * k / 28
-            co, si = math.cos(a), math.sin(a)
-            x, v = se(co, si, hw, bf if si > 0 else bb, 2.9, 2.3 if si > 0 else 3.4)
-            ring.append((x, c[0] + F[0] * v, c[1] + F[1] * v))
-        rings.append(ring)
+        cf, cb = 6.0, 4.0                    # chamfers: front strap corners, back strap corners
+        sec = [(hw - cf, bf), (hw, bf - cf), (hw, -bb + cb), (hw - cb, -bb),
+               (-hw + cb, -bb), (-hw, -bb + cb), (-hw, bf - cf), (-hw + cf, bf)]
+        rings.append([(x, c[0] + F[0] * v, c[1] + F[1] * v) for x, v in sec])
     ob = ring_loft("Grip", rings, mat)
+    smooth(ob, 30.0)                                  # flat sides, crisp chamfer edges
     ob.data.materials.append(dark)
     ob.data.polygons[-1].material_index = 1          # the magazine well's mouth
     uv_box(ob, 8.0)
@@ -296,8 +271,10 @@ def build():
     for sx in (-1, 1):
         cut(band, box("ThumbRest%d" % sx, sx * 12.9, sx * 15.0, -34.0, -6.0, -27.0, -21.0, frame_mat))
     # The trigger guard: a rounded bar, square in front with the little hook at the bottom.
-    guard = pipe("Guard", [(45.0, -27.0), (46.0, -36.0), (46.6, -44.0), (47.6, -48.0), (46.0, -50.6), (41.0, -52.0), (30.0, -52.0),
-                           (14.0, -51.6), (2.0, -50.8), (-5.0, -49.0), (-9.5, -46.0), (-11.0, -42.0)], 6.0, 3.9, frame_mat)
+    # The trigger guard: a flat polymer band, square in front with the little hook at the bottom.
+    guard = sweep("Guard", [(46.0, -27.0), (46.6, -44.0), (47.6, -48.2), (45.6, -50.8), (38.0, -52.0), (8.0, -51.6),
+                            (-6.0, -49.5), (-11.5, -45.0)], 11.5, 7.0, frame_mat)
+    bevel(guard, 1.2, 1)
     grip = grip_loft(grip_mat, dark)
     # The tang (beavertail) over the web of the hand.
     tail = prism_yz("Beavertail", [(-55.0, -15.6), (-55.0, -27.0), (-62.0, -27.5), (-70.0, -25.5), (-76.0, -22.5), (-80.5, -19.5),
@@ -327,7 +304,8 @@ def build():
     frame = join([frame, grip], "Frame")
 
     # ---------------- trigger: the curved shoe with the safety lever in its face.
-    shoe = pipe("TriggerShoe", [(8.0, -20.0), (7.4, -26.0), (6.0, -31.0), (5.4, -35.5), (6.0, -40.0), (8.2, -44.5)], 2.9, 1.8, frame_mat, n=12)
+    shoe = sweep("TriggerShoe", [(8.0, -20.0), (7.0, -27.0), (5.6, -33.0), (5.6, -39.0), (8.3, -44.6)], 5.6, 3.4, frame_mat)
+    bevel(shoe, 0.6, 1)
     safety = prism_yz("TrigSafety", [(4.6, -28.5), (5.6, -28.5), (4.6, -38.0), (3.6, -37.0)], -0.75, 0.75, frame_mat)
     trigger = join([shoe, safety], "Trigger")
     pivot(trigger, (0.0, 8.0, -21.0))
