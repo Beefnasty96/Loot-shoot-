@@ -33,7 +33,11 @@ var view: View = View.FIRST
 var shoulder := 1.0          ## +1 = right shoulder, -1 = left.
 var sprinting := false
 var crouching := false
+var ducked := false           ## Down behind low cover (lower than a crouch).
 var aiming := false
+var cover: Cover              ## Snap to cover (A at furniture, a wall, a door frame).
+var cover_hint: Dictionary = {}   ## The cover A would snap you to (for the HUD prompt).
+var _cover_probe_t := 0.0
 var lean := 0.0
 var _lean_latch := 0            ## Toggle-lean state: -1 left, 0 upright, 1 right.
 var pitch := 0.0
@@ -83,6 +87,7 @@ var _climb := {}
 
 func _ready() -> void:
 	add_to_group("player")
+	cover = Cover.new(self)
 	_build()
 	_apply_view()
 
@@ -189,6 +194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_view"):
 		view = View.THIRD if view == View.FIRST else View.FIRST
 		_apply_view()
+	elif cover.active and (event.is_action_pressed("interact") or event.is_action_pressed("crouch") or event.is_action_pressed("sprint")):
+		cover.leave()   # A, B or sprint gets you out of cover
 	elif event.is_action_pressed("sprint"):
 		var moving := _move_input().length() > 0.2
 		if view == View.THIRD and not moving:
@@ -213,6 +220,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var target := interact_target()
 		if target and target.has_method("use"):
 			target.use(self)
+		elif not vitals.dead:
+			var c := cover.probe()
+			if not c.is_empty():
+				cover.enter(c)
+				cover_hint = {}
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -465,8 +477,18 @@ func _process(delta: float) -> void:
 	if sprinting:
 		lean_target = 0.0
 		_lean_latch = 0
+	if cover.active:
+		cover.face(delta)
+		if cover.side != 0:
+			lean_target = cover.lean_for()
+	else:
+		# What A would snap you to (a few times a second, for the prompt).
+		_cover_probe_t -= delta
+		if _cover_probe_t <= 0.0:
+			_cover_probe_t = 0.15
+			cover_hint = cover.probe() if (ladder == null and not ui_locked and interact_target() == null) else {}
 	# Crouch: tap B to toggle, or hold it (Settings.toggle_crouch).
-	if not Settings.toggle_crouch:
+	if not Settings.toggle_crouch and not cover.active:
 		var want := Input.is_action_pressed("crouch") and not ui_locked and not sprinting
 		if want != crouching:
 			_set_crouch(want)
@@ -474,6 +496,12 @@ func _process(delta: float) -> void:
 
 	# Smooth crouch height and eye height.
 	var target_eye := EYE_CROUCH if crouching else EYE_STAND
+	if ducked:
+		target_eye = cover.duck_eye()
+	# The body can only crouch so low: behind low cover, sink it the rest of the way
+	# (it and its hitboxes stay under the cover's top).
+	var sink := -clampf(1.4 - cover.top, 0.0, 0.5) if ducked else 0.0
+	_model.position.y = move_toward(_model.position.y, sink, delta * 2.0)
 	var eye := lerpf(head.position.y, target_eye, minf(1.0, delta * 10.0))
 
 	# Small head bob in first person while moving on the ground.
@@ -515,8 +543,19 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	var input := _move_input()
 	if ladder:
+		if cover.active:
+			cover.leave()
 		_climb_step(input, delta)
 		return
+	if cover.active:
+		if vitals.dead:
+			cover.leave()
+		elif cover.step(input, aiming, delta):
+			sprinting = false
+			if not is_on_floor():
+				velocity.y -= _gravity * delta
+			move_and_slide()
+			return
 	if input.length() < 0.1:
 		sprinting = false
 
@@ -609,6 +648,32 @@ func ads_fov() -> float:
 			return rad_to_deg(2.0 * atan(tan(deg_to_rad(float(s.fov)) / 2.0) / SCOPE_FILL))
 		zoom = maxf(zoom, float(s.get("magnification", 1.0)))
 	return rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov) / 2.0) / zoom))
+
+
+## Down behind low cover (body `h` tall, lower than a crouch), or back up to a crouch.
+func set_duck(on: bool, h := CROUCH_HEIGHT) -> void:
+	if on:
+		ducked = true
+		crouching = true
+		_height = h
+	else:
+		ducked = false
+		crouching = false
+		_height = STAND_HEIGHT
+		if _blocked_above():
+			crouching = true
+			_height = CROUCH_HEIGHT
+	_shape.height = _height
+	_collision.position.y = _height / 2.0
+
+
+## The heights above your feet the AI looks for and aims at.
+func target_heights() -> Array:
+	var h := cover.target_heights() if cover else []
+	if not h.is_empty():
+		return h
+	var c := 0.6 if crouching else 1.0
+	return [1.55 * c, 1.15 * c, 0.6]
 
 
 func _set_crouch(on: bool) -> void:

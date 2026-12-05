@@ -259,6 +259,11 @@ func _clear(from: Vector3, to: Vector3) -> bool:
 
 func _target_points() -> Array[Vector3]:
 	var p := target.global_position
+	if target.has_method("target_heights"):
+		var out: Array[Vector3] = []
+		for h: float in target.target_heights():
+			out.append(p + Vector3(0, h, 0))
+		return out
 	var crouch := 0.6 if ("crouching" in target and target.crouching) else 1.0
 	return [p + Vector3(0, 1.55 * crouch, 0), p + Vector3(0, 1.15 * crouch, 0), p + Vector3(0, 0.6, 0)]
 
