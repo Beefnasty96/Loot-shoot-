@@ -4,7 +4,8 @@ extends RefCounted
 ## (sources noted per load): .45 ACP from a 5" barrel, 5.56 NATO from a 20" barrel
 ## (a 14.5" M4 loses ~35 fps per inch of that), 12 gauge from a 30" barrel,
 ## 9x19mm from a 4" pistol barrel (an 8.9" MP5 adds ~28 fps an inch: ~1,290 fps for NATO ball),
-## .308 Winchester from the 24" SAAMI test barrel (a 20" Remington 700 loses ~25 fps an inch).
+## .308 Winchester from the 24" SAAMI test barrel (a 20" Remington 700 loses ~25 fps an inch),
+## 7.62x39mm from the AKM's own 16.3" (415 mm) barrel, the usual test length for it.
 ## Add new calibers the same way.
 
 static var _cache: Dictionary = {}
@@ -213,6 +214,7 @@ static func _ensure() -> void:
 		disintegrates_on_hard = true, hard_barrier_factor = 1.0, ricochet_factor = 0.0,
 		notes = "Breaks into powder on steel and masonry: no ricochets in close quarters, no hard-cover penetration."})
 	_add_308()
+	_add_762x39()
 
 
 static func _add_308() -> void:
@@ -262,6 +264,50 @@ static func _add_308() -> void:
 		yaw_neck_in = 7.0, frag_min_fps = 0.0, tumble_wound_ratio = 1.7,
 		hard_barrier_factor = 0.45, ricochet_factor = 0.85,
 		notes = "Armour-piercing, black tip: a hardened steel core punches through steel plate, cars and masonry."})
+
+
+static func _add_762x39() -> void:
+	var T := AmmoType.Construction
+	# 7.62x39mm M43. Velocities from the AKM's 415 mm (16.3 in) barrel, ~20 fps per inch
+	# either way. Bullets are .310-.311 in. The steel-core M43 is famously stable in
+	# tissue: it goes ~10 in (26 cm) before it yaws, and it doesn't fragment.
+	# 1. 57-N-231 "PS": 8 g (123gr) FMJ boat-tail, mild steel core, 710 m/s (2,330 fps).
+	_add({id = "762_1_ps", display_name = "57-N-231 123gr ball (PS)", short_name = "PS", caliber = "7.62x39",
+		construction = T.FMJ, mass_grains = 123.0, muzzle_fps = 2330.0, reference_barrel_in = 16.3, fps_per_inch = 20.0,
+		dispersion_moa = 3.0, vel_sd_fps = 30.0, bc_g1 = 0.30, diameter_in = 0.311,
+		gel_unexpanded_in = 26.0, gel_nose_in = 80.0, hard_ref_in = 40.0,
+		yaw_neck_in = 10.2, tumble_wound_ratio = 1.9, hard_barrier_factor = 0.85, ricochet_factor = 1.0,
+		notes = "Soviet ball, mild steel core. Goes deep and through a lot of cover, but it stays nose-first for 10 in of tissue: small wounds up close."})
+	# 2. M67 (Yugoslav): 123gr lead core, no steel insert, ~2,360 fps. Shorter and flatter
+	#    based: it yaws about 6.7 in (17 cm) sooner than the M43 - big wounds early.
+	_add({id = "762_2_m67", display_name = "M67 123gr ball (lead core)", short_name = "M67", caliber = "7.62x39",
+		construction = T.FMJ, mass_grains = 123.0, muzzle_fps = 2360.0, reference_barrel_in = 16.3, fps_per_inch = 20.0,
+		dispersion_moa = 3.2, vel_sd_fps = 30.0, bc_g1 = 0.28, diameter_in = 0.311,
+		gel_unexpanded_in = 22.0, gel_nose_in = 70.0, hard_ref_in = 30.0,
+		yaw_neck_in = 3.5, tumble_wound_ratio = 2.1, hard_barrier_factor = 1.0, ricochet_factor = 1.0,
+		notes = "Lead-core ball that yaws early: much worse wounds than PS inside a few inches. Softer core: less through steel."})
+	# 3. 7N23 "BP": 8 g with a hardened steel penetrator, 730 m/s (2,395 fps).
+	_add({id = "762_3_7n23", display_name = "7N23 123gr AP (BP)", short_name = "AP", caliber = "7.62x39",
+		construction = T.PENETRATOR, mass_grains = 123.0, muzzle_fps = 2395.0, reference_barrel_in = 16.3, fps_per_inch = 20.0,
+		dispersion_moa = 3.0, vel_sd_fps = 30.0, bc_g1 = 0.31, diameter_in = 0.311,
+		gel_unexpanded_in = 28.0, gel_nose_in = 90.0, hard_ref_in = 60.0,
+		yaw_neck_in = 10.0, tumble_wound_ratio = 1.8, hard_barrier_factor = 0.5, ricochet_factor = 0.85,
+		notes = "Armour-piercing: a hardened steel core punches steel plate, car bodies and brick. Wounds like PS."})
+	# 4. 57-N-231U "US": 12.5 g (193gr) subsonic, ~300 m/s (985 fps), for the suppressed
+	#    AKM (PBS-1). Heavy and slow: no crack through a can, a big arc past 100 m.
+	_add({id = "762_4_us", display_name = "US 193gr subsonic", short_name = "US", caliber = "7.62x39",
+		construction = T.FMJ, mass_grains = 193.0, muzzle_fps = 985.0, reference_barrel_in = 16.3, fps_per_inch = 6.0,
+		dispersion_moa = 3.5, vel_sd_fps = 15.0, bc_g1 = 0.34, diameter_in = 0.311,
+		gel_unexpanded_in = 24.0, gel_nose_in = 40.0, hard_ref_in = 18.0,
+		yaw_neck_in = 8.0, tumble_wound_ratio = 1.5, hard_barrier_factor = 1.2, ricochet_factor = 1.1,
+		notes = "Subsonic: through a suppressor it's just a thump and the action. Drops fast past 100 m; poor through cover."})
+	# 5. 123gr soft point (hunting): expands to ~.55 in, ~15 in of gel, ~2,350 fps.
+	_add({id = "762_5_sp", display_name = "123gr soft point", short_name = "SP", caliber = "7.62x39",
+		construction = T.JHP, mass_grains = 123.0, muzzle_fps = 2350.0, reference_barrel_in = 16.3, fps_per_inch = 20.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0, bc_g1 = 0.27, diameter_in = 0.311,
+		expanded_in = 0.55, expand_min_fps = 1600.0, gel_expanded_in = 15.0, gel_unexpanded_in = 22.0,
+		hard_barrier_factor = 1.3, ricochet_factor = 0.8,
+		notes = "Hunting load: mushrooms and stays in the target. Soft lead nose: poor through steel and glass."})
 
 
 static func _add(fields: Dictionary) -> void:

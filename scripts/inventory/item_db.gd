@@ -56,6 +56,13 @@ static func _ensure() -> void:
 	stanag.caliber = "5.56 NATO"
 	stanag.mag_family = "stanag"
 	stanag.scene_path = "res://assets/weapons/stanag/stanag.glb"
+	# AKM: the 30-round steel magazine (ribbed sides, a rock-in lug at the front).
+	var akmag := _add("mag_akm", "AK magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.33, 1, 25,
+		"Steel 30-round 7.62x39 magazine, curved, ribbed down the sides. Fits any AK in 7.62x39.")
+	akmag.mag_capacity = 30
+	akmag.caliber = "7.62x39"
+	akmag.mag_family = "ak_762"
+	akmag.scene_path = "res://assets/weapons/akm/akm_mag.glb"
 	# The Mossberg 500's tube: part of the gun (it can't come off), 5 shells, any mix of loads.
 	var tube := _add("tube_m500", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")
@@ -114,13 +121,13 @@ static func _ensure() -> void:
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win"):
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for("7.62x39"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_"}.get(a.caliber, "ammo_")
+		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", "7.62x39": "ammo_762_"}.get(a.caliber, "ammo_")
 		r.icon_path = ICONS % (prefix + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")

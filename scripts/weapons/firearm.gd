@@ -1148,7 +1148,8 @@ func _animate(delta: float) -> void:
 			var target := deg_to_rad(-105.0) if dust_open else 0.0
 			d.dust.rotation.z = move_toward(d.dust.rotation.z, d.dust_rest.z + target, delta * 30.0)
 		if d.selector:
-			var ang := {"safe": 0.0, "semi": 90.0, "burst": 135.0, "auto": 180.0}.get(mode, 90.0) as float
+			var angles: Dictionary = rig.get("selector_angles", {"safe": 0.0, "semi": 90.0, "burst": 135.0, "auto": 180.0})
+			var ang := float(angles.get(mode, 90.0))
 			d.selector.rotation = d.selector_rest + Vector3(deg_to_rad(ang), 0, 0)
 		if d.hammer:
 			var down := hammer_down or (_cycle < 0.15 and not slide_locked)

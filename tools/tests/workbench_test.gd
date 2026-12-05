@@ -108,7 +108,8 @@ func _process(_d: float) -> bool:
 		for i in 3000:
 			var it: InvItem = WeaponDB.loot_part(rng)
 			counts[it.def.id] = counts.get(it.def.id, 0) + 1
-		check(counts.get("supp_556", 0) < 60 and counts.get("handguard_m4_std", 0) > 200,
+		# (Relative: the table grows with every gun's parts.)
+		check(counts.get("supp_556", 0) < 60 and counts.get("handguard_m4_std", 0) > 6 * maxi(1, counts.get("supp_556", 0)),
 			"parts loot: suppressor %d / 3000, ribbed handguard %d / 3000" % [counts.get("supp_556", 0), counts.get("handguard_m4_std", 0)])
 		check(counts.size() == WeaponDB.LOOT_PARTS.size(), "every loot part turns up")
 		var guns_ok := true

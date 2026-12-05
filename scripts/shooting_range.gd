@@ -440,12 +440,19 @@ func _build_supply() -> void:
 		crate.add(InvItem.rounds(a.id, 20))
 	crate.add(InvItem.rounds("308_2_m118lr", 20))
 	crate.add(InvItem.rounds("308_3_168smk", 20))
+	# 7.62x39 for the AKM: two loaded mags and 50 loose rounds of each load, two empties.
+	for a in AmmoDB.all_for("7.62x39"):
+		for i in 2:
+			crate.add(InvItem.magazine(a, 30, "mag_akm"))
+		crate.add(InvItem.rounds(a.id, 50))
+	for i in 2:
+		crate.add(InvItem.magazine(null, 0, "mag_akm"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
 		crate.add(InvItem.rounds(a.id, 20))
 	# Gun parts bench: attachments for the 1911, 8-round mags and a spare pistol.
-	var bench := LootContainer.new("Gun parts", 10, 12)
+	var bench := LootContainer.new("Gun parts", 12, 14)
 	bench.position = Vector3(-4.6, 0.45, 17.2)
 	bench.set_meta("material", "wood_crate")
 	var bm := MeshInstance3D.new()
@@ -465,7 +472,7 @@ func _build_supply() -> void:
 			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
 			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500",
 			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light", "scope_mildot",
-			"supp_mac10", "strap_mac10", "rail_mac10", "barrel_g30_threaded", "plate_g30_rmr", "rds_pistol"]:
+			"supp_mac10", "strap_mac10", "rail_mac10", "barrel_g30_threaded", "plate_g30_rmr", "rds_pistol", "supp_762", "mount_ak"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())
@@ -474,6 +481,8 @@ func _build_supply() -> void:
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
+	# An AKM with PS in it (chamber empty: charge it).
+	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.
 	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))

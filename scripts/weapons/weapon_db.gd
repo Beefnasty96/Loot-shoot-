@@ -120,6 +120,33 @@ const WEAPONS := {
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
 	},
+	"akm": {
+		name = "AKM", kind = "rifle", slot = "primary", caliber = "7.62x39", action = "auto", modes = ["semi", "auto"], rpm = 600,
+		barrel_in = 16.3, weight = 3.1, size = Vector2i(5, 2), ergo = 48, recoil = 1.3, moa = 2.5,
+		scene = "res://assets/weapons/akm/akm.glb", sound = "shot_762", value = 1500,
+		description = "Kalashnikov's modernized rifle in 7.62x39: stamped receiver, wood stock and handguards, 16.3 in barrel with the slant brake, 30-round steel magazines. Hits harder and kicks harder than the M4; the brake pulls the muzzle down and right. A dovetail down the left side takes a side mount. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.105, cycle = 0.1, reload = 2.6, reload_empty = 3.1, mag_axis = Vector3(0.0, -0.957, -0.29),
+			mag_drop = 0.24, zero_m = 91.44, zero_ammo = "762_1_ps", casing = Vector2(0.0056, 0.039), flash = 0.17,
+			recoil_k = 0.5, view_kick = 0.15, bloom = 0.26, sight_hold = 0.07, hip_spread = 1.25, auto_climb = 1.0,
+			# The safety lever on the right: safe at the top, auto in the middle, semi at the bottom.
+			selector_angles = {safe = 0.0, auto = -11.0, semi = -22.0},
+			view = {
+				hip = Vector3(0.12, -0.13, -0.27), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0485, -0.239), sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.04), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_akm.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.07, 0.17), right = Vector3(0.018, -0.075, 0.21), left = Vector3(-0.03, -0.02, -0.13)},
+		},
+		slots = {
+			# The 14x1 left-hand thread: the slant brake, or a can. bare_z: the end of the barrel.
+			muzzle = {accepts = ["muzzle_akm"], default = "brake_ak", at = Vector3(0.0, 0.0, -0.4075), bare_z = -0.415},
+			# The dovetail rail down the left side of the receiver.
+			mount = {accepts = ["mount_ak"]},
+			magazine = {accepts = ["ak_762"], magazine = true},
+		},
+	},
 	"m500": {
 		name = "Mossberg 500", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "pump", modes = ["pump"], rpm = 0,
 		barrel_in = 18.5, weight = 1.71, size = Vector2i(6, 2), ergo = 46, recoil = 1.0, moa = 4.0,   # slug accuracy from the bead; buckshot patterns are the load's own
@@ -421,13 +448,26 @@ const PARTS := {
 		scene = "res://assets/weapons/parts/plate_g30_rmr.glb", value = 60,
 		description = "Screws into the slide's optic cut in place of the cover plate (workbench) and takes a pistol red dot.",
 		slots = {optic = {accepts = ["optic"], ids = ["rds_pistol"], at = Vector3(0.0, 0.0124, 0.0375), parent = "Slide"}}},
+	# --- AKM. The slant brake is a piece of its own model; the can and the side mount are
+	#     built in gun space by akm_parts_build.py (the can from its back face).
+	"brake_ak": {name = "AKM slant brake", type = "muzzle_akm", weight = 0.03, recoil = -0.08, scene = "", model_node = "Brake",
+		size = Vector2i(1, 1), value = 20,
+		description = "The AKM's slant-cut compensator: the gas pushes the muzzle down and left against the climb in auto."},
+	"supp_762": {name = "7.62x39 suppressor", type = "muzzle_akm", field = true, weight = 0.55, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
+		loudness = 0.4, loudness_sub = 0.22, recoil = -0.15, ergo = -8, length = 0.19, flash = false, sound = "shot_762_supp", on_mount = true,
+		scene = "res://assets/weapons/parts/supp_762.glb", value = 950,
+		description = "A 7.5 in can on the AK's left-hand thread in place of the brake. Ball ammo still cracks past (it's supersonic): about 40% as loud. With US subsonic it's just a thump and the action."},
+	"mount_ak": {name = "AK side-rail optic mount", type = "mount_ak", field = true, weight = 0.25, ergo = -2, size = Vector2i(2, 1),
+		scene = "res://assets/weapons/parts/mount_ak.glb", value = 160,
+		description = "Clamps on the dovetail down the left of the receiver and holds a Picatinny rail over the top cover. Takes the red dot, holo or 4x. Comes off in seconds; the irons are under it.",
+		slots = {optic = {accepts = ["optic"], at = Vector3(0.0, 0.044, 0.08)}}},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "ak_762": "7.62x39"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -620,6 +660,7 @@ const LOOT_PARTS := [
 	["claw_mp5", 5], ["stock_mp5_a3", 4], ["handguard_mp5_light", 3], ["supp_mp5", 2],
 	["strap_mac10", 5], ["rail_mac10", 4], ["supp_mac10", 1],
 	["barrel_g30_threaded", 3], ["plate_g30_rmr", 3], ["rds_pistol", 2],
+	["mount_ak", 4], ["supp_762", 1],
 ]
 
 
@@ -651,7 +692,18 @@ static func loot_machine_pistol(rng: RandomNumberGenerator) -> InvItem:
 static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 	var gun: InvItem
 	var roll := rng.randf()
-	if roll < 0.3:
+	if roll >= 0.5 and roll < 0.68:
+		# An AKM, sometimes with a side mount and an optic on it.
+		var sevens := AmmoDB.all_for("7.62x39")
+		gun = InvItem.ak(sevens[rng.randi() % sevens.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+		if rng.randf() < 0.25:
+			var mnt := InvItem.create("mount_ak")
+			mnt.mods.optic = InvItem.create(["rds_micro", "holo", "prism_4x"][rng.randi() % 3])
+			gun.mods.mount = mnt
+		if rng.randf() < 0.05:
+			gun.mods.muzzle = InvItem.create("supp_762")
+		return gun
+	if roll < 0.25:
 		var nines := AmmoDB.all_for("9x19mm")
 		gun = InvItem.smg(nines[rng.randi() % nines.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.3:
@@ -672,7 +724,7 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		if rng.randf() < 0.6:
 			gun.mods.optic = InvItem.create("scope_mildot")
 		return gun
-	if roll < 0.6:
+	if roll < 0.5:
 		var loads := AmmoDB.all_for("5.56 NATO")
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:

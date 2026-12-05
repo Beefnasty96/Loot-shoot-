@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|akm]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -444,6 +444,8 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("mp5", "mp5_dims.json"))
     elif variant == "bolt":           # the Remington 700 (r700_build.py writes its grip and forend)
         rig, arms = build_rifle_arms(("r700", "r700_dims.json"))
+    elif variant == "akm":            # the AKM (akm_build.py writes its grip and lower handguard)
+        rig, arms = build_rifle_arms(("akm", "akm_dims.json"))
     elif variant == "glock30":        # the Glock 30: the pistol hold on its 22 degree, 52 mm grip (glock30_build.py)
         pistol_grip(22.0, (-6.3, -32.3), 52.0, (0.0, 7.5, 1.0))
         rig, arms = build_arms()
@@ -459,7 +461,7 @@ if __name__ == "__main__":
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
-            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30"}.get(variant, "arms")
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "akm": "arms_akm"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

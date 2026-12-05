@@ -293,3 +293,24 @@ save("scope_click.wav", pad(mix(burst(0.008, 3000, 0.0001, 0.002) * 0.6, ring(42
 hitp = burst(0.01, 2000, 0.0001, 0.003) * 1.2
 bell = mix(ring(1180, 1.4, 0.35, 0.9), ring(2730, 1.0, 0.22, 0.5), ring(4410, 0.7, 0.12, 0.3), ring(640, 1.2, 0.3, 0.35))
 save("steel_ring.wav", pad(hitp, 1.4) + bell, 0.85)
+
+# --- 7.62x39 from the AKM's 16.3 in barrel: between the 5.56 and the .308 - a hard
+#     crack, a heavier, rounder blast and boom than 5.56, and the AK's long-stroke piston
+#     and carrier slamming home (a low steel clunk just behind the shot).
+n = noise(1.0)
+crack = highpass(n, 3000) * env(len(n), 0.0002, 0.006) * 2.3
+blast = lowpass(n, 850) * env(len(n), 0.0004, 0.04) * 3.6
+boom = lowpass(n, 180) * env(len(n), 0.001, 0.08) * 4.2
+tail = lowpass(noise(1.0), 1200) * env(len(n), 0.016, 0.28) * 0.9
+clunk = np.roll(pad(mix(burst(0.03, 900, 0.0003, 0.01), ring(1500, 0.1, 0.02, 0.45)), 1.0), int(SR * 0.03))
+save("shot_762.wav", crack + blast + boom + tail + clunk[:len(n)] * 0.6 + ring(85, 1.0, 0.05, 0.9), 0.96)
+
+# --- Suppressed AKM: the can takes the blast; M43 is supersonic so its crack stays, and
+#     the carrier clunks loud. The "US" subsonic load is just a thump and the action.
+n = noise(0.7)
+crack = highpass(n, 3300) * env(len(n), 0.0002, 0.005) * 1.6
+pfft = lowpass(n, 1200) * env(len(n), 0.0005, 0.032) * 1.8
+thud = lowpass(n, 220) * env(len(n), 0.001, 0.045) * 1.5
+clunk = np.roll(pad(mix(burst(0.03, 900, 0.0003, 0.01), ring(1500, 0.1, 0.02, 0.45)), 0.7), int(SR * 0.022))
+save("shot_762_supp.wav", crack + pfft + thud + clunk[:len(n)] * 0.9, 0.8)
+save("shot_762_supp_sub.wav", pfft * 0.8 + thud + clunk[:len(n)] * 1.0, 0.62)
