@@ -185,7 +185,8 @@ def build():
     slide = prism_xz("SlideBody", sec, SLIDE_Y0, SLIDE_Y1, steel)
     bevel(slide, 0.5, 1)
     # Nose: the bottom front cut back at an angle, and a smaller one along the top.
-    cut(slide, prism_yz("NoseCut", [(SLIDE_Y1 - 12.0, SLIDE_BOT - 1.0), (SLIDE_Y1 + 1.0, SLIDE_BOT - 1.0), (SLIDE_Y1 + 1.0, -4.0)],
+    # (Just a few mm: the barrel and the spring's guide rod stay inside the slide.)
+    cut(slide, prism_yz("NoseCut", [(SLIDE_Y1 - 4.5, SLIDE_BOT - 1.0), (SLIDE_Y1 + 1.0, SLIDE_BOT - 1.0), (SLIDE_Y1 + 1.0, SLIDE_BOT + 4.5)],
                         -SLIDE_HW - 1.0, SLIDE_HW + 1.0, steel))
     cut(slide, prism_yz("NoseTop", [(SLIDE_Y1 - 3.0, SLIDE_TOP + 1.0), (SLIDE_Y1 + 1.0, SLIDE_TOP + 1.0), (SLIDE_Y1 + 1.0, SLIDE_TOP - 3.0)],
                         -SLIDE_HW - 1.0, SLIDE_HW + 1.0, steel))
@@ -259,14 +260,16 @@ def build():
 
     # ---------------- frame.
     # Dust cover with the universal rail, from its cross-section.
-    dsec = [(-13.0, -15.5), (13.0, -15.5), (13.0, -22.5), (12.0, -25.0), (10.2, -25.4), (10.2, -27.4), (11.6, -27.7), (11.6, -29.6),
-            (-11.6, -29.6), (-11.6, -27.7), (-10.2, -27.4), (-10.2, -25.4), (-12.0, -25.0), (-13.0, -22.5)]
-    dust = prism_xz("DustCover", dsec, 16.0, 88.0, frame_mat)
-    cut(dust, prism_yz("DustNose", [(84.0, -31.0), (89.0, -31.0), (89.0, -18.0)], -14.0, 14.0, frame_mat))
+    dsec = [(-13.5, -15.5), (13.5, -15.5), (13.5, -23.0), (12.2, -25.0), (10.2, -25.4), (10.2, -27.4), (11.6, -27.7), (11.6, -29.6),
+            (-11.6, -29.6), (-11.6, -27.7), (-10.2, -27.4), (-10.2, -25.4), (-12.2, -25.0), (-13.5, -23.0)]
+    # It starts over the front of the trigger guard (the join hides there) and ends 8 mm
+    # behind the slide's face, its front sloping back underneath.
+    dust = prism_xz("DustCover", dsec, 40.0, 88.0, frame_mat)
+    cut(dust, prism_yz("DustNose", [(84.5, -31.0), (89.0, -31.0), (89.0, -20.0)], -14.0, 14.0, frame_mat))
     cut(dust, box("RailSlot", -13.0, 13.0, 66.0, 70.0, -31.0, -27.4, frame_mat))
     # The band above the trigger, back to the grip: slightly narrower than the slide.
     bsec = [(-13.5, -15.5), (13.5, -15.5), (13.5, -26.0), (12.0, -29.2), (-12.0, -29.2), (-13.5, -26.0)]
-    band = prism_xz("Band", bsec, -62.0, 17.0, frame_mat)
+    band = prism_xz("Band", bsec, -62.0, 41.0, frame_mat)
     # The thumb rests: a shallow shelf moulded in each side above the trigger.
     for sx in (-1, 1):
         cut(band, box("ThumbRest%d" % sx, sx * 12.9, sx * 15.0, -34.0, -6.0, -27.0, -21.0, frame_mat))
