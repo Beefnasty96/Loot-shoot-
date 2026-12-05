@@ -35,7 +35,9 @@ extends RefCounted
 ##   flash_scale (muzzle flash size: a brake makes it bigger, a
 ##   three-prong smaller), model_node (the part is this node of the gun's own model: it's
 ##   hidden when the part comes off), blocks (slots on the same owner it covers: the
-##   carry handle sits over the rear sight's spot on the rail).
+##   carry handle sits over the rear sight's spot on the rail), fold (a folding stock: the
+##   values that replace the part's own while it's pulled out - item meta "extended" -
+##   including model_node, and view: first-person poses over the rig's), view (poses).
 ## Part fields: name, type, weight, size_add (extra squares the gun takes up), ergo,
 ##   recoil (fraction: -0.1 = 10% less), barrel_in, loudness (1 = unsuppressed),
 ##   loudness_sub (a can's loudness with a load that's subsonic from this barrel: no crack),
@@ -171,6 +173,36 @@ const WEAPONS := {
 			# One-piece Picatinny base on the receiver (rail top 27 mm over the bore).
 			optic = {accepts = ["optic"], at = Vector3(0.0, 0.0272, 0.050)},
 			magazine = {accepts = ["box_r700"], magazine = true, required = true, default = "box_r700"},
+		},
+	},
+	"mac10": {
+		name = "Ingram MAC-10", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 1090,
+		barrel_in = 5.75, weight = 2.54, size = Vector2i(2, 2), ergo = 46, recoil = 1.0, moa = 6.0,
+		# (2.84 kg empty with the wire stock, 0.30 of it)
+		scene = "res://assets/weapons/mac10/mac10.glb", sound = "shot_45", value = 1400,
+		description = ".45 ACP machine pistol: fires from an open bolt, about 1,100 rounds a minute, 30-round magazine through the grip, 5.75 in threaded barrel. Peep and post sights 7.6 in apart. The wire stock folds over the top: open the gun (Y) and press Y on the stock to pull it out - steadier and less kick, but longer. Hold Y for semi / auto.",
+		rig = {
+			# open_bolt: the bolt rests back (cocked) and runs forward to fire; it stays
+			# forward when the magazine runs dry (charge it after the reload).
+			anim = "rifle", open_bolt = true, travel = 0.075, cycle = 0.055, reload = 2.2, reload_empty = 2.9, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.2, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.1,
+			recoil_k = 0.46, view_kick = 0.14, bloom = 0.3, sight_hold = 0.09, hip_spread = 1.5, auto_climb = 1.0,
+			view = {
+				# Stock folded: held out in both hands, the eye 12 in behind the peep.
+				hip = Vector3(0.1, -0.125, -0.4), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.035, -0.403), sprint = Vector3(0.05, -0.15, -0.26), sprint_rot = Vector3(-30.0, 30.0, 12.0),
+				reload_pos = Vector3(-0.04, 0.05, -0.04), reload_rot = Vector3(10.0, 10.0, -34.0), kick_pos = Vector3(0.0, 0.008, 0.045), kick_rot = 8.0,
+				arms = "res://assets/viewmodels/arms/arms_mac10.glb",
+			},
+			tp = {pos = Vector3(0.1, -0.28, -0.42), grip = Vector3(0.0, -0.06, 0.04), right = Vector3(0.018, -0.07, 0.05), left = Vector3(-0.03, -0.035, -0.07)},
+		},
+		slots = {
+			stock = {accepts = ["stock_mac10"], default = "stock_mac10"},
+			# The thread ahead of the front plate takes the can. bare_z: the end of the barrel.
+			muzzle = {accepts = ["muzzle_mac10"], at = Vector3(0.0, 0.0, -0.1039), bare_z = -0.1463},
+			strap = {accepts = ["strap_mac10"]},
+			mount = {accepts = ["mount_mac10"]},
+			magazine = {accepts = ["mac10_45"], magazine = true},
 		},
 	},
 	"kabar": {
@@ -321,13 +353,34 @@ const PARTS := {
 		loudness = 0.35, loudness_sub = 0.21, recoil = -0.1, ergo = -6, length = 0.200, flash = false, sound = "shot_9mm_supp", on_mount = true,
 		scene = "res://assets/weapons/parts/supp_mp5.glb", value = 850,
 		description = "Quick-detach can for the 3-lug barrel, 7.9 in long. About a third as loud, no flash. With 147gr subsonic there's no crack either: quieter still."},
+	# --- MAC-10. The stock is a piece of the gun's own model (folded, or pulled out: its
+	#     `fold` values replace its own while the item has meta "extended"); the rest are
+	#     built in gun space by mac10_parts_build.py (the can from its back face).
+	"stock_mac10": {name = "MAC-10 wire stock", type = "stock_mac10", weight = 0.30, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 120,
+		description = "Telescoping wire stock. Folded over the receiver it stays out of the way; pulled out (Y on it in the gun's parts) it goes to your shoulder: much less kick and climb, but the gun is a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.35, ergo = -4, size_add = Vector2i(1, 0), view = {
+			# Shouldered: the eye 3.5 in behind the peep.
+			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.035, -0.192),
+			sprint = Vector3(0.06, -0.16, -0.27), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.5}}},
+	"supp_mac10": {name = "MAC-10 suppressor", type = "muzzle_mac10", field = true, weight = 0.545, size = Vector2i(2, 1), size_add = Vector2i(2, 0),
+		loudness = 0.25, recoil = -0.15, ergo = -8, length = 0.291, flash = false, sound = "shot_45_supp", on_mount = true,
+		scene = "res://assets/weapons/parts/supp_mac10.glb", value = 900,
+		description = "The long Sionics-style can, 11.5 in, screws onto the barrel's thread. .45 is subsonic already: about a quarter as loud, no flash. Something to hold on to, too."},
+	"strap_mac10": {name = "MAC-10 strap", type = "strap_mac10", field = true, weight = 0.04, ergo = 4, recoil = -0.12, size = Vector2i(1, 1),
+		arms = "res://assets/viewmodels/arms/arms_mac10_strap.glb", scene = "res://assets/weapons/parts/strap_mac10.glb", value = 25,
+		description = "A nylon loop from the hook under the barrel to the trigger guard. Your other hand pulls against it: it holds the muzzle down in auto."},
+	"rail_mac10": {name = "MAC-10 rail mount", type = "mount_mac10", field = true, weight = 0.14, ergo = -1, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/rail_mac10.glb", value = 150,
+		description = "Clamps to the sides of the receiver with thumb screws and bridges over the cocking knob. A Picatinny rail for an optic; the irons still show through underneath.",
+		slots = {optic = {accepts = ["optic"], at = Vector3(0.0, 0.050, -0.012)}}},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -376,6 +429,47 @@ static func weapon(id: String) -> Dictionary:
 
 static func part(id: String) -> Dictionary:
 	return PARTS.get(id, {})
+
+
+## A mounted part as it is now: a folding stock that's pulled out (item meta
+## "extended") takes its `fold` values over its own.
+static func part_of(it: InvItem) -> Dictionary:
+	var p := part(it.def.part_id)
+	if p.has("fold") and is_extended(it):
+		var q := p.duplicate()
+		q.merge(p.fold, true)
+		return q
+	return p
+
+
+static func is_extended(it: InvItem) -> bool:
+	return it != null and bool(it.get_meta("extended", false))
+
+
+## The folding stock on this gun (or null).
+static func folding_stock(gun: InvItem) -> InvItem:
+	if gun == null:
+		return null
+	for e: Dictionary in walk(gun):
+		if part((e.item as InvItem).def.part_id).has("fold"):
+			return e.item
+	return null
+
+
+## Fold or pull out a folding stock. Returns the new state.
+static func toggle_fold(stock: InvItem) -> bool:
+	stock.set_meta("extended", not is_extended(stock))
+	return is_extended(stock)
+
+
+## The gun's first-person poses: the rig's, with any part's (a stock pulled out) on top.
+static func view_pose(gun: InvItem) -> Dictionary:
+	var v: Dictionary = (rig(gun.def.weapon_id).view as Dictionary).duplicate()
+	for e: Dictionary in walk(gun):
+		var p := part_of(e.item)
+		if p.has("view"):
+			v.merge(p.view, true)
+	return v
 
 
 ## The slot table of whatever an item is (a weapon or a part).
@@ -472,6 +566,7 @@ const LOOT_PARTS := [
 	["barrel_m500_20", 4], ["sights_1911_night", 4], ["forend_m500_light", 3], ["barrel_1911_threaded", 3],
 	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2], ["scope_mildot", 1],
 	["claw_mp5", 5], ["stock_mp5_a3", 4], ["handguard_mp5_light", 3], ["supp_mp5", 2],
+	["strap_mac10", 5], ["rail_mac10", 4], ["supp_mac10", 1],
 ]
 
 
@@ -489,6 +584,17 @@ static func loot_part(rng: RandomNumberGenerator) -> InvItem:
 
 ## A long gun someone left behind: an MP5, an M4 or a Mossberg, partly loaded, sometimes with
 ## a few parts already on it.
+## A MAC-10 as loot: some magazine in it, sometimes a strap or the can on.
+static func loot_machine_pistol(rng: RandomNumberGenerator) -> InvItem:
+	var loads := AmmoDB.all_for(".45 ACP")
+	var gun := InvItem.machine_pistol(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), false)
+	if rng.randf() < 0.35:
+		gun.mods.strap = InvItem.create("strap_mac10")
+	if rng.randf() < 0.15:
+		gun.mods.muzzle = InvItem.create("supp_mac10")
+	return gun
+
+
 static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 	var gun: InvItem
 	var roll := rng.randf()
@@ -535,8 +641,7 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 ## {kind: "optic"/"irons"/"none", part (optic id), magnification, fov, reticle,
 ##  eye (where your eye goes, gun space: the aimed pose puts the camera there)}.
 static func sight(gun: InvItem) -> Dictionary:
-	var r := rig(gun.def.weapon_id)
-	var iron_eye: Vector3 = -(r.view.aim as Vector3)
+	var iron_eye: Vector3 = -(view_pose(gun).aim as Vector3)
 	var out := {kind = "irons", part = "", magnification = 1.0, fov = 0.0, reticle = {}, eye = iron_eye}
 	var w := weapon(gun.def.weapon_id)
 	var has_rear := bool(w.get("irons", true))
@@ -591,7 +696,7 @@ static func stats(gun: InvItem) -> Dictionary:
 		var it: InvItem = e.item
 		if it.def.is_mag():
 			continue
-		var p := part(it.def.part_id)
+		var p := part_of(it)
 		st.weight += float(p.get("weight", 0.0))
 		st.ergo += float(p.get("ergo", 0.0))
 		recoil_frac += float(p.get("recoil", 0.0))
@@ -647,7 +752,7 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 	# Parts that are pieces of the gun's own model (the M4's carry handle): shown only while mounted.
 	var mounted := {}
 	for e: Dictionary in walk(gun):
-		mounted[(e.item as InvItem).def.part_id] = true
+		mounted[(e.item as InvItem).def.part_id] = e.item
 	var fits := _part_types_for(gun)
 	for pid: String in PARTS:
 		if not String(PARTS[pid].get("type", "")) in fits:
@@ -662,6 +767,15 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 				(n as GeometryInstance3D).layers = layer if mounted.has(pid) else 0
 			else:
 				n.visible = mounted.has(pid)
+		# A folding stock: one node folded, another pulled out.
+		if PARTS[pid].has("fold"):
+			var out_on := mounted.has(pid) and is_extended(mounted[pid])
+			var folded := root.find_child(String(PARTS[pid].get("model_node", "")), true, false) as Node3D
+			var opened := root.find_child(String(PARTS[pid].fold.get("model_node", "")), true, false) as Node3D
+			if folded:
+				folded.visible = mounted.has(pid) and not out_on
+			if opened:
+				opened.visible = out_on
 	# Nothing on the muzzle thread: the flash comes from the end of the barrel.
 	var marker := out.muzzle as Node3D
 	if marker:

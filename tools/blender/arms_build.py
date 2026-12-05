@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -237,7 +237,7 @@ def build_arms():
     return b.build("Arms")
 
 
-def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json")):
+def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json"), over=None):
     """Arms holding the M4A1 (m4_import.py space, measurements from m4_dims.json): right
     hand on the A2 pistol grip with the index finger on the trigger and the thumb by the
     selector, left hand under the quad rail, palm up, fingers round the right side and
@@ -245,6 +245,7 @@ def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json")):
     import json
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", *dims_rel)) as fh:
         dims = json.load(fh)
+    dims.update(over or {})          # a variant's own hold (the MAC-10's strap)
     glove = material("Glove", (0.13, 0.13, 0.14), "glove.png", rough=0.85, metal=0.0)
     knuckle = material("KnuckleGuard", (0.2, 0.2, 0.21), "knuckle.png", rough=0.6, metal=0.0)
     sleeve = material("Sleeve", (0.3, 0.32, 0.2), "sleeve.png", rough=0.9, metal=0.0)
@@ -284,7 +285,8 @@ def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json")):
     b.segment(RG(36, depth - 6, w + 15), RG(36, -3, w + 15), 62, 6, 66, 6, (1, 0, 0), knuckle, "Hand.R")
     # Thumb: over the top of the grip and along the left side, resting above the selector.
     sel = Vector(dims.get("selector", [0.0, -0.1269, -0.0334])) * 1000.0
-    thumb = [RG(4, depth + 2, w - 8), Vector((-15, sel.y - 22, sel.z + 2)), Vector((-19, sel.y - 6, sel.z + 4)), Vector((-19, sel.y + 11, sel.z + 5))]
+    tx = dims.get("thumb_x_extra", 0.0)      # a wide grip (the MAC-10's magazine well) pushes the thumb out
+    thumb = [RG(4, depth + 2, w - 8), Vector((-15 - tx, sel.y - 22, sel.z + 2)), Vector((-19 - tx, sel.y - 6, sel.z + 4)), Vector((-19 - tx, sel.y + 11, sel.z + 5))]
     b.finger("R", "Thumb", thumb, [26, 22, 20, 18], lambda mid: Vector((-0.6, 0, 0.8)), glove, "Hand.R")
     # Index finger: from the front of the grip, pad on the trigger face.
     tip_y = dims["trigger_face"][0] * 1000.0 + 1.0
@@ -418,13 +420,19 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("mp5", "mp5_dims.json"))
     elif variant == "bolt":           # the Remington 700 (r700_build.py writes its grip and forend)
         rig, arms = build_rifle_arms(("r700", "r700_dims.json"))
+    elif variant == "mac10":          # the MAC-10, left hand round the front of the receiver (mac10_build.py writes the hold)
+        rig, arms = build_rifle_arms(("mac10", "mac10_dims.json"))
+    elif variant == "mac10_strap":    # the MAC-10, left hand through the strap (its bottom loop, mac10_parts_build.py)
+        rig, arms = build_rifle_arms(("mac10", "mac10_dims.json"), {"handguard_y": [0.050, 0.082], "rail_top_m": 0.009,
+                                                                    "forend_center_z_m": -0.074})
     elif variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
         rig, arms = build_shotgun_arms("stock_m500_pg_dims.json")
     else:
         rig, arms = build_rifle_arms() if rifle else (build_shotgun_arms() if variant == "shotgun" else build_arms())
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
-    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt"}.get(variant, "arms")
+    stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

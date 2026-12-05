@@ -202,6 +202,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
+| Ingram MAC-10 (.45 ACP) | Holster. Semi / full auto (1,090 rpm) from an open bolt, 30+1, peep + post, folding wire stock | `assets/weapons/mac10/mac10.glb` |
 | Remington 700 SPS Tactical (.308 Win) | Primary slot. Bolt action, 4+1 internal box, round-by-round loading, no iron sights (Picatinny base for a scope) | `assets/weapons/r700/r700.glb` |
 
 **Remington 700 SPS Tactical (our first sniper rifle):** 20 in heavy barrel, overmoulded stock, 39.6 in overall, 7.5 lb (8.9 lb with the scope), 4 + 1 in .308 Win, sub-MOA (0.75 MOA mechanical; the load adds its own).
@@ -220,6 +221,16 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** an MP5 sits on the gun bench. The supply crate has two loaded mags of each 9 mm load, 50 loose rounds of each, and two empty mags.
 - **Loot:** about 3 in 10 long guns in mission caches are MP5s with 9 mm.
 - **The model:** ~1,190 tris, built by `tools/blender/mp5_build.py`. Its outline is traced point by point from a side photo of an MP5A4 at 1.283 mm per pixel (680 mm overall, HK's figure): the receiver tube with the cocking-tube notches, the slim handguard, the hooded front sight, the drum rear sight, the trigger group, the curved magazine and the fixed stock with its pad. Measurements go to `mp5_dims.json`, which the SMG arms (`arms_build.py ... smg`) are built from.
+
+**Ingram MAC-10 (our first machine pistol):** 5.75 in threaded barrel, 11.6 in long with the wire stock folded (21.6 in pulled out), 6.3 lb empty, 30 + 1 in .45 ACP. It goes in the holster, in place of the 1911.
+- **Open bolt:** cocked, the bolt (and the cocking knob on top, which rides with it) sits back; pull the trigger and it runs forward, fires and comes back. When the magazine runs dry the bolt stays forward: the reload ends with you pulling the knob back (2.2 s; 2.9 s from empty). The knob has a slot through it so you can see the front post past it, as on the real gun.
+- **Selector:** hold Y for SEMI / AUTO. Auto is about 1,090 rounds a minute: 18 a second, a magazine in under two seconds. It climbs hard.
+- **The stock:** the telescoping wire stock is folded over the receiver. Open the gun in the inventory (Y on it) and press Y on its STOCK row to pull it out (Y again folds it): recoil 35% lower and it goes to your shoulder (your eye comes up 3.5 in behind the peep instead of held out at 12 in), but the gun takes a square more and handles a little slower. It stays the way you leave it, saves included. Without a stock it still fires.
+- **Aiming:** a peep in two ears at the back and a post in two ears up front, 7.6 in apart, through the real gun (no overlay), 1.5x like every gun's irons. Zeroed at 25 yd with 230gr FMJ (about 850 fps from this barrel).
+- **Magazines:** straight 30-round .45 mags (1x2, their own family: 1911 mags don't fit; drop loose .45 on them to load).
+- **At the range:** a cocked MAC-10 with two more full mags, plus its suppressor, strap and rail mount, on the gun bench.
+- **Loot:** now and then (about 1 cache in 10) a mission cache has a MAC-10 in place of a long gun, partly loaded, sometimes with the strap or the can on, often with a spare mag.
+- **The model:** ~3,100 tris, built by `tools/blender/mac10_build.py`. Traced from a right-side photo at 0.831 mm per pixel (295 mm folded, the published figure): the upper and lower stampings with the ejection port and the knob slot cut through, the front plate with its strap hook, the threaded barrel, the grip (magazine well and plastic back panel), the wire guard, the trigger, the selector, the magazine with its pressed ribs, and the U-shaped wire stock folded (StockFolded) and pulled out (StockOut). Measurements go to `mac10_dims.json`, which its arms (`arms_build.py ... mac10`, left hand round the front of the receiver; `mac10_strap`, left hand through the strap) are built from.
 
 **Mossberg 500 (shotguns):** 18.5 in cylinder-bore barrel, bead sight, standard synthetic stock, 6.75 lb, 5 + 1.
 - **Pumping:** after a shot the empty hull stays in the chamber until you let go of the trigger. Then it pumps: forend back, the hull (in the load's colour) flies out, forward, and the next shell comes up from the tube. The left hand rides the forend.
@@ -254,6 +265,10 @@ python3 tools/blender/mp5_parts_build.py .                             # MP5 sup
 python3 tools/blender/arms_build.py assets/viewmodels/arms smg        # arms holding the MP5
 python3 tools/blender/render_icons.py . mp5                           # MP5, magazine, slim handguard and fixed stock icons
 python3 tools/blender/render_icons.py . mp5parts                      # MP5 part icons
+python3 tools/blender/mac10_build.py assets/weapons/mac10              # MAC-10 + its magazine (+ mac10_dims.json)
+python3 tools/blender/mac10_parts_build.py .                           # MAC-10 suppressor, strap, rail mount
+python3 tools/blender/arms_build.py assets/viewmodels/arms mac10      # arms holding the MAC-10 (and ... mac10_strap: left hand in the strap)
+python3 tools/blender/render_icons.py . mac10                          # MAC-10, magazine, stock and part icons
 python3 tools/blender/r700_build.py assets/weapons/r700                # Remington 700 SPS Tactical (+ r700_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms bolt       # arms holding the R700 (the right hand works the bolt in game)
 python3 tools/blender/render_icons.py . r700                          # R700 icon
@@ -304,6 +319,7 @@ godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg pa
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: holster gun, 30-rd mag, SEMI/AUTO ~1,090 rpm, open bolt (back cocked, forward empty), folding stock (recoil, size, aim pose, model, save, inventory Y), peep/post aim, can/strap/rail parts, loot
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
@@ -578,7 +594,7 @@ D-pad up treats you with what you carry, taking a few seconds with no shooting m
 **Parts as loot**
 
 - About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
-- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
 - `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts
@@ -619,6 +635,22 @@ The MP5's handguard and stock are real parts (the slim handguard and fixed stock
 - The gun's own weight is now 2.13 kg plus its parts (2.54 kg as it comes).
 - **Loot MP5s:** 30% come with an A3 stock, 25% with a claw mount and an optic, 20% with the light handguard, a few with the can.
 - Models: suppressor 440 tris, A3 stock 228, claw mount 276, light handguard 400.
+
+## MAC-10 parts
+
+Built in gun space by `tools/blender/mac10_parts_build.py`; the stock is a piece of the gun's own model. All of them are on the range "Gun parts" bench; the strap, mount and can turn up as loot.
+
+| Part | Weight | Effect |
+|---|---|---|
+| Wire stock, stock | 0.66 lb | folded: nothing; pulled out (Y on it in the gun's parts): recoil -35%, ergonomics -4, one square longer, shouldered aim. Workbench to take off |
+| Suppressor | 1.2 lb | the long Sionics-style can, 11.5 in, 2.1 in across, screws on the thread (field swap); about 25% as loud, no flash, recoil -15%, ergonomics -8, two squares longer |
+| Strap | 0.09 lb | a nylon loop from the hook under the barrel to the guard (field swap); your left hand goes through it (its own arms): recoil -12%, ergonomics +4 |
+| Rail mount | 0.31 lb | clamps on the receiver's sides and bridges over the knob (field swap); a Picatinny rail 2 in over the bore for the red dot, holo or 4x. See-through: the irons still work under it |
+
+- A part's `fold` values (a folding stock) replace its own while the item has meta `extended`, including `model_node` (the other piece of the model is shown) and `view` (first-person poses over the rig's: `WeaponDB.view_pose`). `WeaponDB.toggle_fold` flips it; the inventory refuses if the longer gun wouldn't fit where it's lying.
+- The rig's `open_bolt` makes the bolt rest back and run forward to fire (`Firearm._animate`).
+- **Loot MAC-10s:** 35% have the strap on, 15% the can.
+- Models: suppressor 1,036 tris, strap 128, rail mount 348.
 
 ## M4 handguards and muzzle devices
 

@@ -464,7 +464,8 @@ func _build_supply() -> void:
 	for id in ["barrel_1911_threaded", "supp_45", "rail_1911", "light_m3", "grips_1911_rubber", "sights_1911_night", "rds_micro", "holo", "prism_4x", "buis_rear",
 			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
 			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500",
-			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light", "scope_mildot"]:
+			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light", "scope_mildot",
+			"supp_mac10", "strap_mac10", "rail_mac10"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())
@@ -473,6 +474,10 @@ func _build_supply() -> void:
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
+	# A MAC-10, cocked, and two more full magazines.
+	bench.add(InvItem.machine_pistol(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
+	for i in 2:
+		bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 30, "mag_mac10"))
 	# A Remington 700 with the 3.5-10x scope on, four of M118LR in the box, chamber empty.
 	var r700 := InvItem.bolt_rifle(AmmoDB.get_ammo("308_2_m118lr"), 4, false)
 	r700.mods.optic = InvItem.create("scope_mildot")

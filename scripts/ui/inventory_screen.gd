@@ -216,7 +216,7 @@ func _layout_weapon_slots(eq: Equipment, origin: Vector2, wide: Vector2, small: 
 func _layout_mod_panel() -> void:
 	var g := _mod_gun
 	_label("%s - MODIFY" % g.def.display_name.to_upper(), Vector2(COL_LOOT, TOP - 34), 26, ACCENT)
-	_label("Drop parts in the slots. Y closes.", Vector2(COL_LOOT, TOP - 8), 14, Color(0.55, 0.57, 0.52))
+	_label("Drop parts in the slots. Y closes (on a folding stock: folds it).", Vector2(COL_LOOT, TOP - 8), 14, Color(0.55, 0.57, 0.52))
 	var y := TOP + 14
 	y = _layout_mod_slots(g, g, 0, y)
 	var st := WeaponDB.stats(g)
@@ -240,7 +240,10 @@ func _layout_mod_slots(gun: InvItem, owner: InvItem, depth: int, y: float) -> fl
 	for sn: String in sl:
 		var x := COL_LOOT + depth * 36
 		var req: bool = sl[sn].get("required", false)
-		_label(sn.to_upper() + (" *" if req else ""), Vector2(x, y + 12), 13, Color(0.7, 0.72, 0.66))
+		var note := ""
+		if owner.mods.has(sn) and WeaponDB.part(owner.mods[sn].def.part_id).has("fold"):
+			note = "   (pulled out - Y folds it)" if WeaponDB.is_extended(owner.mods[sn]) else "   (folded - Y pulls it out)"
+		_label(sn.to_upper() + (" *" if req else "") + note, Vector2(x, y + 12), 13, Color(0.7, 0.72, 0.66))
 		_targets.append({kind = "mod", gun = gun, owner = owner, slot = sn, rect = Rect2(Vector2(x, y + 16), Vector2(300, 50))})
 		y += 76
 		if owner.mods.has(sn):
@@ -503,6 +506,8 @@ func _input(event: InputEvent) -> void:
 			var it := _item_at_target(t)
 			if t.kind == "mod" and t.slot == "magazine" and _tube_of(t.gun) and _tube_of(t.gun).mag_count > 0:
 				_unload_tube(t.gun, [])          # Y on a shotgun's tube: empty it
+			elif t.kind == "mod" and it and WeaponDB.part(it.def.part_id).has("fold"):
+				_toggle_fold(t.gun, it)          # Y on a folding stock: fold it / pull it out
 			elif t.kind == "mod" or (it and it == _mod_gun):
 				_mod_gun = null
 				_relayout()
@@ -668,6 +673,20 @@ func _install(gun: InvItem, owner: InvItem, slot: String, part: InvItem) -> Dict
 	_gun_changed(gun)
 	_did_work(part)
 	return {ok = true, old = old}
+
+
+## Fold a folding stock or pull it out (the gun gets longer: only if there's room where it's lying).
+func _toggle_fold(gun: InvItem, stock: InvItem) -> void:
+	var out := WeaponDB.toggle_fold(stock)
+	var grid := _grid_holding(gun)
+	if grid and not grid.fits(gun, grid.pos_of(gun), gun):
+		WeaponDB.toggle_fold(stock)
+		_flash("No room for the longer gun where it's lying.")
+		return
+	_flash("Stock pulled out." if out else "Stock folded.")
+	_gun_changed(gun)
+	_relayout()
+	_changed()
 
 
 func _grid_holding(it: InvItem) -> InvGrid:
