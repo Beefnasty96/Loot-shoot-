@@ -23,7 +23,7 @@ The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens 
 | D-pad left / right | Load for your **next** magazine (aiming a variable scope: magnification down / up) |
 | D-pad down | Bullet paths + ballistics readout |
 | Select | Inventory |
-| A | Search crate or body / pick up item / use (mirror: new look) |
+| A | Search crate or body / pick up item / use (mirror: new look); with nothing to use in front of you, **snap to cover** (A again leaves) |
 | Left stick | Move |
 | Right stick | Look |
 | L3 | Sprint (third person, standing still: swap shoulder) |
@@ -33,6 +33,13 @@ The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens 
 | B | Crouch |
 | Y | Next weapon (rifle, pistol, Ka-Bar); hold: fire selector SEMI / AUTO |
 | Start | Pause + controls |
+
+**Snap to cover** (`scripts/combat/cover.gd`): face furniture, a wall, a door frame or a window and press A (when there's no door, crate or item to use there; the prompt says "A  take cover"). You snap tight against it.
+- **Low cover** (2 ft 4 in to 4 ft 9 in: desks, counters, the wall under a window sill): you duck right down behind it, body and head below its top. Hold **L2** and you come up over it with your sights up; let go and you duck back.
+- **High cover** (walls, door frames, window jambs, tall shelving): you stand against it. Within 4 ft of its edge, hold **L2** to step out round the edge and lean (toward the side you're looking if both edges are close); let go and you step back.
+- **Left stick** slides you along it and stops short of its edge; pull away from it, or press A, B or sprint, to leave.
+- Glass isn't cover (bullets go through it), so the wall under a window is low cover up to the sill and you peek up through the window.
+- While you're ducked, the AI looks for and aims at only what's above the cover's top, so behind a desk or a sill you really are hidden.
 
 **Phones (e.g. Galaxy S25 Ultra):** with no gamepad connected, an on-screen Xbox-layout controller appears: floating move stick on the left half (L3 beside it = sprint), drag anywhere on the right half to look (also while holding RT, so you can fire and steer with one thumb), RT fire, LT aim (tap = stays on, hold = while held), LB/RB lean, A B X Y, the D-pad, R3 view, View (inventory) and Menu (pause). It disappears the moment a gamepad connects or is used, and comes back when it disconnects; on the Thor it never shows. The HUD readouts move to the top corners while it's up.
 
@@ -308,6 +315,7 @@ godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad
 godot --headless --fixed-fps 60 -s tools/tests/texture_pool_test.gd # uploaded textures: folders, size tags, normal maps, per-map pools, used in a house
 godot --headless --fixed-fps 60 -s tools/tests/pad_menu_test.gd  # menus on a gamepad: D-pad/stick move (wrapping), A press, B back, pause menu buttons
+godot --headless --fixed-fps 60 -s tools/tests/cover_test.gd      # snap to cover: duck, peek over / round, slide, leave, window sills, the AI's view
 godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoom, aim sensitivity, crouch toggle/hold, lean hold/toggle, saved settings
 godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 pieces, 2-4 holes, breaks, pieces fall, some stay, range panel comes back
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs

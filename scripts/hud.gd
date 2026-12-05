@@ -245,6 +245,7 @@ func _build_pause_panel() -> void:
 		"R3 ................ first / third person",
 		"L3 ................ sprint (3rd person, standing: swap shoulder)",
 		"L1 / R1 ........... lean         B ......... crouch",
+		"A at cover ........ snap to it (L2 peeks over / round it, stick slides along)",
 		"SELECT ............ inventory (A near a crate to search it)",
 		"D-pad up .......... treat yourself (IFAK, bandages, painkillers)",
 		"",
@@ -491,6 +492,12 @@ func _process(_delta: float) -> void:
 	_load.add_theme_color_override("font_color", Color(0.9, 0.9, 0.86) if st == "" else (Color(1, 0.8, 0.3) if st == "HEAVY" else Color(1, 0.35, 0.3)))
 	var target := player.interact_target() if not inventory.is_open() and not dead else null
 	_prompt.text = target.prompt() if target and target.has_method("prompt") else ""
+	if _prompt.text == "" and not dead and not inventory.is_open():
+		if player.cover.active:
+			var peekable: bool = player.cover.low or player.cover.edge(-1) <= Cover.PEEK_REACH or player.cover.edge(1) <= Cover.PEEK_REACH
+			_prompt.text = ("L2  peek     " if peekable else "") + "A  leave cover"
+		elif not player.cover_hint.is_empty():
+			_prompt.text = "A  take cover"
 	_hits.text = "\n".join(_hit_lines) if Ballistics.debug_enabled else ""
 
 
