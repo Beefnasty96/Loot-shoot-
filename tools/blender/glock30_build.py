@@ -13,6 +13,12 @@ wide, 35 mm wide overall, 122 mm high with the magazine, 96 mm barrel, 150 mm si
 Same space as the other builders: mm -> m, +Y = muzzle, +Z = up, +X = right, breech face
 at Y = 0, bore at Z = 0; exported Y-up so Godot sees -Z forward.
 
+Shapes: the slide is extruded from its real cross-section (flat sides, the 45 degree top
+chamfers) with the nose bevelled; the grip is lofted from rounded sections square to its
+axis (the D-shaped front strap with its two finger grooves, flatter back strap, the flare
+at the bottom); the trigger guard is a rounded bar along its outline (the square front
+with the little hook); the frame carries the Gen4 rough texture as a normal map.
+
 Game nodes: Frame, Slide (origin at 0 so parts on it are built in gun space; it carries
 the sights, the Barrel, the MosCover plate over the optic cut and the Muzzle, SightFront,
 SightRear and EjectionPort markers), Trigger, Magazine (an empty: Mag10 and Mag13 under
@@ -26,7 +32,8 @@ import sys
 import bpy  # noqa: F401  (first: it provides bmesh and mathutils)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from m500_build import S, bevel, box, cut, cyl, join, material, prism_yz, reset, smooth, sweep, tapered_prism  # noqa: E402
+from m500_build import S, bevel, box, cut, cyl, from_data, join, material, prism_yz, reset, ring_loft, smooth  # noqa: E402
+from m1911_build import prism_xz, uv_box  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
@@ -56,6 +63,13 @@ def front_y(z):
     return GRIP_FRONT[0] + (z - GRIP_FRONT[1]) * math.tan(GRIP_A)
 
 
+def back_y(z):
+    """The back strap line (the grip's depth back from the front strap)."""
+    zb = FRONT_BOT_Z + GRIP_DEPTH * math.sin(GRIP_A)
+    yb = front_y(FRONT_BOT_Z) - GRIP_DEPTH * math.cos(GRIP_A)
+    return yb + (z - zb) * math.tan(GRIP_A)
+
+
 def axp(u, v, c=MAG_C0):
     """u mm down the grip axis, v mm toward the front, from c."""
     return (c[0] + D[0] * u + F[0] * v, c[1] + D[1] * u + F[1] * v)
@@ -65,59 +79,192 @@ def magazine(name, length, mats):
     steel, poly, dark = mats
     body = prism_yz(name + "Body", [axp(-1.0, -MAG_HD), axp(-1.0, MAG_HD), axp(length, MAG_HD), axp(length, -MAG_HD)],
                     -MAG_HW, MAG_HW, poly)
-    bevel(body, 1.5, 1)
+    bevel(body, 3.0, 2)
     lips = prism_yz(name + "Lips", [axp(-3.0, -MAG_HD + 6), axp(-3.0, MAG_HD - 4), axp(0.0, MAG_HD - 4), axp(0.0, -MAG_HD + 6)],
                     -MAG_HW + 2.5, MAG_HW - 2.5, steel)
-    plate = prism_yz(name + "Plate", [axp(length, -MAG_HD - 1.5), axp(length, MAG_HD + 3.5), axp(length + 4.5, MAG_HD + 3.5),
-                                      axp(length + 4.5, -MAG_HD - 1.5)], -MAG_HW - 1.2, MAG_HW + 1.2, poly)
-    bevel(plate, 1.5, 1)
-    return join([body, lips, plate], name)
+    follower = prism_yz(name + "Top", [axp(-0.5, -MAG_HD + 3), axp(-0.5, MAG_HD - 2), axp(0.5, MAG_HD - 2), axp(0.5, -MAG_HD + 3)],
+                        -MAG_HW + 1.0, MAG_HW - 1.0, dark)
+    # The floor plate: thicker at the front, with the lip you strip it out by.
+    plate = prism_yz(name + "Plate", [axp(length - 1.0, -MAG_HD - 1.2), axp(length - 1.0, MAG_HD + 1.5), axp(length + 1.5, MAG_HD + 4.0),
+                                      axp(length + 5.0, MAG_HD + 3.5), axp(length + 4.5, -MAG_HD - 1.2)], -MAG_HW - 1.3, MAG_HW + 1.3, poly)
+    bevel(plate, 1.6, 2)
+    # Witness holes up the back (the round count).
+    holes = []
+    for k, n in enumerate((5, 7, 10, 13)):
+        u = 8.0 + (n - 1) * 6.2
+        if u > length - 6.0:
+            break
+        holes.append(prism_yz(name + "Witness%d" % k, [axp(u - 1.3, -MAG_HD - 0.15), axp(u + 1.3, -MAG_HD - 0.15),
+                                                        axp(u + 1.3, -MAG_HD + 0.4), axp(u - 1.3, -MAG_HD + 0.4)], -1.3, 1.3, dark))
+    return join([body, lips, follower, plate] + holes, name)
+
+
+def rtf_material():
+    """The Gen4 frame's rough texture: a tight grid of little pyramids, as a normal map
+    (1 mm pitch) over the polymer's black."""
+    import numpy as np
+    W = 128
+    t = (np.arange(W) + 0.5) / W * 8.0                      # 8 mm a tile, 1 mm pyramids
+    U, V = np.meshgrid(t, t)
+    tri = lambda a: 1.0 - 2.0 * np.abs(a - np.floor(a) - 0.5)
+    h = np.minimum(tri(U), tri(V))
+    du = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * W / 8.0 / 2.0
+    dv = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * W / 8.0 / 2.0
+    depth = 0.25
+    n = np.dstack([-du * depth, -dv * depth, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    px = np.dstack([(n + 1.0) * 0.5, np.ones_like(h)])
+    img = bpy.data.images.new("GlockRTF", W, W, alpha=True)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(px.astype(np.float32).ravel())
+    img.file_format = "PNG"
+    img.pack()
+    m = material("GlockGrip", (0.03, 0.03, 0.032), rough=0.9, metal=0.0)
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    bsdf = next(nd for nd in nodes if nd.type == "BSDF_PRINCIPLED")
+    tn = nodes.new("ShaderNodeTexImage")
+    tn.image = img
+    nm = nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 1.0
+    links.new(tn.outputs["Color"], nm.inputs["Color"])
+    links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def se(c, s, a, b, pa=2.6, pb=2.6):
+    """A superellipse point: half sizes a (x) and b, exponents for each."""
+    return (a * math.copysign(abs(c) ** (2 / pa), c), b * math.copysign(abs(s) ** (2 / pb), s))
+
+
+def pipe(name, path, hx, hn, mat, n=16, p=2.8):
+    """A rounded bar (half width hx across X, half thickness hn) along a y-z path."""
+    from mathutils import Vector
+    rings = []
+    m = len(path)
+    for i, (y, z) in enumerate(path):
+        ya, za = path[max(0, i - 1)]
+        yb, zb = path[min(m - 1, i + 1)]
+        t = Vector((yb - ya, zb - za)).normalized()
+        nv = Vector((-t.y, t.x))
+        ring = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            x, d = se(math.cos(a), math.sin(a), hx, hn, p, p)
+            ring.append((x, y + nv.x * d, z + nv.y * d))
+        rings.append(ring)
+    return ring_loft(name, rings, mat)
+
+
+def grip_loft(mat, dark):
+    """The grip: rounded sections square to its axis, from inside the frame down to the
+    bottom (square to the axis too). The front strap is D-shaped with two finger grooves,
+    the back strap flatter; the bottom flares a little at the magazine well."""
+    zc0 = -24.0
+    c0 = (GRIP_FRONT[0] + (zc0 - 26.0 * F[1] - GRIP_FRONT[1]) * math.tan(GRIP_A) - 26.0 * F[0], zc0)
+    zb = FRONT_BOT_Z + GRIP_DEPTH * math.sin(GRIP_A)
+    bot_c = (front_y(FRONT_BOT_Z) - 26.0 * F[0], FRONT_BOT_Z - 26.0 * F[1])
+    u_end = (c0[1] - bot_c[1]) / math.cos(GRIP_A)
+    rings = []
+    us = [-8.0 + k * 3.5 for k in range(int((u_end + 8.0) / 3.5) + 1)] + [u_end - 0.8, u_end]
+    us = sorted(set(round(u, 2) for u in us if u <= u_end))
+    for u in us:
+        c = (c0[0] + D[0] * u, c0[1] + D[1] * u)
+        bf = GRIP_DEPTH / 2.0
+        # Finger grooves on the front strap (the G30's two), the undercut under the guard.
+        bf += 1.3 * math.cos((u - 32.0) / 18.0 * 2 * math.pi) * (1.0 if 14.0 < u < 62.0 else 0.0)
+        bf -= 1.2 * max(0.0, 1.0 - abs(u - 8.0) / 6.0)
+        flare = max(0.0, (u - (u_end - 7.0)) / 7.0) * 1.2
+        # Up top it narrows into the frame (13 mm a side), hidden inside the band and tang.
+        narrow = min(1.0, max(0.0, (u - 2.0) / 12.0))
+        hw, bb = 12.8 + (GRIP_HW - 12.8) * narrow + flare, GRIP_DEPTH / 2.0 + flare
+        bf += flare
+        ring = []
+        for k in range(28):
+            a = 2 * math.pi * k / 28
+            co, si = math.cos(a), math.sin(a)
+            x, v = se(co, si, hw, bf if si > 0 else bb, 2.9, 2.3 if si > 0 else 3.4)
+            ring.append((x, c[0] + F[0] * v, c[1] + F[1] * v))
+        rings.append(ring)
+    ob = ring_loft("Grip", rings, mat)
+    ob.data.materials.append(dark)
+    ob.data.polygons[-1].material_index = 1          # the magazine well's mouth
+    uv_box(ob, 8.0)
+    return ob
 
 
 def build():
     steel = material("GlockSlide", (0.035, 0.036, 0.04), rough=0.55, metal=0.5)      # nitrided black
-    frame_mat = material("GlockFrame", (0.028, 0.028, 0.03), rough=0.85, metal=0.0)  # polymer
+    frame_mat = material("GlockFrame", (0.028, 0.028, 0.03), rough=0.8, metal=0.0)   # polymer
+    grip_mat = rtf_material()
     barrel_mat = material("BarrelSteel", (0.1, 0.1, 0.105), rough=0.45, metal=0.7)
     dark = material("Inside", (0.015, 0.015, 0.017), rough=0.7, metal=0.2)
     white = material("SightWhite", (0.85, 0.85, 0.82), rough=0.6, metal=0.0)
     sight_mat = material("SightPolymer", (0.03, 0.03, 0.032), rough=0.7, metal=0.0)
     mag_poly = material("MagPolymer", (0.03, 0.03, 0.033), rough=0.8, metal=0.0)
 
-    # ---------------- slide: the square block, port on the top right, the bore at the
-    # front, nine serrations a side at the back, the optic cut (a cover plate in it).
-    slide = box("SlideBody", -SLIDE_HW, SLIDE_HW, SLIDE_Y0, SLIDE_Y1, SLIDE_BOT, SLIDE_TOP, steel)
-    bevel(slide, 2.2, 2)
-    cut(slide, box("PortCut", -5.0, SLIDE_HW + 3.0, 4.0, 44.0, 1.5, SLIDE_TOP + 3.0, steel))
-    cut(slide, box("MuzzleCut", -8.0, 8.0, 85.0, SLIDE_Y1 + 3.0, -8.0, 8.0, steel))
+    # ---------------- slide, from its cross-section: flat sides, the 45 degree chamfers
+    # up to a 21 mm flat top. The nose bevelled underneath, the port on the top right.
+    ch = 4.0
+    sec = [(-SLIDE_HW, SLIDE_BOT + 0.6), (-SLIDE_HW + 0.6, SLIDE_BOT), (SLIDE_HW - 0.6, SLIDE_BOT), (SLIDE_HW, SLIDE_BOT + 0.6),
+           (SLIDE_HW, SLIDE_TOP - ch), (SLIDE_HW - ch, SLIDE_TOP), (-SLIDE_HW + ch, SLIDE_TOP), (-SLIDE_HW, SLIDE_TOP - ch)]
+    slide = prism_xz("SlideBody", sec, SLIDE_Y0, SLIDE_Y1, steel)
+    bevel(slide, 0.5, 1)
+    # Nose: the bottom front cut back at an angle, and a smaller one along the top.
+    cut(slide, prism_yz("NoseCut", [(SLIDE_Y1 - 12.0, SLIDE_BOT - 1.0), (SLIDE_Y1 + 1.0, SLIDE_BOT - 1.0), (SLIDE_Y1 + 1.0, -4.0)],
+                        -SLIDE_HW - 1.0, SLIDE_HW + 1.0, steel))
+    cut(slide, prism_yz("NoseTop", [(SLIDE_Y1 - 3.0, SLIDE_TOP + 1.0), (SLIDE_Y1 + 1.0, SLIDE_TOP + 1.0), (SLIDE_Y1 + 1.0, SLIDE_TOP - 3.0)],
+                        -SLIDE_HW - 1.0, SLIDE_HW + 1.0, steel))
+    cut(slide, prism_xz("NoseSides", [(-SLIDE_HW - 1.0, SLIDE_BOT - 1.0), (-SLIDE_HW + 1.6, SLIDE_BOT - 1.0), (-SLIDE_HW - 1.0, SLIDE_TOP + 1.0)],
+                        SLIDE_Y1 - 2.0, SLIDE_Y1 + 1.0, steel))
+    cut(slide, prism_xz("NoseSidesR", [(SLIDE_HW + 1.0, SLIDE_BOT - 1.0), (SLIDE_HW - 1.6, SLIDE_BOT - 1.0), (SLIDE_HW + 1.0, SLIDE_TOP + 1.0)],
+                        SLIDE_Y1 - 2.0, SLIDE_Y1 + 1.0, steel))
+    # Ejection port: across the top from just left of centre, down the right side.
+    cut(slide, box("PortCut", -4.0, SLIDE_HW + 3.0, 4.0, 43.0, 1.0, SLIDE_TOP + 3.0, steel))
+    cut(slide, cyl("MuzzleCut", 7.9, 80.0, SLIDE_Y1 + 3.0, steel, verts=20))
+    # Recoil spring hole under the bore, with the guide rod's end in it.
+    cut(slide, cyl("SpringHole", 4.6, SLIDE_Y1 - 6.0, SLIDE_Y1 + 3.0, steel, z=-11.0, verts=14))
+    rod = cyl("GuideRod", 3.2, SLIDE_Y1 - 8.0, SLIDE_Y1 - 1.2, dark, z=-11.0, verts=12)
+    # Nine serrations a side at the back, up into the chamfer.
     for k in range(9):
-        y = SLIDE_Y0 + 4.0 + k * 2.7
+        y = SLIDE_Y0 + 4.5 + k * 2.6
         for sx in (-1, 1):
-            g = box("Serr%d%d" % (k, sx), sx * (SLIDE_HW - 0.7), sx * (SLIDE_HW + 2.0), y, y + 1.2, SLIDE_BOT + 4.0, SLIDE_TOP - 2.5, steel)
-            cut(slide, g)
+            cut(slide, prism_xz("Serr%d%d" % (k, sx), [(sx * (SLIDE_HW - 0.8), SLIDE_BOT + 3.5), (sx * (SLIDE_HW + 2.0), SLIDE_BOT + 3.5),
+                                                       (sx * (SLIDE_HW + 2.0), SLIDE_TOP + 1.0), (sx * (SLIDE_HW - ch - 0.2), SLIDE_TOP + 1.0),
+                                                       (sx * (SLIDE_HW - 0.8), SLIDE_TOP - ch + 0.5)], y, y + 1.1, steel))
     mos_y0, mos_y1 = -54.0, -21.0
     cut(slide, box("MosCut", -10.4, 10.4, mos_y0 - 0.4, mos_y1 + 0.4, SLIDE_TOP - 2.2, SLIDE_TOP + 3.0, steel))
     mos_floor = box("MosFloor", -10.6, 10.6, mos_y0 - 0.6, mos_y1 + 0.6, SLIDE_TOP - 2.6, SLIDE_TOP - 2.1, dark)
-    rear_plate = box("RearPlate", -9.0, 9.0, SLIDE_Y0 - 0.5, SLIDE_Y0 + 0.5, -13.0, 7.5, frame_mat)
-    bevel(rear_plate, 1.0, 1)
-    extractor = box("Extractor", SLIDE_HW - 0.3, SLIDE_HW + 0.5, -4.0, 12.0, -1.0, 3.5, steel)
-    port_wall = box("PortWall", 7.6, 8.4, 4.0, 44.0, -4.0, 2.0, dark)
-    # Rear sight: a polymer block on a dovetail, the U notch with its white outline.
-    rs = box("RearSightBlock", -7.5, 7.5, REAR_Y - 3.0, REAR_Y + 3.0, SLIDE_TOP - 0.5, SLIDE_TOP + 6.5, sight_mat)
-    bevel(rs, 0.8, 1)
+    rear_plate = box("RearPlate", -9.0, 9.0, SLIDE_Y0 - 0.5, SLIDE_Y0 + 0.5, -13.0, 7.0, frame_mat)
+    bevel(rear_plate, 1.2, 1)
+    extractor = box("Extractor", SLIDE_HW - 0.3, SLIDE_HW + 0.45, -6.0, 13.0, -1.5, 3.2, steel)
+    bevel(extractor, 0.3, 1)
+    port_wall = box("PortWall", 7.7, 8.4, 4.0, 43.0, -4.0, 1.5, dark)
+    # Rear sight: a polymer block on a dovetail, ramped at the front, square at the back,
+    # wider at the foot; the U notch with its white outline.
+    rs = prism_yz("RearSightBlock", [(REAR_Y - 3.0, SLIDE_TOP - 0.3), (REAR_Y + 4.5, SLIDE_TOP - 0.3), (REAR_Y + 1.5, SLIDE_TOP + 6.5),
+                                      (REAR_Y - 3.0, SLIDE_TOP + 6.5)], -7.4, 7.4, sight_mat)
+    for sx in (-1, 1):
+        cut(rs, prism_xz("RsTaper%d" % sx, [(sx * 7.6, SLIDE_TOP + 7.0), (sx * 7.6, SLIDE_TOP + 1.5), (sx * 6.0, SLIDE_TOP + 7.0)],
+                         REAR_Y - 4.0, REAR_Y + 5.0, sight_mat))
+    bevel(rs, 0.5, 1)
     cut(rs, box("Notch", -NOTCH_HW, NOTCH_HW, REAR_Y - 6.0, REAR_Y + 6.0, SIGHT_Z, SLIDE_TOP + 10.0, sight_mat))
-    rs_base = box("RearSightBase", -8.5, 8.5, REAR_Y - 4.5, REAR_Y + 4.5, SLIDE_TOP - 0.5, SLIDE_TOP + 1.2, sight_mat)
+    rs_base = prism_xz("RearDovetail", [(-8.6, SLIDE_TOP - 0.4), (8.6, SLIDE_TOP - 0.4), (7.6, SLIDE_TOP + 1.0), (-7.6, SLIDE_TOP + 1.0)],
+                       REAR_Y - 3.5, REAR_Y + 4.0, sight_mat)
     face = REAR_Y - 3.05
-    outline = [box("OutL", -NOTCH_HW - 1.0, -NOTCH_HW - 0.2, face - 0.12, face + 0.2, SIGHT_Z - 0.8, SLIDE_TOP + 6.0, white),
-               box("OutR", NOTCH_HW + 0.2, NOTCH_HW + 1.0, face - 0.12, face + 0.2, SIGHT_Z - 0.8, SLIDE_TOP + 6.0, white),
-               box("OutB", -NOTCH_HW - 1.0, NOTCH_HW + 1.0, face - 0.12, face + 0.2, SIGHT_Z - 0.8, SIGHT_Z - 0.2, white)]
-    # Front sight: a polymer post with a white dot facing you.
-    post = box("FrontPost", -NOTCH_HW, NOTCH_HW, FRONT_Y - 3.5, FRONT_Y + 3.5, SLIDE_TOP - 0.5, SIGHT_Z, sight_mat)
-    bevel(post, 0.4, 1)
-    dot = cyl("FrontDot", 0.95, FRONT_Y - 3.62, FRONT_Y - 3.4, white, z=SIGHT_Z - 1.9, verts=12)
-    slide = join([slide, mos_floor, rear_plate, extractor, port_wall, rs, rs_base, post, dot] + outline, "Slide")
-    smooth(slide, 35.0)
+    outline = [box("OutL", -NOTCH_HW - 1.0, -NOTCH_HW - 0.15, face - 0.12, face + 0.2, SIGHT_Z - 0.8, SLIDE_TOP + 6.2, white),
+               box("OutR", NOTCH_HW + 0.15, NOTCH_HW + 1.0, face - 0.12, face + 0.2, SIGHT_Z - 0.8, SLIDE_TOP + 6.2, white),
+               box("OutB", -NOTCH_HW - 1.0, NOTCH_HW + 1.0, face - 0.12, face + 0.2, SIGHT_Z - 0.8, SIGHT_Z - 0.15, white)]
+    # Front sight: a post that widens to its foot, ramped at the front, the white dot facing you.
+    post = prism_yz("FrontPost", [(FRONT_Y - 3.0, SLIDE_TOP - 0.4), (FRONT_Y + 4.5, SLIDE_TOP - 0.4), (FRONT_Y + 2.0, SIGHT_Z),
+                                  (FRONT_Y - 3.0, SIGHT_Z)], -NOTCH_HW, NOTCH_HW, sight_mat)
+    foot = prism_xz("FrontFoot", [(-2.8, SLIDE_TOP - 0.4), (2.8, SLIDE_TOP - 0.4), (NOTCH_HW, SLIDE_TOP + 1.6), (-NOTCH_HW, SLIDE_TOP + 1.6)],
+                    FRONT_Y - 3.0, FRONT_Y + 4.5, sight_mat)
+    bevel(post, 0.3, 1)
+    dot = cyl("FrontDot", 0.95, FRONT_Y - 3.12, FRONT_Y - 2.9, white, z=SIGHT_Z - 1.9, verts=12)
+    slide = join([slide, rod, mos_floor, rear_plate, extractor, port_wall, rs, rs_base, post, foot, dot] + outline, "Slide")
+    for poly in slide.data.polygons:          # machined flats: flat shading keeps them crisp
+        poly.use_smooth = False
 
-    # The cover plate in the optic cut (an adapter plate and a dot go there instead).
     cover = box("MosCover", -10.0, 10.0, mos_y0, mos_y1, SLIDE_TOP - 2.1, SLIDE_TOP - 0.05, steel)
     bevel(cover, 0.6, 1)
     screws = [cyl("CoverScrew%d" % k, 1.6, 0.0, 0.3, dark, verts=10) for k in range(2)]
@@ -135,49 +282,54 @@ def build():
     barrel = join([hood, lug, tube, bore], "Barrel")
     smooth(barrel, 40.0)
 
-    # ---------------- frame: the band under the slide, the dust cover with the rail, the
-    # square trigger guard, the grip (square to its axis at the bottom), the beavertail.
-    band = box("Band", -13.5, 13.5, -62.0, 22.0, -29.0, SLIDE_BOT + 2.0, frame_mat)
-    dust = box("DustCover", -12.0, 12.0, 20.0, 87.0, -29.5, SLIDE_BOT + 2.0, frame_mat)
-    bevel(dust, 2.0, 1)
+    # ---------------- frame.
+    # Dust cover with the universal rail, from its cross-section.
+    dsec = [(-13.0, -15.5), (13.0, -15.5), (13.0, -22.5), (12.0, -25.0), (10.2, -25.4), (10.2, -27.4), (11.6, -27.7), (11.6, -29.6),
+            (-11.6, -29.6), (-11.6, -27.7), (-10.2, -27.4), (-10.2, -25.4), (-12.0, -25.0), (-13.0, -22.5)]
+    dust = prism_xz("DustCover", dsec, 16.0, 88.0, frame_mat)
+    cut(dust, prism_yz("DustNose", [(84.0, -31.0), (89.0, -31.0), (89.0, -18.0)], -14.0, 14.0, frame_mat))
+    cut(dust, box("RailSlot", -13.0, 13.0, 66.0, 70.0, -31.0, -27.4, frame_mat))
+    # The band above the trigger, back to the grip: slightly narrower than the slide.
+    bsec = [(-13.5, -15.5), (13.5, -15.5), (13.5, -26.0), (12.0, -29.2), (-12.0, -29.2), (-13.5, -26.0)]
+    band = prism_xz("Band", bsec, -62.0, 17.0, frame_mat)
+    # The thumb rests: a shallow shelf moulded in each side above the trigger.
     for sx in (-1, 1):
-        cut(dust, box("RailGroove%d" % sx, sx * 10.2, sx * 13.0, 38.0, 88.0, -27.6, -25.6, frame_mat))
-    cut(dust, box("RailSlot", -13.0, 13.0, 66.0, 70.0, -31.0, -27.8, frame_mat))
-    guard = sweep("Guard", [(46.0, -27.0), (46.8, -45.5), (44.5, -50.5), (36.0, -52.0), (8.0, -51.6), (-6.0, -49.5), (-11.5, -45.0)],
-                  11.5, 7.0, frame_mat)
-    zb = FRONT_BOT_Z + GRIP_DEPTH * math.sin(GRIP_A)
-    back_bot = (front_y(FRONT_BOT_Z) - GRIP_DEPTH * math.cos(GRIP_A), zb)
-
-    def back_y(z):
-        return back_bot[0] + (z - back_bot[1]) * math.tan(GRIP_A)
-    front = []
-    for z, off in ((-44.0, 0.0), (-50.0, -1.0), (-57.0, 1.0), (-65.0, -1.0), (-73.0, 1.0), (-81.0, -0.8), (-90.0, 0.0), (FRONT_BOT_Z, 0.0)):
-        front.append((front_y(z) + off, z))
-    grip_pts = [(-8.0, -17.0), (-8.0, -29.0), (-10.0, -38.0)] + front
-    grip_pts += [(front_y(FRONT_BOT_Z) - 1.5, FRONT_BOT_Z - 0.6), (back_bot[0] + 1.0, back_bot[1] - 0.6), (back_y(-40.0), -40.0),
-                 (back_y(-25.0), -25.0), (back_y(-17.0) + 2.0, -17.0)]
-    grip = tapered_prism("Grip", grip_pts, lambda y: GRIP_HW, frame_mat)
-    bevel(grip, 4.0, 2)
-    well = prism_yz("WellMouth", [axp(MAG10_L - 2.0, -MAG_HD - 1.0), axp(MAG10_L - 2.0, MAG_HD + 1.0), axp(MAG10_L + 0.3, MAG_HD + 1.0),
-                                  axp(MAG10_L + 0.3, -MAG_HD - 1.0)], -MAG_HW - 1.0, MAG_HW + 1.0, dark)
-    by = back_y(-17.0)
-    tail = prism_yz("Beavertail", [(by + 4.0, -16.0), (by + 4.0, -26.0), (by - 4.0, -27.0), (-74.0, -23.5), (-80.5, -20.0), (-81.2, -17.0),
-                                    (-79.0, -15.6)], -12.0, 12.0, frame_mat)
-    bevel(tail, 2.5, 2)
-    stop = box("SlideStop", -14.6, -13.4, -14.0, 6.0, -21.5, -18.5, steel)
-    release = box("MagRelease", -16.9, -15.2, -16.5, -8.5, -44.0, -37.0, frame_mat)
-    takedown = [box("Takedown%d" % sx, sx * 13.4, sx * 14.3, 11.0, 17.5, -23.5, -19.5, steel) for sx in (-1, 1)]
-    pin = [cyl("Pin%d" % sx, 1.5, 0.0, 0.4, steel, verts=8) for sx in (-1, 1)]
-    for sx, p_ in zip((-1, 1), pin):
-        p_.rotation_euler = (0.0, 0.0, -sx * math.pi / 2)
-        p_.location = (sx * GRIP_HW * 0.86 * S, -2.0 * S, -26.0 * S)
-    frame = join([band, dust, guard, grip, well, tail, stop, release] + takedown + pin, "Frame")
+        cut(band, box("ThumbRest%d" % sx, sx * 12.9, sx * 15.0, -34.0, -6.0, -27.0, -21.0, frame_mat))
+    # The trigger guard: a rounded bar, square in front with the little hook at the bottom.
+    guard = pipe("Guard", [(45.0, -27.0), (46.0, -36.0), (46.6, -44.0), (47.6, -48.0), (46.0, -50.6), (41.0, -52.0), (30.0, -52.0),
+                           (14.0, -51.6), (2.0, -50.8), (-5.0, -49.0), (-9.5, -46.0), (-11.0, -42.0)], 6.0, 3.9, frame_mat)
+    grip = grip_loft(grip_mat, dark)
+    # The tang (beavertail) over the web of the hand.
+    tail = prism_yz("Beavertail", [(-55.0, -15.6), (-55.0, -27.0), (-62.0, -27.5), (-70.0, -25.5), (-76.0, -22.5), (-80.5, -19.5),
+                                    (-81.2, -17.0), (-79.0, -15.6)], -11.5, 11.5, frame_mat)
+    bevel(tail, 3.0, 2)
+    # Controls: slide stop (left), the reversible mag catch (left), takedown tabs and pins.
+    stop = prism_yz("SlideStop", [(-14.0, -21.5), (5.0, -21.5), (8.0, -19.5), (8.0, -18.0), (-14.0, -18.0)], -14.7, -13.3, steel)
+    stop_tab = box("SlideStopTab", -15.4, -13.3, 2.0, 8.0, -21.5, -18.6, steel)
+    release = box("MagRelease", -16.6, -15.2, -15.5, -8.0, -45.0, -37.5, frame_mat)
+    bevel(release, 0.5, 1)
+    takedown = []
+    for sx in (-1, 1):
+        t = box("Takedown%d" % sx, sx * 13.2, sx * 14.2, 10.5, 17.5, -24.0, -19.0, steel)
+        takedown.append(t)
+        for k in range(3):
+            takedown.append(box("TdRib%d%d" % (sx, k), sx * 14.15, sx * 14.5, 11.5 + k * 2.0, 12.3 + k * 2.0, -24.0, -19.0, steel))
+    pins = []
+    for sx in (-1, 1):
+        for name, y, z, r in (("TriggerPin", -2.0, -25.5, 1.6), ("BlockPin", 30.0, -20.5, 1.6), ("TrigHousingPin", -48.0, -21.0, 1.4)):
+            pn = cyl(name + str(sx), r, 0.0, 0.35, steel, verts=10)
+            pn.rotation_euler = (0.0, 0.0, -sx * math.pi / 2)
+            half = 13.5 if y > -50 else 11.5
+            pn.location = (sx * half * S, y * S, z * S)
+            pins.append(pn)
+    frame = join([band, dust, guard, tail, stop, stop_tab, release] + takedown + pins, "FrameBody")
     smooth(frame, 35.0)
+    frame = join([frame, grip], "Frame")
 
-    # ---------------- trigger: the curved blade with the safety lever in it.
-    trig = sweep("TriggerBlade", [(8.0, -21.0), (6.6, -28.0), (5.4, -34.0), (5.8, -40.0), (8.5, -44.8)], 5.4, 3.2, frame_mat)
-    safety = box("TrigSafety", -0.8, 0.8, 3.6, 5.4, -37.5, -29.0, frame_mat)
-    trigger = join([trig, safety], "Trigger")
+    # ---------------- trigger: the curved shoe with the safety lever in its face.
+    shoe = pipe("TriggerShoe", [(8.0, -20.0), (7.4, -26.0), (6.0, -31.0), (5.4, -35.5), (6.0, -40.0), (8.2, -44.5)], 2.9, 1.8, frame_mat, n=12)
+    safety = prism_yz("TrigSafety", [(4.6, -28.5), (5.6, -28.5), (4.6, -38.0), (3.6, -37.0)], -0.75, 0.75, frame_mat)
+    trigger = join([shoe, safety], "Trigger")
     pivot(trigger, (0.0, 8.0, -21.0))
 
     # ---------------- magazines: an empty "Magazine" (it slides out on reloads) with both.
