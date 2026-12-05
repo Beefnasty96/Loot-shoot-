@@ -134,7 +134,16 @@ func _process(_d: float) -> bool:
 	wait += 1
 	match phase:
 		"seeds":
-			if wait == 30:
+			if not rs.is_loaded:
+				wait = 0
+			# Big navmeshes join the map a few frames after they're baked: wait for it.
+			if wait >= 30 and wait < 400:
+				var m: RID = rs.get_world_3d().navigation_map
+				var p: Vector3 = rs.player.global_position
+				if NavigationServer3D.map_get_closest_point(m, p).distance_to(p) > 1.0:
+					return false
+				wait = 400
+			if wait == 401:
 				_check_layout()
 				_next_seed()
 				if idx >= SEEDS.size():

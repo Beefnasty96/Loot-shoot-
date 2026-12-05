@@ -374,7 +374,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank" and "Movie theater" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank and movie theater are ready. Capitol building, car shop, mall, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
+Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank", "Movie theater" and "Mall" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank, movie theater and mall are ready. Capitol building, car shop, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
@@ -467,6 +467,22 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
 - **Occupants:** 6 to 16, more in bigger theaters. One watches the doors from the lobby, one is up in the booth.
 - **Furniture (`scripts/levels/gen/theater_furniture.gd`):** concession counters, menu boards, popcorn carts, Pic'n'Mix, ticket kiosks, the ticket podium, arcade cabinets, claw machines, poster cases, standees, neon art, high tops, trash cabinets, screen numbers, projectors, film platters and cans, and the auditorium seats. The bank's and school's pieces are used too.
 - **Textures:** `assets/textures/theater/` has 14 new textures made by `tools/textures/make_theater_textures.py`: three confetti carpets (navy, black, purple), a burgundy lattice carpet, charcoal and burgundy auditorium carpet, four pleated drapes and four acoustic panels. The theater also uses the school's and the bank's textures.
+
+### Mall (`scripts/levels/gen/mall_map.gd`)
+
+Built on the school's generator, with its own open concourse, walkways, escalators, skylights, stores and site. Laid out from mall design guides and tenant criteria: the classic "dumbbell" plan, concourse 30-40 ft, inline stores 20-40 ft wide and 40-60 ft deep, 10 ft storefront glass, escalators at 30 degrees, the food court where the walks meet.
+
+- **New layout every load:** wing lengths, store sizes and what each store sells, one or two levels, the building style, how many anchors, side entrances, the court size, where the food court is and whether an anchor has closed all change with the seed.
+- **Plan:** a department store anchor at each end of a long concourse lined with stores, a center court in the middle with the main entrance off the lot in front of it and the food court behind it. About a third of big malls have a third anchor behind the court (the food court moves into a wing). Some wings have a side entrance off the lot. Service corridors run behind both rows of stores (a back door from every store, exit doors outside). A service bay in each wing has the restrooms and the stairs (or the mall office on one level). Now and then an anchor has closed ("FOR LEASE", a few boxes left).
+- **One level:** a tall concourse with clerestory windows over the store roofs, a skylight down the middle, hung globe lights.
+- **Two levels:** open walkways along both sides of the concourse over a void, glass railings with a white fascia, a ring of walkway round the court, a pair of escalators up from the court (you can ride them) and stairs in the service bays, skylights over the voids, a glass dome over the court. Stores on both levels; the food court is upstairs with a big store under it.
+- **Three kinds of building:** 1980s (white panels, an arched truss over the doors with the name above, two flag poles), modern (stone panels, a glass front, a lit cantilever canopy, palms along the front) or stucco (tan with a brown cap, brick piers, an awning).
+- **Stores:** apparel (racks, rails, tables, mannequins, fitting rooms), shoes, electronics, jewelry, books, toys, sporting goods, snacks, salons, game rooms and vacant units. Each has a glass front (double doors, display windows) or an open front under a rolled-up grille, and a lit name sign. Anchors: cosmetics cases by the mall doors, departments of racks and tables, wall shelving, fitting rooms, registers.
+- **Concourse:** planters with palms and fig trees, benches, kiosk carts, directories, a fountain at the court or (from late November through December, and sometimes otherwise) a Christmas tree.
+- **Food court:** 3-6 counters with kitchen lines, menu boards and lit signs, tables with chairs.
+- **Site:** a big parking lot and a pylon sign with the mall's name and its anchors.
+- **Occupants:** 8 to 18, more in bigger malls.
+- **Furniture (`scripts/levels/gen/mall_furniture.gd`):** clothing rails, round racks, display tables, mannequins, fitting rooms, cash wraps, wall shelving, shoe walls, try-on benches, jewelry cases, device tables, salon stations, food counters and tables, planters, benches, kiosk carts, directories, a fountain and a Christmas tree. The theater's, bank's and school's pieces are used too.
 
 ## Performance (for the Thor)
 
