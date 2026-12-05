@@ -57,6 +57,14 @@ static func pistol(ammo: AmmoType, rounds_in_mag := 7, chamber := true) -> InvIt
 	return it
 
 
+## A Glock 30 with a magazine in (its own 10-rounder, or "mag_g21": the 13-rounder).
+static func glock30(ammo: AmmoType, rounds_in_mag := 10, chamber := true, mag_id := "mag_g30") -> InvItem:
+	var it := create("glock30")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, mag_id)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A MAC-10 (wire stock folded) with a 30-round magazine in. It fires from an open bolt:
 ## `cocked` = the bolt is back, ready (the game keeps that round as "chambered").
 static func machine_pistol(ammo: AmmoType, rounds_in_mag := 30, cocked := true) -> InvItem:

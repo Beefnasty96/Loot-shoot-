@@ -33,6 +33,7 @@ mb.TEX_DIR = OUT
 AXIS = 40.0          # optical axis above the rail top, mm
 HOLO_AXIS = 44.2     # the EXPS3's axis: 1.74 in over the rail
 RAIL_W = 21.2        # Picatinny width, mm
+PISTOL_AXIS = 14.0   # the pistol dot's axis over its adapter plate
 
 
 def export(name, objs):
@@ -286,9 +287,38 @@ def buis_rear():
     export("buis_rear", objs + leaf + [pivot])
 
 
+def rds_pistol():
+    """A pistol red dot (RMR-style open emitter) for a slide's optic cut: the origin is
+    the middle of its footprint on the adapter plate. A 22 x 16 mm window in a stout
+    hood, the emitter low at the back of the window, the body under it. The axis is
+    PISTOL_AXIS over the plate."""
+    reset()
+    alu, glass = mats()
+    ax = PISTOL_AXIS
+    win_w, win_b, win_t = 11.0, ax - 7.0, ax + 8.0
+    yb, yf = -22.0, 22.0
+    base_top = 6.0
+    objs = [
+        prism_xz("Base", [(-12.5, 0.0), (12.5, 0.0), (12.5, base_top - 1.0), (11.5, base_top), (-11.5, base_top), (-12.5, base_top - 1.0)], yb, yf, alu),
+        # The hood: thick at the front (the RMR's "ears" protect the lens), sloping back.
+        ring_y("Hood", rrect(-12.5, 12.5, base_top, win_t + 3.5, 6.0, n=3, taper=0.1),
+               rrect(-win_w, win_w, win_b, win_t, 3.0, n=3), 6.0, yf, alu),
+        prism_yz("Body", [(yb, base_top), (6.0, base_top), (6.0, win_b - 0.5), (-4.0, win_b - 1.5), (yb, base_top + 3.0)], -12.5, 12.5, alu),
+        box("Emitter", -2.0, 2.0, -6.0, -2.0, win_b - 3.0, win_b - 0.5, alu),
+        box("ButtonL", -13.5, -12.5, -4.0, 4.0, base_top - 3.0, base_top + 1.0, alu),
+        box("ButtonR", 12.5, 13.5, -4.0, 4.0, base_top - 3.0, base_top + 1.0, alu),
+        quad_y("Lens", -win_w, win_w, win_b, win_t, yf - 3.0, glass),
+    ]
+    export("rds_pistol", objs)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[2] == "rds_pistol":
+        rds_pistol()
+        sys.exit(0)
     rds_micro()
     holo()
     prism_4x()
     buis_rear()
     scope_mildot()
+    rds_pistol()

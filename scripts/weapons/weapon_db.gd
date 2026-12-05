@@ -61,6 +61,35 @@ const WEAPONS := {
 			magazine = {accepts = ["mag_1911"], magazine = true},
 		},
 	},
+	"glock30": {
+		name = "Glock 30 Gen4", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 3.78, weight = 0.555, size = Vector2i(2, 1), ergo = 64, recoil = 1.1, moa = 3.5,
+		# (675 g without a magazine: 555 g plus its barrel and the optic cut's cover plate)
+		scene = "res://assets/weapons/glock30/glock30.glb", sound = "shot_45", value = 650,
+		description = "Subcompact .45: polymer frame, 3.78 in barrel, 10 + 1 (the Glock 21's 13-round magazine fits too). Polymer sights 5.9 in apart, an accessory rail for a light, and an optic cut under a cover plate. Drop parts or a magazine on it, or Y to open it up.",
+		rig = {
+			anim = "pistol", travel = 0.04, cycle = 0.075, reload = 1.6, reload_empty = 2.1, mag_axis = Vector3(0.0, -0.927, 0.375),
+			mag_drop = 0.12, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.095,
+			recoil_k = 0.8, view_kick = 1.0 / 3.4, bloom = 0.5, sight_hold = 0.12, hip_spread = 1.7, auto_climb = 1.0,
+			# Which piece of the model's Magazine shows for which magazine (the 13-rounder sticks out).
+			mag_models = {mag_g30 = "Mag10", mag_g21 = "Mag13"},
+			view = {
+				hip = Vector3(0.072, -0.058, -0.215), hip_rot = Vector3(2.0, 4.0, -3.0),
+				aim = Vector3(0.0, -0.0169, -0.40), sprint = Vector3(0.05, -0.15, -0.21), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.01, 0.05), kick_rot = 15.0,
+				arms = "res://assets/viewmodels/arms/arms_glock30.glb",
+			},
+			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.06, 0.045), right = Vector3(0.006, -0.08, 0.11), left = Vector3(-0.035, -0.095, 0.09)},
+		},
+		slots = {
+			barrel = {accepts = ["barrel_g30"], required = true, default = "barrel_g30", parent = "Slide"},
+			# The optic cut in the slide: a cover plate, or the adapter plate for a pistol dot.
+			optic_cut = {accepts = ["plate_g30"], default = "cover_g30", parent = "Slide"},
+			# The frame's own rail, under the dust cover.
+			tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0295, -0.068)},
+			magazine = {accepts = ["glock_45"], magazine = true},
+		},
+	},
 	"m4a1": {
 		name = "M4A1 carbine", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 800,
 		barrel_in = 14.5, weight = 2.95, size = Vector2i(5, 2), ergo = 52, recoil = 1.0, moa = 1.5,   # barrel; ammo adds its own (M855: ~3.4 MOA total)
@@ -280,6 +309,10 @@ const PARTS := {
 		axis_h = 0.040, magnification = 1.0, reticle = {kind = "dot", moa = 2.0, color = Color(1.0, 0.12, 0.08)},
 		scene = "res://assets/weapons/parts/rds_micro.glb", value = 450,
 		description = "A small tube red dot on a lower-1/3 riser: a 2 MOA dot that stays on target wherever your eye is behind it. The irons show in the bottom of the window."},
+	"rds_pistol": {name = "Pistol red dot (3.25 MOA)", type = "optic", weight = 0.034, ergo = 0, size = Vector2i(1, 1), on_mount = true,
+		needs_ids = true, axis_h = 0.014, magnification = 1.0, reticle = {kind = "dot", moa = 3.25, color = Color(1.0, 0.12, 0.08)},
+		scene = "res://assets/weapons/parts/rds_pistol.glb", value = 500,
+		description = "A small open-emitter red dot for a pistol slide (on an adapter plate). The dot rides the slide; the stock irons sit below its window."},
 	"holo": {name = "Holographic sight (68 MOA ring, 1 MOA dot)", type = "optic", weight = 0.32, ergo = -3, size = Vector2i(2, 1), on_mount = true,
 		axis_h = 0.0442, magnification = 1.0, reticle = {kind = "holo", moa = 1.0, ring = 34.0, color = Color(1.0, 0.15, 0.1)},
 		scene = "res://assets/weapons/parts/holo.glb", value = 600,
@@ -374,13 +407,27 @@ const PARTS := {
 		scene = "res://assets/weapons/parts/rail_mac10.glb", value = 150,
 		description = "Clamps to the sides of the receiver with thumb screws and bridges over the cocking knob. A Picatinny rail for an optic; the irons still show through underneath.",
 		slots = {optic = {accepts = ["optic"], at = Vector3(0.0, 0.050, -0.012)}}},
+	# --- Glock 30. The stock barrel and the optic cut's cover plate are pieces of its own
+	#     model; the rest ride the slide, built in gun space by glock30_parts_build.py.
+	"barrel_g30": {name = "Glock 30 barrel, 3.78 in", type = "barrel_g30", weight = 0.11, barrel_in = 3.78, scene = "", model_node = "Barrel",
+		size = Vector2i(1, 1), description = "The stock barrel. Not threaded."},
+	"barrel_g30_threaded": {name = "Glock 30 threaded barrel, 4.35 in", type = "barrel_g30", weight = 0.125, barrel_in = 4.35, size = Vector2i(2, 1),
+		muzzle_z = -0.1106, scene = "res://assets/weapons/parts/barrel_g30_threaded.glb", value = 200,
+		description = "Sticks out 0.6 in past the slide, cut .578-28: takes the .45 suppressor. A little more speed too.",
+		slots = {muzzle = {accepts = ["muzzle_45"], at = Vector3(0.0, 0.0, -0.1106), parent = "Slide"}}},
+	"cover_g30": {name = "Glock optic cut cover plate", type = "plate_g30", weight = 0.008, scene = "", model_node = "MosCover",
+		size = Vector2i(1, 1), description = "Fills the optic cut in the slide."},
+	"plate_g30_rmr": {name = "Glock optic adapter plate", type = "plate_g30", weight = 0.02, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/plate_g30_rmr.glb", value = 60,
+		description = "Screws into the slide's optic cut in place of the cover plate (workbench) and takes a pistol red dot.",
+		slots = {optic = {accepts = ["optic"], ids = ["rds_pistol"], at = Vector3(0.0, 0.0124, 0.0375), parent = "Slide"}}},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -492,6 +539,11 @@ static func accepts(owner: InvItem, slot_name: String, part_item: InvItem) -> bo
 		return part_item.def.is_mag() and part_item.def.mag_family in s.accepts
 	if part_item.def.part_id == "" or not part(part_item.def.part_id).type in s.accepts:
 		return false
+	# Some slots take only some parts of a type (the Glock's plate: a pistol dot), and some
+	# parts only go where they're named (a pistol dot needs a plate cut for it).
+	var named: bool = s.has("ids") and part_item.def.part_id in s.ids
+	if (s.has("ids") or part(part_item.def.part_id).get("needs_ids", false)) and not named:
+		return false
 	# Something already mounted covers this spot (or the new part would cover a filled one).
 	for sn: String in owner.mods:
 		if sn != slot_name and slot_name in part(owner.mods[sn].def.part_id).get("blocks", []):
@@ -567,6 +619,7 @@ const LOOT_PARTS := [
 	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2], ["scope_mildot", 1],
 	["claw_mp5", 5], ["stock_mp5_a3", 4], ["handguard_mp5_light", 3], ["supp_mp5", 2],
 	["strap_mac10", 5], ["rail_mac10", 4], ["supp_mac10", 1],
+	["barrel_g30_threaded", 3], ["plate_g30_rmr", 3], ["rds_pistol", 2],
 ]
 
 

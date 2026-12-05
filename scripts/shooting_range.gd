@@ -465,7 +465,7 @@ func _build_supply() -> void:
 			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
 			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500",
 			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light", "scope_mildot",
-			"supp_mac10", "strap_mac10", "rail_mac10"]:
+			"supp_mac10", "strap_mac10", "rail_mac10", "barrel_g30_threaded", "plate_g30_rmr", "rds_pistol"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())
@@ -474,6 +474,10 @@ func _build_supply() -> void:
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
+	# A Glock 30, loaded, with a spare 10 and a 13-rounder.
+	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
+	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))
+	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 13, "mag_g21"))
 	# A MAC-10, cocked, and two more full magazines.
 	bench.add(InvItem.machine_pistol(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	for i in 2:

@@ -199,6 +199,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Weapon | Status | Preview |
 | --- | --- | --- |
 | M1911 (.45 ACP) | Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/preview.png` |
+| Glock 30 Gen4 (.45 ACP) | Holster. 10+1 (13+1 with a Glock 21 magazine), slide lock, polymer sights, accessory rail, optic cut | `assets/weapons/glock30/glock30.glb` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
@@ -221,6 +222,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** an MP5 sits on the gun bench. The supply crate has two loaded mags of each 9 mm load, 50 loose rounds of each, and two empty mags.
 - **Loot:** about 3 in 10 long guns in mission caches are MP5s with 9 mm.
 - **The model:** ~1,190 tris, built by `tools/blender/mp5_build.py`. Its outline is traced point by point from a side photo of an MP5A4 at 1.283 mm per pixel (680 mm overall, HK's figure): the receiver tube with the cocking-tube notches, the slim handguard, the hooded front sight, the drum rear sight, the trigger group, the curved magazine and the fixed stock with its pad. Measurements go to `mp5_dims.json`, which the SMG arms (`arms_build.py ... smg`) are built from.
+
+**Glock 30 Gen4 (subcompact .45):** 3.78 in barrel, 7.0 in overall, 1.5 lb without a magazine, 10 + 1 in .45 ACP. It goes in the holster, in place of the 1911.
+- **Magazines:** its own 10-rounder (1x1), and the Glock 21's 13-rounder (1x2), which fits and sticks out 0.7 in under the short grip; the model shows whichever is in (a rig's `mag_models`). 1911 magazines don't fit, and its magazines don't fit the 1911. Reload is 1.6 s (2.1 s from empty: the slide locks back on the last shot and drops when the new magazine is in).
+- **Aiming:** the polymer sights through the real gun, 1.5x: a U notch with a white outline at the back and a post with a white dot up front, 5.9 in apart (Glock's figure). Zeroed at 25 yd with 230gr FMJ. It's a hair snappier than the 1911 (lighter gun, recoil 1.1) and gives up about 20 fps of speed with its short barrel.
+- **The rail:** the frame's accessory rail takes the weapon light.
+- **At the range:** a loaded Glock 30 with a spare 10 and a 13-rounder on the gun bench; the threaded barrel, the adapter plate and the pistol dot are on the parts bench.
+- **Enemies:** about 1 in 3 pistol hostiles carries a Glock 30 (a few with a 13-rounder in it) instead of a 1911. That's rolled on its own generator, so the levels themselves don't change.
+- **The model:** ~3,000 tris, built by `tools/blender/glock30_build.py` to Glock's published dimensions (172 mm slide 28.5 mm wide, 122 mm high with the magazine, 22 degree grip, 72.5 mm trigger reach). The slide is extruded from its real cross-section (flat sides, 45 degree top chamfers), with the bevelled nose, the recoil spring hole and guide rod, nine rear serrations running up into the chamfer, the port, the extractor and the optic cut under a cover plate (MosCover). The grip is angular like the real one: lofted from flat-sided sections square to its axis with their corners chamfered off, two shallow finger grooves down the front strap, the flare at the magazine well, the Gen4 rough texture as a normal map. The frame has the universal rail in its dust cover, the thumb rests, the flat-band square guard with its hook, the slide stop, mag catch, ribbed takedown tabs and pins; the trigger is a curved blade with its safety lever; the sights are ramped polymer, wider at the foot. Both magazines (Mag10, Mag13) have witness holes and the stepped floor plate. Its arms (`arms_build.py ... glock30`) are the pistol hold laid on its grip (`pistol_grip()`).
 
 **Ingram MAC-10 (our first machine pistol):** 5.75 in threaded barrel, 11.6 in long with the wire stock folded (21.6 in pulled out), 6.3 lb empty, 30 + 1 in .45 ACP. It goes in the holster, in place of the 1911.
 - **Open bolt:** cocked, the bolt (and the cocking knob on top, which rides with it) sits back; pull the trigger and it runs forward, fires and comes back. When the magazine runs dry the bolt stays forward: the reload ends with you pulling the knob back (2.2 s; 2.9 s from empty). The knob has a slot through it so you can see the front post past it, as on the real gun.
@@ -269,6 +278,11 @@ python3 tools/blender/mac10_build.py assets/weapons/mac10              # MAC-10 
 python3 tools/blender/mac10_parts_build.py .                           # MAC-10 suppressor, strap, rail mount
 python3 tools/blender/arms_build.py assets/viewmodels/arms mac10      # arms holding the MAC-10 (and ... mac10_strap: left hand in the strap)
 python3 tools/blender/render_icons.py . mac10                          # MAC-10, magazine, stock and part icons
+python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
+python3 tools/blender/glock30_parts_build.py .                         # Glock 30 threaded barrel, optic adapter plate
+python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
+python3 tools/blender/arms_build.py assets/viewmodels/arms glock30    # arms holding the Glock 30
+python3 tools/blender/render_icons.py . glock30                        # Glock 30, magazines and part icons
 python3 tools/blender/r700_build.py assets/weapons/r700                # Remington 700 SPS Tactical (+ r700_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms bolt       # arms holding the R700 (the right hand works the bolt in game)
 python3 tools/blender/render_icons.py . r700                          # R700 icon
@@ -319,6 +333,7 @@ godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg pa
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/glock30_test.gd    # Glock 30: holster gun, 675 g, 10+1, G21 13-rounder (fits, shows longer), 150 mm sight radius, slide lock, notch/post aim at 1.5x, threaded barrel + can, optic plate + pistol dot (only there), rail light, save
 godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: holster gun, 30-rd mag, SEMI/AUTO ~1,090 rpm, open bolt (back cocked, forward empty), folding stock (recoil, size, aim pose, model, save, inventory Y), peep/post aim, can/strap/rail parts, loot
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
@@ -571,7 +586,7 @@ The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`)
 - **Sight:** a vision cone (almost all round once alert), with line of sight through glass but not walls or closed doors. Awareness builds faster the closer you are and slower if you're crouched.
 - **Hearing:** gunshots through walls (close ones give away where you are) and running footsteps within a few meters. A round cracking close by makes them take cover.
 - **States:** idle/patrol, then suspicious, investigate, combat, cover, search, and back to idle. Holders hold their spot; pushers come and find you.
-- **Shooting:** a reaction delay when they first spot you, then aimed pairs. The error grows with distance, your movement, their own movement, and their wounds (hurt arms, blood loss, pain). They carry real magazines (lootable from the body), reload behind cover and drop the gun when they die.
+- **Shooting:** a reaction delay when they first spot you, then aimed pairs. The error grows with distance, your movement, their own movement, and their wounds (hurt arms, blood loss, pain). They carry real magazines (lootable from the body), reload behind cover and drop the gun when they die. About one pistol hostile in three carries a Glock 30 instead of a 1911.
 - **Knife enemies:** they rush you and stab or slash with the same blade model as your Ka-Bar.
 - **Crouching:** they duck once they reach cover, and crouch-walk slowly (about 2.5 mph) when they creep up on where they last saw or heard you, or search in the dark. Crouched, their eyes and gun sit 2 ft lower, so low cover hides them.
 - **Movement:** a navmesh is baked from the level at load. Doors are on their own physics layer, so paths go through doorways and the AI opens doors on the way. Wounded enemies limp and go down like anyone else, and they still shoot from the floor if their arms work.
@@ -635,6 +650,18 @@ The MP5's handguard and stock are real parts (the slim handguard and fixed stock
 - The gun's own weight is now 2.13 kg plus its parts (2.54 kg as it comes).
 - **Loot MP5s:** 30% come with an A3 stock, 25% with a claw mount and an optic, 20% with the light handguard, a few with the can.
 - Models: suppressor 440 tris, A3 stock 228, claw mount 276, light handguard 400.
+
+## Glock 30 parts
+
+The stock barrel and the optic cut's cover plate are pieces of the gun's own model; the threaded barrel and the adapter plate are built in gun space by `tools/blender/glock30_parts_build.py`, the pistol dot by `optics_build.py`. All three are on the range parts bench and turn up as loot.
+
+| Part | Weight | Effect |
+|---|---|---|
+| Barrel, 3.78 in, stock | 3.9 oz | - |
+| Threaded barrel, 4.35 in | 4.4 oz | sticks out 0.6 in past the slide, cut .578-28 for the **.45 suppressor** (the 1911's can); a little more speed. Workbench |
+| Cover plate, stock | 0.3 oz | fills the optic cut |
+| Optic adapter plate | 0.7 oz | screws into the optic cut (workbench) and takes the pistol dot |
+| Pistol red dot (3.25 MOA) | 1.2 oz | open-emitter dot on the plate, rides the slide; its window is 0.55 in over the plate, the stock irons sit below it. Only goes on a plate cut for it (a slot's `ids`, the part's `needs_ids`), and rifle optics don't go on the plate |
 
 ## MAC-10 parts
 
