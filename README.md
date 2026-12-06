@@ -192,6 +192,16 @@ Velocities from the M4 are the Army's figures. Group = the M4's barrel (1.5 MOA)
 | 150gr soft point | 2720 fps | 2464 ft-lb | 18 in, .60 in | Hunting: expands, stays in; poor on steel |
 | M61 150gr AP (black tip) | 2700 fps | 2429 ft-lb | 28 in, doesn't break up | Hardened steel core: through plate, cars, masonry |
 
+**7.62x39mm** is quoted from the AKM's own 16.3 in (415 mm) barrel, the usual test length for it (about 20 fps per inch either way). Bullets are .310-.311 in.
+
+| Load (7.62x39, 16.3" ref.) | From the AKM | Energy | Gel | Notes |
+| --- | --- | --- | --- | --- |
+| 57-N-231 123gr ball (PS) | 2330 fps (710 m/s) | 1483 ft-lb | yaws only at ~10 in, ~26 in | Soviet ball, mild steel core: deep and good through cover, small wounds up close; what the rifle is zeroed for (100 yd) |
+| M67 123gr ball (lead core) | 2360 fps | 1521 ft-lb | yaws at ~3.5 in, ~22 in | Yugoslav ball: yaws much sooner, much worse wounds; softer through steel |
+| 7N23 123gr AP | 2395 fps (730 m/s) | 1567 ft-lb | ~28 in | Hardened steel core: through plate, cars, brick |
+| US 193gr subsonic | 985 fps (300 m/s) | 416 ft-lb | ~24 in | For the can: no crack, just a thump; drops fast past 100 m |
+| 123gr soft point | 2350 fps | 1509 ft-lb | 15 in, .55 in | Hunting: expands, stays in; poor on steel and glass |
+
 Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.gd`.
 
 ## Weapons
@@ -202,6 +212,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Glock 30 Gen4 (.45 ACP) | Holster. 10+1 (13+1 with a Glock 21 magazine), slide lock, polymer sights, accessory rail, optic cut | `assets/weapons/glock30/glock30.glb` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
+| AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
 | Ingram MAC-10 (.45 ACP) | Holster. Semi / full auto (1,090 rpm) from an open bolt, 30+1, peep + post, folding wire stock | `assets/weapons/mac10/mac10.glb` |
 | Remington 700 SPS Tactical (.308 Win) | Primary slot. Bolt action, 4+1 internal box, round-by-round loading, no iron sights (Picatinny base for a scope) | `assets/weapons/r700/r700.glb` |
@@ -211,16 +222,25 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Loading:** X opens the bolt (a fired case flies out) and presses loose rounds into the internal box one at a time (0.55 s each), your chosen load first (D-pad left/right). Tap fire to stop. Then it closes the bolt: on the top round if the chamber was empty. A live round in the chamber stays, so you can top up to 4 + 1. The box is last in, first out: load an AP round last and it fires next. Hold X to see what's in it.
 - **Sights:** none of its own. Bare, you can only point it (aimed shots are much less accurate). A scope goes on the one-piece Picatinny base on the receiver (27 mm over the bore), and the red dot, holo and 4x fit it too.
 - **Accuracy:** aimed and still, about 1.7 MOA with M118LR (the rifle's 0.75 MOA and the load's 0.9 combined, plus a little for your hold; crouching tightens it). Moving, hurt or right after a shot it opens up; from the hip it's very poor. The kick is about 3.7 degrees of muzzle climb.
-- **At the range:** a scoped R700 with four M118LR in the box (chamber empty: work the bolt) on the gun bench, which is now 10 x 12. The supply crate has a 20-round box of each .308 load, plus two more of the match loads.
+- **At the range:** a scoped R700 with four M118LR in the box (chamber empty: work the bolt) on the gun bench. The supply crate has a 20-round box of each .308 load, plus two more of the match loads.
 - **Loot:** about 1 long gun in 10 in mission caches is an R700, 6 in 10 of them with the scope; .308 turns up loose too.
 - **The model:** ~2,570 tris, built by `tools/blender/r700_build.py`. Its outline is traced from a right-side photo at 1.0255 mm per pixel (39.6 in overall, Remington's figure), with the stock lofted along the traced top and bottom lines, the barrel's measured taper (1.09 in at the shank to 0.81 in), the round receiver with the ejection port cut through it, the bolt (turns and runs back) and shroud, the bottom metal and sling studs. Measurements go to `r700_dims.json`, which the bolt-gun arms (`arms_build.py ... bolt`) are built from: the left hand wraps the forend's middle, 0.7 in under the bore.
+
+**AKM (our first Kalashnikov):** 16.3 in barrel with the slant brake, wood stock and handguards, 34.6 in overall, 6.8 lb without a magazine, 30 + 1 in 7.62x39.
+- **Selector:** hold Y for SEMI / AUTO; the safety lever on the right side moves with it (auto in the middle notch, semi at the bottom). Auto is 600 rounds a minute, 10 a second.
+- **Kick:** a third more than the M4 (recoil 1.3), climbing in auto; the slant brake holds the muzzle down a little.
+- **Aiming:** the real sights, 1.5x: the U notch on the tangent leaf over the front trunnion and the post inside the front sight's two ears, 14.9 in apart (378 mm, the published figure), 1.9 in over the bore (48.5 mm). Zeroed at 100 yd with PS ball.
+- **Magazines:** curved 30-round steel mags (1x2, their own family: STANAGs don't fit). Reload with X (2.6 s; 3.1 s from empty, as you pull the charging handle).
+- **At the range:** an AKM on the gun bench (now 12 x 14) with a full mag of PS (chamber empty: charge it). The supply crate has two loaded mags and 50 loose rounds of each 7.62x39 load, and two empties.
+- **Loot:** about 1 long gun in 6 in mission caches is an AKM with 7.62x39, a quarter of them with a side mount and an optic; 7.62x39 turns up loose too.
+- **The model:** ~3,300 tris, built by `tools/blender/akm_build.py`. Traced from your right-side photo at 1.945 mm per pixel (880 mm overall, the published figure; the 415 mm barrel puts the bolt face over the front of the magazine), and checked by laying the render over the photo. Angular like the real gun: the stamped receiver with its port, rivets, magazine dimple and the optic dovetail on the left; the top cover (flat top, chamfered shoulders, ribs); the tangent rear sight; the gas block and tube; the front sight tower; the slant brake; wood handguards with chamfered edges and finger grooves; the traced stock with its comb hump and steel butt plate; the grip; the stamped guard and the mag catch; the safety lever; the carrier with its charging handle (it runs back 105 mm on each shot); the curved magazine with its pressed ribs. Measurements go to `akm_dims.json`, which its arms (`arms_build.py ... akm`) are built from.
 
 **HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
 - **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
 - **Aiming:** you look through the gun's own rear sight, modelled after HK's part: a knurled drum (the knurling is a texture: colour and normal maps made by `mp5_build.py`) tipped toward the muzzle so its rim arches over the aperture, standing between two thick side wings on a saddle that hooks onto the receiver. The aperture is a real hole through the drum's back wall; through it the thin front ring nearly fills the view with the post tip in the middle ("ring in ring"). Aiming magnifies 1.5x, as with every gun's irons. The sight radius is 13.4 in, HK's figure. It's zeroed at 25 yd with 124gr FMJ. It kicks much less than the M4 (recoil 0.55 vs 1.0) and climbs less on auto.
 - **Magazines:** curved 30-round MP5 mags (1x2, its own family: STANAGs don't fit). Reload with X as on the M4 (2.4 s; 3.1 s from empty, as the bolt has to be charged).
 - **At the range:** an MP5 sits on the gun bench. The supply crate has two loaded mags of each 9 mm load, 50 loose rounds of each, and two empty mags.
-- **Loot:** about 3 in 10 long guns in mission caches are MP5s with 9 mm.
+- **Loot:** about 1 in 4 long guns in mission caches are MP5s with 9 mm.
 - **The model:** ~1,190 tris, built by `tools/blender/mp5_build.py`. Its outline is traced point by point from a side photo of an MP5A4 at 1.283 mm per pixel (680 mm overall, HK's figure): the receiver tube with the cocking-tube notches, the slim handguard, the hooded front sight, the drum rear sight, the trigger group, the curved magazine and the fixed stock with its pad. Measurements go to `mp5_dims.json`, which the SMG arms (`arms_build.py ... smg`) are built from.
 
 **Glock 30 Gen4 (subcompact .45):** 3.78 in barrel, 7.0 in overall, 1.5 lb without a magazine, 10 + 1 in .45 ACP. It goes in the holster, in place of the 1911.
@@ -278,6 +298,10 @@ python3 tools/blender/mac10_build.py assets/weapons/mac10              # MAC-10 
 python3 tools/blender/mac10_parts_build.py .                           # MAC-10 suppressor, strap, rail mount
 python3 tools/blender/arms_build.py assets/viewmodels/arms mac10      # arms holding the MAC-10 (and ... mac10_strap: left hand in the strap)
 python3 tools/blender/render_icons.py . mac10                          # MAC-10, magazine, stock and part icons
+python3 tools/blender/akm_build.py assets/weapons/akm                  # AKM + its magazine (+ akm_dims.json)
+python3 tools/blender/akm_parts_build.py .                             # AKM suppressor, side-rail optic mount
+python3 tools/blender/arms_build.py assets/viewmodels/arms akm        # arms holding the AKM
+python3 tools/blender/render_icons.py . akm                            # AKM, magazine, slant brake and part icons
 python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
 python3 tools/blender/glock30_parts_build.py .                         # Glock 30 threaded barrel, optic adapter plate
 python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
@@ -333,6 +357,7 @@ godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg pa
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/glock30_test.gd    # Glock 30: holster gun, 675 g, 10+1, G21 13-rounder (fits, shows longer), 150 mm sight radius, slide lock, notch/post aim at 1.5x, threaded barrel + can, optic plate + pistol dot (only there), rail light, save
 godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: holster gun, 30-rd mag, SEMI/AUTO ~1,090 rpm, open bolt (back cocked, forward empty), folding stock (recoil, size, aim pose, model, save, inventory Y), peep/post aim, can/strap/rail parts, loot
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
@@ -609,7 +634,7 @@ D-pad up treats you with what you carry, taking a few seconds with no shooting m
 **Parts as loot**
 
 - About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
-- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4, an AKM, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
 - `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts
@@ -650,6 +675,19 @@ The MP5's handguard and stock are real parts (the slim handguard and fixed stock
 - The gun's own weight is now 2.13 kg plus its parts (2.54 kg as it comes).
 - **Loot MP5s:** 30% come with an A3 stock, 25% with a claw mount and an optic, 20% with the light handguard, a few with the can.
 - Models: suppressor 440 tris, A3 stock 228, claw mount 276, light handguard 400.
+
+## AKM parts
+
+The slant brake is a piece of the gun's own model; the can and the side mount are built in gun space by `tools/blender/akm_parts_build.py`. Both are on the range parts bench and turn up as loot.
+
+| Part | Weight | Effect |
+|---|---|---|
+| Slant brake, stock | 1 oz | recoil -8%: the gas pushes the muzzle down and left against the climb |
+| 7.62x39 suppressor | 1.2 lb | 7.5 in, 1.8 in across, on the 14x1 left-hand thread in place of the brake (field swap); ball still cracks (supersonic): about 40% as loud; with **US subsonic** about 22% and just a thump and the action (`shot_762_supp_sub`); no flash, recoil -15%, ergonomics -8, one square longer |
+| Side-rail optic mount | 0.55 lb | clamps on the dovetail down the left of the receiver (field swap) and holds a Picatinny rail 1.7 in over the bore, above the top cover: the red dot, holo or 4x. The optic sits high, as on a real side mount; the irons are under it |
+
+- New sounds (`tools/audio/synth_sfx.py`): `shot_762` (between the 5.56 and the .308, with the carrier's clunk), `shot_762_supp`, `shot_762_supp_sub`.
+- A rig's `selector_angles` sets how far the selector turns for each mode (the AK's lever moves a notch, not a quarter turn).
 
 ## Glock 30 parts
 

@@ -200,3 +200,20 @@ for key, (bc, tip, hollow) in THREES.items():
         if hollow:
             d.ellipse(S(x - 1, top - 0.5, x + 1, top + 1.5), fill=(40, 30, 20))
     save(img, "ammo_" + key)
+
+# ---------------------------------------------------------------- 7.62x39 (3 tapered, lacquered steel cases)
+SEVENS = {"762_ps": ((150, 110, 70), None), "762_m67": ((184, 115, 51), None), "762_ap": ((150, 110, 70), (25, 25, 25)),
+          "762_us": ((150, 110, 70), (30, 120, 60)), "762_sp": ((184, 115, 51), (150, 150, 155))}
+for key, (bc, tip) in SEVENS.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((16, 32, 48)):
+        top = 6 + (i % 2) * 4
+        lac = (95, 100, 70)                        # lacquered steel, the Soviet green-grey
+        d.polygon(S(x - 6, 58, x + 6, 58, x + 5, top + 24, x - 5, top + 24), fill=lac, outline=(40, 42, 28))   # tapered body
+        d.polygon(S(x - 5, top + 24, x + 5, top + 24, x + 3, top + 20, x - 3, top + 20), fill=lac, outline=(40, 42, 28))
+        d.rectangle(S(x - 3, top + 14, x + 3, top + 20), fill=lac)
+        d.rectangle(S(x - 6, 55, x + 6, 58), fill=(70, 74, 52))
+        d.polygon(S(x - 3, top + 14, x + 3, top + 14, x + 2.5, top + 6, x, top + 1, x - 2.5, top + 6), fill=bc, outline=(60, 40, 20))
+        if tip:
+            d.polygon(S(x - 1.8, top + 5, x + 1.8, top + 5, x, top + 1), fill=tip)
+    save(img, "ammo_" + key)

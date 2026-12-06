@@ -198,6 +198,10 @@ MAC10PARTS = {  # mac10_parts_build.py
     "strap_mac10": ((1, 1), (1, 0.3, 0.2)),
     "rail_mac10": ((1, 1), (1, 0.4, 0.4)),
 }
+AKPARTS = {  # akm_parts_build.py
+    "supp_762": ((2, 1), (1, 0.15, 0.15)),
+    "mount_ak": ((2, 1), (-1, 0.4, 0.4)),
+}
 GLOCKPARTS = {  # glock30_parts_build.py, optics_build.py
     "barrel_g30_threaded": ((2, 1), (1, 0.3, 0.2)),
     "plate_g30_rmr": ((1, 1), (1, 0.3, 0.6)),
@@ -319,6 +323,26 @@ def mac10():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def akm():
+    """The AKM from the right side (5x2), its magazine (1x2) and its built-in slant brake,
+    from akm_build.py's glbs."""
+    for glb, out, fp, view, keep in [("akm.glb", "akm", (5, 2), (1, 0.0, 0.05), None),
+                                     ("akm_mag.glb", "mag_akm", (1, 2), (1, 0.1, 0.05), None),
+                                     ("akm.glb", "brake_ak", (1, 1), (1, 0.3, 0.2), "Brake")]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "akm", glb))
+        if keep:
+            for o in [o for o in sc.objects if o.type == "MESH" and o.name != keep]:
+                bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def glock30():
     """The Glock 30 from the right side (2x1) with its 10-round magazine, both magazines
     on their own, and its built-in barrel and cover plate, from glock30_build.py's glbs."""
@@ -368,6 +392,9 @@ if __name__ == "__main__":
         parts({"scope_mildot": OPTICS["scope_mildot"]})
     elif len(sys.argv) > 2 and sys.argv[2] == "mp5parts":
         parts(MP5PARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "akm":
+        akm()
+        parts(AKPARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
         glock30()
         parts(GLOCKPARTS)
@@ -390,6 +417,8 @@ if __name__ == "__main__":
         parts(MAC10PARTS)
         glock30()
         parts(GLOCKPARTS)
+        akm()
+        parts(AKPARTS)
     else:
         main()
         weapons()

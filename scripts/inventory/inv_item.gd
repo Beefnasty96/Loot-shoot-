@@ -90,6 +90,14 @@ static func rifle(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvIt
 	return it
 
 
+## An AKM with a 30-round steel magazine in.
+static func ak(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
+	var it := create("akm")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_akm")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A Mossberg 500 with `shells` in the tube and (optionally) one chambered.
 static func shotgun(ammo: AmmoType, shells_in_tube := 5, chamber := true) -> InvItem:
 	var it := create("m500")
