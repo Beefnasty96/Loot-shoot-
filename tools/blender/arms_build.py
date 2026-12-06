@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|akm]
+Usage:  python3 arms_build.py <asset_dir> [rifle|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|akm|ump45|ump45_vfg]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -11,6 +11,7 @@ and textures in <asset_dir>/textures.
 - Rigid skinning (each piece follows exactly one bone), like early-2000s viewmodels.
   Bones per side: Forearm, Hand, Thumb1-3, Index1-3, Middle1-3, Ring1-3, Pinky1-3.
 """
+import json
 import math
 import os
 import sys
@@ -322,6 +323,44 @@ def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json"), over=None):
         pts = [RG(t, -2, w), RG(t, -13, -half_w + 2), RG(t + 1, 5, -w), RG(t + 1, 19, -w + 2)]
         b.finger("R", name, pts, [fw, fw * 0.95, fw * 0.88, fw * 0.8], outward(t), glove, "Hand.R")
 
+    # ================= LEFT HAND (on a vertical foregrip) =================
+    # dims "vfg": {y, z_top, len, r, rake} (mm, gun space): the grip hangs from (y, z_top),
+    # r across flats, raked `rake` mm forward at the bottom. The fist closes round it:
+    # palm on its left and back, fingers round the front to the right, thumb behind.
+    if "vfg" in dims:
+        v = dims["vfg"]
+        vr = v["r"]
+        a = v.get("rake", 0.0) / v["len"]
+        vd = Vector((a, -1.0)).normalized()
+        vn = Vector((-1.0, -a)).normalized()
+        vf0 = Vector((v["y"] + vr, v["z_top"] - 6.0))
+        vdepth = vr * 2.0
+
+        def LG(t, s_, x):
+            q = vf0 + vd * t + vn * s_
+            return Vector((x, q.x, q.y))
+
+        def lg_out(t):
+            c = LG(t, vdepth / 2.0, 0.0)
+            return lambda mid: (mid - c).normalized()
+        wl = vr + 5.5
+        l_wrist = LG(70, vdepth + 16, -wl + 2)
+        l_elbow = Vector((-190, v["y"] - 330, -300))
+        l_knuckles = LG(34, -4, -wl - 8)
+        b.bone("Forearm.L", l_elbow, l_wrist)
+        b.bone("Hand.L", l_wrist, l_knuckles, "Forearm.L")
+        b.segment(l_elbow, l_wrist + (l_elbow - l_wrist).normalized() * 45, 80, 70, 70, 62, (-0.3, 0, 1), sleeve, "Forearm.L")
+        b.segment(l_wrist + (l_elbow - l_wrist).normalized() * 55, l_wrist, 62, 52, 56, 46, (-0.3, 0, 1), glove, "Forearm.L")
+        b.segment(LG(40, vdepth + 10, -wl - 2), LG(40, -4, -wl - 2), 80, 24, 82, 22, (-1, 0, 0), glove, "Hand.L")
+        b.segment(LG(46, vdepth + 4, -wl + 2), l_wrist, 66, 30, 56, 44, (-1, 0, 0.2), glove, "Hand.L")
+        b.segment(LG(40, vdepth - 6, -wl - 15), LG(40, -3, -wl - 15), 62, 6, 66, 6, (-1, 0, 0), knuckle, "Hand.L")
+        for name, t, fw in (("Index", 10, 19), ("Middle", 29, 20), ("Ring", 48, 19), ("Pinky", 66, 16)):
+            pts = [LG(t, -2, -wl), LG(t, -13, vr - 2), LG(t + 1, 5, wl), LG(t + 1, 19, wl - 2)]
+            b.finger("L", name, pts, [fw, fw * 0.95, fw * 0.88, fw * 0.8], lg_out(t), glove, "Hand.L")
+        thumb_v = [LG(14, vdepth + 4, -wl + 6), LG(4, vdepth + 9, -6), LG(0, vdepth + 7, 6), LG(-2, vdepth + 2, 13)]
+        b.finger("L", "Thumb", thumb_v, [26, 22, 20, 18], lambda mid: Vector((0, -0.4, 0.9)).normalized(), glove, "Hand.L")
+        return b.build("Arms")
+
     # ================= LEFT HAND (under the quad rail) =================
     # A forend below the barrel (the Remington 700's) gives its middle's height:
     # the hand wraps round that instead of the bore.
@@ -446,6 +485,13 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("r700", "r700_dims.json"))
     elif variant == "akm":            # the AKM (akm_build.py writes its grip and lower handguard)
         rig, arms = build_rifle_arms(("akm", "akm_dims.json"))
+    elif variant == "ump45":          # the UMP45, left hand under the handguard (ump45_build.py writes the hold)
+        rig, arms = build_rifle_arms(("ump45", "ump45_dims.json"))
+    elif variant == "ump45_vfg":      # the UMP45, left hand on the vertical foregrip (ump45_parts_build.py)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", "ump45", "ump45_dims.json")) as fh:
+            _d = json.load(fh)
+        rig, arms = build_rifle_arms(("ump45", "ump45_dims.json"), {"vfg": {
+            "y": _d["vfg_y_m"] * 1000.0, "z_top": _d["bottom_rail_bot_m"] * 1000.0 - 9.0, "len": 110.0, "r": 14.0, "rake": 6.0}})
     elif variant == "glock30":        # the Glock 30: the pistol hold on its 22 degree, 52 mm grip (glock30_build.py)
         pistol_grip(22.0, (-6.3, -32.3), 52.0, (0.0, 7.5, 1.0))
         rig, arms = build_arms()
@@ -461,7 +507,8 @@ if __name__ == "__main__":
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
-            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "akm": "arms_akm"}.get(variant, "arms")
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "akm": "arms_akm",
+            "ump45": "arms_ump45", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

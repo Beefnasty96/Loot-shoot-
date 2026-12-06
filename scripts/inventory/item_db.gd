@@ -63,6 +63,13 @@ static func _ensure() -> void:
 	akmag.caliber = "7.62x39"
 	akmag.mag_family = "ak_762"
 	akmag.scene_path = "res://assets/weapons/akm/akm_mag.glb"
+	# UMP45: the 25-round polymer magazine (straight, translucent witness strip).
+	var umag := _add("mag_ump45", "UMP45 magazine (25 rd)", "25rd", C.MAGAZINE, Vector2i(1, 2), 0.15, 1, 25,
+		"Polymer 25-round .45 ACP magazine for the UMP45, double stack, a see-through strip down the side.")
+	umag.mag_capacity = 25
+	umag.caliber = ".45 ACP"
+	umag.mag_family = "ump_45"
+	umag.scene_path = "res://assets/weapons/ump45/ump45_mag.glb"
 	# The Mossberg 500's tube: part of the gun (it can't come off), 5 shells, any mix of loads.
 	var tube := _add("tube_m500", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")

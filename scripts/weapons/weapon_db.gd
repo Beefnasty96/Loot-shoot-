@@ -45,7 +45,9 @@ extends RefCounted
 ##   angle}), length (m added at the muzzle), flash (false = hides muzzle flash),
 ##   sound (replaces the gunshot), scene (model; "" = part of the base model),
 ##   on_mount (modelled around its mount point -> placed at the slot's `at`),
-##   slots (slots this part brings), description.
+##   slots (slots this part brings), arms (first-person arms while it's on: a foregrip), description.
+## Slot fields: accepts, required, default, at, parent, magazine, ids, bare_z, roll (radians about the
+##   bore: a part built for a bottom rail turned onto a side rail).
 
 const WEAPONS := {
 	"m1911": {
@@ -261,6 +263,37 @@ const WEAPONS := {
 			magazine = {accepts = ["mac10_45"], magazine = true},
 		},
 	},
+	"ump45": {
+		name = "HK UMP45", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 600,
+		barrel_in = 7.87, weight = 2.08, size = Vector2i(3, 2), ergo = 58, recoil = 0.7, moa = 4.0,
+		# (2.3 kg empty with the stock, 0.22 of it: HK's figure)
+		scene = "res://assets/weapons/ump45/ump45.glb", sound = "shot_45", value = 1700,
+		description = "HK's polymer .45 submachine gun: straight blowback from a closed bolt, 600 rounds a minute, 25-round magazine, 7.9 in threaded barrel. A rail on top for an optic, one underneath for a foregrip and one each side up front for a light. The skeleton stock folds to the right: open the gun (Y) and press Y on the stock. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.07, cycle = 0.1, reload = 2.5, reload_empty = 3.2, mag_axis = Vector3(0.0, -0.946, -0.324),
+			mag_drop = 0.22, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.1,
+			recoil_k = 0.36, view_kick = 0.09, bloom = 0.2, sight_hold = 0.06, hip_spread = 1.1, auto_climb = 0.75,
+			view = {
+				# Stock folded: held out in both hands, the eye 10 in behind the aperture.
+				hip = Vector3(0.1, -0.13, -0.38), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.059, -0.439), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.006, 0.04), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_ump45.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.052, 0.141), right = Vector3(0.018, -0.062, 0.176), left = Vector3(-0.03, -0.03, -0.076)},
+		},
+		slots = {
+			stock = {accepts = ["stock_ump"], default = "stock_ump"},
+			# The thread on the barrel: the can screws on up to the collar. bare_z: the thread's end.
+			muzzle = {accepts = ["muzzle_ump"], at = Vector3(0.0, 0.0, -0.1765), bare_z = -0.1996},
+			# The receiver's own rails: on top (an optic, ahead of the rear sight), underneath
+			# (a foregrip) and up front on the right (a light; roll turns the part onto its side).
+			optic = {accepts = ["optic"], at = Vector3(0.0, 0.0535, 0.080)},
+			underrail = {accepts = ["foregrip"], at = Vector3(0.0, -0.031, -0.1205)},
+			tactical = {accepts = ["tactical_rail"], at = Vector3(0.0255, 0.0018, -0.0767), roll = PI / 2.0},
+			magazine = {accepts = ["ump_45"], magazine = true},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -461,13 +494,30 @@ const PARTS := {
 		scene = "res://assets/weapons/parts/mount_ak.glb", value = 160,
 		description = "Clamps on the dovetail down the left of the receiver and holds a Picatinny rail over the top cover. Takes the red dot, holo or 4x. Comes off in seconds; the irons are under it.",
 		slots = {optic = {accepts = ["optic"], at = Vector3(0.0, 0.044, 0.08)}}},
+	# --- UMP45. The stock is a piece of its own model (folded along the right side, or out:
+	#     `fold` applies while the item has meta "extended"); the can and the foregrip are
+	#     built by ump45_parts_build.py around their mount points.
+	"stock_ump": {name = "UMP side-folding stock", type = "stock_ump", weight = 0.22, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 150,
+		description = "Polymer skeleton stock on a hinge at the back of the receiver. Folded along the right side the gun is short; out (Y on it in the gun's parts) it's on your shoulder: much less kick and climb, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.3, ergo = -2, size_add = Vector2i(1, 0), view = {
+			# Shouldered: the eye 3.5 in behind the aperture.
+			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.059, -0.274),
+			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
+	"supp_ump45": {name = "UMP45 suppressor", type = "muzzle_ump", field = true, weight = 0.42, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
+		loudness = 0.25, recoil = -0.1, ergo = -6, length = 0.19, flash = false, sound = "shot_45_supp", on_mount = true,
+		scene = "res://assets/weapons/parts/supp_ump45.glb", value = 850,
+		description = "A 7.5 in .45 can that screws onto the UMP's thread. .45 ACP is subsonic already: about a quarter as loud, no flash."},
+	"vfg": {name = "Vertical foregrip", type = "foregrip", field = true, weight = 0.11, ergo = 4, recoil = -0.08, size = Vector2i(1, 1),
+		on_mount = true, arms = "res://assets/viewmodels/arms/arms_ump45_vfg.glb", scene = "res://assets/weapons/parts/vfg.glb", value = 60,
+		description = "A polymer grip that clamps onto a bottom rail. Your other hand holds it like a second pistol grip: steadier in auto."},
 	"light_m3": {name = "Weapon light (M3-style)", type = "tactical_rail", weight = 0.12, ergo = -3, size = Vector2i(1, 1), on_mount = true,
 		light = {range = 28.0, energy = 7.0, angle = 20.0}, scene = "res://assets/weapons/parts/light_m3.glb", value = 150,
 		description = "D-pad down turns it on. Lights up dark rooms - and you."},
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "ak_762": "7.62x39"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -661,6 +711,7 @@ const LOOT_PARTS := [
 	["strap_mac10", 5], ["rail_mac10", 4], ["supp_mac10", 1],
 	["barrel_g30_threaded", 3], ["plate_g30_rmr", 3], ["rds_pistol", 2],
 	["mount_ak", 4], ["supp_762", 1],
+	["vfg", 4], ["supp_ump45", 1],
 ]
 
 
@@ -703,7 +754,20 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		if rng.randf() < 0.05:
 			gun.mods.muzzle = InvItem.create("supp_762")
 		return gun
-	if roll < 0.25:
+	if roll >= 0.15 and roll < 0.25:
+		# A UMP45, stock out, sometimes with an optic, a foregrip, a light or the can.
+		var fours := AmmoDB.all_for(".45 ACP")
+		gun = InvItem.ump(fours[rng.randi() % fours.size()], rng.randi_range(0, 25), rng.randf() < 0.5)
+		if rng.randf() < 0.3:
+			gun.mods.optic = InvItem.create(["rds_micro", "holo", "prism_4x"][rng.randi() % 3])
+		if rng.randf() < 0.35:
+			gun.mods.underrail = InvItem.create("vfg")
+		if rng.randf() < 0.2:
+			gun.mods.tactical = InvItem.create("light_m3")
+		if rng.randf() < 0.06:
+			gun.mods.muzzle = InvItem.create("supp_ump45")
+		return gun
+	if roll < 0.15:
 		var nines := AmmoDB.all_for("9x19mm")
 		gun = InvItem.smg(nines[rng.randi() % nines.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.3:
@@ -925,6 +989,7 @@ static func _attach(gun: InvItem, owner: InvItem, root: Node3D, model: Node3D, b
 			parent_node.add_child(inst)
 			# Parts on a moving model node (the slide) are modelled in gun space: undo that node's rest offset.
 			inst.position = (at if p.get("on_mount", false) else Vector3.ZERO)
+			inst.rotation.z = float(s.get("roll", 0.0))     # a side rail: the part turned onto its side
 			_layers(inst, layer)
 			if p.has("light"):
 				var spot := SpotLight3D.new()
