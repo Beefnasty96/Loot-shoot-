@@ -447,6 +447,10 @@ func _build_supply() -> void:
 		crate.add(InvItem.rounds(a.id, 50))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_akm"))
+	# UMP45: two loaded 25-rounders of ball and two empties (the .45 comes from the pistols' boxes).
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 25, "mag_ump45"))
+		crate.add(InvItem.magazine(null, 0, "mag_ump45"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
@@ -472,7 +476,8 @@ func _build_supply() -> void:
 			"handguard_m4_std", "handguard_m4_mlok", "fh_3prong", "brake_556", "supp_556",
 			"barrel_m500_20", "heat_shield_m500", "stock_m500_pg", "forend_m500_light", "saddle_m500",
 			"supp_mp5", "stock_mp5_a3", "claw_mp5", "handguard_mp5_light", "scope_mildot",
-			"supp_mac10", "strap_mac10", "rail_mac10", "barrel_g30_threaded", "plate_g30_rmr", "rds_pistol", "supp_762", "mount_ak"]:
+			"supp_mac10", "strap_mac10", "rail_mac10", "barrel_g30_threaded", "plate_g30_rmr", "rds_pistol", "supp_762", "mount_ak",
+			"supp_ump45", "vfg"]:
 		bench.add(InvItem.create(id))
 	for i in 3:
 		bench.add(_mag8())
@@ -483,6 +488,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
 	# An AKM with PS in it (chamber empty: charge it).
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
+	# A UMP45 with ball in it, stock out (chamber empty: charge it).
+	bench.add(InvItem.ump(AmmoDB.get_ammo("45_1_fmj230"), 25, false))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.
 	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))

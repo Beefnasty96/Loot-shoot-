@@ -130,7 +130,9 @@ func _build() -> void:
 	add_child(head)
 
 	fp_camera = Camera3D.new()
-	fp_camera.near = 0.05
+	# Close enough that a shouldered stock under your cheek (the eye sits a couple of
+	# centimetres behind the receiver) isn't sliced open by the near plane.
+	fp_camera.near = 0.01
 	fp_camera.fov = fov_normal
 	fp_camera.cull_mask = 0xFFFFF & ~PLAYER_MODEL_LAYER
 	head.add_child(fp_camera)

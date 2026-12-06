@@ -90,6 +90,16 @@ static func rifle(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvIt
 	return it
 
 
+## A UMP45 with a 25-round magazine in, its stock out.
+static func ump(ammo: AmmoType, rounds_in_mag := 25, chamber := true) -> InvItem:
+	var it := create("ump45")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_ump45")
+	it.wpn_chamber = ammo if chamber else null
+	if it.mods.has("stock"):
+		(it.mods.stock as InvItem).set_meta("extended", true)
+	return it
+
+
 ## An AKM with a 30-round steel magazine in.
 static func ak(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
 	var it := create("akm")

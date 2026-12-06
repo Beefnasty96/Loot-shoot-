@@ -202,6 +202,10 @@ AKPARTS = {  # akm_parts_build.py
     "supp_762": ((2, 1), (1, 0.15, 0.15)),
     "mount_ak": ((2, 1), (-1, 0.4, 0.4)),
 }
+UMPPARTS = {  # ump45_parts_build.py
+    "supp_ump45": ((2, 1), (1, 0.15, 0.15)),
+    "vfg": ((1, 1), (1, 0.3, 0.2)),
+}
 GLOCKPARTS = {  # glock30_parts_build.py, optics_build.py
     "barrel_g30_threaded": ((2, 1), (1, 0.3, 0.2)),
     "plate_g30_rmr": ((1, 1), (1, 0.3, 0.6)),
@@ -323,6 +327,25 @@ def mac10():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def ump45():
+    """The UMP45 from the right side, stock folded (3x2), its magazine (1x2) and the stock
+    (out, 2x1), from ump45_build.py's glbs."""
+    for glb, out, fp, view, drop in [("ump45.glb", "ump45", (3, 2), (1, 0.0, 0.06), ["StockOut"]),
+                                     ("ump45_mag.glb", "mag_ump45", (1, 2), (1, 0.1, 0.05), []),
+                                     ("ump45.glb", "stock_ump", (2, 1), (1, 0.2, 0.2), None)]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "ump45", glb))
+        for o in [o for o in sc.objects if o.type == "MESH" and (o.name in drop if drop is not None else o.name != "StockOut")]:
+            bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def akm():
     """The AKM from the right side (5x2), its magazine (1x2) and its built-in slant brake,
     from akm_build.py's glbs."""
@@ -395,6 +418,9 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[2] == "akm":
         akm()
         parts(AKPARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "ump45":
+        ump45()
+        parts(UMPPARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
         glock30()
         parts(GLOCKPARTS)
@@ -419,6 +445,8 @@ if __name__ == "__main__":
         parts(GLOCKPARTS)
         akm()
         parts(AKPARTS)
+        ump45()
+        parts(UMPPARTS)
     else:
         main()
         weapons()

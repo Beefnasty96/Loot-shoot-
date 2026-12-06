@@ -230,6 +230,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Glock 30 Gen4 (.45 ACP) | Holster. 10+1 (13+1 with a Glock 21 magazine), slide lock, polymer sights, accessory rail, optic cut | `assets/weapons/glock30/glock30.glb` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
+| UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
 | Ingram MAC-10 (.45 ACP) | Holster. Semi / full auto (1,090 rpm) from an open bolt, 30+1, peep + post, folding wire stock | `assets/weapons/mac10/mac10.glb` |
@@ -252,6 +253,16 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** an AKM on the gun bench (now 12 x 14) with a full mag of PS (chamber empty: charge it). The supply crate has two loaded mags and 50 loose rounds of each 7.62x39 load, and two empties.
 - **Loot:** about 1 long gun in 6 in mission caches is an AKM with 7.62x39, a quarter of them with a side mount and an optic; 7.62x39 turns up loose too.
 - **The model:** ~3,300 tris, built by `tools/blender/akm_build.py`. Traced from your right-side photo at 1.945 mm per pixel (880 mm overall, the published figure; the 415 mm barrel puts the bolt face over the front of the magazine), and checked by laying the render over the photo. Angular like the real gun: the stamped receiver with its port, rivets, magazine dimple and the optic dovetail on the left; the top cover (flat top, chamfered shoulders, ribs); the tangent rear sight; the gas block and tube; the front sight tower; the slant brake; wood handguards with chamfered edges and finger grooves; the traced stock with its comb hump and steel butt plate; the grip; the stamped guard and the mag catch; the safety lever; the carrier with its charging handle (it runs back 105 mm on each shot); the curved magazine with its pressed ribs. Measurements go to `akm_dims.json`, which its arms (`arms_build.py ... akm`) are built from.
+
+**HK UMP45:** .45 ACP submachine gun, 7.9 in threaded barrel, 27.2 in with the stock out (17.2 in folded), 5.1 lb without a magazine, 25 + 1.
+- **Selector:** hold Y for SEMI / AUTO (ambidextrous lever). Auto is 600 rounds a minute, 10 a second. Ball leaves its barrel at about 880 fps (835 from a 1911).
+- **Stock:** the skeleton stock folds along the right side. Open the gun (Y) and press Y on the stock. Out, it's on your shoulder: about 30% less kick and climb, the eye 3.5 in behind the aperture. Folded, the gun is a square shorter (3x2 instead of 4x2), and you hold it out in front.
+- **Aiming:** the real sights, 1.5x: the aperture tab standing in the front of HK's rear sight block (at the back of the top rail; its top slopes down to the hinge knuckle at the rear) and the post between the front sight's ears, 12.8 in apart, 2.4 in over the bore. Zeroed at 25 yd with 230gr ball.
+- **Rails:** optics go straight on the top rail (red dot, holo, 4x). The **vertical foregrip** clamps on the bottom rail (steadier, a little less kick, and your left hand moves to it). A **light** goes on the right side rail up front. The **.45 can** screws onto the thread (about a quarter as loud, no flash).
+- **Magazines:** 25-round polymer mags (1x2, their own family). Reload with X (2.5 s; 3.2 s from empty, with the charge).
+- **At the range:** a UMP45 with ball on the gun bench (stock out, chamber empty: charge it), the can and the foregrip on it too. The supply crate has two loaded mags and two empties.
+- **Loot:** about 1 long gun in 10 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
+- **The model:** ~3,800 tris, built by `tools/blender/ump45_build.py`. Traced from your side photo (the gun's left side) at 1.217 mm per pixel (690 mm overall with the stock out, HK's figure; the 200 mm barrel puts the bolt face over the magazine well), and checked by laying its silhouette over the photo. Angular: the chamfered receiver with its slots and ejection port, the front sight's ears and post, the top rail with HK's rear sight (the sloped block, its pivot boss, the aperture tab), the bottom and side rails, the magazine well, the trigger housing and guard, the raked grip, the left charging handle, the selector both sides, the skeleton stock (out, and folded along the right side), the raked 25-round magazine. Measurements go to `ump45_dims.json`, which its arms (`arms_build.py ... ump45`, and `ump45_vfg` with the left hand on the foregrip) are built from. Parts: `ump45_parts_build.py` (the can, the foregrip).
 
 **HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
 - **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
@@ -320,6 +331,10 @@ python3 tools/blender/akm_build.py assets/weapons/akm                  # AKM + i
 python3 tools/blender/akm_parts_build.py .                             # AKM suppressor, side-rail optic mount
 python3 tools/blender/arms_build.py assets/viewmodels/arms akm        # arms holding the AKM
 python3 tools/blender/render_icons.py . akm                            # AKM, magazine, slant brake and part icons
+python3 tools/blender/ump45_build.py assets/weapons/ump45              # UMP45 + its magazine (+ ump45_dims.json)
+python3 tools/blender/ump45_parts_build.py .                           # UMP45 suppressor, vertical foregrip
+python3 tools/blender/arms_build.py assets/viewmodels/arms ump45      # arms holding the UMP45 (ump45_vfg: on the foregrip)
+python3 tools/blender/render_icons.py . ump45                          # UMP45, magazine, stock and part icons
 python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
 python3 tools/blender/glock30_parts_build.py .                         # Glock 30 threaded barrel, optic adapter plate
 python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
@@ -377,6 +392,7 @@ godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg pa
 godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm loads from 8.86 in, 30-rd mag, SEMI/BURST/AUTO (burst = 3), its parts visible, muzzle + 13.4 in sight radius, reload, TP hold, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
+godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/glock30_test.gd    # Glock 30: holster gun, 675 g, 10+1, G21 13-rounder (fits, shows longer), 150 mm sight radius, slide lock, notch/post aim at 1.5x, threaded barrel + can, optic plate + pistol dot (only there), rail light, save
 godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: holster gun, 30-rd mag, SEMI/AUTO ~1,090 rpm, open bolt (back cocked, forward empty), folding stock (recoil, size, aim pose, model, save, inventory Y), peep/post aim, can/strap/rail parts, loot
@@ -654,7 +670,7 @@ D-pad up treats you with what you carry, taking a few seconds with no shooting m
 **Parts as loot**
 
 - About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
-- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, an M4, an AKM, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, a UMP45, an M4, an AKM, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
 - `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts
