@@ -71,6 +71,19 @@ Where a character lives between missions (`scripts/levels/stash_house.gd`, `scen
 - **Range:** out the back door. Firing line with a bench, four lanes: a dummy at 7 yd, steel silhouettes at 15 and 25 yd, a 12 in plate at 50 yd, into a dirt berm with side banks.
 - **The stash:** the four containers are the character's stash. They fill from the save when you arrive and save when you close the inventory, when you quit to the menu, and when the app closes or goes to the background.
 - Built the same every time (not generated). The pines (170) and brush are two MultiMeshes, with a collider per trunk. A on a container or the laptop only reaches things on your own floor.
+- **The truck:** a maroon early-2000s extended-cab pickup parked on the drive. A on it drives you to the strip mall (a loading screen; what you wear and carry is saved first).
+
+## Strip mall (`scripts/levels/strip_mall.gd`, `scenes/strip_mall.tscn`)
+
+A safe stop between missions, a drive from the cabin: no hostiles. A one-storey row of five shops, 60 ft deep, behind a covered sidewalk on brick piers, with a parking lot out front, light poles, a pylon sign by the road and pines round it. You step out beside the truck in the lot. A on the truck drives you home.
+
+- **Lucky Pawn (unit 101, 30 ft wide):** barred windows with neon PAWN and OPEN signs, a glass door. Inside: VCT floor, a lay-in ceiling with troffers, slatwall. Glass cases across the back with handguns lying on the velvet, more cases down the west wall, a pegboard gun wall behind the counter with long guns stood in a rack (the real models, parts and all), guitars, power tools, a TV wall, gondolas, a bike. A back room through the door behind the counter has steel shelving, a safe and a desk.
+- **Trading:** A at the register on the counter (the pawnbroker stands behind it) opens your inventory with the shop's stock on the right (12 x 14) and your cash in the header. Taking something out of the stock buys it. Putting something of yours into an empty spot in the stock (or onto a stack of the same thing) sells it. The info box shows the price, or what the shop would pay.
+  - **Prices:** what the item is worth, plus everything fitted to it, the magazine and rounds in it, and whatever's packed in it. The shop sells at 125% of that and buys at 40%. A roll of cash is taken at face value.
+  - You can't buy what you can't afford. With a stack of rounds you buy as many as you can afford.
+  - **Stock:** 2-3 handguns, 2-3 long guns (sold unloaded), 3-5 empty magazines, 4-6 boxes of rounds, 3-5 gun parts, 1-2 optics and some gear. It's rolled per character and changes after every mission. What you sell stays in it until then. It's saved with the character when you close the inventory, drive off or the app closes.
+  - **Kill the pawnbroker and the shop is closed** until after your next mission.
+- **Units 102-105:** storefronts with their glass papered over, "COMING SOON" (the next shops go here).
 
 ## Missions
 
@@ -342,6 +355,7 @@ godot --headless --import
 godot --headless -s tools/tests/flight_gel_test.gd   # velocity/energy/drop at 25/50/100 yd + gel depth per load
 godot --headless -s tools/tests/barrier_test.gd      # every load vs every barrier, then gel behind
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
+godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
 godot --headless --fixed-fps 60 -s tools/tests/ragdoll_test.gd    # body + gear mass, flinch, FMJ vs JHP push, ragdolls settle, corpses take hits

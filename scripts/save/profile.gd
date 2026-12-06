@@ -22,6 +22,9 @@ var offers := []
 ## Set while out on a mission ({type, seed}). Still set when the game loads means
 ## the game was closed mid-mission: you didn't make it back (MIA).
 var in_mission := {}
+## The strip mall's shops: {pawn = {missions = <stats.missions when stocked>, stock = grid}}.
+## A shop restocks after each mission.
+var shops := {}
 
 
 func to_dict() -> Dictionary:
@@ -29,6 +32,7 @@ func to_dict() -> Dictionary:
 		version = VERSION, id = id, name = name, ironman = ironman, dead = dead, created = created,
 		last_played = last_played, appearance = SaveCodec.appearance_to(appearance), money = money,
 		equipment = equipment, stash = stash, stats = stats, offers = offers, in_mission = in_mission,
+		shops = shops,
 	}
 
 
@@ -46,6 +50,7 @@ static func from_dict(d: Dictionary) -> Profile:
 	p.stash = d.get("stash", [])
 	p.offers = d.get("offers", [])
 	p.in_mission = d.get("in_mission", {})
+	p.shops = d.get("shops", {})
 	var st: Dictionary = d.get("stats", {})
 	for k: String in p.stats:
 		p.stats[k] = int(st.get(k, 0))

@@ -40,6 +40,7 @@ const LANES := [
 ## The stash: [title, w, h]. Saved in this order (matched by title).
 const STASH := [["Gun safe", 8, 10], ["Storage shelves", 14, 8], ["Gear locker", 8, 10], ["Footlocker", 10, 4]]
 const SPAWN := Vector3(0.0, 0.05, 2.4)
+const TRUCK_AT := Vector3(0.0, 0.0, Z1 + 8.5)
 
 var player: Player
 var containers: Array[LootContainer] = []
@@ -57,6 +58,9 @@ var logs_in: Material
 var planks: Material
 var concrete: Material
 var stone: Material
+
+
+var truck: Truck
 
 
 func _ready() -> void:
@@ -77,9 +81,20 @@ func _ready() -> void:
 	batch_meshes()
 	batch_fixtures()
 
+	# The pickup on the drive, nose to the cabin: A on it to drive to the strip mall.
+	truck = Truck.new("res://scenes/strip_mall.tscn", "the strip mall")
+	truck.name = "Truck"
+	truck.position = TRUCK_AT
+	add_child(truck)
+
 	player = Player.new()
 	player.name = "Player"
 	player.position = SPAWN
+	var pr0 := get_node_or_null("/root/Profiles")
+	if pr0 and pr0.arrival == "truck":       # just drove back: step out by the truck
+		player.position = truck.exit_point()
+		player.rotation.y = 0.0
+		pr0.arrival = ""
 	add_child(player)
 	var hud: Node = load("res://scripts/hud.gd").new()
 	hud.player = player
