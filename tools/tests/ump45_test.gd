@@ -132,7 +132,7 @@ func _process(_d: float) -> bool:
 		var mz := model.to_local((fa._parts[0].muzzle as Node3D).global_position)
 		check(absf(mz.z + 0.1996) < 0.003 and absf(mz.y) < 0.002, "muzzle at the thread's end, on the bore (%.3f)" % mz.z)
 		var sz := model.to_local(_node("SightFront").global_position).y
-		check(absf(sz - 0.059) < 0.001, "sight line 59 mm over the bore (%.4f)" % sz)
+		check(absf(sz - 0.0621) < 0.001, "sight line 62 mm over the bore (%.4f)" % sz)
 		check(fa.mode == "semi", "starts on SEMI")
 		Input.action_press("fire")
 	if f == 22:
@@ -159,9 +159,9 @@ func _process(_d: float) -> bool:
 			"reload from the rig: the JHP mag, charged (24 + 1)")
 		Input.action_press("aim")
 	if f == 477 + 70:
-		check(_node("RearSight").is_visible_in_tree(), "aimed: through the real aperture (no overlay)")
+		check(_node("RearSight").is_visible_in_tree(), "aimed: through the real ring on the rear sight (no overlay)")
 		var a := _aligned()
-		check(a < 0.002, "eye, aperture and post in a line (%.4f)" % a)
+		check(a < 0.002, "eye, ring and post in a line (%.4f)" % a)
 		var eye_back: float = p.fp_camera.global_position.distance_to(_node("SightRear").global_position)
 		check(eye_back > 0.06 and eye_back < 0.12, "stock out: the eye close behind the aperture (%.3f m)" % eye_back)
 		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 1.5))
