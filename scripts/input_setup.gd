@@ -26,8 +26,8 @@ func _enter_tree() -> void:
 	_button("toggle_view", JOY_BUTTON_RIGHT_STICK, [KEY_V])       # R3
 	_button("sprint", JOY_BUTTON_LEFT_STICK, [KEY_SHIFT])         # L3 (also shoulder swap)
 	_button("swap_shoulder", -1, [KEY_C])                         # keyboard only; L3 handles it on pad
-	_button("lean_left", JOY_BUTTON_LEFT_SHOULDER, [KEY_Q])       # L1
-	_button("lean_right", JOY_BUTTON_RIGHT_SHOULDER, [KEY_E])     # R1
+	_button("cover", JOY_BUTTON_LEFT_SHOULDER, [KEY_Q])           # L1: take / leave cover
+	_button("vault", JOY_BUTTON_RIGHT_SHOULDER, [KEY_SPACE])      # R1: vault / climb up / jump
 	_button("interact", JOY_BUTTON_A, [KEY_F])
 	_button("crouch", JOY_BUTTON_B, [KEY_CTRL])
 	_button("reload", JOY_BUTTON_X, [KEY_R])

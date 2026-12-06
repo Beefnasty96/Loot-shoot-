@@ -25,7 +25,7 @@ const TIPS := [
 	"Every school, bank, theater, mall and house is new each time it loads.",
 	"Restart from the pause menu for a fresh layout.",
 	"Enemies hear gunshots and come to look.",
-	"Lean round corners to see without stepping out.",
+	"L1 at a wall or a counter takes cover; L2 peeks round or over it.",
 ]
 
 

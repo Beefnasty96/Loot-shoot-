@@ -1,8 +1,8 @@
 extends SceneTree
-## Vaulting: A going forward into something waist high or lower goes over it (a knee
+## Vaulting: R1 facing something waist high or lower goes over it (a knee
 ## wall, a counter) or up onto it (a deep ledge); nothing for a tall wall, a knee wall
-## with glass above it, something too low to bother with, or too heavy a load. A
-## while sprinting is a hop.
+## with glass above it, something too low to bother with, or too heavy a load. R1
+## with nothing to vault is a hop.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd
 
 var f := 0
@@ -51,6 +51,13 @@ func _initialize() -> void:
 	p.global_position = Vector3(0, 0.05, 0)
 
 
+func _ev(action: String) -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	return e
+
+
 func _at(x: float) -> void:
 	p.vault.active = false
 	p.global_position = Vector3(x, 0.02, -0.3)
@@ -66,7 +73,7 @@ func _process(_d: float) -> bool:
 		14:
 			var v: Dictionary = p.vault.probe()
 			check(v.get("kind", "") == "over", "knee wall 2.5 ft: vault over (%s)" % v.get("kind", "none"))
-			check(p._try_vault(), "A going forward vaults")
+			check(p._try_vault(), "R1 vaults")
 			check(not p.can_act(), "no shooting mid-vault")
 		70:
 			check(not p.vault.active, "done in about a second")
@@ -92,18 +99,25 @@ func _process(_d: float) -> bool:
 			var v: Dictionary = p.vault.probe()
 			check(v.get("kind", "") == "over", "counter 3 ft: vault over (%s)" % v.get("kind", "none"))
 			check(Encumbrance.can_sprint(p.carried_weight()), "test kit is light enough to vault")
+			p._unhandled_input(_ev("interact"))
+			check(not p.cover.active, "A doesn't take cover any more")
+			p._unhandled_input(_ev("cover"))
+			check(p.cover.active, "L1 takes cover behind the counter")
+			p._unhandled_input(_ev("vault"))
+			check(p.vault.active and not p.cover.active, "R1 from cover vaults over it")
 		150:
-			# A while sprinting on open ground: a hop.
+			# R1 on open ground: a hop.
+			p.vault.active = false
 			p.global_position = Vector3(30, 0.02, 0)
 			p.velocity = Vector3.ZERO
 		156:
 			p.sprinting = true
 			var ev := InputEventAction.new()
-			ev.action = "interact"
+			ev.action = "vault"
 			ev.pressed = true
 			Input.action_press("move_forward")
 			p._unhandled_input(ev)
-			check(p.velocity.y > 3.0, "A while sprinting jumps (%.1f m/s up)" % p.velocity.y)
+			check(p.velocity.y > 3.0, "R1 with nothing to vault jumps (%.1f m/s up)" % p.velocity.y)
 		172:
 			check(p.global_position.y > 0.3, "in the air (%.2f)" % p.global_position.y)
 			Input.action_release("move_forward")
