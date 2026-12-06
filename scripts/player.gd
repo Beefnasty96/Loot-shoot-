@@ -37,6 +37,9 @@ var ducked := false           ## Down behind low cover (lower than a crouch).
 var aiming := false
 var cover: Cover              ## Snap to cover (A at furniture, a wall, a door frame).
 var cover_hint: Dictionary = {}   ## The cover A would snap you to (for the HUD prompt).
+var vault: Vault              ## Over or up onto something low (A going forward).
+var vault_hint: Dictionary = {}   ## What A going forward would vault (for the HUD prompt).
+const JUMP_SPEED := 3.4       ## Up, m/s: a hop about 2 ft high (A while sprinting).
 var _cover_probe_t := 0.0
 var lean := 0.0
 var _lean_latch := 0            ## Toggle-lean state: -1 left, 0 upright, 1 right.
@@ -88,6 +91,7 @@ var _climb := {}
 func _ready() -> void:
 	add_to_group("player")
 	cover = Cover.new(self)
+	vault = Vault.new(self)
 	_build()
 	_apply_view()
 
@@ -216,15 +220,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		_med_note(vitals.use_meds())
 	elif event.is_action_pressed("toggle_light"):
 		_light_hold = 0.0
-	elif event.is_action_pressed("interact") and ladder == null:
+	elif event.is_action_pressed("interact") and ladder == null and not vault.active:
 		var target := interact_target()
 		if target and target.has_method("use"):
 			target.use(self)
+		elif not vitals.dead and _pushing_forward() and _try_vault():
+			pass
+		elif not vitals.dead and sprinting and is_on_floor() and Encumbrance.can_sprint(carried_weight()):
+			velocity.y = JUMP_SPEED * clampf(vitals.speed_factor(), 0.6, 1.0)   # a hop over something small
 		elif not vitals.dead:
 			var c := cover.probe()
 			if not c.is_empty():
 				cover.enter(c)
 				cover_hint = {}
+
+
+func _pushing_forward() -> bool:
+	return _move_input().y < -0.4
+
+
+## Vault over / climb onto what's in front, if there's something to. Too heavy to
+## sprint, too heavy to vault; a heavy load or bad legs make it slower.
+func _try_vault() -> bool:
+	var kg := carried_weight()
+	if not Encumbrance.can_sprint(kg) or not vitals.can_sprint() or vitals.using != "":
+		return false
+	var v := vault.probe()
+	if v.is_empty():
+		return false
+	if crouching:
+		_set_crouch(false)
+	sprinting = false
+	vault.start(v, Encumbrance.speed_factor(kg) * vitals.speed_factor())
+	vault_hint = {}
+	return true
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -251,7 +280,7 @@ func _on_weapon_changed(slot: String) -> void:
 
 ## Free to shoot/swing: not in a menu, not treating yourself, not dead.
 func can_act() -> bool:
-	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null
+	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null and not (vault and vault.active)
 
 
 func hitbox_rids() -> Array[RID]:
@@ -486,7 +515,9 @@ func _process(delta: float) -> void:
 		_cover_probe_t -= delta
 		if _cover_probe_t <= 0.0:
 			_cover_probe_t = 0.15
-			cover_hint = cover.probe() if (ladder == null and not ui_locked and interact_target() == null) else {}
+			var free_a := ladder == null and not ui_locked and not vault.active and interact_target() == null
+			cover_hint = cover.probe() if free_a else {}
+			vault_hint = vault.probe() if free_a and Encumbrance.can_sprint(carried_weight()) and vitals.can_sprint() else {}
 	# Crouch: tap B to toggle, or hold it (Settings.toggle_crouch).
 	if not Settings.toggle_crouch and not cover.active:
 		var want := Input.is_action_pressed("crouch") and not ui_locked and not sprinting
@@ -530,6 +561,8 @@ func _process(delta: float) -> void:
 	character.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	character.crouch = move_toward(character.crouch, 1.0 if crouching else 0.0, delta * 5.0)
 	character.climb = move_toward(character.climb, 1.0 if ladder else 0.0, delta * 5.0)
+	if vault.active:     # tucked over the top
+		character.crouch = move_toward(character.crouch, 0.7, delta * 8.0)
 	if ladder:
 		character.move_velocity = Vector3.ZERO
 		character.move_speed = 0.0
@@ -541,6 +574,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if vault.active:
+		vault.step(delta)
+		return
 	var input := _move_input()
 	if ladder:
 		if cover.active:

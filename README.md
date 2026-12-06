@@ -23,7 +23,7 @@ The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens 
 | D-pad left / right | Load for your **next** magazine (aiming a variable scope: magnification down / up) |
 | D-pad down | Bullet paths + ballistics readout |
 | Select | Inventory |
-| A | Search crate or body / pick up item / use (mirror: new look); with nothing to use in front of you, **snap to cover** (A again leaves) |
+| A | Search crate or body / pick up item / use (mirror: new look); with nothing to use in front of you, **snap to cover** (A again leaves). Pushing forward into something waist high or lower: **vault** over it or **climb up** onto it. While sprinting in the open: **jump** |
 | Left stick | Move |
 | Right stick | Look |
 | L3 | Sprint (third person, standing still: swap shoulder) |
@@ -33,6 +33,8 @@ The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens 
 | B | Crouch |
 | Y | Next weapon (rifle, pistol, Ka-Bar); hold: fire selector SEMI / AUTO |
 | Start | Pause + controls |
+
+**Vault / climb / jump** (`scripts/combat/vault.gd`): push forward into something 10 in to 4 ft high (a knee wall, a counter, a table, a fence, a ledge) and press A. If it's thin and there's somewhere to land, you vault over (dropping up to 8 ft down the far side). If it's deep, you climb up onto it, as long as there's room to stand. The prompt says "A  vault over" or "A  climb up". Standing still, A at the same thing still takes cover. It takes about a second, and you can't shoot during it. Nothing happens if there's glass or a wall above it, or if you're too loaded down to sprint. A heavy load or hurt legs make it slower. A while sprinting with nothing to vault is a hop about 2 ft high.
 
 **Snap to cover** (`scripts/combat/cover.gd`): face furniture, a wall, a door frame or a window and press A (when there's no door, crate or item to use there; the prompt says "A  take cover"). You snap tight against it.
 - **Low cover** (2 ft 4 in to 4 ft 9 in: desks, counters, the wall under a window sill): you duck right down behind it, body and head below its top. Hold **L2** and you come up over it with your sights up; let go and you duck back.
@@ -355,6 +357,7 @@ godot --headless --import
 godot --headless -s tools/tests/flight_gel_test.gd   # velocity/energy/drop at 25/50/100 yd + gel depth per load
 godot --headless -s tools/tests/barrier_test.gd      # every load vs every barrier, then gel behind
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
+godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack

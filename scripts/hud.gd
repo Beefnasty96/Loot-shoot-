@@ -496,8 +496,12 @@ func _process(_delta: float) -> void:
 		if player.cover.active:
 			var peekable: bool = player.cover.low or player.cover.edge(-1) <= Cover.PEEK_REACH or player.cover.edge(1) <= Cover.PEEK_REACH
 			_prompt.text = ("L2  peek     " if peekable else "") + "A  leave cover"
+		elif not player.vault_hint.is_empty() and player._pushing_forward():
+			_prompt.text = "A  vault over" if player.vault_hint.kind == "over" else "A  climb up"
 		elif not player.cover_hint.is_empty():
-			_prompt.text = "A  take cover"
+			_prompt.text = "A  take cover" + ("     forward + A  vault" if not player.vault_hint.is_empty() else "")
+		elif not player.vault_hint.is_empty():
+			_prompt.text = "forward + A  " + ("vault over" if player.vault_hint.kind == "over" else "climb up")
 	_hits.text = "\n".join(_hit_lines) if Ballistics.debug_enabled else ""
 
 
