@@ -201,17 +201,16 @@ def build():
     front_sight = flat(join(ears + [post, post_base], "FrontSight"))
 
     # ---------------- rear sight (HK's part, from the user's photos): a cast block, tall
-    # and flat-topped at the front where the aperture stands in a slot, its top sloping
-    # down the whole way back to the pivot boss at the rear (the pin through it), a
-    # screw hole on the slope and a screw in a square recess on the right side. The
-    # aperture: a small flat tab across the bore with rounded top corners and the hole
-    # through it on the sight line.
+    # and flat-topped at the front where the aperture stands, its top sloping
+    # down the whole way back to the pivot boss at the rear (the pin through it), a screw
+    # in a square recess on the right side. The aperture: a small flat tab across the
+    # bore with rounded top corners and the hole through it on the sight line, set
+    # straight into the block's top (no gaps round it).
     top = SIGHT_Z - APERTURE_R - 1.4
     ytop = Y_BORE - top / PX
     block = prism_yz("RsBlock", Ps([(316.0, 37.0), (316.0, ytop + 0.8), (317.0, ytop), (328.0, ytop), (358.0, 33.0),
                                     (362.0, 33.5), (362.0, 37.0)]), -10.5, 10.5, poly)
     bevel(block, 0.9, 1, 30.0)
-    cut(block, box("RsSlot", -5.4, 5.4, Py(323.5), Py(318.5), top - 2.0, top + 2.0, poly))
     boss = cyl("RsPivot", 3.6, -10.5, 10.5, poly, verts=12)
     boss.rotation_euler = (0.0, 0.0, math.pi / 2)
     boss.location = (0.0, Py(361.5) * S, Pz(34.0) * S)
@@ -221,9 +220,6 @@ def build():
         pn.rotation_euler = (0.0, 0.0, -sx * math.pi / 2)
         pn.location = (sx * 10.6 * S, Py(361.5) * S, Pz(34.0) * S)
         pins.append(pn)
-    hole = cyl("RsScrewHole", 1.9, 0.0, 0.5, dark, verts=10)
-    hole.rotation_euler = (-math.radians(90.0 - 21.0), 0.0, 0.0)
-    hole.location = (0.0, Py(343.0) * S, (Pz(28.5) + 0.2) * S)
     recess = box("RsRecess", 10.3, 10.9, Py(326.0), Py(319.0), Pz(35.0), Pz(28.5), dark)
     screw = cyl("RsScrew", 2.1, 0.0, 0.7, steel, verts=8)
     screw.rotation_euler = (0.0, 0.0, -math.pi / 2)
@@ -231,7 +227,7 @@ def build():
     # The aperture tab, standing in the slot.
     y0, y1 = REAR_Y - 1.1, REAR_Y + 1.1
     hw, ht, rc = 4.6, SIGHT_Z + APERTURE_R + 2.4, 1.8
-    tab = [(-hw, top - 1.8), (hw, top - 1.8), (hw, ht - rc)]
+    tab = [(-hw, top - 0.6), (hw, top - 0.6), (hw, ht - rc)]
     for i in range(1, 5):
         a = math.pi / 2 * i / 4
         tab.append((hw - rc + rc * math.cos(a), ht - rc + rc * math.sin(a)))
@@ -241,7 +237,7 @@ def build():
     tab.append((-hw, ht - rc))
     plate = prism_xz("RsTab", tab, y0, y1, steel)
     cut(plate, cyl("Aperture", APERTURE_R, y0 - 2.0, y1 + 2.0, steel, z=SIGHT_Z, verts=20))
-    rear_sight = flat(join([block, boss, plate, hole, recess, screw] + pins, "RearSight"))
+    rear_sight = flat(join([block, boss, plate, recess, screw] + pins, "RearSight"))
 
     # ---------------- barrel: inside the receiver; the thread and its collar out front.
     tube = cyl("BarrelTube", 8.5, 0.0, Py(40.0), steel, verts=14)
