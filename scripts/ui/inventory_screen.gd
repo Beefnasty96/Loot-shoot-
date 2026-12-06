@@ -171,6 +171,11 @@ func _layout() -> void:
 		_label("No pockets. Wear pants, a jacket, a rig or a backpack to carry things.", Vector2(COL_STORAGE, TOP), 18, Color(0.7, 0.6, 0.5))
 	if _mod_gun:
 		_layout_mod_panel()
+	elif _shop():
+		_label("%s   -   you have $%d" % [container.title.to_upper(), _shop().money()], Vector2(COL_LOOT, TOP - 34), 26, Color(0.55, 0.9, 0.5))
+		_label("Take it to buy (price on the tag). Put yours in to sell: they pay %d%% of what it's worth." % roundi(ShopCounter.SELL_RATE * 100.0),
+			Vector2(COL_LOOT, TOP - 8), 14, Color(0.6, 0.62, 0.57))
+		_add_grid(container.grid, Vector2(COL_LOOT, TOP + 8), "")
 	elif container:
 		_label(container.title.to_upper(), Vector2(COL_LOOT, TOP - 34), 26, ACCENT)
 		_add_grid(container.grid, Vector2(COL_LOOT, TOP), "")
@@ -362,9 +367,17 @@ func _draw() -> void:
 			draw_line(o + Vector2(0, y * CELL), o + Vector2(grid.size.x * CELL, y * CELL), CELL_LINE, 1.0)
 		for x in grid.size.x + 1:
 			draw_line(o + Vector2(x * CELL, 0), o + Vector2(x * CELL, grid.size.y * CELL), CELL_LINE, 1.0)
+		var tags: bool = _shop() != null and grid == _shop().grid
 		for e in grid.entries:
 			var it: InvItem = e.item
-			_draw_item_in(it, Rect2(o + Vector2(e.pos) * CELL, Vector2(it.footprint()) * CELL), false)
+			var r := Rect2(o + Vector2(e.pos) * CELL, Vector2(it.footprint()) * CELL)
+			_draw_item_in(it, r, false)
+			if tags:          # the shop's price tag
+				var txt := "$%d" % _shop().buy_price(it)
+				var w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8
+				var tr := Rect2(r.end - Vector2(w + 2, 20), Vector2(w, 18))
+				draw_rect(tr, Color(0.95, 0.88, 0.45, 0.92))
+				draw_string(_font, tr.position + Vector2(4, 14), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.1, 0.08, 0.02))
 	# Cursor + held item.
 	if _targets.is_empty():
 		return
@@ -388,6 +401,16 @@ func _draw() -> void:
 		info = "Holding: " + _held.info()
 	elif hover:
 		info = hover.info()
+	if _shop():
+		var it2 := _held if _held else hover
+		var tag := ""
+		if it2 and (_in_shop(it2) or (it2 == _held and _held_from_shop())):
+			tag = "Price: $%d   (you have $%d)" % [_shop().buy_price(it2), _shop().money()]
+		elif it2:
+			tag = "The shop would pay: $%d" % _shop().sell_price(it2)
+		if tag != "":
+			var parts := info.split("\n", true, 1)
+			info = parts[0] + "\n" + tag + ("\n" + parts[1] if parts.size() > 1 else "")
 	elif t.kind == "slot":
 		info = Equipment.SLOT_NAMES[t.slot] + ": empty"
 	elif t.kind == "wslot":
@@ -504,7 +527,9 @@ func _input(event: InputEvent) -> void:
 		else:
 			var t: Dictionary = _targets[_cursor]
 			var it := _item_at_target(t)
-			if t.kind == "mod" and t.slot == "magazine" and _tube_of(t.gun) and _tube_of(t.gun).mag_count > 0:
+			if it and _in_shop(it):
+				_flash("Buy it first: $%d." % _shop().buy_price(it))
+			elif t.kind == "mod" and t.slot == "magazine" and _tube_of(t.gun) and _tube_of(t.gun).mag_count > 0:
 				_unload_tube(t.gun, [])          # Y on a shotgun's tube: empty it
 			elif t.kind == "mod" and it and WeaponDB.part(it.def.part_id).has("fold"):
 				_toggle_fold(t.gun, it)          # Y on a folding stock: fold it / pull it out
@@ -780,6 +805,20 @@ func _load_tube(gun: InvItem) -> void:
 
 
 func _drop() -> void:
+	var shop := _shop()
+	if shop:
+		var t: Dictionary = _targets[_cursor]
+		var into_shop: bool = t.kind == "cell" and t.grid == shop.grid
+		if _held_from_shop() and not into_shop:
+			_shop_buy_drop(shop)
+			return
+		if into_shop and not _held_from_shop():
+			_shop_sell_drop(shop, t)
+			return
+	_drop_any()
+
+
+func _drop_any() -> void:
 	var t: Dictionary = _targets[_cursor]
 	if t.kind == "wslot" and _held.def.is_ammo():
 		var gw := (t.eq as Equipment).get_weapon(t.slot)
@@ -884,6 +923,84 @@ func _drop() -> void:
 		_flash("Doesn't fit there.")
 
 
+# ------------------------------------------------------------------ trading (a shop's counter)
+
+## The shop whose stock is on the right (null if it isn't a shop).
+func _shop() -> ShopCounter:
+	return container as ShopCounter
+
+
+func _held_from_shop() -> bool:
+	return _shop() != null and _held_from.get("grid") == _shop().grid
+
+
+func _in_shop(it: InvItem) -> bool:
+	return _shop() != null and _shop().grid.entries.any(func(e): return e.item == it)
+
+
+## Something from the stock put down on your side: buy it (only what actually moved:
+## part of a stack, rounds into a magazine).
+func _shop_buy_drop(shop: ShopCounter) -> void:
+	var h := _held
+	var n0 := h.count
+	var full := shop.buy_price(h)
+	if shop.money() < (shop.buy_price(h, 1) if h.def.max_stack > 1 else full):
+		_flash("Can't afford the %s: $%d (you have $%d)." % [h.def.display_name, full, shop.money()])
+		return
+	if h.def.max_stack > 1 and shop.money() < full:
+		# Buy as many as you can afford of a stack.
+		var can := int(shop.money() / maxf(1.0, float(shop.buy_price(h, 1))))
+		var rest := InvItem.create(h.def.id)
+		rest.count = n0 - can
+		h.count = can
+		if not shop.grid.auto_place(rest):
+			h.count = n0
+			_flash("Can't afford all %d: $%d (you have $%d)." % [n0, full, shop.money()])
+			return
+		n0 = h.count
+	_drop_any()
+	var moved := n0 - (h.count if _held == h else 0)
+	if _held == h and h.count == n0:
+		return                                           # nothing happened
+	var price := shop.buy_price(h, moved) if h.def.max_stack > 1 else shop.buy_price(h)
+	shop.pay(-price)
+	_flash("Bought %s for $%d." % [h.def.display_name if moved <= 1 else "%d x %s" % [moved, h.def.display_name], price])
+	if _held == h:
+		_held_from = {grid = shop.grid, pos = Vector2i.ZERO, rotated = h.rotated}   # what's left is still theirs
+	_relayout()
+
+
+## Something of yours put down in the stock: sell it. Only into an empty spot or
+## onto a stack of the same thing (no fitting parts to the shop's guns).
+func _shop_sell_drop(shop: ShopCounter, t: Dictionary) -> void:
+	var grid: InvGrid = t.grid
+	var other := grid.item_at(t.cell)
+	var price := 0
+	var name_s := _held.def.display_name
+	if other and _merge_kind(other) == "stack":
+		var moved := mini(_held.count, other.def.max_stack - other.count)
+		price = shop.sell_price(_held, moved)
+		other.count += moved
+		_held.count -= moved
+		name_s = "%d x %s" % [moved, name_s]
+		if _held.count <= 0:
+			_held = null
+	elif other:
+		_flash("Put it in an empty spot to sell it.")
+		return
+	elif grid.fits(_held, t.cell):
+		price = shop.sell_price(_held)
+		grid.place(_held, t.cell)
+		_held = null
+	else:
+		_flash("Doesn't fit there.")
+		return
+	shop.pay(price)
+	_flash("Sold %s for $%d." % [name_s, price])
+	_relayout()
+	_changed()
+
+
 func _return_held() -> bool:
 	if _held_from.has("wslot") and (_held_from.eq as Equipment).get_weapon(_held_from.wslot) == null:
 		(_held_from.eq as Equipment).arm(_held)
@@ -909,6 +1026,11 @@ func _return_held() -> bool:
 			_held = null
 			return true
 		_held.rotated = rot
+	if _held_from_shop():
+		if _shop().grid.auto_place(_held):        # the shop's own: back on its shelf, never into your pockets
+			_held = null
+			return true
+		return false
 	if _store(_held, true) or _store_in(_other_grids(), _held):
 		_held = null
 		return true
@@ -944,7 +1066,14 @@ func _quick_move() -> void:
 		eq.disarm(t.slot)
 		var ok := false
 		if eq == _equipment():
+			var sale := _shop().sell_price(w) if _shop() else 0
 			ok = _store_in(_other_grids(), w) or _store(w)
+			if ok and _in_shop(w):
+				_shop().pay(sale)
+				_flash("Sold %s for $%d." % [w.def.display_name, sale])
+				_relayout()
+				_changed()
+				return
 		elif _equipment().get_weapon(t.slot) == null:
 			_equipment().arm(w)       # off the body and straight into your holster
 			ok = true
@@ -967,7 +1096,14 @@ func _quick_move() -> void:
 		eq.unequip(t.slot)
 		var ok := false
 		if eq == _equipment():
+			var sale := _shop().sell_price(it) if _shop() else 0
 			ok = _store_in(_other_grids(), it) or _store(it)
+			if ok and _in_shop(it):
+				_shop().pay(sale)
+				_flash("Sold %s for $%d." % [g.item.display_name, sale])
+				_relayout()
+				_changed()
+				return
 		elif _equipment().get_slot(t.slot) == null:
 			_equipment().equip(g)  # take it off the body and put it straight on
 			ok = true
@@ -986,6 +1122,16 @@ func _quick_move() -> void:
 	if it == null:
 		return
 	var from_player := _is_player_grid(grid)
+	var shop := _shop()
+	var buying := shop != null and grid == shop.grid
+	var price := 0
+	if buying:
+		price = shop.buy_price(it)
+		if shop.money() < price:
+			_flash("Can't afford the %s: $%d (you have $%d)." % [it.def.display_name, price, shop.money()])
+			return
+	elif shop and from_player:
+		price = shop.sell_price(it)
 	var old_pos := grid.pos_of(it)
 	grid.remove(it)
 	var ok := false
@@ -1007,6 +1153,14 @@ func _quick_move() -> void:
 		if not grid.place(it, old_pos):
 			grid.auto_place(it)
 		_flash("No room on the other side.")
+	elif buying:
+		shop.pay(-price)
+		_flash("Bought %s for $%d." % [it.def.display_name, price])
+		_relayout()
+	elif shop and from_player and _in_shop(it):
+		shop.pay(price)
+		_flash("Sold %s for $%d." % [it.def.display_name, price])
+		_relayout()
 	_changed()
 
 

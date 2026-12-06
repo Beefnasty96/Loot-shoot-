@@ -8,6 +8,11 @@ const DIR := "user://characters/"
 ## Where a character goes when you pick them (their home base).
 const HOME_SCENE := "res://scenes/stash_house.tscn"
 const HOME_NAME := "the stash house"
+## The strip mall (shops), a drive from the cabin in the truck.
+const STRIP_SCENE := "res://scenes/strip_mall.tscn"
+const STRIP_NAME := "the strip mall"
+## How you arrived at the next scene ("truck": you drove, so you start by the truck).
+var arrival := ""
 
 var current: Profile             ## Null outside a character (tests, test levels).
 var dir := DIR                   ## Tests point this somewhere else.
@@ -152,6 +157,15 @@ func roll_offers(p: Profile) -> void:
 	p.offers.shuffle()
 
 
+## Drive somewhere in the truck (the cabin <-> the strip mall): what you wear and carry
+## (and the stash or a shop, if you're leaving one) is saved first.
+func travel(scene: String, title: String, player: Node) -> void:
+	if current:
+		store_player(player)
+	arrival = "truck"
+	get_node("/root/Loader").go(scene, title)
+
+
 ## Leave home on a mission: what you're wearing and the stash are saved first,
 ## and the save remembers you're out (closing the game now means MIA).
 func start_mission(offer: Dictionary, player: Node) -> void:
@@ -270,6 +284,9 @@ func store_player(player: Node) -> void:
 	var level := player.get_parent()
 	if level and level.has_method("stash_grids"):
 		current.stash = level.stash_grids().map(func(g: InvGrid): return SaveCodec.grid_to(g))
+	# At the strip mall: the shops' stock.
+	if level and level.has_method("save_shops"):
+		level.save_shops()
 	save(current)
 
 
