@@ -274,9 +274,9 @@ const WEAPONS := {
 			mag_drop = 0.22, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.1,
 			recoil_k = 0.36, view_kick = 0.09, bloom = 0.2, sight_hold = 0.06, hip_spread = 1.1, auto_climb = 0.75,
 			view = {
-				# Stock folded: held out in both hands, the eye 10 in behind the ring.
+				# Stock folded: held out in both hands, the eye 10 in behind the aperture.
 				hip = Vector3(0.1, -0.13, -0.38), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.0621, -0.429), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				aim = Vector3(0.0, -0.0621, -0.428), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.006, 0.04), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_ump45.glb",
 			},
@@ -501,8 +501,8 @@ const PARTS := {
 		size = Vector2i(2, 1), value = 150,
 		description = "Polymer skeleton stock on a hinge at the back of the receiver. Folded along the right side the gun is short; out (Y on it in the gun's parts) it's on your shoulder: much less kick and climb, but a square longer.",
 		fold = {model_node = "StockOut", recoil = -0.3, ergo = -2, size_add = Vector2i(1, 0), view = {
-			# Shouldered: the eye 3.5 in behind the ring.
-			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0621, -0.268),
+			# Shouldered: the eye 3.5 in behind the aperture.
+			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0621, -0.267),
 			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
 	"supp_ump45": {name = "UMP45 suppressor", type = "muzzle_ump", field = true, weight = 0.42, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
 		loudness = 0.25, recoil = -0.1, ergo = -6, length = 0.19, flash = false, sound = "shot_45_supp", on_mount = true,

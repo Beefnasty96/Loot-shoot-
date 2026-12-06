@@ -61,15 +61,14 @@ MUZZLE_Y = Py(11.0)            # the end of the thread
 THREAD_Y0 = Py(30.0)           # the thread's shoulder (the can screws on to here)
 SIGHT_Z = Pz(20.5)
 FRONT_Y = Py(55.5)
-REAR_Y = Py(322.0)             # the aperture (the ring standing on the front of the rear sight block)
+REAR_Y = Py(321.0)             # the aperture (the tab standing in the front of the rear sight block)
 REC_TOP = Pz(36.5)
 RAIL_TOP = Pz(28.5)
 RAIL_Y = (Py(315.0), Py(182.0))
 BRAIL_BOT = Pz(97.0)
 BRAIL_Y = (Py(137.0), Py(55.0))
 HINGE_X = 368.0                # the stock's hinge (photo x)
-APERTURE_R = 2.8
-RING_R = 5.2
+APERTURE_R = 2.7
 POST_HW = 1.0
 TRAVEL = 70.0
 
@@ -201,27 +200,48 @@ def build():
     post_base = box("PostBase", -4.0, 4.0, FRONT_Y - 4.0, FRONT_Y + 4.0, REC_TOP - 1.0, REC_TOP + 4.0, steel)
     front_sight = flat(join(ears + [post, post_base], "FrontSight"))
 
-    # ---------------- rear sight: the block on the back of the rail (flat top, its back
-    # sloping down to the hinge) and the aperture standing on its front: a thin plate
-    # across the bore, a round-topped fin with the ring cut through it on the sight line.
-    top = SIGHT_Z - 6.5
-    block = prism_yz("RsBlock", [(Py(316.0), REC_TOP - 0.5), (Py(316.0), top - 1.0), (Py(317.0), top), (Py(346.0), top),
-                                 (Py(354.0), Pz(29.0)), (Py(365.0), REC_TOP), (Py(365.0), REC_TOP - 0.5)], -12.5, 12.5, poly)
-    bevel(block, 1.2, 1, 30.0)
-    y0, y1 = REAR_Y - 1.3, REAR_Y + 1.3
-    n = 16
-    fin = [(-7.0, top - 0.5), (7.0, top - 0.5), (6.0, top + 1.5)]
-    for i in range(n + 1):
-        a = math.pi * i / n
-        fin.append((RING_R * math.cos(a), SIGHT_Z + RING_R * math.sin(a)))
-    fin.append((-6.0, top + 1.5))
-    plate = prism_xz("RsFin", fin, y0, y1, steel)
-    cut(plate, cyl("Aperture", APERTURE_R, y0 - 2.0, y1 + 2.0, steel, z=SIGHT_Z, verts=16))
-    foot = box("RsFinFoot", -7.5, 7.5, y0 - 2.5, y1 + 2.5, top - 0.5, top + 1.2, steel)
-    screw = cyl("RsScrew", 2.0, 0.0, 0.8, steel, verts=8)
+    # ---------------- rear sight (HK's part, from the user's photos): a cast block, tall
+    # and flat-topped at the front where the aperture stands in a slot, its top sloping
+    # down the whole way back to the pivot boss at the rear (the pin through it), a
+    # screw hole on the slope and a screw in a square recess on the right side. The
+    # aperture: a small flat tab across the bore with rounded top corners and the hole
+    # through it on the sight line.
+    top = SIGHT_Z - APERTURE_R - 1.4
+    ytop = Y_BORE - top / PX
+    block = prism_yz("RsBlock", Ps([(316.0, 37.0), (316.0, ytop + 0.8), (317.0, ytop), (328.0, ytop), (358.0, 33.0),
+                                    (362.0, 33.5), (362.0, 37.0)]), -10.5, 10.5, poly)
+    bevel(block, 0.9, 1, 30.0)
+    cut(block, box("RsSlot", -5.4, 5.4, Py(323.5), Py(318.5), top - 2.0, top + 2.0, poly))
+    boss = cyl("RsPivot", 3.6, -10.5, 10.5, poly, verts=12)
+    boss.rotation_euler = (0.0, 0.0, math.pi / 2)
+    boss.location = (0.0, Py(361.5) * S, Pz(34.0) * S)
+    pins = []
+    for sx in (-1, 1):
+        pn = cyl("RsPin%d" % sx, 1.5, 0.0, 0.4, dark, verts=8)
+        pn.rotation_euler = (0.0, 0.0, -sx * math.pi / 2)
+        pn.location = (sx * 10.6 * S, Py(361.5) * S, Pz(34.0) * S)
+        pins.append(pn)
+    hole = cyl("RsScrewHole", 1.9, 0.0, 0.5, dark, verts=10)
+    hole.rotation_euler = (-math.radians(90.0 - 21.0), 0.0, 0.0)
+    hole.location = (0.0, Py(343.0) * S, (Pz(28.5) + 0.2) * S)
+    recess = box("RsRecess", 10.3, 10.9, Py(326.0), Py(319.0), Pz(35.0), Pz(28.5), dark)
+    screw = cyl("RsScrew", 2.1, 0.0, 0.7, steel, verts=8)
     screw.rotation_euler = (0.0, 0.0, -math.pi / 2)
-    screw.location = (12.5 * S, Py(334.0) * S, (top - 6.0) * S)
-    rear_sight = flat(join([block, plate, foot, screw], "RearSight"))
+    screw.location = (10.4 * S, Py(322.5) * S, Pz(31.8) * S)
+    # The aperture tab, standing in the slot.
+    y0, y1 = REAR_Y - 1.1, REAR_Y + 1.1
+    hw, ht, rc = 4.6, SIGHT_Z + APERTURE_R + 2.4, 1.8
+    tab = [(-hw, top - 1.8), (hw, top - 1.8), (hw, ht - rc)]
+    for i in range(1, 5):
+        a = math.pi / 2 * i / 4
+        tab.append((hw - rc + rc * math.cos(a), ht - rc + rc * math.sin(a)))
+    for i in range(0, 4):
+        a = math.pi / 2 + math.pi / 2 * i / 4
+        tab.append((-hw + rc + rc * math.cos(a), ht - rc + rc * math.sin(a)))
+    tab.append((-hw, ht - rc))
+    plate = prism_xz("RsTab", tab, y0, y1, steel)
+    cut(plate, cyl("Aperture", APERTURE_R, y0 - 2.0, y1 + 2.0, steel, z=SIGHT_Z, verts=20))
+    rear_sight = flat(join([block, boss, plate, hole, recess, screw] + pins, "RearSight"))
 
     # ---------------- barrel: inside the receiver; the thread and its collar out front.
     tube = cyl("BarrelTube", 8.5, 0.0, Py(40.0), steel, verts=14)

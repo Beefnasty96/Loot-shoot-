@@ -159,9 +159,9 @@ func _process(_d: float) -> bool:
 			"reload from the rig: the JHP mag, charged (24 + 1)")
 		Input.action_press("aim")
 	if f == 477 + 70:
-		check(_node("RearSight").is_visible_in_tree(), "aimed: through the real ring on the rear sight (no overlay)")
+		check(_node("RearSight").is_visible_in_tree(), "aimed: through the real aperture tab (no overlay)")
 		var a := _aligned()
-		check(a < 0.002, "eye, ring and post in a line (%.4f)" % a)
+		check(a < 0.002, "eye, aperture and post in a line (%.4f)" % a)
 		var eye_back: float = p.fp_camera.global_position.distance_to(_node("SightRear").global_position)
 		check(eye_back > 0.06 and eye_back < 0.12, "stock out: the eye close behind the aperture (%.3f m)" % eye_back)
 		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 1.5))
