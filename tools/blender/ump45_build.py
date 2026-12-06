@@ -208,17 +208,20 @@ def build():
     # straight into the block's top (no gaps round it).
     top = SIGHT_Z - APERTURE_R - 1.4
     ytop = Y_BORE - top / PX
-    block = prism_yz("RsBlock", Ps([(316.0, 37.0), (316.0, ytop + 0.8), (317.0, ytop), (328.0, ytop), (358.0, 33.0),
-                                    (362.0, 33.5), (362.0, 37.0)]), -10.5, 10.5, poly)
-    bevel(block, 0.9, 1, 30.0)
-    boss = cyl("RsPivot", 3.6, -10.5, 10.5, poly, verts=12)
+    knuckle_r = 3.6
+    kz = REC_TOP + knuckle_r - 0.3            # the hinge knuckle at the back, sitting on the rail's end
+    kx = 359.0
+    block = prism_yz("RsBlock", [(Py(316.0), REC_TOP - 0.5), (Py(316.0), top - 1.0), (Py(317.0), top), (Py(328.0), top),
+                                 (Py(kx), kz + knuckle_r - 0.4), (Py(kx), REC_TOP - 0.5)], -10.5, 10.5, poly)
+    bevel(block, 1.4, 1, 30.0)
+    boss = cyl("RsPivot", knuckle_r, -10.5, 10.5, poly, verts=12)
     boss.rotation_euler = (0.0, 0.0, math.pi / 2)
-    boss.location = (0.0, Py(361.5) * S, Pz(34.0) * S)
+    boss.location = (0.0, Py(kx) * S, kz * S)
     pins = []
     for sx in (-1, 1):
         pn = cyl("RsPin%d" % sx, 1.5, 0.0, 0.4, dark, verts=8)
         pn.rotation_euler = (0.0, 0.0, -sx * math.pi / 2)
-        pn.location = (sx * 10.6 * S, Py(361.5) * S, Pz(34.0) * S)
+        pn.location = (sx * 10.6 * S, Py(kx) * S, kz * S)
         pins.append(pn)
     recess = box("RsRecess", 10.3, 10.9, Py(326.0), Py(319.0), Pz(35.0), Pz(28.5), dark)
     screw = cyl("RsScrew", 2.1, 0.0, 0.7, steel, verts=8)
