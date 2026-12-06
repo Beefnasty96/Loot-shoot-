@@ -357,7 +357,12 @@ func _pawn_shop() -> void:
 	# Storefront: knee wall, two breakable windows either side of the glass door, a
 	# steel grille over each window.
 	var door_w := 1.0
-	box(Vector3(x1 - x0, 0.45, 0.25), Vector3(cx, 0.15 + 0.225, FRONT_Z), brick, "brick")
+	# The knee wall stops either side of the door (nothing to step over).
+	for side in [-1.0, 1.0]:
+		var kx0: float = cx + side * (door_w / 2.0 + 0.05)
+		var kx1: float = x0 if side < 0 else x1
+		box(Vector3(absf(kx1 - kx0), 0.45, 0.25), Vector3((kx0 + kx1) / 2.0, 0.15 + 0.225, FRONT_Z), brick, "brick")
+	box(Vector3(door_w + 0.1, 0.012, 0.3), Vector3(cx, 0.156, FRONT_Z), _mats["trim"], "steel", 0.0, false)   # flush threshold
 	box(Vector3(x1 - x0, 0.6, 0.25), Vector3(cx, 2.85 + 0.3, FRONT_Z), alum, "steel")
 	for side in [-1.0, 1.0]:
 		var wx0: float = cx + side * (door_w / 2.0 + 0.05)
@@ -614,7 +619,7 @@ func _floor_stock(x0: float, x1: float) -> void:
 	# Guitars hung on the slatwall.
 	var bodies := [Color(0.75, 0.35, 0.1), Color(0.1, 0.1, 0.12), Color(0.85, 0.82, 0.75), Color(0.55, 0.08, 0.06), Color(0.15, 0.3, 0.6)]
 	for i in 5:
-		var gz := z0 + 0.4 + i * 0.75
+		var gz := z0 + 0.2 + i * 0.45
 		var g := Node3D.new()
 		g.position = Vector3(x1 - 0.06, floor_y + 1.5, gz)
 		g.rotation_degrees.y = -90.0
@@ -624,11 +629,11 @@ func _floor_stock(x0: float, x1: float) -> void:
 		box(Vector3(0.3, 0.2, 0.06), Vector3(0, 0.12, 0.04), bm, "wood", 0.0, false, g)
 		box(Vector3(0.05, 0.62, 0.03), Vector3(0, 0.5, 0.05), flat("sm_neck", Color(0.3, 0.18, 0.08)), "wood", 0.0, false, g)
 		box(Vector3(0.08, 0.14, 0.03), Vector3(0, 0.86, 0.05), flat("sm_headstock", Color(0.08, 0.08, 0.08)), "wood", 0.0, false, g)
-	# Power tools on shelves under them.
-	_piece("wall_shelves", 3.2, 0.45, Vector2(x1 - 0.25, z0 + 5.2), -90.0)
+	# Power tools on shelves past them.
+	_piece("wall_shelves", 1.2, 0.45, Vector2(x1 - 0.25, -4.6), -90.0)
 	# TVs on a wall unit at the front of the east wall.
 	var tvs := Node3D.new()
-	tvs.position = Vector3(x1 - 0.3, floor_y, -1.6)
+	tvs.position = Vector3(x1 - 0.3, floor_y, -1.3)
 	tvs.rotation_degrees.y = -90.0
 	add_child(tvs)
 	box(Vector3(2.0, 0.8, 0.5), Vector3(0, 0.4, 0), _f.wood, "wood", 0.0, true, tvs)
@@ -642,7 +647,7 @@ func _floor_stock(x0: float, x1: float) -> void:
 	_piece("device_table", 1.6, 0.9, Vector2((x0 + x1) / 2.0 + 0.6, -6.6), 0.0)
 	# A mountain bike against the front window.
 	var bike := Node3D.new()
-	bike.position = Vector3(x1 - 1.2, floor_y, -0.5)
+	bike.position = Vector3(x1 - 0.35, floor_y, -3.1)    # against the east wall between the tools and the TVs
 	add_child(bike)
 	var tyre := flat("sm_tyre", Color(0.05, 0.05, 0.05), 0.9)
 	for wz in [-0.52, 0.52]:

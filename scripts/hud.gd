@@ -244,9 +244,10 @@ func _build_pause_panel() -> void:
 		"D-pad down ........ weapon light (hold: bullet paths + ballistics readout)",
 		"R3 ................ first / third person",
 		"L3 ................ sprint (3rd person, standing: swap shoulder)",
-		"L1 / R1 ........... lean         B ......... crouch",
-		"A at cover ........ snap to it (L2 peeks over / round it, stick slides along)",
-		"SELECT ............ inventory (A near a crate to search it)",
+		"A ................. use / pick up / search      B ......... crouch",
+		"L1 ................ take / leave cover (L2 peeks over / round it, stick slides along)",
+		"R1 ................ vault over / climb up (nothing in front: jump)",
+		"SELECT ............ inventory",
 		"D-pad up .......... treat yourself (IFAK, bandages, painkillers)",
 		"",
 		"Sights are zeroed at 25 yd (75 ft) for 230gr ball.",
@@ -495,9 +496,14 @@ func _process(_delta: float) -> void:
 	if _prompt.text == "" and not dead and not inventory.is_open():
 		if player.cover.active:
 			var peekable: bool = player.cover.low or player.cover.edge(-1) <= Cover.PEEK_REACH or player.cover.edge(1) <= Cover.PEEK_REACH
-			_prompt.text = ("L2  peek     " if peekable else "") + "A  leave cover"
-		elif not player.cover_hint.is_empty():
-			_prompt.text = "A  take cover"
+			_prompt.text = ("L2  peek     " if peekable else "") + "L1  leave cover" + ("     R1  vault over" if not player.vault_hint.is_empty() and player.vault_hint.kind == "over" else "")
+		else:
+			var parts: Array[String] = []
+			if not player.cover_hint.is_empty():
+				parts.append("L1  take cover")
+			if not player.vault_hint.is_empty():
+				parts.append("R1  " + ("vault over" if player.vault_hint.kind == "over" else "climb up"))
+			_prompt.text = "     ".join(parts)
 	_hits.text = "\n".join(_hit_lines) if Ballistics.debug_enabled else ""
 
 

@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody3D
-## Player controller: movement, crouch, sprint, lean, aim, and first/third person.
+## Player controller: movement, crouch, sprint, cover, vault, aim, and first/third person.
 ## One character, two cameras. R3 swaps views; aiming (L2) always uses first person.
 
 signal view_changed(view_name: String)
@@ -23,7 +23,7 @@ const CROUCH_HEIGHT := 1.1
 const EYE_STAND := 1.62
 const EYE_CROUCH := 0.95
 const RADIUS := 0.32
-const LEAN_OFFSET := 0.35     ## Metres the head shifts sideways at full lean.
+const LEAN_OFFSET := 0.35     ## Metres the head shifts sideways at full lean (peeking round cover).
 const LEAN_ROLL_DEG := 14.0
 const SHOULDER_OFFSET := 0.5
 const SPRING_LENGTH := 2.3
@@ -37,9 +37,11 @@ var ducked := false           ## Down behind low cover (lower than a crouch).
 var aiming := false
 var cover: Cover              ## Snap to cover (A at furniture, a wall, a door frame).
 var cover_hint: Dictionary = {}   ## The cover A would snap you to (for the HUD prompt).
+var vault: Vault              ## Over or up onto something low (A going forward).
+var vault_hint: Dictionary = {}   ## What A going forward would vault (for the HUD prompt).
+const JUMP_SPEED := 3.4       ## Up, m/s: a hop about 2 ft high (R1 with nothing to vault).
 var _cover_probe_t := 0.0
 var lean := 0.0
-var _lean_latch := 0            ## Toggle-lean state: -1 left, 0 upright, 1 right.
 var pitch := 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -88,6 +90,7 @@ var _climb := {}
 func _ready() -> void:
 	add_to_group("player")
 	cover = Cover.new(self)
+	vault = Vault.new(self)
 	_build()
 	_apply_view()
 
@@ -194,8 +197,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_view"):
 		view = View.THIRD if view == View.FIRST else View.FIRST
 		_apply_view()
-	elif cover.active and (event.is_action_pressed("interact") or event.is_action_pressed("crouch") or event.is_action_pressed("sprint")):
-		cover.leave()   # A, B or sprint gets you out of cover
+	elif event.is_action_pressed("vault") and not vitals.dead and ladder == null and not vault.active:
+		# R1: over / up onto what's in front (out of cover too), or a hop.
+		if _try_vault():
+			pass
+		elif not cover.active and is_on_floor() and Encumbrance.can_sprint(carried_weight()):
+			velocity.y = JUMP_SPEED * clampf(vitals.speed_factor(), 0.6, 1.0)
+	elif cover.active and (event.is_action_pressed("cover") or event.is_action_pressed("crouch") or event.is_action_pressed("sprint")):
+		cover.leave()   # L1, B or sprint gets you out of cover
+	elif event.is_action_pressed("cover") and not vitals.dead and ladder == null and not vault.active:
+		var c := cover.probe()
+		if not c.is_empty():
+			cover.enter(c)
+			cover_hint = {}
 	elif event.is_action_pressed("sprint"):
 		var moving := _move_input().length() > 0.2
 		if view == View.THIRD and not moving:
@@ -208,23 +222,33 @@ func _unhandled_input(event: InputEvent) -> void:
 		shoulder = -shoulder
 	elif event.is_action_pressed("crouch") and Settings.toggle_crouch:
 		_set_crouch(not crouching)
-	elif event.is_action_pressed("lean_left") and Settings.toggle_lean:
-		_lean_latch = 0 if _lean_latch == -1 else -1
-	elif event.is_action_pressed("lean_right") and Settings.toggle_lean:
-		_lean_latch = 0 if _lean_latch == 1 else 1
 	elif event.is_action_pressed("use_meds"):
 		_med_note(vitals.use_meds())
 	elif event.is_action_pressed("toggle_light"):
 		_light_hold = 0.0
-	elif event.is_action_pressed("interact") and ladder == null:
+	elif event.is_action_pressed("interact") and ladder == null and not vault.active:
 		var target := interact_target()
 		if target and target.has_method("use"):
 			target.use(self)
-		elif not vitals.dead:
-			var c := cover.probe()
-			if not c.is_empty():
-				cover.enter(c)
-				cover_hint = {}
+
+
+## Vault over / climb onto what's in front, if there's something to. Too heavy to
+## sprint, too heavy to vault; a heavy load or bad legs make it slower.
+func _try_vault() -> bool:
+	var kg := carried_weight()
+	if not Encumbrance.can_sprint(kg) or not vitals.can_sprint() or vitals.using != "":
+		return false
+	var v := vault.probe()
+	if v.is_empty():
+		return false
+	if cover.active:
+		cover.leave()
+	if crouching:
+		_set_crouch(false)
+	sprinting = false
+	vault.start(v, Encumbrance.speed_factor(kg) * vitals.speed_factor())
+	vault_hint = {}
+	return true
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -251,7 +275,7 @@ func _on_weapon_changed(slot: String) -> void:
 
 ## Free to shoot/swing: not in a menu, not treating yourself, not dead.
 func can_act() -> bool:
-	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null
+	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null and not (vault and vault.active)
 
 
 func hitbox_rids() -> Array[RID]:
@@ -464,19 +488,8 @@ func _process(delta: float) -> void:
 			sprinting = false
 		_apply_view()
 
-	# Lean: hold L1 / R1, or tap to toggle (Settings.toggle_lean).
+	# Leaning only happens peeking round the edge of cover.
 	var lean_target := 0.0
-	if Settings.toggle_lean:
-		lean_target = float(_lean_latch)
-	else:
-		_lean_latch = 0
-		if Input.is_action_pressed("lean_left") and not ui_locked:
-			lean_target -= 1.0
-		if Input.is_action_pressed("lean_right") and not ui_locked:
-			lean_target += 1.0
-	if sprinting:
-		lean_target = 0.0
-		_lean_latch = 0
 	if cover.active:
 		cover.face(delta)
 		if cover.side != 0:
@@ -486,7 +499,9 @@ func _process(delta: float) -> void:
 		_cover_probe_t -= delta
 		if _cover_probe_t <= 0.0:
 			_cover_probe_t = 0.15
-			cover_hint = cover.probe() if (ladder == null and not ui_locked and interact_target() == null) else {}
+			var free := ladder == null and not ui_locked and not vault.active
+			cover_hint = cover.probe() if free else {}
+			vault_hint = vault.probe() if free and Encumbrance.can_sprint(carried_weight()) and vitals.can_sprint() else {}
 	# Crouch: tap B to toggle, or hold it (Settings.toggle_crouch).
 	if not Settings.toggle_crouch and not cover.active:
 		var want := Input.is_action_pressed("crouch") and not ui_locked and not sprinting
@@ -530,6 +545,8 @@ func _process(delta: float) -> void:
 	character.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	character.crouch = move_toward(character.crouch, 1.0 if crouching else 0.0, delta * 5.0)
 	character.climb = move_toward(character.climb, 1.0 if ladder else 0.0, delta * 5.0)
+	if vault.active:     # tucked over the top
+		character.crouch = move_toward(character.crouch, 0.7, delta * 8.0)
 	if ladder:
 		character.move_velocity = Vector3.ZERO
 		character.move_speed = 0.0
@@ -541,6 +558,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if vault.active:
+		vault.step(delta)
+		return
 	var input := _move_input()
 	if ladder:
 		if cover.active:

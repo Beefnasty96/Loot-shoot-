@@ -10,7 +10,7 @@ extends CanvasLayer
 ## through Input.parse_input_event), so the game can't tell the difference:
 ##   left half      - floating move stick (L3 button beside it = sprint)
 ##   right half     - drag to look (also while holding RT, so you can fire and steer)
-##   RT fire, LT aim (tap = toggle, hold = while held), LB / RB lean
+##   RT fire, LT aim (tap = toggle, hold = while held), LB take / leave cover, RB vault / climb / jump
 ##   A B X Y        - interact, crouch, reload, weapon (hold = whatever holding Y does)
 ##   D-pad          - ammo / meds / light (and moves the inventory cursor)
 ##   View / Menu    - inventory / pause; R3 = first / third person
@@ -85,8 +85,8 @@ func _layout() -> void:
 	_btn("Y", ["switch_weapon"], face + Vector2(0, -105), 58, Color(0.9, 0.78, 0.2))
 	_btn("RT", ["fire"], Vector2(w - 470, h - 470), 82, Color(0.75, 0.75, 0.75), "look")
 	_btn("LT", ["aim"], Vector2(w - 640, h - 300), 62, Color(0.75, 0.75, 0.75), "toggle")
-	_btn("RB", ["lean_right"], Vector2(w - 110, 200), 50, Color(0.6, 0.6, 0.6))
-	_btn("LB", ["lean_left"], Vector2(110, 200), 50, Color(0.6, 0.6, 0.6))
+	_btn("RB", ["vault"], Vector2(w - 110, 200), 50, Color(0.6, 0.6, 0.6))
+	_btn("LB", ["cover"], Vector2(110, 200), 50, Color(0.6, 0.6, 0.6))
 	_btn("R3", ["toggle_view"], Vector2(w - 470, h - 100), 44, Color(0.55, 0.55, 0.55))
 	_btn("L3", ["sprint"], Vector2(470, h - 100), 44, Color(0.55, 0.55, 0.55))
 	var dp := Vector2(150, h - 560)

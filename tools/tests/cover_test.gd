@@ -1,11 +1,11 @@
 extends SceneTree
-## Snap to cover: A at a counter ducks you behind it (below its top, so the AI
+## Snap to cover: L1 at a counter ducks you behind it (below its top, so the AI
 ## has nothing to see), L2 brings you up over it and letting go ducks you back,
 ## the stick slides you along it and stops at its end, pulling away leaves; A at a
 ## wall near its edge stands you against it and L2 steps you out round the edge
 ## leaning, then back; a wall under a window is low cover up to the sill (glass
 ## doesn't count); a wall with no edge close by gives no peek; open space offers
-## no cover; A again leaves.
+## no cover; L1 again leaves.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/cover_test.gd
 
 var fails := 0
@@ -83,12 +83,12 @@ func _process(_dt: float) -> bool:
 			if f - t0 == 12:
 				var c: Dictionary = p.cover.probe()
 				check(not c.is_empty() and c.low and absf(c.top - 1.0) < 0.08, "a 1 m counter in front is low cover (top %.2f m)" % c.get("top", -1.0))
-				check(not p.cover_hint.is_empty(), "the HUD is told A would take cover")
-				_press("interact")
+				check(not p.cover_hint.is_empty(), "the HUD is told L1 would take cover")
+				_press("cover")
 				_next()
 		2:
 			if f - t0 == 70:
-				check(p.cover.active and p.ducked, "A snaps you to it and ducks you behind it")
+				check(p.cover.active and p.ducked, "L1 snaps you to it and ducks you behind it")
 				var eye: float = p.head.position.y
 				var body: float = p._height
 				check(eye < 1.0 and body < 1.0, "ducked below its top (eyes %.2f m, body %.2f m)" % [eye, body])
@@ -129,11 +129,11 @@ func _process(_dt: float) -> bool:
 			if f - t0 == 12:
 				var c: Dictionary = p.cover.probe()
 				check(not c.is_empty() and not c.low, "a wall is high cover (top %.2f m)" % c.get("top", -1.0))
-				_press("interact")
+				_press("cover")
 				_next()
 		8:
 			if f - t0 == 30:
-				check(p.cover.active and not p.ducked, "A stands you against the wall")
+				check(p.cover.active and not p.ducked, "L1 stands you against the wall")
 				mark = p.global_position
 				var e: float = minf(p.cover.edge(-1), p.cover.edge(1))
 				check(e < p.cover.PEEK_REACH, "its edge is close enough to peek round (%.2f m)" % e)
@@ -150,11 +150,11 @@ func _process(_dt: float) -> bool:
 		10:
 			if f - t0 == 45:
 				check(p.global_position.distance_to(mark) < 0.12 and absf(p.lean) < 0.2, "let go and you step back in behind it")
-				_press("interact")
+				_press("cover")
 				_next()
 		11:
 			if f - t0 == 5:
-				check(not p.cover.active, "A again leaves cover")
+				check(not p.cover.active, "L1 again leaves cover")
 				_place(Vector3(13.5, 0.05, 0.75))
 				_next()
 		12:
@@ -165,7 +165,7 @@ func _process(_dt: float) -> bool:
 				_next()
 		13:
 			if f - t0 == 12:
-				_press("interact")
+				_press("cover")
 				Input.action_press("aim")
 				p.aiming = true
 				_next()

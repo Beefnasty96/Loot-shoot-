@@ -14,7 +14,7 @@ Every push to `main` builds an APK automatically (GitHub Actions, about 5 minute
 
 ## Current step: shooting range (v0.4)
 
-The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, lean hold/toggle, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a range running out of the yard: five close lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) between walls, then an open field with **hanging steel at 200 / 300 / 500 / 800 / 1,000 yd** and a berm beyond (see *Long range*), a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
+The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a range running out of the yard: five close lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) between walls, then an open field with **hanging steel at 200 / 300 / 500 / 800 / 1,000 yd** and a berm beyond (see *Long range*), a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
 
 | Thor control | Action |
 | --- | --- |
@@ -23,27 +23,32 @@ The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens 
 | D-pad left / right | Load for your **next** magazine (aiming a variable scope: magnification down / up) |
 | D-pad down | Bullet paths + ballistics readout |
 | Select | Inventory |
-| A | Search crate or body / pick up item / use (mirror: new look); with nothing to use in front of you, **snap to cover** (A again leaves) |
+| A | Use: search a crate or body, pick up an item, open a door, trade (mirror: new look) |
 | Left stick | Move |
 | Right stick | Look |
 | L3 | Sprint (third person, standing still: swap shoulder) |
 | R3 | First / third person |
 | L2 | Aim (zoom, always first person) |
-| L1 / R1 | Lean |
+| L1 | **Take cover** against what's in front of you (L1 again leaves) |
+| R1 | **Vault** over / **climb up** onto what's in front; nothing to vault: **jump** |
 | B | Crouch |
 | Y | Next weapon (rifle, pistol, Ka-Bar); hold: fire selector SEMI / AUTO |
 | Start | Pause + controls |
 
-**Snap to cover** (`scripts/combat/cover.gd`): face furniture, a wall, a door frame or a window and press A (when there's no door, crate or item to use there; the prompt says "A  take cover"). You snap tight against it.
+One job per button: A uses things, L1 is cover, R1 is vault/jump. There's no free lean; you lean out by peeking round the edge of cover with L2.
+
+**Vault / climb / jump** (`scripts/combat/vault.gd`): face something 10 in to 4 ft high (a knee wall, a counter, a table, a fence, a ledge) and press R1. If it's thin and there's somewhere to land, you vault over (dropping up to 8 ft down the far side). If it's deep, you climb up onto it, as long as there's room to stand. The prompt says "R1  vault over" or "R1  climb up". It works from cover too (vault over the counter you're ducked behind). It takes about a second, and you can't shoot during it. Nothing happens if there's glass or a wall above it, or if you're too loaded down to sprint. A heavy load or hurt legs make it slower. R1 with nothing to vault is a hop about 2 ft high.
+
+**Snap to cover** (`scripts/combat/cover.gd`): face furniture, a wall, a door frame or a window and press L1 (the prompt says "L1  take cover"). You snap tight against it.
 - **Low cover** (2 ft 4 in to 4 ft 9 in: desks, counters, the wall under a window sill): you duck right down behind it, body and head below its top. Hold **L2** and you come up over it with your sights up; let go and you duck back.
 - **High cover** (walls, door frames, window jambs, tall shelving): you stand against it. Within 4 ft of its edge, hold **L2** to step out round the edge and lean (toward the side you're looking if both edges are close); let go and you step back.
-- **Left stick** slides you along it and stops short of its edge; pull away from it, or press A, B or sprint, to leave.
+- **Left stick** slides you along it and stops short of its edge; pull away from it, or press L1, B or sprint, to leave.
 - Glass isn't cover (bullets go through it), so the wall under a window is low cover up to the sill and you peek up through the window.
 - While you're ducked, the AI looks for and aims at only what's above the cover's top, so behind a desk or a sill you really are hidden.
 
-**Phones (e.g. Galaxy S25 Ultra):** with no gamepad connected, an on-screen Xbox-layout controller appears: floating move stick on the left half (L3 beside it = sprint), drag anywhere on the right half to look (also while holding RT, so you can fire and steer with one thumb), RT fire, LT aim (tap = stays on, hold = while held), LB/RB lean, A B X Y, the D-pad, R3 view, View (inventory) and Menu (pause). It disappears the moment a gamepad connects or is used, and comes back when it disconnects; on the Thor it never shows. The HUD readouts move to the top corners while it's up.
+**Phones (e.g. Galaxy S25 Ultra):** with no gamepad connected, an on-screen Xbox-layout controller appears: floating move stick on the left half (L3 beside it = sprint), drag anywhere on the right half to look (also while holding RT, so you can fire and steer with one thumb), RT fire, LT aim (tap = stays on, hold = while held), LB cover, RB vault/jump, A B X Y, the D-pad, R3 view, View (inventory) and Menu (pause). It disappears the moment a gamepad connects or is used, and comes back when it disconnects; on the Thor it never shows. The HUD readouts move to the top corners while it's up.
 
-PC testing: WASD, mouse, V view, Shift sprint, C shoulder, Q/E lean, Ctrl crouch, right mouse aim, Esc pause.
+PC testing: WASD, mouse, V view, Shift sprint, C shoulder, Q cover, Space vault/jump, F use, Ctrl crouch, right mouse aim, Esc pause.
 
 All measurements shown in game are US units (feet, inches, pounds, fps, ft-lbs); the engine works in metres internally (`scripts/units.gd`).
 
@@ -355,6 +360,7 @@ godot --headless --import
 godot --headless -s tools/tests/flight_gel_test.gd   # velocity/energy/drop at 25/50/100 yd + gel depth per load
 godot --headless -s tools/tests/barrier_test.gd      # every load vs every barrier, then gel behind
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
+godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
@@ -386,7 +392,7 @@ godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen co
 godot --headless --fixed-fps 60 -s tools/tests/texture_pool_test.gd # uploaded textures: folders, size tags, normal maps, per-map pools, used in a house
 godot --headless --fixed-fps 60 -s tools/tests/pad_menu_test.gd  # menus on a gamepad: D-pad/stick move (wrapping), A press, B back, pause menu buttons
 godot --headless --fixed-fps 60 -s tools/tests/cover_test.gd      # snap to cover: duck, peek over / round, slide, leave, window sills, the AI's view
-godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoom, aim sensitivity, crouch toggle/hold, lean hold/toggle, saved settings
+godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoom, aim sensitivity, crouch toggle/hold, no free lean, saved settings
 godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 pieces, 2-4 holes, breaks, pieces fall, some stay, range panel comes back
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
 godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop

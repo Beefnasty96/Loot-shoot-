@@ -1,5 +1,5 @@
 extends SceneTree
-## Settings: aim sensitivity, crouch toggle/hold, lean hold/toggle, saving them,
+## Settings: aim sensitivity, crouch toggle/hold, saving them,
 ## and aiming down sights magnifying the view 1.5x.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd
 
@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[func():
 			S = root.get_node("/root/Settings")
 			p = rs.player
-			for k in ["fov", "look_sensitivity", "aim_sensitivity", "toggle_crouch", "toggle_lean"]:
+			for k in ["fov", "look_sensitivity", "aim_sensitivity", "toggle_crouch"]:
 				saved[k] = S.get(k)
 			S.fov = 75.0
 			S.look_sensitivity = 1.2
@@ -58,30 +58,19 @@ func _initialize() -> void:
 		[func(): _act("crouch", true); _act("crouch", false), func(): check(not p.crouching, "another tap stands up")],
 		[func(): S.toggle_crouch = false; Input.action_press("crouch"), func(): check(p.crouching, "crouch hold: crouched while B is held")],
 		[func(): Input.action_release("crouch"), func(): check(not p.crouching, "and standing when it's let go")],
-		# Lean: hold (default), then toggle.
-		[func(): S.toggle_lean = false; Input.action_press("lean_right"), func(): pass],
-		[func(): pass, func(): check(p.lean > 0.9, "lean hold: leans while R1 is held (%.2f)" % p.lean)],
-		[func(): Input.action_release("lean_right"), func(): pass],
-		[func(): pass, func(): check(absf(p.lean) < 0.05, "upright when it's let go (%.2f)" % p.lean)],
-		[func(): S.toggle_lean = true; _act("lean_left", true); _act("lean_left", false), func(): pass],
-		[func(): pass, func(): check(p.lean < -0.9, "lean toggle: a tap of L1 leans left and stays (%.2f)" % p.lean)],
-		[func(): _act("lean_right", true); _act("lean_right", false), func(): pass],
-		[func(): pass, func(): check(p.lean > 0.9, "R1 switches straight to the right (%.2f)" % p.lean)],
-		[func(): _act("lean_right", true); _act("lean_right", false), func(): pass],
-		[func(): pass, func(): check(absf(p.lean) < 0.05, "R1 again stands up straight (%.2f)" % p.lean)],
+		# No free lean: L1/R1 are cover and vault now, and the head stays upright.
+		[func(): Input.action_press("vault"); Input.action_release("vault"), func(): check(absf(p.lean) < 0.05, "R1 doesn't lean (%.2f)" % p.lean)],
 		# Saved and loaded.
 		[func():
 			S.aim_sensitivity = 0.8
 			S.toggle_crouch = false
-			S.toggle_lean = true
 			S.fov = 88.0
 			S.save_settings()
 			S.aim_sensitivity = 0.2
 			S.toggle_crouch = true
-			S.toggle_lean = false
 			S.fov = 60.0
 			S.load_settings(), func():
-			check(absf(S.aim_sensitivity - 0.8) < 0.001 and not S.toggle_crouch and S.toggle_lean and absf(S.fov - 88.0) < 0.001, "the new settings are saved and load back")
+			check(absf(S.aim_sensitivity - 0.8) < 0.001 and not S.toggle_crouch and absf(S.fov - 88.0) < 0.001, "the new settings are saved and load back")
 			for k in saved:
 				S.set(k, saved[k])
 			S.save_settings()],

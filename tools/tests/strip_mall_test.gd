@@ -68,6 +68,11 @@ func _static_checks() -> void:
 	p.look_at(Vector3(sm.truck.global_position.x, p.global_position.y, sm.truck.global_position.z))
 	check(p.interact_target() == sm.truck, "A at the truck reaches it")
 	check(get_nodes_in_group("enemies").is_empty(), "no hostiles")
+	# The pawn shop's doorway: nothing to step over from the sidewalk (doors aside).
+	var cx: float = (sm.BLD_X0 + sm.PAWN_X1 - 0.1) / 2.0
+	for h in [0.2, 0.45]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(cx, h, 1.5), Vector3(cx, h, -1.5), 1)
+		check(sm.get_world_3d().direct_space_state.intersect_ray(q).is_empty(), "pawn shop doorway clear at %.2f m" % h)
 	check(sm.counter != null and sm.counter.prompt() == "A: trade with the pawnbroker", "the counter: " + sm.counter.prompt())
 	check(sm.pawnbroker != null and not sm.pawnbroker.dead, "the pawnbroker is behind it")
 	check(sm.counter.grid.entries.size() >= 12, "stock on the counter (%d things)" % sm.counter.grid.entries.size())
