@@ -14,7 +14,7 @@ Every push to `main` builds an APK automatically (GitHub Actions, about 5 minute
 
 ## Current step: shooting range (v0.4)
 
-The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, bullet paths and **Credits**; the same Settings page is in the pause menu). Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a range running out of the yard: five close lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) between walls, then an open field with **hanging steel at 200 / 300 / 500 / 800 / 1,000 yd** and a berm beyond (see *Long range*), a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
+The game opens on a main menu (Play / Test levels / Settings / Quit; Play opens your characters, see *Characters and saves*; Settings has field of view, look sensitivity, aim sensitivity (while aiming down sights), invert look, crouch toggle/hold, bullet paths and **Credits**, and a **Graphics** column: frame rate 30 / 60 / uncapped (30 by default), render scale 100 / 85 / 70%, lighting High / Low; the same Settings page is in the pause menu). See *Performance settings*. Aiming down sights magnifies the view 1.5x at any field of view. The shooting range is a grey-box yard with cover, a range running out of the yard: five close lanes (targets at 25 ft and 25 / 50 / 75 / 100 yd) between walls, then an open field with **hanging steel at 200 / 300 / 500 / 800 / 1,000 yd** and a berm beyond (see *Long range*), a **barrier test row** (1/2 in drywall stud wall, 3/4 in plywood, 1/4 in glass, car door, 1/8 in and 1/4 in steel, 4 in brick, 6 in concrete) with a dummy behind each, a brick house with a drywall partition (dummy hiding behind it), and stairs to a platform.
 
 | Thor control | Action |
 | --- | --- |
@@ -77,6 +77,34 @@ Where a character lives between missions (`scripts/levels/stash_house.gd`, `scen
 - **The stash:** the four containers are the character's stash. They fill from the save when you arrive and save when you close the inventory, when you quit to the menu, and when the app closes or goes to the background.
 - Built the same every time (not generated). The pines (170) and brush are two MultiMeshes, with a collider per trunk. A on a container or the laptop only reaches things on your own floor.
 - **The truck:** a maroon early-2000s extended-cab pickup parked on the drive. A on it drives you to the strip mall (a loading screen; what you wear and carry is saved first).
+
+## Performance settings
+
+Settings → Graphics (saved; changes apply straight away):
+- **Frame rate:** capped at **30 fps** by default, which holds steady in the biggest malls and theaters on the Thor. You can pick 60 or uncapped instead. Physics and AI still run at 60 steps a second.
+- **Render scale:** 100%, 85% or 70%. The 3D view is drawn at that size and stretched to the screen. The HUD stays sharp. (The Mobile renderer scales bilinear; FSR sharpening is Forward+ only.)
+- **Lighting:**
+  - **High** keeps each level light on out to 25 m, or twice its reach if that's further. It then fades out over 6 m. Small details draw to 40 m, medium ones (shelving, counters, racks) to 64 m. The sun's shadows use two cascades, out to 50 m at most.
+  - **Low** switches lights off past 12 m (1.2× their reach), small details past 22 m and medium ones past 35 m, and gives the sun one shadow cascade, out to 30 m.
+
+- **One or two lights a room** (school, mall, theater): every room, concourse, anchor store and lobby gets one real light, or two if its long side is 14 m or more (`SchoolMap._room_omnis`). Each reaches its half of the room out to the far corner at floor level, with a flatter fall-off. The troffers, lamps and cans are all still there, each feeding the nearest of those lights. Cinemas get one house light (two cans) plus the screen glow.
+  - Mall #1 went from 203 lights to 107, theater #3 from 109 to 77, school #4 from 63 to 52.
+
+How it works:
+- `LevelKit.batch_meshes` batches small pieces (longest side under 1.2 m) and medium ones (under 3 m) apart from walls, floors and ceilings. Those chunks get a visibility range; structure always draws.
+- `LevelKit.lod_lights()` runs after `batch_fixtures`. It gives every level light distance fade, and the sun its cascade setting. Signs and labels get a visibility range too. The player's and enemies' own lights are left alone.
+- Door knobs stop drawing past 12 m and cast no shadows.
+- The AI's "how lit is this spot" probe ignores the fade, so the setting doesn't change how well enemies see you.
+
+Measured with `tools/tests/perf_report.gd` (lavapipe, 1280×720; Before → After):
+
+| Level, viewpoint | Draw calls | Shadow draw calls | Level lights in reach |
+|---|---|---|---|
+| Mall #3, start | 2,706 → 1,782 (−34%) | 464 → 366 | 9 |
+| Mall #3, big room | 3,616 → 2,748 (−24%) | 987 → 775 | 21 |
+| Theater #3, start | 2,993 → 1,841 (−38%) | | |
+| Theater #3, hall | 3,069 → 2,296 (−25%) | 768 → 637 | 98 → 27 |
+| Theater #3, big room | 3,436 → 2,650 (−23%) | 983 → 850 | 100 → 28 |
 
 ## Strip mall (`scripts/levels/strip_mall.gd`, `scenes/strip_mall.tscn`)
 
@@ -413,6 +441,7 @@ godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 p
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
 godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop
 godot --headless --fixed-fps 60 -s tools/tests/perf_report.gd     # per level: build time, nodes/meshes/tris/lights, frame cost, AI and animation share (add a renderer for draw calls; PERF_ONLY="school" to pick levels)
+godot --headless --fixed-fps 60 -s tools/tests/perf_settings_test.gd # 30 fps cap, render scale, lighting High/Low: light fade distance, detail draw distance, sun cascades, door knobs
 godot --headless --fixed-fps 60 -s tools/tests/optimization_test.gd # fixtures drawn in groups (shooting one still works), only outside geometry casts sun shadows, low-poly knobs/domes, pose LOD, enemies don't re-plan paths every frame
 godot --headless --fixed-fps 60 -s tools/tests/doorway_test.gd    # 6 schools, 6 houses, 4 banks: no furniture in any doorway, a body-sized box sweeps into every one
 godot --headless --fixed-fps 60 -s tools/tests/bank_gen_test.gd    # 12 banks: storeys, both styles, teller line, vault, drive-up, every room reachable, 5-14 occupants, same seed same bank, portico steps and stairs climb
@@ -618,7 +647,7 @@ Starting a level from the menu, restarting from the pause menu or going back to 
 Ceiling lights in the generated levels and the shoot house are `LightFixture`s (`scripts/levels/light_fixture.gd`): the school's 2 x 4 ft troffers, hung lamps in the gym, pool, cafeteria and two-storey lobby, the stairwell wall packs, and the houses' ceiling domes.
 
 - **Shooting one:** a bullet through the lens breaks it with a spark shower and the glass sound, and the fixture goes dark.
-- **Rooms go dark:** each room has a few real lights, and every fixture feeds the one nearest it. Shoot out some of a light's fixtures and it dims in proportion; shoot out the last one and it flickers and dies. A classroom with all its troffers gone is dark.
+- **Rooms go dark:** in the school, mall and theater each room has one real light, or two if it's 14 m or more long (at the quarter points). Every fixture feeds the one nearest it. Shoot out some of a light's fixtures and it dims in proportion; shoot out the last one and it flickers and dies. A classroom with all its troffers gone is dark.
 - **Light stays in its room:** each light only reaches the corners of its own share of the room, so the rooms next door don't light it through the walls. The lights cast no shadows, which keeps them cheap on the Thor. The base (ambient) light indoors is low, so a dead room really is dim.
 - **The AI sees less in the dark:** enemies judge how lit you are: open sky is daylight, and indoors it's the working lights that can reach you. In the dark they see you from a quarter as far and take longer to be sure. Your weapon light gives you away.
 

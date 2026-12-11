@@ -3,12 +3,14 @@ extends PanelContainer
 ## The settings page, shared by the main menu and the pause menu. Changes apply
 ## straight away and are saved when you leave the page (Back, or B).
 ##   Field of view, look sensitivity, aim sensitivity (while aiming down sights),
-##   invert look, crouch toggle/hold, bullet paths on the range.
+##   invert look, crouch toggle/hold, bullet paths on the range; and in a second column,
+##   graphics: frame rate cap, render scale, lighting / detail distance.
 ## Works with a pad (D-pad / stick, A, B), the touchscreen and a mouse.
 
 signal closed
 
 var _box: VBoxContainer
+var _cols: HBoxContainer
 
 
 ## extra: [[button text, Callable], ...] added above Back (the main menu adds Credits).
@@ -19,9 +21,12 @@ func _init(extra: Array = []) -> void:
 	style.border_color = Color(0.5, 0.55, 0.4)
 	style.set_border_width_all(2)
 	add_theme_stylebox_override("panel", style)
+	_cols = HBoxContainer.new()
+	_cols.add_theme_constant_override("separation", 40)
+	add_child(_cols)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 12)
-	add_child(_box)
+	_cols.add_child(_box)
 	var t := Label.new()
 	t.text = "SETTINGS"
 	t.add_theme_font_size_override("font_size", 44)
@@ -34,6 +39,36 @@ func _init(extra: Array = []) -> void:
 	_choice("Crouch", ["Toggle", "Hold"], 0 if Settings.toggle_crouch else 1, func(i): Settings.toggle_crouch = i == 0)
 	_choice("Scopes", ["Zoom", "Picture-in-picture"], 1 if Settings.scope_mode == "pip" else 0, func(i): Settings.scope_mode = "pip" if i == 1 else "zoom")
 	_check("Bullet paths on the range", Settings.show_bullet_paths, func(on): Settings.show_bullet_paths = on)
+	var controls := _box
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", 12)
+	_cols.add_child(_box)
+	var g := Label.new()
+	g.text = "GRAPHICS"
+	g.add_theme_font_size_override("font_size", 44)
+	g.add_theme_color_override("font_color", Color(0.9, 0.85, 0.6))
+	_box.add_child(g)
+	var fps_opts := [30, 60, 0]
+	_choice("Frame rate", ["30", "60", "Uncapped"], maxi(0, fps_opts.find(Settings.max_fps)), func(i):
+		Settings.max_fps = fps_opts[i]
+		Settings.apply_video())
+	var scales := [1.0, 0.85, 0.7]
+	var si := 0
+	for k in scales.size():
+		if absf(scales[k] - Settings.render_scale) < 0.01:
+			si = k
+	_choice("Render scale", ["100%", "85%", "70%"], si, func(i):
+		Settings.render_scale = scales[i]
+		Settings.apply_video())
+	_choice("Lighting", ["High", "Low"], 1 if Settings.lighting == "low" else 0, func(i):
+		Settings.lighting = "low" if i == 1 else "high"
+		Settings.apply_video())
+	var note := Label.new()
+	note.text = "Low: lights and small details\nswitch off nearer to you."
+	note.add_theme_font_size_override("font_size", 20)
+	note.add_theme_color_override("font_color", Color(0.7, 0.7, 0.62))
+	_box.add_child(note)
+	_box = controls
 	for e: Array in extra:
 		_button(e[0], e[1])
 	_button("Back", close)

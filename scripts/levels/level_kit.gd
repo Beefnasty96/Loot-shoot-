@@ -416,6 +416,7 @@ func label3d(text: String, pos: Vector3, size := 48) -> void:
 ## chunk stays small enough to only be lit by the nearby room lights (mobile: 8 lights per mesh).
 ## Merge cell (m) for batch_meshes: bigger cells, fewer draw calls. Levels whose lights are
 ## small and close together keep it modest, as a chunk takes at most 8 omni lights on mobile.
+const DETAIL_SIZE := 1.2          ## Pieces shorter than this (longest side, m) batch as details.
 var batch_cell := 5.0
 var _dome: SphereMesh
 
@@ -437,12 +438,18 @@ func batch_meshes(cell := -1.0) -> int:
 		# Big pieces (a room's ceiling, floor, long walls) keep 5 m cells: merged with the
 		# next room's they'd reach more than 8 lights and some would drop out (mobile).
 		var c := cell if box.get_longest_axis_size() < 3.0 else minf(cell, 5.0)
+		# Small things (furniture parts, shelf stock, fittings) batch apart so they can
+		# stop drawing far away (Settings.detail_range); walls, floors and ceilings don't.
+		# 0: structure; 1: small (< DETAIL_SIZE); 2: medium (shelving, counters, racks: < 3 m),
+		# which draws a bit further.
+		var size := box.get_longest_axis_size()
+		var detail := 0 if caster else (1 if size < DETAIL_SIZE else (2 if size < 3.0 else 0))
 		# Storeys batch apart, so a chunk is only lit by the lights of its own floor (mobile: 8 per mesh).
-		var key := "%d|%d|%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / c), floori(p.z / c), floori((p.y + 0.2) / batch_band), int(caster), int(c)]
+		var key := "%d|%d|%d|%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / c), floori(p.z / c), floori((p.y + 0.2) / batch_band), int(caster), int(c), int(detail)]
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[key] = [m, st, caster]
+			groups[key] = [m, st, caster, detail]
 		var xf := global_transform.affine_inverse() * mi.global_transform
 		for s in mi.mesh.get_surface_count():
 			(groups[key][1] as SurfaceTool).append_from(mi.mesh, s, xf)
@@ -456,6 +463,11 @@ func batch_meshes(cell := -1.0) -> int:
 		if not g[2]:
 			out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		out.add_to_group("batched")
+		if g[3] > 0:
+			if g[3] == 2:
+				out.set_meta("detail_k", 1.6)
+			out.add_to_group(Settings.DETAIL_GROUP)
+			Settings.detail_range(out)
 		add_child(out)
 	return merged
 
@@ -498,7 +510,38 @@ func batch_fixtures(cell := 12.0) -> int:
 		mmi.name = "Fixtures"
 		add_child(mmi)
 		n += list.size()
+	lod_lights()
 	return n
+
+
+## Level lights fade out with distance (Settings.fade_light); signs and labels stop
+## drawing far away. Runs once the level's built (after batch_fixtures); the player's
+## own lights (weapon light, muzzle flash) aren't part of the level and stay as they are.
+func lod_lights() -> void:
+	for l: Light3D in find_children("*", "Light3D", true, false):
+		if l is DirectionalLight3D and l.shadow_enabled and not l.is_in_group(Settings.SUN_GROUP):
+			l.set_meta("shadow_max", l.directional_shadow_max_distance)
+			l.add_to_group(Settings.SUN_GROUP)
+			Settings.sun_shadows(l)
+			continue
+		if l is DirectionalLight3D or l.is_in_group(Settings.LOD_GROUP) or _is_actor(l):
+			continue
+		l.add_to_group(Settings.LOD_GROUP)
+		Settings.fade_light(l)
+	for t: Label3D in find_children("*", "Label3D", true, false):
+		if not t.is_in_group(Settings.DETAIL_GROUP) and not _is_actor(t):
+			t.set_meta("detail_k", 1.5)
+			t.add_to_group(Settings.DETAIL_GROUP)
+			Settings.detail_range(t)
+
+
+func _is_actor(n: Node) -> bool:
+	var p := n.get_parent()
+	while p and p != self:
+		if p is CharacterBody3D:
+			return true
+		p = p.get_parent()
+	return false
 
 
 ## Does a piece of static geometry need to cast sun shadows? Levels that know where

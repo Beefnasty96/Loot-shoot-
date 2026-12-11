@@ -65,6 +65,10 @@ func _ready() -> void:
 		k.mesh = sm
 		k.material_override = knob_m
 		k.position = Vector3(width / 2.0 - 0.07, -height / 2.0 + 0.92, side * (thickness / 2.0 + 0.03))
+		# A knob's a speck past 12 m: stop drawing it there (two draw calls a door).
+		k.visibility_range_end = 12.0
+		k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		k.visibility_range_end_margin = 1.0
 		_panel.add_child(k)
 	_angle = OPEN_ANGLE * (1.0 if is_open else 0.0)
 	_target = _angle
