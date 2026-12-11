@@ -87,6 +87,9 @@ Settings → Graphics (saved; changes apply straight away):
   - **High** keeps each level light on out to 25 m, or twice its reach if that's further. It then fades out over 6 m. Small details draw to 40 m, medium ones (shelving, counters, racks) to 64 m. The sun's shadows use two cascades, out to 50 m at most.
   - **Low** switches lights off past 12 m (1.2× their reach), small details past 22 m and medium ones past 35 m, and gives the sun one shadow cascade, out to 30 m.
 
+- **One or two lights a room** (school, mall, theater): every room, concourse, anchor store and lobby gets one real light, or two if its long side is 14 m or more (`SchoolMap._room_omnis`). Each reaches its half of the room out to the far corner at floor level, with a flatter fall-off. The troffers, lamps and cans are all still there, each feeding the nearest of those lights. Cinemas get one house light (two cans) plus the screen glow.
+  - Mall #1 went from 203 lights to 107, theater #3 from 109 to 77, school #4 from 63 to 52.
+
 How it works:
 - `LevelKit.batch_meshes` batches small pieces (longest side under 1.2 m) and medium ones (under 3 m) apart from walls, floors and ceilings. Those chunks get a visibility range; structure always draws.
 - `LevelKit.lod_lights()` runs after `batch_fixtures`. It gives every level light distance fade, and the sun its cascade setting. Signs and labels get a visibility range too. The player's and enemies' own lights are left alone.
@@ -644,7 +647,7 @@ Starting a level from the menu, restarting from the pause menu or going back to 
 Ceiling lights in the generated levels and the shoot house are `LightFixture`s (`scripts/levels/light_fixture.gd`): the school's 2 x 4 ft troffers, hung lamps in the gym, pool, cafeteria and two-storey lobby, the stairwell wall packs, and the houses' ceiling domes.
 
 - **Shooting one:** a bullet through the lens breaks it with a spark shower and the glass sound, and the fixture goes dark.
-- **Rooms go dark:** each room has a few real lights, and every fixture feeds the one nearest it. Shoot out some of a light's fixtures and it dims in proportion; shoot out the last one and it flickers and dies. A classroom with all its troffers gone is dark.
+- **Rooms go dark:** in the school, mall and theater each room has one real light, or two if it's 14 m or more long (at the quarter points). Every fixture feeds the one nearest it. Shoot out some of a light's fixtures and it dims in proportion; shoot out the last one and it flickers and dies. A classroom with all its troffers gone is dark.
 - **Light stays in its room:** each light only reaches the corners of its own share of the room, so the rooms next door don't light it through the walls. The lights cast no shadows, which keeps them cheap on the Thor. The base (ambient) light indoors is low, so a dead room really is dim.
 - **The AI sees less in the dark:** enemies judge how lit you are: open sky is daylight, and indoors it's the working lights that can reach you. In the dark they see you from a quarter as far and take longer to be sure. Your weapon light gives you away.
 

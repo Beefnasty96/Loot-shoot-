@@ -530,7 +530,7 @@ func _build_finishes() -> void:
 	floor_y = 0.0
 
 
-## The lobby: a grid of pendant lights (each one you can shoot out), a neon cove
+## The lobby: a grid of pendant lamps on one or two real lights (each lamp you can shoot out), a neon cove
 ## along the top of the walls.
 func _foyer_lights(r: Dictionary, h: float) -> void:
 	var w: float = r.x1 - r.x0
@@ -542,18 +542,12 @@ func _foyer_lights(r: Dictionary, h: float) -> void:
 	cm.bottom_radius = 0.32
 	cm.height = 0.35
 	cm.radial_segments = 10
+	var lights := _room_omnis(r, floor_y + h - 2.2, Color(1.0, 0.93, 0.82), 1.7)
 	for i in nx:
 		for j in nz:
-			var l := OmniLight3D.new()
-			l.position = Vector3(r.x0 + w * (i + 0.5) / nx, h - 2.2, r.z0 + d * (j + 0.5) / nz)
-			l.light_color = Color(1.0, 0.93, 0.82)
-			l.light_energy = 1.7
-			l.omni_range = clampf(Vector2(w / nx, d / nz).length() * 0.75 + 1.0, 5.0, 11.0)
-			l.omni_attenuation = 0.9
-			l.add_to_group(LightFixture.GROUP)
-			add_child(l)
-			LightFixture.make(self, cm, _m.can_glow, Vector3(0.64, 0.35, 0.64), l.position + Vector3(0, 0.25, 0), [l])
-			cylinder(0.012, 1.7, Vector3(l.position.x, h - 0.95, l.position.z), _m.rail_black, "steel", false)
+			var p := Vector3(r.x0 + w * (i + 0.5) / nx, h - 2.2, r.z0 + d * (j + 0.5) / nz)
+			LightFixture.make(self, cm, _m.can_glow, Vector3(0.64, 0.35, 0.64), p + Vector3(0, 0.25, 0), [_nearest(lights, p)])
+			cylinder(0.012, 1.7, Vector3(p.x, h - 0.95, p.z), _m.rail_black, "steel", false)
 	var cove: Material = _m.cove
 	for side in ["xmin", "xmax", "zmin"]:
 		var y := 4.6
@@ -791,7 +785,7 @@ func _build_cinema(r: Dictionary) -> void:
 	box(Vector3(stg.size.x, 0.4, stg.size.y), Vector3(cx, 0.2, stg.get_center().y), _m.black, "wood")
 	r.items.append(stg)
 	r.screen = {c = Vector3(cx, y_sb + Hs / 2.0, r.zs - s * screen_u), w = Ws, h = Hs}
-	# Light: the screen's glow, and a pair of dimmed house lights in cans you can shoot out.
+	# Light: the screen's glow, and one dimmed house light fed by a pair of cans you can shoot out.
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(cx, y_sb + Hs * 0.45, r.zs - s * (screen_u + 2.5))
 	glow.light_color = (sm as StandardMaterial3D).emission
@@ -804,18 +798,17 @@ func _build_cinema(r: Dictionary) -> void:
 	can.bottom_radius = 0.14
 	can.height = 0.04
 	can.radial_segments = 10
+	var house := OmniLight3D.new()
+	house.position = Vector3(cx, 2.0 * SH - 0.8, r.zs - s * D * 0.55)
+	house.light_color = Color(1.0, 0.85, 0.65)
+	house.light_energy = 1.0
+	house.omni_range = clampf(D * 0.6 + 2.0, 10.0, 18.0)
+	house.omni_attenuation = 0.8
+	house.add_to_group(LightFixture.GROUP)
+	add_child(house)
 	for t: float in [0.3, 0.72]:
-		var l := OmniLight3D.new()
 		var lu := D * t
-		var ly := 2.0 * SH - 0.8
-		l.position = Vector3(cx, ly, r.zs - s * lu)
-		l.light_color = Color(1.0, 0.85, 0.65)
-		l.light_energy = 0.85
-		l.omni_range = 10.0
-		l.omni_attenuation = 1.0
-		l.add_to_group(LightFixture.GROUP)
-		add_child(l)
-		LightFixture.make(self, can, _m.can_glow, Vector3(0.3, 0.05, 0.3), Vector3(cx, 2.0 * SH - 0.03, r.zs - s * lu), [l])
+		LightFixture.make(self, can, _m.can_glow, Vector3(0.3, 0.05, 0.3), Vector3(cx, 2.0 * SH - 0.03, r.zs - s * lu), [house])
 	# Sconces down both side walls, over the floor or the stadium beside them.
 	for side_x: float in [xi0 + 0.04, xi1 - 0.04]:
 		var su := 3.0

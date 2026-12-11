@@ -715,7 +715,8 @@ func _skylight(rc: Rect2, h: float) -> void:
 		box(Vector3(rc.size.x, 0.12, 0.08), Vector3(rc.get_center().x, top - 0.06, rc.position.y + rc.size.y * s), _m.fascia, "steel", 0.0, false)
 
 
-## The concourse: lamps along both sides (under the walkways on two levels), hung globes down the middle.
+## The concourse: lamps along both sides (under the walkways on two levels), hung globes
+## down the middle, on one or two real lights.
 func _concourse_lights(r: Dictionary) -> void:
 	var two := floors == 2
 	var y := (SH - SLAB - 0.15) if two else 5.2
@@ -734,24 +735,20 @@ func _concourse_lights(r: Dictionary) -> void:
 	globe.height = 0.6
 	globe.radial_segments = 12
 	globe.rings = 6
+	# One or two real lights for the whole stretch; the lamps feed the nearest.
+	var lights := _room_omnis(r, y - 0.2, Color(1.0, 0.95, 0.88), 1.5)
 	for z: float in zs:
 		for i in n:
-			var l := OmniLight3D.new()
-			l.position = Vector3(r.x0 + w * (i + 0.5) / n, y - 0.2, z)
-			l.light_color = Color(1.0, 0.95, 0.88)
-			l.light_energy = 1.5
-			l.omni_range = 8.5
-			l.omni_attenuation = 0.9
-			l.add_to_group(LightFixture.GROUP)
-			add_child(l)
+			var p := Vector3(r.x0 + w * (i + 0.5) / n, y - 0.2, z)
+			var l := _nearest(lights, p)
 			if two:
-				LightFixture.make(self, disc, _m.can_glow, Vector3(0.4, 0.04, 0.4), Vector3(l.position.x, y + 0.13, z), [l])
+				LightFixture.make(self, disc, _m.can_glow, Vector3(0.4, 0.04, 0.4), Vector3(p.x, y + 0.13, z), [l])
 			else:
-				LightFixture.make(self, globe, _m.can_glow, Vector3(0.6, 0.6, 0.6), l.position + Vector3(0, 0.3, 0), [l])
-				cylinder(0.012, 2.0 * SH - y - 0.6, Vector3(l.position.x, (2.0 * SH + y) / 2.0 + 0.1, z), _m.chrome, "steel", false)
+				LightFixture.make(self, globe, _m.can_glow, Vector3(0.6, 0.6, 0.6), p + Vector3(0, 0.3, 0), [l])
+				cylinder(0.012, 2.0 * SH - y - 0.6, Vector3(p.x, (2.0 * SH + y) / 2.0 + 0.1, z), _m.chrome, "steel", false)
 
 
-## A grid of hung lamps (big rooms: anchors, the food court).
+## A grid of hung lamps (big rooms: anchors, the food court) on one or two real lights.
 func _grid_lights(r: Dictionary, h: float, pitch: float) -> void:
 	var w: float = r.x1 - r.x0
 	var d: float = r.z1 - r.z0
@@ -762,17 +759,11 @@ func _grid_lights(r: Dictionary, h: float, pitch: float) -> void:
 	cm.bottom_radius = 0.35
 	cm.height = 0.3
 	cm.radial_segments = 10
+	var lights := _room_omnis(r, floor_y + h, Color(0.98, 0.97, 0.94), 1.6)
 	for i in nx:
 		for j in nz:
-			var l := OmniLight3D.new()
-			l.position = Vector3(r.x0 + w * (i + 0.5) / nx, floor_y + h, r.z0 + d * (j + 0.5) / nz)
-			l.light_color = Color(0.98, 0.97, 0.94)
-			l.light_energy = 1.6
-			l.omni_range = clampf(Vector2(w / nx, d / nz).length() * 0.8, 6.0, 12.0)
-			l.omni_attenuation = 0.9
-			l.add_to_group(LightFixture.GROUP)
-			add_child(l)
-			LightFixture.make(self, cm, _m.can_glow, Vector3(0.7, 0.3, 0.7), l.position + Vector3(0, 0.2, 0), [l])
+			var p := Vector3(r.x0 + w * (i + 0.5) / nx, floor_y + h, r.z0 + d * (j + 0.5) / nz)
+			LightFixture.make(self, cm, _m.can_glow, Vector3(0.7, 0.3, 0.7), p + Vector3(0, 0.2, 0), [_nearest(lights, p)])
 
 
 # ================================================================== escalators, signs, facade

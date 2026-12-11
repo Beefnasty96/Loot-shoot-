@@ -955,34 +955,52 @@ func _is_hatch_room(r: Dictionary) -> bool:
 var _troffer_meshes := {}
 
 
-## A room's lights: a few real OmniLights (mobile lights are per mesh, so not
-## many), fed by fixtures you can shoot out: lay-in troffers (each feeds the
-## nearest light, so the room dims as you shoot them and goes dark with the last)
-## or, in tall rooms, a hung lamp per light.
+## One or two real lights for a whole room (the user's call, for speed: a big map used
+## to put up to six in a room and thirty in an anchor store). Two, at the quarter
+## points along the long side, once that's 14 m or more. Each reaches its half of the
+## room out to the far corner at floor level, with a flatter fall-off; the fixtures in
+## the room (troffers, hung lamps, cans) all feed the nearest one, so shooting them out
+## still dims it and the last one puts it out.
+func _room_omnis(r: Dictionary, y: float, color: Color, energy: float) -> Array[OmniLight3D]:
+	var w: float = r.x1 - r.x0
+	var d: float = r.z1 - r.z0
+	var long_x := w >= d
+	var L := w if long_x else d
+	var n := 2 if L >= 14.0 else 1
+	var out: Array[OmniLight3D] = []
+	for i in n:
+		var t := (i + 0.5) / n
+		var l := OmniLight3D.new()
+		l.position = Vector3(r.x0 + w * t if long_x else (r.x0 + r.x1) / 2.0, y, (r.z0 + r.z1) / 2.0 if long_x else r.z0 + d * t)
+		l.light_color = color
+		var corner := Vector3(L / n / 2.0, y - floor_y, minf(w, d) / 2.0).length()
+		l.omni_range = clampf(corner + 1.0, 4.0, 30.0)
+		l.omni_attenuation = 0.6
+		l.light_energy = energy * clampf(l.omni_range / 10.0, 1.0, 1.6)
+		l.add_to_group(LightFixture.GROUP)
+		add_child(l)
+		out.append(l)
+	return out
+
+
+## The one of `lights` nearest a point (on the floor plan).
+static func _nearest(lights: Array[OmniLight3D], p: Vector3) -> OmniLight3D:
+	var near: OmniLight3D = lights[0]
+	for l in lights:
+		if Vector2(l.position.x - p.x, l.position.z - p.z).length() < Vector2(near.position.x - p.x, near.position.z - p.z).length():
+			near = l
+	return near
+
+
+## A room's lights: one or two real OmniLights (_room_omnis), fed by fixtures you can
+## shoot out: lay-in troffers (each feeds the nearest light, so the room dims as you
+## shoot them and goes dark with the last) or, in tall rooms, hung lamps down the room.
 func _lights(r: Dictionary, h: float, troffers: bool) -> void:
 	var w: float = r.x1 - r.x0
 	var d: float = r.z1 - r.z0
 	var long_x := w >= d
 	var L := w if long_x else d
-	var n := clampi(int(L / 9.0) + 1, 1, 6)
-	if r.nb > 1:
-		n = clampi(int(L / 8.0) + 1, 2, 4)
-	var lights: Array[OmniLight3D] = []
-	for i in n:
-		var t := (i + 0.5) / n
-		var l := OmniLight3D.new()
-		l.position = Vector3(r.x0 + w * t if long_x else (r.x0 + r.x1) / 2.0, floor_y + h - 0.35, (r.z0 + r.z1) / 2.0 if long_x else r.z0 + d * t)
-		l.light_color = Color(0.94, 0.97, 1.0)
-		# Reach just its own share of the room (out to the far corner), brighter in the
-		# middle to make up: these lights cast no shadows, so a long reach shines through
-		# the walls and a room with its own lights shot out wouldn't go dark.
-		var zone := Vector2(L / n, minf(w, d)) / 2.0
-		l.light_energy = 1.35 if r.nb == 1 else 2.0
-		l.omni_range = clampf(zone.length() + 0.4, 3.0, 16.0)
-		l.omni_attenuation = 0.9
-		l.add_to_group(LightFixture.GROUP)
-		add_child(l)
-		lights.append(l)
+	var lights := _room_omnis(r, floor_y + h - 0.35, Color(0.94, 0.97, 1.0), 1.35 if r.nb == 1 else 2.0)
 	if troffers:
 		var nx := maxi(1, roundi(w / 2.8))
 		var nz := maxi(1, roundi(d / 2.8))
@@ -997,19 +1015,19 @@ func _lights(r: Dictionary, h: float, troffers: bool) -> void:
 				var p := Vector3(r.x0 + w * (i + 0.5) / nx, floor_y + h - 0.008, r.z0 + d * (j + 0.5) / nz)
 				if _is_hatch_room(r) and (roof_access.hatch as Rect2).grow(0.7).has_point(Vector2(p.x, p.z)):
 					continue   # no troffer where the roof hatch comes through
-				var near: OmniLight3D = lights[0]
-				for l in lights:
-					if Vector2(l.position.x - p.x, l.position.z - p.z).length() < Vector2(near.position.x - p.x, near.position.z - p.z).length():
-						near = l
-				LightFixture.make(self, _troffer_meshes[along_z], _m.troffer, size + Vector3(0, 0.04, 0), p, [near])
+				LightFixture.make(self, _troffer_meshes[along_z], _m.troffer, size + Vector3(0, 0.04, 0), p, [_nearest(lights, p)])
 	else:
+		# Hung lamps down the room, as many as there used to be lights (one per ~9 m).
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.2
 		cm.bottom_radius = 0.3
 		cm.height = 0.3
 		cm.radial_segments = 10
-		for l in lights:
-			LightFixture.make(self, cm, _m.troffer, Vector3(0.6, 0.3, 0.6), l.position + Vector3(0, 0.2, 0), [l])
+		var n := clampi(int(L / 9.0) + 1, 1, 6) if r.nb == 1 else clampi(int(L / 8.0) + 1, 2, 4)
+		for i in n:
+			var t := (i + 0.5) / n
+			var p := Vector3(r.x0 + w * t if long_x else (r.x0 + r.x1) / 2.0, floor_y + h - 0.15, (r.z0 + r.z1) / 2.0 if long_x else r.z0 + d * t)
+			LightFixture.make(self, cm, _m.troffer, Vector3(0.6, 0.3, 0.6), p, [_nearest(lights, p)])
 
 
 # ================================================================== stairs
