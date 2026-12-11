@@ -86,6 +86,10 @@ func _process(_d: float) -> bool:
 				var ob := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 				var pr := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 				row["view_" + views[vi][0]] = [dc, ob, pr]
+				var vp := root.get_viewport()
+				print("PERFVIEW %s %s: visible %d draws, shadow %d draws, %d lights in view" % [LEVELS[li][0], views[vi][0],
+					vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+					vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), _lights_in_view()])
 				vi += 1
 				f = 0
 		"cpu":
@@ -231,3 +235,18 @@ func _print_row(r: Dictionary) -> void:
 
 func _print_table() -> void:
 	print("PERF done: %d levels" % rows.size())
+
+
+## Level lights whose light reaches into the camera's view and aren't faded out.
+func _lights_in_view() -> int:
+	var n := 0
+	for l: Light3D in lv.find_children("*", "Light3D", true, false):
+		if not l.visible or l is DirectionalLight3D:
+			continue
+		var r := (l as OmniLight3D).omni_range if l is OmniLight3D else ((l as SpotLight3D).spot_range if l is SpotLight3D else 0.0)
+		var d := cam.global_position.distance_to(l.global_position)
+		if l.distance_fade_enabled and d > l.distance_fade_begin + l.distance_fade_length:
+			continue
+		if d < r or cam.is_position_in_frustum(l.global_position) or d < r * 1.5:
+			n += 1
+	return n
