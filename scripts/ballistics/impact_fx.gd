@@ -179,4 +179,7 @@ func _make_hole_texture() -> ImageTexture:
 				a = (1.0 - (d - 0.35) / 0.65) * 0.55
 				v = 0.25
 			img.set_pixel(x, y, Color(v, v, v, a))
+	# Mipmaps: the decal atlas samples them, and without any the Thor's GPU read past the
+	# image and drew every bullet hole further than a few feet away as a black square.
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)

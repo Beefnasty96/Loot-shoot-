@@ -91,7 +91,11 @@ func sun_shadows(l: DirectionalLight3D) -> void:
 		l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		l.directional_shadow_max_distance = minf(far, 30.0)
 	else:
+		# Two cascades: the near one to a fifth of the way out (10 m), the far one the
+		# rest, blended where they meet so there's no seam.
 		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		l.directional_shadow_split_1 = 0.2
+		l.directional_shadow_blend_splits = true
 		l.directional_shadow_max_distance = minf(far, 50.0)
 
 

@@ -595,7 +595,16 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
 - **Site:** a big parking lot (five rows of stalls, lot lights) and a pylon sign with the name and a letter board.
 - **Occupants:** 6 to 16, more in bigger theaters. One watches the doors from the lobby, one is up in the booth.
 - **Furniture (`scripts/levels/gen/theater_furniture.gd`):** concession counters, menu boards, popcorn carts, Pic'n'Mix, ticket kiosks, the ticket podium, arcade cabinets, claw machines, poster cases, standees, neon art, high tops, trash cabinets, screen numbers, projectors, film platters and cans, and the auditorium seats. The bank's and school's pieces are used too.
-- **Textures:** `assets/textures/theater/` has 14 new textures made by `tools/textures/make_theater_textures.py`: three confetti carpets (navy, black, purple), a burgundy lattice carpet, charcoal and burgundy auditorium carpet, four pleated drapes and four acoustic panels. The theater also uses the school's and the bank's textures.
+- **Textures:** `assets/textures/theater/` has 30 textures made by `tools/textures/make_theater_textures.py`:
+  - Carpets: three confetti carpets (navy, black, purple), a burgundy lattice carpet, and charcoal and burgundy auditorium carpet.
+  - Auditorium walls: four pleated drapes and four acoustic panels.
+  - Lobby finishes:
+    - walls: gold and silver deco fluted panels, teal and burgundy deco wallpaper, red and blue crushed velvet, dark wood slats, glossy black panels
+    - floors: black-and-gold and oxblood terrazzo, polished concrete
+    - ceilings: a walnut-and-gold coffered ceiling, black acoustic tile, a starfield for over the seats
+    - concession counters: red and black-sparkle laminate
+  - How often they show up: about 2 lobbies in 3 get one of the new wall finishes, 1 in 3 gets terrazzo or concrete instead of carpet, half get the coffered or black ceiling, and 3 in 10 auditoriums get stars.
+  - The theater also uses the school's and the bank's textures.
 
 ### Mall (`scripts/levels/gen/mall_map.gd`)
 
@@ -607,10 +616,16 @@ Built on the school's generator, with its own open concourse, walkways, escalato
 - **Two levels:** open walkways along both sides of the concourse over a void, glass railings with a white fascia, a ring of walkway round the court, a pair of escalators up from the court (you can ride them) and stairs in the service bays, skylights over the voids, a glass dome over the court. Stores on both levels; the food court is upstairs with a big store under it.
 - **Three kinds of building:** 1980s (white panels, an arched truss over the doors with the name above, two flag poles), modern (stone panels, a glass front, a lit cantilever canopy, palms along the front) or stucco (tan with a brown cap, brick piers, an awning).
 - **Stores:** apparel (racks, rails, tables, mannequins, fitting rooms), shoes, electronics, jewelry, books, toys, sporting goods, snacks, salons, game rooms and vacant units. Each has a glass front (double doors, display windows) or an open front under a rolled-up grille, and a lit name sign. Anchors: cosmetics cases by the mall doors, departments of racks and tables, wall shelving, fitting rooms, registers.
-- **Concourse:** planters with palms and fig trees, benches, kiosk carts, directories, a fountain at the court or (from late November through December, and sometimes otherwise) a Christmas tree.
+- **Concourse:** planters with palms and fig trees, benches, kiosk carts, directories, a fountain at the court or, in 1 mall in 5, a Christmas tree.
 - **Food court:** 3-6 counters with kitchen lines, menu boards and lit signs, tables with chairs.
 - **Site:** a big parking lot and a pylon sign with the mall's name and its anchors.
 - **Occupants:** 8 to 18, more in bigger malls.
+- **Textures:** `assets/textures/mall/` has 30 textures made by `tools/textures/make_mall_textures.py`:
+  - Floors: grey and black granite, travertine, a cream-and-rose diamond marble checker, terrazzo with brass strips (cream, rose), beige and grey porcelain, wood-look porcelain, terracotta and red quarry tile for the food court, oak herringbone, walnut parquet, and slate and taupe carpet tile.
+  - Walls: trowelled plaster (white, warm, grey), limestone cladding, oak and walnut slats, board-formed concrete, painted brick, striped and damask wallpaper, blue and terracotta mosaic.
+  - Ceilings: smooth gypsum, white 2x2 lay-in, linear metal slats.
+  - How often they show up: about 3 malls in 4 get textured concourse walls, most food courts get tile walls, and stores pick from wallpapers, brick and slats as well as paint.
+  - New finishes are chosen with their own dice, so the same layout seed still builds the same mall.
 - **Furniture (`scripts/levels/gen/mall_furniture.gd`):** clothing rails, round racks, display tables, mannequins, fitting rooms, cash wraps, wall shelving, shoe walls, try-on benches, jewelry cases, device tables, salon stations, food counters and tables, planters, benches, kiosk carts, directories, a fountain and a Christmas tree. The theater's, bank's and school's pieces are used too.
 
 ## Performance (for the Thor)

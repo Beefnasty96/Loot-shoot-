@@ -434,7 +434,11 @@ func batch_meshes(cell := -1.0) -> int:
 		# Only the outside of a building throws sun shadows: indoors the roof and outer
 		# walls already shade everything, and the shadow pass would draw it all again.
 		var box := mi.global_transform * mi.get_aabb()
-		var caster := _casts_sun(box)
+		# Thin trim high up (parapet caps, cornices, sign cans, fascia bands) casts no sun
+		# shadow: at mall distances its shadow is a line a few shadow-map texels wide that
+		# breaks up into dashes along the facade.
+		var thin_trim := box.position.y > 2.5 and box.size.y < 0.6 and minf(box.size.x, box.size.z) < 0.7
+		var caster := _casts_sun(box) and not thin_trim
 		# Big pieces (a room's ceiling, floor, long walls) keep 5 m cells: merged with the
 		# next room's they'd reach more than 8 lights and some would drop out (mobile).
 		var c := cell if box.get_longest_axis_size() < 3.0 else minf(cell, 5.0)
