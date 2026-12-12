@@ -163,6 +163,14 @@ func _materials() -> void:
 	ceiling_material = planks
 
 
+## Indoors: the cabin from the basement to the ceiling slab, and the porch under its roof.
+func _indoor_rects() -> Array:
+	return [
+		[Rect2(X0, Z0, X1 - X0, Z1 - Z0), BASE_Y - 0.6, SH + CEILING + 0.2],
+		[Rect2(X0 - 0.3, Z1, X1 - X0 + 0.6, 2.4), -0.5, 2.55],
+	]
+
+
 func _environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR

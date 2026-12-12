@@ -1,6 +1,8 @@
 extends SceneTree
+
+const INDOOR := 1 << 10   ## LevelKit.INDOOR_LAYER (LevelKit needs autoloads to compile)
 ## The performance fixes stay in: light fixtures drawn in groups (and shooting one still
-## works), only outside geometry casts sun shadows, round meshes aren't over-detailed,
+## works), only people cast sun shadows, round meshes aren't over-detailed,
 ## and people far off screen are posed less often.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/optimization_test.gd
 
@@ -90,26 +92,36 @@ func _school_checks() -> void:
 	check(groups.size() * 3 < fixtures.size(), "far fewer fixture draws than fixtures (%d groups for %d)" % [groups.size(), fixtures.size()])
 	_shot = grouped[0]
 	_shot.shoot_out()
-	# Sun shadows: indoor chunks don't cast, roofs and outer walls do.
-	var indoor_casters := 0
+	# Sun: only people cast shadows; indoor chunks are off the sun's layer, the outside on it.
 	var casters := 0
+	var indoor := 0
+	var sunlit_inside := 0
 	var chunks: Array = get_nodes_in_group("batched")
 	for c: MeshInstance3D in chunks:
-		if c.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			continue
-		casters += 1
+		if c.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casters += 1
 		var box := c.global_transform * c.get_aabb()
 		var a := Vector2(box.position.x, box.position.z)
 		var b := Vector2(box.end.x, box.end.z)
+		if c.layers & INDOOR:
+			indoor += 1
+			continue
 		for r: Dictionary in rs.plan:
 			var top: float = (r.floor + r.nb) * rs.storey_h
 			var inner := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0).grow(-0.3)
 			if inner.has_point(a) and inner.has_point(b) and box.end.y <= top - 0.05:
-				indoor_casters += 1
+				sunlit_inside += 1
 				break
-	check(casters > 20, "the outside of the school still casts sun shadows (%d chunks)" % casters)
-	check(indoor_casters == 0, "nothing indoors casts sun shadows (%d)" % indoor_casters)
-	check(casters * 2 < chunks.size(), "under half the static chunks are in the shadow pass (%d of %d)" % [casters, chunks.size()])
+	check(casters == 0, "no level geometry casts shadows (%d chunks do)" % casters)
+	check(indoor * 2 > chunks.size(), "most chunks are indoors, off the sun's layer (%d of %d)" % [indoor, chunks.size()])
+	check(sunlit_inside == 0, "nothing indoors is on the sun's layer (%d)" % sunlit_inside)
+	var sun: DirectionalLight3D = null
+	for l in get_nodes_in_group("lod_sun"):
+		sun = l
+	check(sun != null and not (sun.light_cull_mask & INDOOR) and not (sun.shadow_caster_mask & INDOOR), "the sun skips the indoor layer")
+	var r0: Dictionary = rs.plan[0]
+	check(rs.is_indoor_point(Vector3((r0.x0 + r0.x1) / 2.0, r0.floor * rs.storey_h + 1.0, (r0.z0 + r0.z1) / 2.0)), "a room's middle counts as indoors")
+	check(not rs.is_indoor_point(Vector3(-500, 1, -500)), "far outside isn't indoors")
 	# Pose level of detail: someone far behind the camera is posed every 4th frame.
 	var cam := Camera3D.new()
 	rs.add_child(cam)
