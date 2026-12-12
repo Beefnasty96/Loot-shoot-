@@ -159,6 +159,108 @@ def acoustic():
         save("walls", name + "@4ft", c, h, 3.0)
 
 
+# ---------------------------------------------------------------- lobby finishes (added later; new
+# functions go at the end so the files above stay byte-identical)
+
+def _speckle(seed, density):
+    f = fractal(N, 0.0, seed)
+    return f > np.quantile(f, 1.0 - density)
+
+
+def lobby_floors():
+    """Terrazzo for the lobby (black with gold, oxblood with cream) and polished concrete."""
+    x, y = coords()
+    for name, base, chips, seed in [("theater_terrazzo_black_gold", "#1d1c1f", [("#c9a25a", 0.05), ("#6f6a62", 0.08), ("#e9e2d2", 0.03)], 1201),
+                                    ("theater_terrazzo_oxblood", "#5a1c1e", [("#e4d6c0", 0.06), ("#2a1012", 0.08), ("#a06a4c", 0.04)], 1202)]:
+        c = shade(flat_col(base), 0.94 + 0.1 * fractal(N, 1.4, seed))
+        for i, (h, d) in enumerate(chips):
+            c[_speckle(seed + 10 + i, d)] = hexc(h)
+        strip = ((x % 0.5) < 0.005) | ((y % 0.5) < 0.005)
+        c[strip] = hexc("#b8923f")
+        save("floors/terrazzo", name + "@8ft", c, strip.astype(float) * 0.2, 1.0)
+    cloud = fractal(N, 2.4, 1203)
+    agg = _speckle(1204, 0.03)
+    c = shade(flat_col("#8e8c88"), 0.9 + 0.15 * cloud)
+    c[agg] = hexc("#b3b0aa")
+    cut = ((x % 0.5) < 0.003) | ((y % 0.5) < 0.003)
+    c[cut] *= 0.7
+    save("floors/tile", "theater_polished_concrete@10ft", c)
+
+
+def lobby_walls():
+    """Art deco fluted panels (gold on brown, silver on black), deco wallpaper (teal,
+    burgundy), crushed velvet (red, blue), dark wood slats and glossy black panels."""
+    x, y = coords()
+    for name, a, b, seed in [("deco_fluted_gold", "#3b2a1c", "#c39a52", 1211), ("deco_fluted_silver", "#151517", "#9da0a6", 1212)]:
+        n = 12
+        fx = (x * n) % 1.0
+        flute = np.cos((fx - 0.5) * np.pi) ** 2
+        band = (np.abs(((y * 2) % 1.0) - 0.5) < 0.02)
+        c = mix(hexc(a), hexc(b), np.clip(flute * 0.85, 0, 1))
+        c[band] = hexc(b)
+        save("walls", name + "@4ft", c, flute, 2.5)
+    for name, ground, line, seed in [("deco_wallpaper_teal", "#1d4f50", "#d3b26a", 1213), ("deco_wallpaper_burgundy", "#4c1520", "#d3b26a", 1214)]:
+        u, v = (x * 4) % 1.0, (y * 3) % 1.0
+        fan = np.zeros((N, N), bool)
+        for k in range(5):
+            ang = np.arctan2(v - 0.0, u - 0.5)
+            r = np.sqrt((u - 0.5) ** 2 + v ** 2)
+            fan |= (np.abs(r - (0.2 + 0.12 * k)) < 0.012) & (v < 0.85)
+        rays = (np.abs(np.sin(np.arctan2(v, u - 0.5) * 9)) < 0.06) & (np.sqrt((u - 0.5) ** 2 + v ** 2) < 0.75)
+        c = shade(flat_col(ground), 0.96 + 0.05 * fractal(N, 1.2, seed))
+        c[fan | rays] = hexc(line)
+        save("walls", name + "@2ft", c)
+    for name, a, b, seed in [("velvet_red", "#5d0c14", "#86202b", 1215), ("velvet_blue", "#132046", "#283a72", 1216)]:
+        crush = fractal(N, 1.6, seed, sx=0.6, sy=1.8)
+        nap = fractal(N, 0.4, seed + 1)
+        c = mix(hexc(a), hexc(b), np.clip(crush * 1.3 - 0.2 + 0.15 * nap, 0, 1))
+        save("walls", name + "@4ft", c, crush * 0.5, 1.0)
+    n = 18
+    fx = (x * n) % 1.0
+    slat = (fx > 0.15) & (fx < 0.85)
+    grain = mt.wood_grain(N, 1217, rings=14.0).T
+    c = mix(hexc("#2e1f15"), hexc("#46301f"), grain)
+    c[~slat] = hexc("#0b0b0c")
+    save("walls", "lobby_slat_dark@4ft", c, slat.astype(float), 3.0)
+    rows = 3
+    fy = (y * rows) % 1.0
+    fx2 = (x * 2) % 1.0
+    gloss = 0.08 + 0.05 * fractal(N, 2.6, 1218)
+    c = np.broadcast_to(gloss[..., None], (N, N, 3)).copy()
+    c[(fy < 0.01) | (fx2 < 0.006)] = hexc("#3a3a3e")
+    save("walls", "lobby_glossy_black@6ft", c)
+
+
+def lobby_ceilings_and_counters():
+    """A starfield ceiling for the auditorium, dark acoustic tile and a coffered lobby
+    ceiling; concession counter laminates (red, black sparkle)."""
+    x, y = coords()
+    stars = fractal(N, 0.0, 1221)
+    c = shade(flat_col("#0a0b14"), 0.9 + 0.2 * fractal(N, 2.8, 1222))
+    big = stars > np.quantile(stars, 0.9985)
+    small = stars > np.quantile(stars, 0.995)
+    c[small] = hexc("#8f93ad")
+    c[big] = hexc("#fff6d8")
+    save("ceilings", "aud_starfield@8ft", c)
+    fx, fy = (x * 2) % 1.0, (y * 2) % 1.0
+    f = np.clip(np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)) / 0.01, 0, 1)
+    pin = _speckle(1223, 0.05)
+    c = shade(flat_col("#26262a"), 1.0 - 0.15 * pin)
+    c = mix(flat_col("#151517"), c, f)
+    save("ceilings", "acoustic_black_tile@4ft", c, smooth(f), 1.5)
+    fx, fy = (x * 2) % 1.0, (y * 2) % 1.0
+    edge = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy))
+    depth = np.clip((edge - 0.08) / 0.08, 0, 1)
+    c = mix(hexc("#5b4130"), hexc("#2b2320"), depth)
+    rim = (edge > 0.07) & (edge < 0.09)
+    c[rim] = hexc("#c39a52")
+    save("ceilings", "coffer_walnut_gold@8ft", c, 1.0 - depth, 3.0)
+    for name, col, fleck, seed in [("concession_laminate_red", "#a3121d", "#d43a45", 1224), ("concession_laminate_black_sparkle", "#151517", "#b9b6ad", 1225)]:
+        c = shade(flat_col(col), 0.95 + 0.06 * fractal(N, 1.4, seed))
+        c[_speckle(seed + 1, 0.02)] = hexc(fleck)
+        save("counters", name + "@2ft", c)
+
+
 if __name__ == "__main__":
-    for fn in [carpets, drapes, acoustic]:
+    for fn in [carpets, drapes, acoustic, lobby_floors, lobby_walls, lobby_ceilings_and_counters]:
         fn()

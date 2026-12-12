@@ -84,10 +84,10 @@ func build() -> void:
 	style = STYLES[_rng.randi() % STYLES.size()]
 	floors = 2 if _rng.randf() < 0.55 else 1
 	ground_y = 0.0
-	var d := Time.get_date_dict_from_system()
 	var deco := RandomNumberGenerator.new()
 	deco.seed = layout_seed * 31 + 7
-	xmas = d.month == 12 or (d.month == 11 and d.day >= 20) or deco.randf() < 0.15
+	# The Christmas tree in the court: 1 mall in 5 (the user's call), any time of year.
+	xmas = deco.randf() < 0.2
 	_f = MallFurniture.new(self, _rng)
 	_environment()
 	_materials()
@@ -1081,7 +1081,7 @@ func _glow_mat(c: Color, energy: float) -> Material:
 func _materials() -> void:
 	super()
 	var t := textures
-	_m.mall_floor = t.pick_named("floors/marble", ["checker", "carrara", "crema", "nero"], [_m.hall_floor], _rng) if _rng.randf() < 0.55 else t.pick_named("floors/tile", ["porcelain"], [_m.hall_floor], _rng)
+	_m.mall_floor = t.pick_named("floors/marble", ["checker", "carrara", "crema", "nero", "granite", "travertine", "diamond"], [_m.hall_floor], _rng) if _rng.randf() < 0.55 else t.pick_named("floors/tile", ["porcelain"], [_m.hall_floor], _rng)
 	if style == "classic" and _rng.randf() < 0.5:
 		_m.mall_floor = t.pick("floors/terrazzo", [_m.hall_floor], _rng)
 	_m.anchor_floor = t.pick_named("floors/tile", ["porcelain"], [_m.vct], _rng)
@@ -1093,6 +1093,19 @@ func _materials() -> void:
 	_m.food_wall = flat("food_wall_%d" % (_rng.randi() % 3), [Color(0.95, 0.85, 0.6), Color(0.85, 0.92, 0.88), Color(0.95, 0.9, 0.82)][_rng.randi() % 3], 0.8)
 	_m.service_wall = t.pick_named("walls", ["cmu_white", "cmu_grey", "cmu_ivory"], [_paints[0]], _rng)
 	_m.mall_ceiling = flat("mall_ceiling", Color(0.93, 0.93, 0.92), 0.9)
+	# The mall's own texture pack (make_mall_textures.py), on its own dice so the layout
+	# rolls stay the same: concourse walls in plaster, stone, slats or board-formed
+	# concrete; tiled food court walls; anchor walls; ceilings.
+	var look := RandomNumberGenerator.new()
+	look.seed = layout_seed * 131 + 17
+	if look.randf() < 0.75:
+		_m.mall_wall = t.pick_named("walls", ["mall_plaster", "mall_stone", "mall_slat", "mall_concrete", "travertine"], [_m.mall_wall], look)
+	if look.randf() < 0.6:
+		_m.anchor_wall = t.pick_named("walls", ["mall_plaster", "mall_brick_painted", "mall_concrete"], [_m.anchor_wall], look)
+	if look.randf() < 0.65:
+		_m.food_wall = t.pick_named("walls/tile", ["mall_mosaic", "subway", "glazed_4in_white"], [_m.food_wall], look)
+	if look.randf() < 0.7:
+		_m.mall_ceiling = t.pick_named("ceilings", ["mall_gypsum", "mall_act", "mall_metal", "plaster_smooth"], [_m.mall_ceiling], look)
 	_m.slab_white = flat("slab_white", Color(0.9, 0.9, 0.88), 0.85)
 	_m.fascia = flat("mall_fascia", Color(0.96, 0.96, 0.95), 0.6)
 	_m.chrome = flat("mall_rail_chrome", Color(0.82, 0.83, 0.85), 0.2, 0.85)
@@ -1140,6 +1153,12 @@ func _materials() -> void:
 	_m.hall_paint = _paints[0]
 	_m.store_floors = [_m.vct, t.pick_named("floors/wood", ["lvp"], [_m.vct], _rng), t.pick_named("floors/tile", ["porcelain"], [_m.vct], _rng), _m.carpet,
 		t.pick_named("floors/wood", ["lvp", "oak"], [_m.vct], _rng)]
+	# Stores: wallpapers, painted brick and slat walls among the paints; parquet,
+	# herringbone, carpet tile and granite among the floors.
+	for w: String in ["mall_wallpaper_stripe", "mall_wallpaper_damask", "mall_brick_painted", "mall_slat", "mall_plaster_warm"]:
+		_paints.append(t.pick_named("walls", [w], [_paints[look.randi() % 4]], look))
+	for w: Array in [["floors/wood", ["herringbone", "parquet"]], ["floors/carpet", ["mall_carpet_tile"]], ["floors/marble", ["granite"]]]:
+		_m.store_floors.append(t.pick_named(w[0], w[1], [_m.vct], look))
 
 
 # ================================================================== furniture

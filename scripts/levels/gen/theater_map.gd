@@ -1238,6 +1238,23 @@ func _materials() -> void:
 	var fc: Color = feature[_rng.randi() % feature.size()]
 	_m.foyer_wall = flat("foyer_wall_%s" % fc.to_html(), fc, 0.8)
 	_m.corridor_wall = _m.foyer_wall if _rng.randf() < 0.5 else flat("corridor_wall_%s" % fc.darkened(0.3).to_html(), fc.darkened(0.3), 0.8)
+	# The theater's lobby finishes (make_theater_textures.py), on their own dice so the
+	# layout rolls stay the same: deco panels, deco wallpaper, velvet, dark slats or
+	# glossy black on the lobby walls; terrazzo or polished concrete under foot in a
+	# multiplex now and then; a coffered or acoustic lobby ceiling; stars over the seats.
+	var look := RandomNumberGenerator.new()
+	look.seed = layout_seed * 137 + 29
+	if look.randf() < 0.65:
+		_m.foyer_wall = t.pick_named("walls", ["deco_", "velvet_", "lobby_slat", "lobby_glossy"], [_m.foyer_wall], look)
+		if look.randf() < 0.5:
+			_m.corridor_wall = _m.foyer_wall
+	if look.randf() < 0.35:
+		_m.lobby_carpet = t.pick_named("floors/terrazzo", ["theater_terrazzo"], [_m.lobby_carpet], look) if look.randf() < 0.7 \
+			else t.pick_named("floors/tile", ["polished_concrete"], [_m.lobby_carpet], look)
+	if look.randf() < 0.5:
+		_m.foyer_ceiling = t.pick_named("ceilings", ["coffer", "acoustic_black"], [_m.foyer_ceiling], look)
+	if look.randf() < 0.3:
+		_m.aud_ceiling = t.pick_named("ceilings", ["starfield"], [_m.aud_ceiling], look)
 	_m.booth_wall = t.pick_named("walls", ["cmu_white", "cmu_grey", "cmu_ivory"], [_paints[0]], _rng)
 	_m.booth_floor = _m.vct
 	_m.sealed = flat("sealed_concrete", Color(0.55, 0.55, 0.53), 0.5)

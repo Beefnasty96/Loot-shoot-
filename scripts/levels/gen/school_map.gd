@@ -1558,7 +1558,11 @@ func _materials() -> void:
 	_m.pool_wall = textures.pick_named("walls/tile", ["mosaic"], [_m.wall_tile], _rng)
 	_m.maple = textures.pick_named("floors/wood", ["gym"], [textured("maple", img_boards(Color(0.82, 0.64, 0.42), Color(0.7, 0.52, 0.32), 16, true, 64, 0.03), 1.0, 0.3)], _rng)
 	_m.carpet = textures.pick("floors/carpet", [textured("school_carpet", img_noise(Color(0.32, 0.36, 0.45), 0.05, 32, 17), 0.4, 1.0)], _rng)
-	_m.act = textures.pick("ceilings", [textured("act", _img_act(), 1.22, 1.0)], _rng)
+	# Lay-in tile only: not the mall's gypsum or metal slats, the bank's plaster or the
+	# theater's starfield, black acoustic tile or coffers (malls borrow those folders).
+	var acts := textures.pool_except("ceilings", ["starfield", "acoustic_black", "coffer", "gypsum", "metal_linear", "plaster"],
+		[textured("act", _img_act(), 1.22, 1.0)])
+	_m.act = acts[_rng.randi() % acts.size()]
 	_m.roof = textures.pick("roofs", [textured("flat_roof", img_noise(Color(0.55, 0.55, 0.53), 0.08, 32, 19), 1.0, 1.0)], _rng)
 	_m.concrete = textures.pick("ground/concrete", [textured("concrete", img_noise(Color(0.68, 0.67, 0.64), 0.04, 32, 8), 1.2, 0.95)], _rng)
 	_m.asphalt = textures.pick("ground/asphalt", [textured("asphalt", img_noise(Color(0.2, 0.2, 0.21), 0.05, 32, 9), 1.0, 0.95)], _rng)
