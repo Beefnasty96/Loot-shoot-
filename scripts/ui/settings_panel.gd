@@ -39,6 +39,7 @@ func _init(extra: Array = []) -> void:
 	_choice("Crouch", ["Toggle", "Hold"], 0 if Settings.toggle_crouch else 1, func(i): Settings.toggle_crouch = i == 0)
 	_choice("Scopes", ["Zoom", "Picture-in-picture"], 1 if Settings.scope_mode == "pip" else 0, func(i): Settings.scope_mode = "pip" if i == 1 else "zoom")
 	_check("Bullet paths on the range", Settings.show_bullet_paths, func(on): Settings.show_bullet_paths = on)
+	_check("Hit camera", Settings.hit_cam, func(on): Settings.hit_cam = on)
 	var controls := _box
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 12)
