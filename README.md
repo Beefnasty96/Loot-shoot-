@@ -356,7 +356,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
   - **Barrel:** the vent rib (3 vents), full underlug, and the ramp front sight with its green insert.
   - **Frame:** a black adjustable rear sight with notch, about 7.5 in sight radius. The cylinder latch on the left, and the hammer and trigger on their pivots.
   - **Cylinder:** fluted, six chambers, on a crane that swings out on its hinge, with the ejector rod.
-  - **Grips:** walnut, checkered (a normal map), with the gold medallion. They taper at the top so they don't crowd the sight picture.
+  - **Grips:** walnut, about 1.15 in across, checkered (a normal map), with the gold medallion. They taper at the top so they don't crowd the sight picture.
   - **Finish:** brushed stainless.
   - **Arms:** `arms_build.py ... python` lays the pistol hold on its grip.
 

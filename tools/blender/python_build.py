@@ -144,16 +144,16 @@ def build():
     cut(frame, box("HammerSlot", -3.8, 3.8, -40.0, -8.0, -30.0, 30.0, steel))
     cut(frame, cyl("Firing", 1.5, -2.0, 0.5, steel, verts=10))
     bevel(frame, 1.2, 1)
-    gripframe = prism_yz("GripFrame", Ps(T.GRIPFRAME), -12.0, 12.0, steel)
+    gripframe = prism_yz("GripFrame", Ps(T.GRIPFRAME), -9.5, 9.5, steel)
     bevel(gripframe, 1.5, 1)
     guard = prism_yz("Guard", Ps(T.GUARD), -4.2, 4.2, steel)
     cut(guard, prism_yz("Opening", Ps(T.OPENING), -6.0, 6.0, steel))
     bevel(guard, 1.0, 1)
-    grips = prism_yz("Grips", Ps(T.WOOD), -19.0, 19.0, wood)
+    grips = prism_yz("Grips", Ps(T.WOOD), -14.5, 14.5, wood)   # ~1.15 in across, like the real walnut
     # The grips taper in toward the top (they meet the frame at its width), so they
     # don't stick out either side of the frame in the sight picture.
     for sx in (-1, 1):
-        cut(grips, prism_xz("GripTaper%d" % sx, [(sx * 19.6, -66.0), (sx * 30.0, -66.0), (sx * 30.0, 10.0), (sx * 11.0, 10.0), (sx * 11.0, -24.0)],
+        cut(grips, prism_xz("GripTaper%d" % sx, [(sx * 15.0, -50.0), (sx * 30.0, -50.0), (sx * 30.0, 10.0), (sx * 11.0, 10.0), (sx * 11.0, -24.0)],
                             -140.0, 20.0, wood))
     bevel(grips, 3.0, 1)
     uv_box(grips, 8.0)
@@ -161,7 +161,7 @@ def build():
     screw_y, screw_z = P(180, 770)
     trims = []
     for sx in (-1, 1):
-        x0 = 18.6 if sx > 0 else -19.3
+        x0 = 14.1 if sx > 0 else -14.8
         trims.append(cyl_x("Medal%d" % sx, 6.5, x0, x0 + 0.7, medal_y, medal_z, gold))
         trims.append(cyl_x("GripScrew%d" % sx, 2.3, x0, x0 + 0.7, screw_y, screw_z, steel, verts=10))
     # The cylinder latch (left, behind the window) and the frame's pins.
