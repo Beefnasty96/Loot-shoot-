@@ -10,7 +10,10 @@ extends PanelContainer
 ## Pellets of one shot, or one bullet through an arm and into the chest, are gathered
 ## into the same view for a moment before it shows. It stays up a few seconds, then fades.
 ## Built from Ballistics' impact reports; the 3D view is its own small world, rendered
-## only while the box is up. Settings.hit_cam turns it off.
+## only while the box is up. Settings.hit_cam turns the box off.
+##
+## Every hit this round is also kept in `history` (whether or not the box is on), for the
+## hit log on the pause menu: another HitCam there, `docked` off, replays them with `replay`.
 
 const SHOW_TIME := 4.0      ## s on screen after the last hit
 const FADE := 0.35
@@ -27,6 +30,11 @@ const C_STOP := Color(1.0, 0.35, 0.1)
 const KIND_NAMES := {cns = "brain", cord = "spine", heart = "heart", vessel = "artery", lung = "lung", organ = "organ", bone = "bone", joint = "joint"}
 
 var shooter: RID            ## Whose hits to show (the player's, found when unset).
+var docked := true          ## Sits at the right edge of the screen (off: placed by its parent).
+var hold := false           ## Stays up (no fade): the hit log's replay.
+var history: Array = []     ## Every hit this round: {segs, title, color, body, line, n}.
+const HISTORY_MAX := 300
+signal logged(rec: Dictionary)
 
 var _vp: SubViewport
 var _cam: Camera3D
@@ -57,10 +65,11 @@ func _ready() -> void:
 	sb.set_border_width_all(2)
 	sb.set_content_margin_all(8)
 	add_theme_stylebox_override("panel", sb)
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	grow_vertical = Control.GROW_DIRECTION_BOTH
-	position += Vector2(-24, 0)
+	if docked:
+		set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		grow_vertical = Control.GROW_DIRECTION_BOTH
+		position += Vector2(-24, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -168,8 +177,6 @@ func _mat(c: Color, prio: int) -> StandardMaterial3D:
 ## Ballistics.impact. World hits by our bullets are remembered (a person hit later by the
 ## same bullet shows "through drywall"); hits on a person start (or add to) a view.
 func on_impact(info: Dictionary) -> void:
-	if not Settings.hit_cam:
-		return
 	if shooter == RID():
 		var pl := get_tree().get_first_node_in_group("player") as CollisionObject3D
 		if pl:
@@ -226,19 +233,38 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta
-	if _t > SHOW_TIME + FADE or not Settings.hit_cam:
-		visible = false
-		return
-	modulate.a = clampf((SHOW_TIME + FADE - _t) / FADE, 0.0, 1.0)
+	if not hold:
+		if _t > SHOW_TIME + FADE or not Settings.hit_cam:
+			visible = false
+			return
+		modulate.a = clampf((SHOW_TIME + FADE - _t) / FADE, 0.0, 1.0)
 	_animate()
 
 
 # ------------------------------------------------------------------ the view
 
+## Show one hit from the history (the hit log), held on screen.
+func replay(rec: Dictionary) -> void:
+	hold = true
+	_show({segs = rec.segs, rec = rec})
+
+
 func _show(shot: Dictionary) -> void:
 	var segs: Array = shot.segs
 	if segs.is_empty():
 		return
+	var rec: Dictionary = shot.get("rec", {})
+	if rec.is_empty():
+		# A new hit: into the history, then onto the screen if the box is on.
+		rec = _text_for(shot)
+		rec.segs = segs
+		rec.n = (history[-1].n + 1) if not history.is_empty() else 1
+		history.append(rec)
+		if history.size() > HISTORY_MAX:
+			history.pop_front()
+		logged.emit(rec)
+		if not Settings.hit_cam:
+			return
 	for p in _paths:
 		(p.mi as Node).queue_free()
 	for m in _marks:
@@ -310,7 +336,9 @@ func _show(shot: Dictionary) -> void:
 	_dist = ext / tan(deg_to_rad(_cam.fov / 2.0)) * 1.4
 	_t = 0.0
 	modulate.a = 1.0
-	_text_for(shot)
+	_title.text = rec.title
+	_title.add_theme_color_override("font_color", rec.color)
+	_text.text = rec.body
 	visible = true
 	_animate()
 
@@ -368,7 +396,9 @@ func _animate() -> void:
 	_cam.look_at_from_position(_center + (side + Vector3.UP * 0.22).normalized() * _dist, _center, Vector3.UP if absf(side.y) < 0.9 else Vector3.FORWARD)
 
 
-func _text_for(shot: Dictionary) -> void:
+## The words for a hit, worked out when it happens (the person may be gone by the replay):
+## title, its color, the body text and a one-line summary for the hit log's list.
+func _text_for(shot: Dictionary) -> Dictionary:
 	var segs: Array = shot.segs
 	var r: Node = shot.receiver
 	var zones: Array[String] = []
@@ -398,8 +428,7 @@ func _text_for(shot: Dictionary) -> void:
 		elif r.has_method("downed") and r.downed():
 			status = "DOWN"
 			col = Color(1.0, 0.6, 0.15)
-	_title.text = "%s  —  %s" % [" / ".join(zones), status]
-	_title.add_theme_color_override("font_color", col)
+	var title := "%s  —  %s" % [" / ".join(zones), status]
 	var f: Dictionary = segs[0]
 	var last: Dictionary = segs[-1]
 	for s: Dictionary in segs:
@@ -442,7 +471,8 @@ func _text_for(shot: Dictionary) -> void:
 		lines.append("[color=#aab]First through:[/color] " + ", ".join(bs))
 	lines.append(", ".join(organs) if not organs.is_empty() else "[color=#aab]No organs or bones hit[/color]")
 	lines.append("[color=#aab]Damage: %d HP[/color]" % roundi(dmg))
-	_text.text = "\n".join(lines)
+	var line := "%s  —  %s   %s at %s" % [" / ".join(zones), status, a.short_name if a else "?", Units.feet(f.distance)]
+	return {title = title, color = col, body = "\n".join(lines), line = line}
 
 
 static func _n(v: float) -> String:
