@@ -141,6 +141,13 @@ def build():
         cut(frame, box("StrapSide%d" % sx, *((9.5, 30.0) if sx > 0 else (-30.0, -9.5)), -40.0, 80.0, 6.0, 40.0, steel))
         cut(frame, box("RearSide%d" % sx, *((11.0, 30.0) if sx > 0 else (-30.0, -11.0)), -80.0, -13.0, -60.0, 40.0, steel))
     cut(frame, box("Window", -30.0, 30.0, -0.6, CYL_L + 0.8, CYL_Z - CYL_R - 0.6, CYL_Z + CYL_R + 0.6, steel))
+    # Under the cylinder the real frame is a slim rail (~7/8 in across), not the gun's full width:
+    # narrow it, trim its bottom to where the guard meets it, and chamfer the lower edges.
+    low = CYL_Z - CYL_R - 1.0
+    for sx in (-1, 1):
+        cut(frame, box("UnderSide%d" % sx, *((11.0, 30.0) if sx > 0 else (-30.0, -11.0)), -14.0, 64.0, -70.0, low, steel))
+        cut(frame, prism_xz("UnderChamfer%d" % sx, [(sx * 6.5, -60.0), (sx * 20.0, -60.0), (sx * 20.0, -39.0)], -14.0, 64.0, steel))
+    cut(frame, box("UnderTrim", -30.0, 30.0, -3.0, 58.0, -70.0, -44.6, steel))
     cut(frame, box("HammerSlot", -3.8, 3.8, -40.0, -8.0, -30.0, 30.0, steel))
     cut(frame, cyl("Firing", 1.5, -2.0, 0.5, steel, verts=10))
     bevel(frame, 1.2, 1)
