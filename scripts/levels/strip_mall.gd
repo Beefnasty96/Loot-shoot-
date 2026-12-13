@@ -517,7 +517,7 @@ func _counters(x0: float, x1: float) -> void:
 		var sx := x0 + 0.1 + cw * (k + 0.5) / segs
 		_piece("jewelry_case", cw / segs - 0.02, case_d, Vector2(sx, COUNTER_Z - case_d / 2.0), 180.0)
 	# Handguns in the cases: the real models, lying on the velvet.
-	var pistols := ["m1911", "glock30", "m9", "mac10", "glock30", "m9"]
+	var pistols := ["m1911", "glock30", "m9", "mac10", "python", "m9"]
 	for i in pistols.size():
 		# On its side on the velvet, muzzle along the case, alternating ways.
 		var yaw := Basis(Vector3.UP, PI / 2.0 if i % 2 == 0 else -PI / 2.0)
@@ -714,10 +714,12 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 		var roll := rng.randf()
 		if roll < 0.35:
 			items.append(InvItem.pistol(fmj, 0, false))
-		elif roll < 0.65:
+		elif roll < 0.6:
 			items.append(InvItem.glock30(fmj, 0, false))
-		elif roll < 0.9:
+		elif roll < 0.8:
 			items.append(InvItem.m9(AmmoDB.get_ammo("9_1_fmj124"), 0, false))
+		elif roll < 0.9:
+			items.append(InvItem.python(AmmoDB.get_ammo("357_2_jsp158"), 0))
 		else:
 			items.append(InvItem.machine_pistol(fmj, 0, false))
 	for i in rng.randi_range(2, 3):
@@ -727,7 +729,8 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	var mags := _existing(["mag_1911", "mag_1911_8", "mag_stanag", "mag_mp5", "mag_akm", "mag_g30", "mag_g21", "mag_m9", "mag_m9_20", "mag_mac10", "mag_ump45"])
 	for i in rng.randi_range(3, 5):
 		items.append(InvItem.magazine(null, 0, mags[rng.randi() % mags.size()]))
-	var cals: Array = [".45 ACP", "5.56 NATO", "9x19mm", "12 gauge", ".308 Win", "7.62x39"].filter(
+	items.append(InvItem.create("speedloader_357"))
+	var cals: Array = [".45 ACP", "5.56 NATO", "9x19mm", "12 gauge", ".308 Win", "7.62x39", ".357 Magnum", ".38 Special"].filter(
 		func(c): return not AmmoDB.all_for(c).is_empty())
 	for i in rng.randi_range(4, 6):
 		var loads := AmmoDB.all_for(cals[rng.randi() % cals.size()])

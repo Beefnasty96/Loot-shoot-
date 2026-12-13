@@ -269,6 +269,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | M1911 (.45 ACP) | Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/preview.png` |
 | Glock 30 Gen4 (.45 ACP) | Holster. 10+1 (13+1 with a Glock 21 magazine), slide lock, polymer sights, accessory rail, optic cut | `assets/weapons/glock30/glock30.glb` |
 | Beretta M9 (9mm) | Holster. 15+1 (20+1 with the extended magazine), slide lock, exposed hammer, three-dot sights | `assets/weapons/m9/m9.glb` |
+| Colt Python 6" (.357 Magnum) | Holster. 6-shot double-action revolver; also fires .38 Special. Speedloaders or loose rounds | `assets/weapons/python/python.glb` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
@@ -339,6 +340,26 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
   - **Magazines:** steel, with witness holes and a polymer floor plate.
   - **Arms:** `arms_build.py ... m9` lays the pistol hold on its 14 degree, 56 mm grip.
 
+**Colt Python (6 in, stainless, .357 Magnum):** 11.5 in overall, about 3 lb, six shots. It goes in the holster.
+- **Ammo:** .357 Magnum (125gr JHP, 158gr JSP, 158gr FMJ), and .38 Special (158gr LRN, 125gr JHP +P, 148gr wadcutter), which fits the same cylinder, as on the real gun. The 125gr JHP leaves the 6 in barrel at about 1,550 fps. Recoil is 1.0 (like a 1911 with ball); .38s are much softer.
+- **Double action:** each pull turns the cylinder a chamber and drops the hammer. It's a long pull, so there's a short beat between shots. Fired cases stay in the cylinder until you open it, and an empty chamber just clicks.
+- **Reloading (X):** the crane swings the cylinder out to the left, and the fired cases drop.
+  - **Speedloader:** if you carry a loaded one with more rounds than are still live in the cylinder, the live rounds go back in your pockets and all six go in at once (about 1.7 s in all).
+  - **Loose rounds:** otherwise it loads one round at a time (0.85 s each) until it's full, you run out, or you pull the trigger to stop and close it.
+  - **Loading a speedloader:** in the inventory, drop rounds on it, as with magazines.
+- **HUD:** rounds / 6, the next round under the hammer, how many fired cases are in it, and how many loose rounds and speedloaders you have for it.
+- **Where to get one:**
+  - **Range:** a loaded Python on the gun bench, and a crate with 50 of each load, two loaded speedloaders and an empty one.
+  - **Pawn shop:** now and then one is for sale (unloaded) with a speedloader, and one lies in the display case.
+  - **Enemies:** they don't carry it yet; their reloads assume magazines.
+- **The model:** ~6,100 tris, built by `tools/blender/python_build.py`. Traced from a side photo of a 2020 Python, scaled so 220 px are 292 mm. `tools/blender/python_trace_photo.py` (OpenCV) writes `python_trace.py`: the silhouette, frame, grip frame, trigger guard, hammer, trigger and walnut.
+  - **Barrel:** the vent rib (3 vents), full underlug, and the ramp front sight with its green insert.
+  - **Frame:** a black adjustable rear sight with notch, about 7.5 in sight radius. The cylinder latch on the left, and the hammer and trigger on their pivots.
+  - **Cylinder:** fluted, six chambers, on a crane that swings out on its hinge, with the ejector rod.
+  - **Grips:** walnut, checkered (a normal map), with the gold medallion. They taper at the top so they don't crowd the sight picture.
+  - **Finish:** brushed stainless.
+  - **Arms:** `arms_build.py ... python` lays the pistol hold on its grip.
+
 **Ingram MAC-10 (our first machine pistol):** 5.75 in threaded barrel, 11.6 in long with the wire stock folded (21.6 in pulled out), 6.3 lb empty, 30 + 1 in .45 ACP. It goes in the holster, in place of the 1911.
 - **Open bolt:** cocked, the bolt (and the cocking knob on top, which rides with it) sits back; pull the trigger and it runs forward, fires and comes back. When the magazine runs dry the bolt stays forward: the reload ends with you pulling the knob back (2.2 s; 2.9 s from empty). The knob has a slot through it so you can see the front post past it, as on the real gun.
 - **Selector:** hold Y for SEMI / AUTO. Auto is about 1,090 rounds a minute: 18 a second, a magazine in under two seconds. It climbs hard.
@@ -402,6 +423,10 @@ python3 tools/blender/render_icons.py . glock30                        # Glock 3
 python3 tools/blender/m9_build.py assets/weapons/m9                    # Beretta M9 + its 15- and 20-round magazines (+ m9_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms m9          # arms holding the M9
 python3 tools/blender/render_icons.py . m9                             # M9 and magazine icons
+python3 tools/blender/python_trace_photo.py <photo> tools/blender/python_trace.py  # trace the Python photo (OpenCV)
+python3 tools/blender/python_build.py assets/weapons/python            # Colt Python + speedloader (+ python_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms python      # arms holding the Python
+python3 tools/blender/render_icons.py . python                         # Python and speedloader icons
 python3 tools/blender/r700_build.py assets/weapons/r700                # Remington 700 SPS Tactical (+ r700_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms bolt       # arms holding the R700 (the right hand works the bolt in game)
 python3 tools/blender/render_icons.py . r700                          # R700 icon
@@ -456,6 +481,7 @@ godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: 
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/python_test.gd     # Colt Python: .357/.38, DA cylinder turn, fired cases stay, click, speedloader + loose reload, sights line up, save
 godot --headless --fixed-fps 60 -s tools/tests/m9_test.gd         # Beretta M9: holster gun, ~950 g, 15+1, 20-rounder (fits, shows longer), ~158 mm sight radius, slide lock, three-dot aim at 1.5x, save
 godot --headless --fixed-fps 60 -s tools/tests/glock30_test.gd    # Glock 30: holster gun, 675 g, 10+1, G21 13-rounder (fits, shows longer), 150 mm sight radius, slide lock, notch/post aim at 1.5x, threaded barrel + can, optic plate + pistol dot (only there), rail light, save
 godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: holster gun, 30-rd mag, SEMI/AUTO ~1,090 rpm, open bolt (back cocked, forward empty), folding stock (recoil, size, aim pose, model, save, inventory Y), peep/post aim, can/strap/rail parts, loot

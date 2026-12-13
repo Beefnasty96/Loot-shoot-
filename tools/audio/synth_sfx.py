@@ -314,3 +314,14 @@ thud = lowpass(n, 220) * env(len(n), 0.001, 0.045) * 1.5
 clunk = np.roll(pad(mix(burst(0.03, 900, 0.0003, 0.01), ring(1500, 0.1, 0.02, 0.45)), 0.7), int(SR * 0.022))
 save("shot_762_supp.wav", crack + pfft + thud + clunk[:len(n)] * 0.9, 0.8)
 save("shot_762_supp_sub.wav", pfft * 0.8 + thud + clunk[:len(n)] * 1.0, 0.62)
+
+# --- .357 Magnum from the Python's 6 in barrel: the loudest handgun here - a very sharp
+#     crack, a big blast (lots of unburnt powder flashing at the cylinder gap and the
+#     muzzle), a deep boom and a long ring; no action noise (a revolver has no slide).
+n = noise(1.0)
+crack = highpass(n, 3200) * env(len(n), 0.0002, 0.006) * 2.6
+blast = lowpass(n, 1000) * env(len(n), 0.0003, 0.045) * 4.0
+gap = highpass(lowpass(n, 5000), 1800) * env(len(n), 0.0003, 0.012) * 1.2
+boom = lowpass(n, 160) * env(len(n), 0.001, 0.09) * 4.6
+tail = lowpass(noise(1.0), 1000) * env(len(n), 0.02, 0.35) * 1.0
+save("shot_357.wav", crack + blast + gap + boom + tail + ring(95, 1.0, 0.06, 1.0), 0.98)

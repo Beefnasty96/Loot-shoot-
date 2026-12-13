@@ -5,10 +5,30 @@ extends RefCounted
 ## (a 14.5" M4 loses ~35 fps per inch of that), 12 gauge from a 30" barrel,
 ## 9x19mm from a 4" pistol barrel (an 8.9" MP5 adds ~28 fps an inch: ~1,290 fps for NATO ball),
 ## .308 Winchester from the 24" SAAMI test barrel (a 20" Remington 700 loses ~25 fps an inch),
-## 7.62x39mm from the AKM's own 16.3" (415 mm) barrel, the usual test length for it.
+## 7.62x39mm from the AKM's own 16.3" (415 mm) barrel, the usual test length for it,
+## .357 Magnum and .38 Special from a 4" revolver barrel (a revolver's cylinder gap
+## costs it a little against the same length of auto pistol barrel).
+## A gun takes its own calibre and any in FITS (a .357 chambers .38 Special: same rim
+## and diameter, shorter case).
 ## Add new calibers the same way.
 
 static var _cache: Dictionary = {}
+
+## Shorter cartridges that chamber in a longer one's gun.
+const FITS := {".357 Magnum": [".38 Special"]}
+
+
+## Every load a gun of this calibre takes (its own, then the ones that fit it).
+static func all_fitting(caliber: String) -> Array[AmmoType]:
+	var out := all_for(caliber)
+	for c: String in FITS.get(caliber, []):
+		out.append_array(all_for(c))
+	return out
+
+
+## Does a round of `round_caliber` go in a gun (or cylinder) of `gun_caliber`?
+static func fits(gun_caliber: String, round_caliber: String) -> bool:
+	return round_caliber == gun_caliber or round_caliber in FITS.get(gun_caliber, [])
 
 
 static func all_for(caliber: String) -> Array[AmmoType]:
@@ -215,6 +235,49 @@ static func _ensure() -> void:
 		notes = "Breaks into powder on steel and masonry: no ricochets in close quarters, no hard-cover penetration."})
 	_add_308()
 	_add_762x39()
+	_add_357()
+
+
+static func _add_357() -> void:
+	var T := AmmoType.Construction
+	# ---------------------------------------------------------------- .357 Magnum / .38 Special
+	# From a 4" revolver barrel. The magnum picks up ~45-50 fps an inch out to 6" and
+	# beyond (BBTI), so a 6" Python adds ~100 fps; the .38 gains less (~20-25).
+	# Same .357 in bullet; the .38's case is 1/8 in shorter, so it chambers in a .357.
+
+	# 125gr JHP: the classic magnum duty load. ~1,450 fps / 4", .65-.70 in, 12-13 in of gel.
+	_add({id = "357_1_jhp125", display_name = ".357 Mag 125gr JHP", short_name = "357 JHP", caliber = ".357 Magnum",
+		construction = T.JHP, mass_grains = 125.0, muzzle_fps = 1450.0, reference_barrel_in = 4.0, fps_per_inch = 48.0,
+		bc_g1 = 0.13, diameter_in = 0.357, expanded_in = 0.68, expand_min_fps = 900.0, gel_expanded_in = 12.5, gel_unexpanded_in = 20.0,
+		clog_chance = 0.1, hard_barrier_factor = 1.2, ricochet_factor = 0.75, vel_sd_fps = 20.0,
+		notes = "Fast and violent: opens wide and fast. Loud, a big flash, a stout kick."})
+	# 158gr JSP: heavier, deeper, opens less. ~1,235 fps / 4", .55 in, 15-17 in.
+	_add({id = "357_2_jsp158", display_name = ".357 Mag 158gr JSP", short_name = "357 JSP", caliber = ".357 Magnum",
+		construction = T.JHP, mass_grains = 158.0, muzzle_fps = 1235.0, reference_barrel_in = 4.0, fps_per_inch = 45.0,
+		bc_g1 = 0.2, diameter_in = 0.357, expanded_in = 0.55, expand_min_fps = 1000.0, gel_expanded_in = 16.0, gel_unexpanded_in = 24.0,
+		hard_barrier_factor = 1.05, ricochet_factor = 0.85, vel_sd_fps = 18.0,
+		notes = "Soft point: mushrooms less than a hollow point but goes deeper and through cover. Hunting load."})
+	# 158gr FMJ flat nose (range): ~1,235 fps, no expansion, deep.
+	_add({id = "357_3_fmj158", display_name = ".357 Mag 158gr FMJ", short_name = "357 FMJ", caliber = ".357 Magnum",
+		construction = T.FMJ, mass_grains = 158.0, muzzle_fps = 1235.0, reference_barrel_in = 4.0, fps_per_inch = 45.0,
+		bc_g1 = 0.18, diameter_in = 0.357, gel_unexpanded_in = 28.0, hard_barrier_factor = 0.95, ricochet_factor = 1.0, vel_sd_fps = 20.0,
+		notes = "Flat-nosed ball: no expansion, the deepest of the magnums through people and walls."})
+	# .38 Special 158gr LRN ("police service"): ~755 fps / 4", round-nose lead, ~18 in.
+	_add({id = "38_1_lrn158", display_name = ".38 Spl 158gr LRN", short_name = "38 LRN", caliber = ".38 Special",
+		construction = T.LEAD, mass_grains = 158.0, muzzle_fps = 755.0, reference_barrel_in = 4.0, fps_per_inch = 22.0,
+		bc_g1 = 0.15, diameter_in = 0.357, gel_unexpanded_in = 18.0, hard_barrier_factor = 1.5, ricochet_factor = 1.2, vel_sd_fps = 15.0,
+		notes = "The old police service round: soft lead, round nose, mild. Fits the .357's cylinder."})
+	# .38 Special +P 125gr JHP: ~945 fps / 4", .55 in when it opens, ~12 in.
+	_add({id = "38_2_jhp125p", display_name = ".38 Spl +P 125gr JHP", short_name = "38 JHP+P", caliber = ".38 Special",
+		construction = T.JHP, mass_grains = 125.0, muzzle_fps = 945.0, reference_barrel_in = 4.0, fps_per_inch = 22.0, plus_p = true,
+		bc_g1 = 0.13, diameter_in = 0.357, expanded_in = 0.55, expand_min_fps = 850.0, gel_expanded_in = 12.0, gel_unexpanded_in = 17.0,
+		clog_chance = 0.15, hard_barrier_factor = 1.25, ricochet_factor = 0.75, vel_sd_fps = 15.0,
+		notes = "A hotter .38 hollow point: opens when it's fast enough, kicks a little harder. Fits the .357."})
+	# .38 Special 148gr wadcutter: ~700 fps, target load, a full-diameter flat front; ~14 in.
+	_add({id = "38_3_wc148", display_name = ".38 Spl 148gr wadcutter", short_name = "38 WC", caliber = ".38 Special",
+		construction = T.LEAD, mass_grains = 148.0, muzzle_fps = 700.0, reference_barrel_in = 4.0, fps_per_inch = 20.0,
+		bc_g1 = 0.06, diameter_in = 0.357, gel_unexpanded_in = 14.0, hard_barrier_factor = 1.6, ricochet_factor = 0.7, vel_sd_fps = 12.0,
+		dispersion_moa = 1.5, notes = "Target ammunition: slow, gentle, very accurate, punches clean round holes. Fits the .357."})
 
 
 static func _add_308() -> void:

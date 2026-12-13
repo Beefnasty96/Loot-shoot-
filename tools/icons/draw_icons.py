@@ -217,3 +217,30 @@ for key, (bc, tip) in SEVENS.items():
         if tip:
             d.polygon(S(x - 1.8, top + 5, x + 1.8, top + 5, x, top + 1), fill=tip)
     save(img, "ammo_" + key)
+
+# ---------------------------------------------------------------- .357 Magnum / .38 Special (3 rimmed straight cases)
+WHEELGUN = {"357_jhp": ((184, 115, 51), "hollow", 38), "357_jsp": ((184, 115, 51), "soft", 38), "357_fmj": ((184, 115, 51), "flat", 38),
+            "38_lrn": ((120, 115, 110), "round", 32), "38_jhpp": ((160, 160, 165), "hollow_p", 32), "38_wc": ((120, 115, 110), "wad", 32)}
+for key, (bc, shape, case_len) in WHEELGUN.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((15, 32, 49)):
+        base = 58
+        top = base - case_len - 10 + (i % 2) * 3
+        ct = top + 10                                   # case mouth
+        d.rectangle(S(x - 5, ct, x + 5, base - 2), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)
+        d.rectangle(S(x - 6.5, base - 3, x + 6.5, base), fill=(180, 140, 55), outline=(90, 70, 20))   # the rim
+        if shape == "wad":                              # flush, flat-fronted
+            d.rectangle(S(x - 5, ct - 2, x + 5, ct + 1), fill=bc, outline=(60, 50, 40))
+        elif shape == "flat":
+            d.polygon(S(x - 5, ct, x - 4, top + 3, x + 4, top + 3, x + 5, ct), fill=bc, outline=(60, 40, 20))
+        elif shape in ("hollow", "hollow_p"):
+            d.polygon(S(x - 5, ct, x - 4, top + 2, x + 4, top + 2, x + 5, ct), fill=bc, outline=(60, 40, 20))
+            d.ellipse(S(x - 2.5, top + 1, x + 2.5, top + 5), fill=(30, 30, 30))
+            if shape == "hollow_p":
+                d.rectangle(S(x - 5, ct + 4, x + 5, ct + 6), fill=(170, 30, 30))
+        else:
+            d.chord(S(x - 5, top, x + 5, top + 16), 180, 360, fill=bc, outline=(60, 40, 20), width=SS)
+            d.rectangle(S(x - 5, top + 8, x + 5, ct + 1), fill=bc)
+            if shape == "soft":
+                d.chord(S(x - 3.5, top, x + 3.5, top + 9), 180, 360, fill=(130, 125, 120))
+    save(img, "ammo_" + key)

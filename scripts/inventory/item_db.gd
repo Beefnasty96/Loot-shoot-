@@ -84,6 +84,22 @@ static func _ensure() -> void:
 	box.caliber = ".308 Win"
 	box.mag_family = "box_r700"
 	box.mag_tube = true
+	# Colt Python: the cylinder (part of the gun), six chambers, .357 Magnum (.38 Special
+	# fits). Fired cases stay in it until you swing it out.
+	var cylr := _add("cyl_python", "Cylinder (6 rounds)", "Cyl", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
+		"Six chambers. Swing it out to punch out the empties and load: a speedloader, or a round at a time.")
+	cylr.mag_capacity = 6
+	cylr.caliber = ".357 Magnum"
+	cylr.mag_family = "cyl_python"
+	cylr.mag_tube = true
+	# A speedloader: six rounds held round a knob, dropped into the cylinder all at once.
+	var sl := _add("speedloader_357", "Speedloader (.357 / .38)", "Speedldr", C.MAGAZINE, Vector2i(1, 1), 0.03, 1, 25,
+		"Holds six .357 Magnum or .38 Special rounds for the Python: twist the knob and they drop into the cylinder together. Drop loose rounds on it to fill it.")
+	sl.mag_capacity = 6
+	sl.caliber = ".357 Magnum"
+	sl.mag_family = "speedloader_357"
+	sl.mag_tube = true
+	sl.scene_path = "res://assets/weapons/python/speedloader_357.glb"
 	# MP5: curved 30-round steel magazine, 9x19mm.
 	var mp5mag := _add("mag_mp5", "MP5 magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.17, 1, 40,
 		"Curved steel 30-round 9mm magazine for the MP5.")
@@ -142,7 +158,8 @@ static func _ensure() -> void:
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for("7.62x39"):
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for("7.62x39") \
+			+ AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
