@@ -451,8 +451,10 @@ func _ceiling(r: Dictionary, h: float) -> void:
 		_m.act = _m.vault_wall
 	elif classic and r.kind in ["corridor", "manager", "loan_office", "office", "conference", "boardroom"]:
 		_m.act = _m.plaster
+	_stains_ok = _m.act == act      # water stains only on lay-in tile
 	super(r, h)
 	_m.act = act
+	_stains_ok = true
 
 
 func _build_finishes() -> void:

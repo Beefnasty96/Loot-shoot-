@@ -355,21 +355,15 @@ func _all_rooms() -> Array:
 	return plan
 
 
-var _sun_rooms: Array = []     # [Rect2, top y] per room, cached for _casts_sun
-
-
-## Indoors (the middle of it is in a room, and it doesn't reach the room's ceiling-top):
-## no sun shadow. Outer walls' brick skins sit outside the room line, roofs above it.
-func _casts_sun(box: AABB) -> bool:
-	if _sun_rooms.is_empty():
-		for r: Dictionary in _all_rooms():
-			var top: float = (r.floor + r.get("nb", 1)) * storey_h
-			_sun_rooms.append([Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0), top])
-	var c := Vector2(box.get_center().x, box.get_center().z)
-	for e: Array in _sun_rooms:
-		if (e[0] as Rect2).grow(-0.01).has_point(c) and box.end.y <= float(e[1]) - 0.05:
-			return false
-	return true
+## Indoors: every room, from under its floor slab to its ceiling-top (roofs sit above it,
+## outer walls' brick skins outside the room line).
+func _indoor_rects() -> Array:
+	var out: Array = []
+	for r: Dictionary in _all_rooms():
+		var top: float = (r.floor + r.get("nb", 1)) * storey_h
+		var bottom: float = -4.0 if r.floor == 0 else r.floor * storey_h - 0.6     # pools sink below the ground floor
+		out.append([Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0), bottom, top])
+	return out
 
 
 ## Every piece of furniture placed: {fn, room, aabb} (world AABB of its meshes, taken

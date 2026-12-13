@@ -945,7 +945,45 @@ func _ceiling(r: Dictionary, h: float) -> void:
 	var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
 	for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
 		box(Vector3(q.size.x, 0.02, q.size.y), Vector3(q.get_center().x, h + 0.01, q.get_center().y), _m.act, "drywall", 0.0, false)
+		_stains(q, h)
 	_lights(r, h, true)
+
+
+const STAIN_COUNT := 6       ## assets/textures/common/decals/ceiling_stain_0..5.png
+var _stain_rng: RandomNumberGenerator
+var _stain_tex: Array = []
+var _stains_ok := true       ## off while a subclass lays a ceiling that isn't lay-in tile
+
+
+## Now and then a water stain on a lay-in ceiling: about one room in six, each a different
+## shape, size, turn and strength. Its own generator, so the layout doesn't change.
+func _stains(q: Rect2, h: float) -> void:
+	if _stain_rng == null:
+		_stain_rng = RandomNumberGenerator.new()
+		_stain_rng.seed = layout_seed * 151 + 7
+		for i in STAIN_COUNT:
+			var t = load("res://assets/textures/common/decals/ceiling_stain_%d.png" % i)
+			if t:
+				_stain_tex.append(t)
+	if not _stains_ok or _stain_tex.is_empty() or q.size.x < 2.0 or q.size.y < 2.0:
+		return
+	var n := 0
+	if _stain_rng.randf() < 0.17:
+		n = 2 if _stain_rng.randf() < 0.15 else 1
+	for i in n:
+		var d := Decal.new()
+		var s := _stain_rng.randf_range(0.45, 1.3)
+		d.size = Vector3(s, 0.3, s * _stain_rng.randf_range(0.7, 1.3))
+		d.texture_albedo = _stain_tex[_stain_rng.randi() % _stain_tex.size()]
+		d.modulate = Color(1, 1, 1, _stain_rng.randf_range(0.55, 1.0))
+		d.normal_fade = 0.3                 # the ceiling's underside only
+		d.distance_fade_enabled = true
+		d.distance_fade_begin = 18.0
+		d.distance_fade_length = 4.0
+		d.cull_mask = LevelKit.INDOOR_LAYER     # the ceiling, not people walking under it
+		d.position = Vector3(_stain_rng.randf_range(q.position.x + 0.7, q.end.x - 0.7), floor_y + h, _stain_rng.randf_range(q.position.y + 0.7, q.end.y - 0.7))
+		d.rotation = Vector3(PI, _stain_rng.randf() * TAU, 0)     # projects up onto the tiles
+		add_child(d)
 
 
 func _is_hatch_room(r: Dictionary) -> bool:

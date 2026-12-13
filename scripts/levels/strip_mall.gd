@@ -115,6 +115,16 @@ func save_shops() -> void:
 
 # ------------------------------------------------------------------ look
 
+## Indoors: the shops (walls included, so the sun doesn't light their insides) and the
+## covered sidewalk under the canopy.
+func _indoor_rects() -> Array:
+	var w := BLD_X1 - BLD_X0
+	return [
+		[Rect2(BLD_X0 - WALL_T, BACK_Z - WALL_T, w + 2.0 * WALL_T, UNIT_D + WALL_T), -1.0, ROOF_Y],
+		[Rect2(BLD_X0 - 0.3, FRONT_Z, w + 0.6, CANOPY_Z), -1.0, CANOPY_Y],
+	]
+
+
 func _materials() -> void:
 	brick = textured("sm_brick", img_brick(Color(0.66, 0.5, 0.36), Color(0.78, 0.74, 0.66)), 0.9)
 	cmu = textured("sm_cmu", img_brick(Color(0.78, 0.77, 0.73), Color(0.62, 0.61, 0.58)), 1.6)

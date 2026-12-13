@@ -214,29 +214,233 @@ func food_table(n: Node3D, w: float, _d: float) -> void:
 
 # ------------------------------------------------------------------ concourse
 
-## A planter with a palm or a fig tree (or just shrubs).
+## A planter, and one of a dozen plants in it: palm, fig, ficus, olive, bird of paradise,
+## dracaena, bamboo, snake plant, ferns, boxwood with flowers, a clipped cone, or shrubs.
+## All faceted (boxes and low-sided shapes), no smooth leaves.
+const PLANTS := ["palm", "fig", "shrubs", "bird_of_paradise", "dracaena", "bamboo", "boxwood", "ferns", "cone", "ficus", "snake_plant", "olive"]
+
+
 func planter(n: Node3D, w: float, d: float) -> void:
 	var stone := k.flat("planter_stone", Color(0.78, 0.74, 0.66), 0.7)
 	_b(n, Vector3(w, 0.5, d), Vector3(0, 0.25, 0), stone, "concrete")
 	_b(n, Vector3(w - 0.15, 0.04, d - 0.15), Vector3(0, 0.5, 0), k.flat("soil", Color(0.22, 0.16, 0.1), 1.0), "concrete", false)
+	# Its own generator, so the planters don't shift the rest of the mall's layout.
+	var pr := RandomNumberGenerator.new()
+	pr.seed = rng.randi()
+	plant_in(n, PLANTS[pr.randi() % PLANTS.size()], w, d, pr)
+
+
+func plant_in(n: Node3D, kind: String, w: float, d: float, pr: RandomNumberGenerator) -> void:
 	var leaf := k.flat("palm_leaf", Color(0.2, 0.42, 0.18), 0.8)
-	var kind := rng.randi() % 3
-	if kind == 0:
-		# Palm: a ringed trunk, fronds fanned out at the top.
-		var h := rng.randf_range(3.5, 5.0)
-		_cyl(n, 0.13, h, Vector3(0, 0.5 + h / 2.0, 0), k.flat("palm_trunk", Color(0.5, 0.4, 0.28), 0.95))
-		for i in 9:
-			var a := TAU * i / 9.0
-			var f := _b(n, Vector3(0.35, 0.03, 1.8), Vector3(sin(a) * 0.8, 0.5 + h - 0.05, cos(a) * 0.8), leaf, "wood", false)
-			f.rotation = Vector3(-0.45, a, 0)
-	elif kind == 1:
-		# Fig: a trunk and a round canopy.
-		var h := rng.randf_range(2.2, 3.2)
-		_cyl(n, 0.06, h, Vector3(0, 0.5 + h / 2.0, 0), k.flat("fig_trunk", Color(0.45, 0.38, 0.3), 0.9))
-		_ball(n, 0.9, 1.5, Vector3(0, 0.5 + h, 0), leaf)
-	else:
-		for i in 4:
-			_ball(n, 0.35, 0.5, Vector3(rng.randf_range(-w * 0.3, w * 0.3), 0.7, rng.randf_range(-d * 0.3, d * 0.3)), leaf)
+	var dark := k.flat("leaf_dark", Color(0.1, 0.28, 0.12), 0.8)
+	var light := k.flat("leaf_light", Color(0.42, 0.58, 0.22), 0.8)
+	var blue := k.flat("leaf_blue", Color(0.3, 0.5, 0.36), 0.8)
+	var bark := k.flat("fig_trunk", Color(0.45, 0.38, 0.3), 0.9)
+	var top := 0.52
+	match kind:
+		"palm":
+			# A ringed trunk, two tiers of drooping fronds, a cluster of dates.
+			var h := pr.randf_range(3.5, 5.0)
+			var trunk := k.flat("palm_trunk", Color(0.5, 0.4, 0.28), 0.95)
+			_prism(n, 0.15, 0.11, h, Vector3(0, top + h / 2.0, 0), trunk, 6)
+			for i in int(h / 0.35):
+				_prism(n, 0.15, 0.15, 0.06, Vector3(0, top + 0.2 + i * 0.35, 0), k.flat("palm_ring", Color(0.4, 0.31, 0.2), 0.95), 6)
+			var nf := pr.randi_range(8, 11)
+			for i in nf:
+				var a := TAU * i / nf + pr.randf() * 0.2
+				_frond(n, Vector3(0, top + h, 0), a, 2.0, 0.4, -0.25, 0.5, leaf, 3)
+			for i in 5:
+				var a := TAU * (i + 0.5) / 5.0
+				_frond(n, Vector3(0, top + h + 0.05, 0), a, 1.2, 0.3, -1.0, 0.2, light, 2)
+			for i in 4:
+				var a := TAU * i / 4.0
+				_chunk(n, Vector3(0.12, 0.12, 0.12), Vector3(sin(a) * 0.16, top + h - 0.2, cos(a) * 0.16), k.flat("dates", Color(0.55, 0.35, 0.12), 0.7), a)
+		"fig":
+			# A trunk and a faceted round canopy of three lumps.
+			var h := pr.randf_range(2.2, 3.2)
+			_prism(n, 0.07, 0.05, h, Vector3(0, top + h / 2.0, 0), bark, 6)
+			_gem(n, 0.85, 1.3, Vector3(0, top + h, 0), leaf)
+			for i in 3:
+				var a := TAU * i / 3.0 + pr.randf()
+				_gem(n, 0.5, 0.7, Vector3(sin(a) * 0.55, top + h + pr.randf_range(-0.3, 0.2), cos(a) * 0.55), dark if i % 2 == 0 else leaf)
+		"shrubs":
+			for i in 4:
+				_gem(n, pr.randf_range(0.3, 0.4), pr.randf_range(0.45, 0.6), Vector3(pr.randf_range(-w * 0.3, w * 0.3), top + 0.2, pr.randf_range(-d * 0.3, d * 0.3)), leaf if i % 2 == 0 else dark)
+		"bird_of_paradise":
+			# Tall paddle leaves on stalks, orange and blue flowers.
+			for i in 9:
+				var a := TAU * i / 9.0 + pr.randf() * 0.4
+				var r := pr.randf_range(0.05, 0.2)
+				var hh := pr.randf_range(1.2, 2.0)
+				var base := Vector3(sin(a) * r, top, cos(a) * r)
+				_stalk(n, base, a, hh, 0.25, light)
+				var tip := base + Vector3(sin(a) * sin(0.25) * hh, cos(0.25) * hh, cos(a) * sin(0.25) * hh)
+				_frond(n, tip, a, 0.75, 0.22, 0.7, 0.6, leaf if i % 2 == 0 else light, 2)
+			for i in 3:
+				var a := TAU * i / 3.0 + 0.5
+				var p := Vector3(sin(a) * 0.25, top + pr.randf_range(1.0, 1.4), cos(a) * 0.25)
+				_frond(n, p, a, 0.35, 0.06, 0.1, 0.0, k.flat("bop_orange", Color(1.0, 0.5, 0.08), 0.6), 1)
+				_frond(n, p + Vector3(0, 0.04, 0), a + 0.3, 0.2, 0.05, 0.4, 0.0, k.flat("bop_blue", Color(0.2, 0.25, 0.75), 0.6), 1)
+		"dracaena":
+			# Two or three bare canes, a spiky crown on each.
+			for i in pr.randi_range(2, 3):
+				var h := pr.randf_range(1.0, 2.2)
+				var p := Vector3(pr.randf_range(-0.25, 0.25), top, pr.randf_range(-0.25, 0.25))
+				_prism(n, 0.04, 0.035, h, p + Vector3(0, h / 2.0, 0), bark, 5)
+				for j in 12:
+					var a := TAU * j / 12.0
+					_frond(n, p + Vector3(0, h, 0), a, 0.6, 0.06, pr.randf_range(-0.2, 0.9), 0.0, light if j % 3 == 0 else leaf, 1)
+		"bamboo":
+			# A clump of tall jointed canes with leaf tufts.
+			var green := k.flat("bamboo", Color(0.55, 0.62, 0.25), 0.6)
+			var node := k.flat("bamboo_node", Color(0.42, 0.48, 0.18), 0.6)
+			for i in pr.randi_range(7, 11):
+				var h := pr.randf_range(2.5, 4.2)
+				var p := Vector3(pr.randf_range(-w * 0.3, w * 0.3), top, pr.randf_range(-d * 0.3, d * 0.3))
+				_prism(n, 0.035, 0.035, h, p + Vector3(0, h / 2.0, 0), green, 6)
+				var y := 0.4
+				while y < h:
+					_prism(n, 0.042, 0.042, 0.03, p + Vector3(0, y, 0), node, 6)
+					if y > h * 0.5:
+						var a := pr.randf() * TAU
+						_frond(n, p + Vector3(0, y, 0), a, 0.45, 0.07, -0.3, 0.0, leaf, 1)
+						_frond(n, p + Vector3(0, y, 0), a + 2.5, 0.4, 0.07, -0.4, 0.0, light, 1)
+					y += pr.randf_range(0.35, 0.5)
+		"boxwood":
+			# A clipped box hedge round the edge, a bed of flowers in the middle.
+			var t := 0.3
+			var hedge := k.flat("boxwood", Color(0.14, 0.32, 0.12), 0.95)
+			for s in [-1.0, 1.0]:
+				_b(n, Vector3(w - 0.2, 0.45, t), Vector3(0, top + 0.22, s * (d / 2.0 - 0.1 - t / 2.0)), hedge, "wood", false)
+				_b(n, Vector3(t, 0.45, d - 0.2 - 2.0 * t), Vector3(s * (w / 2.0 - 0.1 - t / 2.0), top + 0.22, 0), hedge, "wood", false)
+			var cols := [Color(0.85, 0.12, 0.15), Color(0.95, 0.85, 0.2), Color(0.9, 0.45, 0.7), Color(0.95, 0.95, 0.92)]
+			var fc: Color = cols[pr.randi() % cols.size()]
+			var fm := k.flat("flower_%s" % fc.to_html(), fc, 0.7)
+			var span := Vector2(w - 0.3 - 2.0 * t, d - 0.3 - 2.0 * t)
+			for i in 22:
+				var p := Vector3(pr.randf_range(-span.x, span.x) / 2.0, top + 0.12, pr.randf_range(-span.y, span.y) / 2.0)
+				_chunk(n, Vector3(0.16, 0.16, 0.16), p, dark, pr.randf() * TAU)
+				_chunk(n, Vector3(0.08, 0.06, 0.08), p + Vector3(0, 0.1, 0), fm, pr.randf() * TAU)
+		"ferns":
+			# Low arching fronds, three or four plants.
+			for i in pr.randi_range(3, 4):
+				var p := Vector3(pr.randf_range(-w * 0.25, w * 0.25), top, pr.randf_range(-d * 0.25, d * 0.25))
+				for j in 10:
+					var a := TAU * j / 10.0 + pr.randf() * 0.3
+					_frond(n, p, a, 0.65, 0.16, 0.7, 1.0, light if j % 2 == 0 else leaf, 3)
+		"cone":
+			# A clipped evergreen cone (a stack of shrinking octagons), maybe two.
+			var cones := 1 if w < 1.6 else 2
+			for c in cones:
+				var x := 0.0 if cones == 1 else (c - 0.5) * w * 0.45
+				var h := pr.randf_range(1.4, 2.2)
+				var tiers := 6
+				for i in tiers:
+					var t0 := float(i) / tiers
+					var r := 0.5 * (1.0 - t0) + 0.04
+					_prism(n, r, r * 0.8, h / tiers, Vector3(x, top + h * (t0 + 0.5 / tiers), 0), dark if i % 2 == 0 else k.flat("boxwood", Color(0.14, 0.32, 0.12), 0.95), 8)
+		"ficus":
+			# Three thin trunks leaning out, a lumpy canopy over them.
+			var h := pr.randf_range(2.4, 3.4)
+			for i in 3:
+				var a := TAU * i / 3.0
+				_stalk(n, Vector3(0, top, 0), a, h, 0.12, bark, 0.05)
+				for j in 2:
+					_gem(n, 0.55, 0.7, Vector3(sin(a) * (h * 0.12 + 0.3 * j), top + h - 0.1 + j * 0.35, cos(a) * (h * 0.12 + 0.3 * j)), dark if (i + j) % 2 == 0 else leaf)
+			_gem(n, 0.6, 0.6, Vector3(0, top + h + 0.4, 0), leaf)
+		"snake_plant":
+			# Stiff upright blades, banded yellow at the edges, in clumps.
+			var edge := k.flat("snake_edge", Color(0.75, 0.72, 0.25), 0.7)
+			for i in pr.randi_range(3, 5):
+				var p := Vector3(pr.randf_range(-w * 0.3, w * 0.3), top, pr.randf_range(-d * 0.3, d * 0.3))
+				for j in 7:
+					var a := TAU * j / 7.0 + pr.randf()
+					var hh := pr.randf_range(0.6, 1.1)
+					var piv := Node3D.new()
+					piv.position = p + Vector3(sin(a) * 0.05, 0, cos(a) * 0.05)
+					piv.rotation = Vector3(pr.randf_range(-0.12, 0.12), a, pr.randf_range(-0.12, 0.12))
+					n.add_child(piv)
+					_b(piv, Vector3(0.09, hh, 0.02), Vector3(0, hh / 2.0, 0), blue, "wood", false)
+					_b(piv, Vector3(0.1, hh * 0.92, 0.012), Vector3(0, hh * 0.46, 0), edge, "wood", false)
+		"olive":
+			# A gnarled twin trunk, a wide silvery canopy.
+			var h := pr.randf_range(1.8, 2.6)
+			var silver := k.flat("olive_leaf", Color(0.45, 0.52, 0.4), 0.85)
+			_stalk(n, Vector3(0, top, 0), 0.0, h, 0.2, bark, 0.08)
+			_stalk(n, Vector3(0, top, 0), PI, h * 0.9, 0.25, bark, 0.07)
+			for i in 5:
+				var a := TAU * i / 5.0 + pr.randf() * 0.5
+				_gem(n, 0.5, 0.55, Vector3(sin(a) * 0.55, top + h + pr.randf_range(-0.1, 0.3), cos(a) * 0.55), silver)
+			_gem(n, 0.6, 0.6, Vector3(0, top + h + 0.3, 0), silver)
+		_:
+			_gem(n, 0.35, 0.9, Vector3(0, top + 0.3, 0), leaf)
+
+
+## A faceted cylinder (`sides` flat faces), wider at the bottom if r0 > r1.
+func _prism(n: Node3D, r0: float, r1: float, h: float, pos: Vector3, m: Material, sides := 6) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = r0
+	mesh.top_radius = r1
+	mesh.height = h
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.position = pos
+	n.add_child(mi)
+
+
+## A faceted lump of leaves (a low-poly sphere: 7 sides, 4 rings).
+func _gem(n: Node3D, r: float, h: float, pos: Vector3, m: Material) -> void:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = h
+	sm.radial_segments = 7
+	sm.rings = 4
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation.y = pos.x * 3.0 + pos.z * 5.0
+	n.add_child(mi)
+
+
+## A small box turned about its vertical axis (flowers, dates, leaf clumps).
+func _chunk(n: Node3D, size: Vector3, pos: Vector3, m: Material, yaw: float) -> void:
+	var mi := _b(n, size, pos, m, "wood", false)
+	mi.rotation.y = yaw
+
+
+## A thin stem from `base` leaning out toward heading `a` by `lean` (radians), `h` long.
+func _stalk(n: Node3D, base: Vector3, a: float, h: float, lean: float, m: Material, r := 0.015) -> void:
+	var piv := Node3D.new()
+	piv.position = base
+	piv.rotation = Vector3(0, a, 0)
+	n.add_child(piv)
+	var tilt := Node3D.new()
+	tilt.rotation.x = lean
+	piv.add_child(tilt)
+	_prism(tilt, r, r * 0.7, h, Vector3(0, h / 2.0, 0), m, 5)
+
+
+## A leaf or frond: `segs` flat boxes from `base` heading `a`, starting `pitch` up from
+## level (radians) and bending down by `droop` along its length; it narrows to the tip.
+func _frond(n: Node3D, base: Vector3, a: float, length: float, width: float, pitch: float, droop: float, m: Material, segs := 2) -> void:
+	var piv := Node3D.new()
+	piv.position = base
+	piv.rotation = Vector3(0, a, 0)
+	n.add_child(piv)
+	var seg_l := length / segs
+	var at := Vector3.ZERO
+	var ang := pitch
+	for i in segs:
+		var wi := width * (1.0 - 0.35 * float(i) / segs)
+		var dir := Vector3(0, sin(ang), cos(ang))
+		var mi := _b(piv, Vector3(wi, 0.02, seg_l + 0.02), at + dir * seg_l / 2.0, m, "wood", false)
+		mi.rotation.x = -ang
+		at += dir * seg_l
+		ang -= droop / segs
 
 
 ## A mall bench (backless, with a centre arm).

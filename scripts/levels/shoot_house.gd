@@ -93,6 +93,14 @@ func _materials() -> void:
 	_mats["siding"] = _siding
 
 
+## Indoors: the house and the garage, up to the ceiling slab.
+func _indoor_rects() -> Array:
+	return [
+		[Rect2(X0, Z0, X1 - X0, Z1 - Z0), -1.0, CEILING + 0.12],
+		[Rect2(GX0, GZ0, X0 - GX0, Z1 - GZ0), -1.0, CEILING + 0.12],
+	]
+
+
 func _ext_layers() -> Array:
 	return [[0.016, "drywall", _paint], [EXT_WALL - 0.016, "exterior_sheathing", _siding]]
 

@@ -424,21 +424,17 @@ var _dome: SphereMesh
 func batch_meshes(cell := -1.0) -> int:
 	if cell <= 0.0:
 		cell = batch_cell
-	var groups := {}   # key -> [material, SurfaceTool, casts sun shadow]
+	var groups := {}   # key -> [material, SurfaceTool, indoors, detail]
 	var merged := 0
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		if not _batchable(mi):
 			continue
 		var m := mi.material_override
 		var p := mi.global_position
-		# Only the outside of a building throws sun shadows: indoors the roof and outer
-		# walls already shade everything, and the shadow pass would draw it all again.
+		# Indoors the sun doesn't reach (the sun skips INDOOR_LAYER), so nothing needs a
+		# roof to shade it; indoor and outdoor pieces batch apart.
 		var box := mi.global_transform * mi.get_aabb()
-		# Thin trim high up (parapet caps, cornices, sign cans, fascia bands) casts no sun
-		# shadow: at mall distances its shadow is a line a few shadow-map texels wide that
-		# breaks up into dashes along the facade.
-		var thin_trim := box.position.y > 2.5 and box.size.y < 0.6 and minf(box.size.x, box.size.z) < 0.7
-		var caster := _casts_sun(box) and not thin_trim
+		var indoor := is_indoor_box(box)
 		# Big pieces (a room's ceiling, floor, long walls) keep 5 m cells: merged with the
 		# next room's they'd reach more than 8 lights and some would drop out (mobile).
 		var c := cell if box.get_longest_axis_size() < 3.0 else minf(cell, 5.0)
@@ -447,13 +443,13 @@ func batch_meshes(cell := -1.0) -> int:
 		# 0: structure; 1: small (< DETAIL_SIZE); 2: medium (shelving, counters, racks: < 3 m),
 		# which draws a bit further.
 		var size := box.get_longest_axis_size()
-		var detail := 0 if caster else (1 if size < DETAIL_SIZE else (2 if size < 3.0 else 0))
+		var detail := 0 if not indoor else (1 if size < DETAIL_SIZE else (2 if size < 3.0 else 0))
 		# Storeys batch apart, so a chunk is only lit by the lights of its own floor (mobile: 8 per mesh).
-		var key := "%d|%d|%d|%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / c), floori(p.z / c), floori((p.y + 0.2) / batch_band), int(caster), int(c), int(detail)]
+		var key := "%d|%d|%d|%d|%d|%d|%d" % [m.get_instance_id(), floori(p.x / c), floori(p.z / c), floori((p.y + 0.2) / batch_band), int(indoor), int(c), int(detail)]
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[key] = [m, st, caster, detail]
+			groups[key] = [m, st, indoor, detail]
 		var xf := global_transform.affine_inverse() * mi.global_transform
 		for s in mi.mesh.get_surface_count():
 			(groups[key][1] as SurfaceTool).append_from(mi.mesh, s, xf)
@@ -464,8 +460,9 @@ func batch_meshes(cell := -1.0) -> int:
 		var out := MeshInstance3D.new()
 		out.mesh = (g[1] as SurfaceTool).commit()
 		out.material_override = g[0]
-		if not g[2]:
-			out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # only people cast shadows
+		if g[2]:
+			out.layers = INDOOR_LAYER
 		out.add_to_group("batched")
 		if g[3] > 0:
 			if g[3] == 2:
@@ -527,16 +524,21 @@ func lod_lights() -> void:
 			l.set_meta("shadow_max", l.directional_shadow_max_distance)
 			l.add_to_group(Settings.SUN_GROUP)
 			Settings.sun_shadows(l)
+			l.light_cull_mask = SUN_MASK
+			l.shadow_caster_mask = SUN_MASK
 			continue
 		if l is DirectionalLight3D or l.is_in_group(Settings.LOD_GROUP) or _is_actor(l):
 			continue
 		l.add_to_group(Settings.LOD_GROUP)
 		Settings.fade_light(l)
+		# Dimmer highlights off polished floors (the default 0.5 made bright ovals under every light).
+		l.light_specular = minf(l.light_specular, 0.15)
 	for t: Label3D in find_children("*", "Label3D", true, false):
 		if not t.is_in_group(Settings.DETAIL_GROUP) and not _is_actor(t):
 			t.set_meta("detail_k", 1.5)
 			t.add_to_group(Settings.DETAIL_GROUP)
 			Settings.detail_range(t)
+	_sun_pass()
 
 
 func _is_actor(n: Node) -> bool:
@@ -548,10 +550,112 @@ func _is_actor(n: Node) -> bool:
 	return false
 
 
-## Does a piece of static geometry need to cast sun shadows? Levels that know where
-## their insides are say no for anything indoors.
-func _casts_sun(_box: AABB) -> bool:
+## ------------------------------------------------------------------ sun
+## Only people cast shadows. Indoors (inside a level's indoor zones, under its roofs) the sun
+## doesn't light anything at all: indoor geometry sits on INDOOR_LAYER, which the sun skips,
+## so rooms don't need roofs and walls in the shadow pass to stay dark. People, dropped
+## items and the player's own body and gun swap in and out as they go in and out.
+const INDOOR_LAYER := 1 << 10
+const SUN_MASK := 0xFFFFF & ~INDOOR_LAYER
+const PLAYER_LAYERS := 2 | 4      ## Player.PLAYER_MODEL_LAYER, Viewmodel.LAYER
+const SUN_TRACK := "world_item"   ## Group: dropped things to keep in or out of the sun.
+
+var _in_rects: Array = []
+var _in_rects_done := false
+var _sun_tick := 0
+
+
+## Indoor zones: [Rect2 on the floor plan, bottom y, top y]. Something whose centre is
+## inside one (between bottom and top) is indoors. Levels with buildings say where.
+func _indoor_rects() -> Array:
+	return []
+
+
+func indoor_zones() -> Array:
+	if not _in_rects_done:
+		_in_rects = _indoor_rects()
+		_in_rects_done = true
+	return _in_rects
+
+
+func is_indoor_point(p: Vector3) -> bool:
+	var c := Vector2(p.x, p.z)
+	for e: Array in indoor_zones():
+		if p.y >= float(e[1]) and p.y < float(e[2]) and (e[0] as Rect2).grow(-0.01).has_point(c):
+			return true
+	return false
+
+
+## Its centre, and its corners on the floor plan (pulled in a little), are all indoors: a
+## ground plane or a road that merely passes under a building isn't.
+func is_indoor_box(box: AABB) -> bool:
+	var c := box.get_center()
+	if not is_indoor_point(c):
+		return false
+	var hx := maxf(box.size.x / 2.0 - 0.3, 0.0)
+	var hz := maxf(box.size.z / 2.0 - 0.3, 0.0)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			if not is_indoor_point(Vector3(c.x + sx * hx, c.y, c.z + sz * hz)):
+				return false
 	return true
+
+
+## Everything the level built that isn't merged: no shadow, indoors off the sun's layer.
+func _sun_pass() -> void:
+	for g: Node in find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.is_in_group("batched") or _is_actor(gi):
+			continue
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if gi.layers & 1 and is_indoor_box(gi.get_aabb() if not gi.is_inside_tree() else gi.global_transform * gi.get_aabb()):
+			gi.layers = (gi.layers & ~1) | INDOOR_LAYER
+	if not has_node("SunTrack"):
+		var t := Timer.new()
+		t.name = "SunTrack"
+		t.wait_time = 0.25
+		t.autostart = true
+		t.timeout.connect(_track_sun)
+		add_child(t)
+
+
+## Four times a second: people (and dropped things) indoors drop off the sun's layer, so
+## they're lit by the room and their shadows don't land outside through the walls.
+func _track_sun() -> void:
+	_sun_tick += 1
+	var tree := get_tree()
+	var full := _sun_tick % 6 == 0     # now and then redo everyone (new gear, a drawn gun)
+	for grp: String in ["enemy", "npc", SUN_TRACK]:
+		for node: Node in tree.get_nodes_in_group(grp):
+			var n3 := node as Node3D
+			if n3 == null or not n3.is_inside_tree():
+				continue
+			var inside := is_indoor_point(n3.global_position + Vector3(0, 0.9, 0))
+			if full or n3.get_meta("sun_in", -1) != int(inside):
+				n3.set_meta("sun_in", int(inside))
+				set_sunlit(n3, not inside, grp != SUN_TRACK)
+	var pl := tree.get_first_node_in_group("player") as Node3D
+	var mask := SUN_MASK
+	if pl and is_indoor_point(pl.global_position + Vector3(0, 0.9, 0)):
+		mask &= ~PLAYER_LAYERS
+	for l in tree.get_nodes_in_group(Settings.SUN_GROUP):
+		if is_ancestor_of(l):
+			(l as Light3D).light_cull_mask = mask
+			(l as Light3D).shadow_caster_mask = mask
+
+
+## Put a thing's meshes on the sun's layer (outdoors) or off it (indoors). Only people cast.
+static func set_sunlit(n: Node, lit: bool, casts := true) -> void:
+	var list: Array = n.find_children("*", "VisualInstance3D", true, false)
+	if n is VisualInstance3D:
+		list.append(n)
+	for v: VisualInstance3D in list:
+		if lit and v.layers & INDOOR_LAYER:
+			v.layers = (v.layers & ~INDOOR_LAYER) | 1
+		elif not lit and v.layers & 1:
+			v.layers = (v.layers & ~1) | INDOOR_LAYER
+		if not casts and v is GeometryInstance3D:
+			(v as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _batchable(mi: MeshInstance3D) -> bool:

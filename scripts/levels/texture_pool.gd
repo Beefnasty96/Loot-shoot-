@@ -26,7 +26,7 @@ const CATEGORIES := {
 	"ceilings": [0.6, 1.0],
 	"floors/carpet": [0.6, 1.0],
 	"floors/wood": [1.2, 0.5],
-	"floors/tile": [0.6, 0.3],
+	"floors/tile": [0.6, 0.5],
 	"floors/vinyl": [0.6, 0.5],
 	"exterior/siding": [1.2, 0.7],
 	"roofs": [1.2, 1.0],
@@ -38,13 +38,13 @@ const CATEGORIES := {
 	"furniture/fabric": [0.5, 0.95],
 	"counters": [0.6, 0.4],
 	"exterior/brick": [1.2, 0.9],
-	"floors/terrazzo": [1.2, 0.35],
+	"floors/terrazzo": [1.2, 0.55],
 	"floors/rubber": [0.6, 0.8],
 	"walls/tile": [0.6, 0.3],
 	"exterior/stone": [1.2, 0.85],
 	"exterior/stucco": [1.2, 0.9],
 	"walls/paneling": [1.2, 0.55],
-	"floors/marble": [1.2, 0.2],
+	"floors/marble": [1.2, 0.45],
 }
 
 static var _cache := {}          ## file path -> Material (shared across level loads)
@@ -80,6 +80,8 @@ func files(category: String) -> Array[String]:
 				continue
 			if _is_normal_map(n):
 				continue
+			if n.contains("_stained"):
+				continue    # a stain in every tile repeat: stains are decals now (SchoolMap._stains)
 			out.append(d.path_join(n))
 	return out
 
