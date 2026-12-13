@@ -267,6 +267,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | --- | --- | --- |
 | M1911 (.45 ACP) | Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/preview.png` |
 | Glock 30 Gen4 (.45 ACP) | Holster. 10+1 (13+1 with a Glock 21 magazine), slide lock, polymer sights, accessory rail, optic cut | `assets/weapons/glock30/glock30.glb` |
+| Beretta M9 (9mm) | Holster. 15+1 (20+1 with the extended magazine), slide lock, exposed hammer, three-dot sights | `assets/weapons/m9/m9.glb` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
@@ -318,6 +319,24 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a loaded Glock 30 with a spare 10 and a 13-rounder on the gun bench; the threaded barrel, the adapter plate and the pistol dot are on the parts bench.
 - **Enemies:** about 1 in 3 pistol hostiles carries a Glock 30 (a few with a 13-rounder in it) instead of a 1911. That's rolled on its own generator, so the levels themselves don't change.
 - **The model:** ~3,000 tris, built by `tools/blender/glock30_build.py` to Glock's published dimensions (172 mm slide 28.5 mm wide, 122 mm high with the magazine, 22 degree grip, 72.5 mm trigger reach). The slide is extruded from its real cross-section (flat sides, 45 degree top chamfers), with the bevelled nose, the recoil spring hole and guide rod, nine rear serrations running up into the chamfer, the port, the extractor and the optic cut under a cover plate (MosCover). The grip is angular like the real one: lofted from flat-sided sections square to its axis with their corners chamfered off, two shallow finger grooves down the front strap, the flare at the magazine well, the Gen4 rough texture as a normal map. The frame has the universal rail in its dust cover, the thumb rests, the flat-band square guard with its hook, the slide stop, mag catch, ribbed takedown tabs and pins; the trigger is a curved blade with its safety lever; the sights are ramped polymer, wider at the foot. Both magazines (Mag10, Mag13) have witness holes and the stepped floor plate. Its arms (`arms_build.py ... glock30`) are the pistol hold laid on its grip (`pistol_grip()`).
+
+**Beretta M9 (US service 9mm):** 4.92 in barrel, 8.5 in overall, about 2.1 lb without a magazine, 15 + 1 in 9mm. It goes in the holster.
+- **Magazines:** its own 15-rounder (1x1), and a 20-round extended one (1x2) that sticks out an inch under the grip. The model shows whichever is in. Reload is 1.7 s (2.2 s from empty: the slide locks back on the last shot).
+- **Aiming:** three-dot sights through the real gun, at 1.5x. A dovetailed rear notch with a dot on each side, and the front blade on the slide's bridge with its dot, about 6.3 in apart. Zeroed at 25 yd with 124gr FMJ. It's the softest-shooting pistol (recoil 0.85), and its long barrel adds ~25 fps over the 4 in reference.
+- **Where to get one:**
+  - **Range:** a loaded M9, a spare 15 and a 20-rounder on the gun bench.
+  - **Pawn shop:** it sells them unloaded, and two lie in its display cases.
+  - **Enemies:** about 1 in 4 pistol hostiles carries one with 9mm (FMJ, JHP+P or 147gr), now and then with the 20-rounder.
+  - **Spare magazines:** pistol hostiles' spares now match their gun. Glock carriers had been getting 1911 magazines.
+- **The model:** ~5,100 tris, built by `tools/blender/m9_build.py`. Its outlines are traced from a side photo of the real gun, scaled so its 306 px are the M9's 217 mm.
+  - **Slide:** the open top, with the barrel showing over low walls. The tall front bridge wraps round the guide rod, with the integral front blade. The rear is full height with eleven serrations, and the top edges are chamfered (angular). There's the port on the right and the curved safety/decocker paddle on each side with the red dot under it.
+  - **Frame:** the dust cover, the band over the trigger, and the tang sweeping back under the hammer.
+  - **Trigger and guard:** a band round the photo's opening, and a curved blade.
+  - **Grip:** angular, with checkered panels (a normal map), a plain round medallion and two screws.
+  - **Controls and fittings:** the slide stop, takedown lever and button, magazine release, lanyard loop and pins.
+  - **Hammer:** cocked, with the ring in its spur; it falls on the shot.
+  - **Magazines:** steel, with witness holes and a polymer floor plate.
+  - **Arms:** `arms_build.py ... m9` lays the pistol hold on its 14 degree, 56 mm grip.
 
 **Ingram MAC-10 (our first machine pistol):** 5.75 in threaded barrel, 11.6 in long with the wire stock folded (21.6 in pulled out), 6.3 lb empty, 30 + 1 in .45 ACP. It goes in the holster, in place of the 1911.
 - **Open bolt:** cocked, the bolt (and the cocking knob on top, which rides with it) sits back; pull the trigger and it runs forward, fires and comes back. When the magazine runs dry the bolt stays forward: the reload ends with you pulling the knob back (2.2 s; 2.9 s from empty). The knob has a slot through it so you can see the front post past it, as on the real gun.
@@ -379,6 +398,9 @@ python3 tools/blender/glock30_parts_build.py .                         # Glock 3
 python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
 python3 tools/blender/arms_build.py assets/viewmodels/arms glock30    # arms holding the Glock 30
 python3 tools/blender/render_icons.py . glock30                        # Glock 30, magazines and part icons
+python3 tools/blender/m9_build.py assets/weapons/m9                    # Beretta M9 + its 15- and 20-round magazines (+ m9_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms m9          # arms holding the M9
+python3 tools/blender/render_icons.py . m9                             # M9 and magazine icons
 python3 tools/blender/r700_build.py assets/weapons/r700                # Remington 700 SPS Tactical (+ r700_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms bolt       # arms holding the R700 (the right hand works the bolt in game)
 python3 tools/blender/render_icons.py . r700                          # R700 icon
@@ -433,6 +455,7 @@ godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: 
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/m9_test.gd         # Beretta M9: holster gun, ~950 g, 15+1, 20-rounder (fits, shows longer), ~158 mm sight radius, slide lock, three-dot aim at 1.5x, save
 godot --headless --fixed-fps 60 -s tools/tests/glock30_test.gd    # Glock 30: holster gun, 675 g, 10+1, G21 13-rounder (fits, shows longer), 150 mm sight radius, slide lock, notch/post aim at 1.5x, threaded barrel + can, optic plate + pistol dot (only there), rail light, save
 godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: holster gun, 30-rd mag, SEMI/AUTO ~1,090 rpm, open bolt (back cocked, forward empty), folding stock (recoil, size, aim pose, model, save, inventory Y), peep/post aim, can/strap/rail parts, loot
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot

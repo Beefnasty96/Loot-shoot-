@@ -105,6 +105,20 @@ static func _ensure() -> void:
 	g21mag.caliber = ".45 ACP"
 	g21mag.mag_family = "glock_45"
 	g21mag.scene_path = "res://assets/weapons/glock30/mag_g21.glb"
+	# Beretta M9: the 15-round double-stack 9mm, and a 20-round extended one (same family,
+	# longer: it sticks out under the grip).
+	var m9mag := _add("mag_m9", "M9 magazine (15 rd)", "15rd", C.MAGAZINE, Vector2i(1, 1), 0.08, 1, 30,
+		"Blued steel 15-round 9mm magazine for the Beretta M9. Drop loose rounds on it to load.")
+	m9mag.mag_capacity = 15
+	m9mag.caliber = "9x19mm"
+	m9mag.mag_family = "beretta_9"
+	m9mag.scene_path = "res://assets/weapons/m9/mag_m9.glb"
+	var m9mag20 := _add("mag_m9_20", "M9 extended magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.1, 1, 45,
+		"A 20-round 9mm magazine for the Beretta M9. Sticks out an inch under the grip: five more rounds.")
+	m9mag20.mag_capacity = 20
+	m9mag20.caliber = "9x19mm"
+	m9mag20.mag_family = "beretta_9"
+	m9mag20.scene_path = "res://assets/weapons/m9/mag_m9_20.glb"
 	# MAC-10: straight 30-round .45 box (the M3 Grease Gun's), up through the grip.
 	var macmag := _add("mag_mac10", "MAC-10 magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.25, 1, 45,
 		"Straight steel 30-round .45 ACP magazine for the MAC-10. Drop loose rounds on it to load.")

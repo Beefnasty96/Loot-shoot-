@@ -494,6 +494,10 @@ func _build_supply() -> void:
 	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 13, "mag_g21"))
+	# A Beretta M9, loaded, with a spare 15 and a 20-rounder.
+	bench.add(InvItem.m9(AmmoDB.get_ammo("9_1_fmj124"), 15, true))
+	bench.add(InvItem.magazine(AmmoDB.get_ammo("9_1_fmj124"), 15, "mag_m9"))
+	bench.add(InvItem.magazine(AmmoDB.get_ammo("9_1_fmj124"), 20, "mag_m9_20"))
 	# A MAC-10, cocked, and two more full magazines.
 	bench.add(InvItem.machine_pistol(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	for i in 2:
