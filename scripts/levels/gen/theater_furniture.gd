@@ -41,49 +41,56 @@ func _glass() -> Material:
 		return m)
 
 
-## A made-up movie poster: a two-colour sky, a big moon or sun, a silhouette
-## skyline or hills along the bottom and a title band (no words).
+## A movie poster (all made up: tools/textures/make_posters.py, 16 one-sheets in
+## assets/textures/theater/posters). Each theater shuffles them and hands them out in
+## turn, so the same film shows up twice only after all the others. Lit a little, like
+## a poster in a light box. (If the folder is missing: a plain generated one.)
+var _poster_files: Array = []
+var _poster_next := 0
+var _poster_mats := {}
+
+
 func poster_mat() -> Material:
-	if _posters.size() < 10:
-		var i := _posters.size()
-		var w := 48
-		var h := 72
-		var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-		var pal := [[Color(0.05, 0.05, 0.2), Color(0.9, 0.3, 0.2)], [Color(0.02, 0.1, 0.15), Color(0.2, 0.8, 0.9)], [Color(0.1, 0.02, 0.1), Color(0.95, 0.6, 0.1)],
-			[Color(0.9, 0.85, 0.7), Color(0.6, 0.1, 0.1)], [Color(0.0, 0.0, 0.0), Color(0.3, 0.9, 0.4)], [Color(0.15, 0.2, 0.45), Color(1.0, 0.85, 0.5)],
-			[Color(0.3, 0.05, 0.05), Color(1.0, 0.3, 0.1)], [Color(0.85, 0.9, 0.95), Color(0.1, 0.2, 0.5)]]
-		var p: Array = pal[rng.randi() % pal.size()]
-		var a: Color = p[0]
-		var b: Color = p[1]
-		var cx := rng.randf_range(0.25, 0.75) * w
-		var cy := rng.randf_range(0.3, 0.55) * h
-		var rad := rng.randf_range(7.0, 14.0)
-		var hills := []
-		for x in w:
-			hills.append(h * (0.78 + 0.08 * sin(x * 0.25 + i) + (0.1 if (x / 5) % 3 == 0 and i % 2 == 0 else 0.0)))
-		for y in h:
-			for x in w:
-				var t := float(y) / h
-				var c := a.lerp(b, t * t)
-				if Vector2(x - cx, y - cy).length() < rad:
-					c = b.lightened(0.5)
-				if y > hills[x]:
-					c = a.darkened(0.6)
-				if y > 4 and y < 12 and x > 5 and x < w - 5:
-					c = Color(0.95, 0.92, 0.85) if (x + y) % 7 != 0 else c
-				if y > h - 8 and y < h - 5 and x > 10 and x < w - 10:
-					c = Color(0.85, 0.85, 0.8)
-				img.set_pixel(x, y, c)
-		var tex := ImageTexture.create_from_image(img)
+	if _poster_files.is_empty() and k.get("textures") != null:
+		for f: String in k.textures.files("posters"):
+			_poster_files.append(f)
+		for i in range(_poster_files.size() - 1, 0, -1):      # shuffle (this theater's own order)
+			var j := rng.randi() % (i + 1)
+			var t = _poster_files[i]
+			_poster_files[i] = _poster_files[j]
+			_poster_files[j] = t
+	if _poster_files.is_empty():
+		return _plain_poster()
+	var f: String = _poster_files[_poster_next % _poster_files.size()]
+	_poster_next += 1
+	if not _poster_mats.has(f):
+		var tex: Texture2D = load(f)
 		var m := StandardMaterial3D.new()
+		m.resource_name = "poster_" + f.get_file().get_basename()
 		m.albedo_texture = tex
 		m.emission_enabled = true
 		m.emission_texture = tex
-		m.emission_energy_multiplier = 0.7
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-		_posters.append(m)
-		return m
-	return _posters[rng.randi() % _posters.size()]
+		m.emission_energy_multiplier = 0.55
+		m.roughness = 0.35
+		_poster_mats[f] = m
+	return _poster_mats[f]
+
+
+func _plain_poster() -> Material:
+	return k.flat("poster_plain", Color(0.15, 0.12, 0.25), 0.6)
+
+
+## The printed face of a poster: a quad (its UVs show the whole sheet; a box's wouldn't),
+## facing +Z at `pos`.
+func _poster_face(n: Node3D, w: float, h: float, pos: Vector3, m: Material, yaw := 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	mi.mesh = q
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation.y = yaw
+	n.add_child(mi)
 
 
 # ------------------------------------------------------------------ concession
@@ -159,8 +166,11 @@ func menu_board(n: Node3D, w: float) -> void:
 	for i in panels:
 		var x := -w / 2.0 + w * (i + 0.5) / panels
 		_b(n, Vector3(pw + 0.04, 0.84, 0.06), Vector3(x, 2.75, 0.03), black, "crt", false)
-		var m: Material = poster_mat() if i % 2 == 1 else _glow("menu", [Color(0.95, 0.85, 0.6), Color(0.9, 0.3, 0.2), Color(0.25, 0.3, 0.6)][i % 3], 0.9)
-		_b(n, Vector3(pw, 0.78, 0.005), Vector3(x, 2.75, 0.063), m, "glass", false)
+		if i % 2 == 1:     # a poster, turned to fit the board's height
+			_b(n, Vector3(pw, 0.78, 0.005), Vector3(x, 2.75, 0.063), k.flat("poster_backing", Color(0.05, 0.05, 0.06), 0.6), "glass", false)
+			_poster_face(n, 0.78 / 1.48, 0.78, Vector3(x, 2.75, 0.0665), poster_mat())
+		else:
+			_b(n, Vector3(pw, 0.78, 0.005), Vector3(x, 2.75, 0.063), _glow("menu", [Color(0.95, 0.85, 0.6), Color(0.9, 0.3, 0.2), Color(0.25, 0.3, 0.6)][i % 3], 0.9), "glass", false)
 
 
 ## A return panel closing off the end of the concession stand.
@@ -242,15 +252,17 @@ func claw_machine(n: Node3D, w: float, d: float) -> void:
 func poster_case(n: Node3D, w: float) -> void:
 	var h := w * 1.48
 	_b(n, Vector3(w + 0.1, h + 0.1, 0.08), Vector3(0, 1.55, 0.04), metal, "sheet_metal", false)
-	_b(n, Vector3(w, h, 0.005), Vector3(0, 1.55, 0.083), poster_mat(), "glass", false)
+	_b(n, Vector3(w, h, 0.005), Vector3(0, 1.55, 0.083), k.flat("poster_backing", Color(0.05, 0.05, 0.06), 0.6), "glass", false)
+	_poster_face(n, w, h, Vector3(0, 1.55, 0.0865), poster_mat())
 
 
 ## A cardboard standee: a poster on a stand.
 func standee(n: Node3D, w: float, d: float) -> void:
-	var m := poster_mat()
-	_b(n, Vector3(w, w * 1.6, 0.02), Vector3(0, w * 0.8 + 0.05, 0), m, "wood", false, 0.0)
+	var h := w * 1.48
+	_b(n, Vector3(w, h, 0.02), Vector3(0, h / 2.0 + 0.05, 0), k.flat("cardboard", Color(0.62, 0.55, 0.42), 0.95), "wood", false, 0.0)
+	_poster_face(n, w, h, Vector3(0, h / 2.0 + 0.05, 0.0105), poster_mat())
 	_b(n, Vector3(w, 0.05, d), Vector3(0, 0.025, 0), k.flat("standee_base", Color(0.15, 0.15, 0.16), 0.8), "wood", false)
-	_solid(n, Vector3(w, w * 1.6, d), Vector3(0, w * 0.8, 0), "wood")
+	_solid(n, Vector3(w, h, d), Vector3(0, h / 2.0, 0), "wood")
 
 
 ## Hung high: neon wall art (a film reel, a strip of film, stars or a zigzag).

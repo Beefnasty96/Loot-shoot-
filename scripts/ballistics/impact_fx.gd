@@ -5,7 +5,7 @@ extends Node3D
 
 const MAX_DECALS := 80
 const MAX_PARTICLES := 20
-const DECAL_CULL := 0xFFFFF & ~(2 | 4)  ## Never project onto the player's own model or viewmodel.
+const DECAL_CULL := 0xFFFFF & ~(2 | 4 | (1 << 11))  ## Never project onto the player's own model or viewmodel, nor people (their wounds are BloodFX's).
 const SOUNDS := {
 	"dust": "res://assets/audio/impact_hard.wav",
 	"spark": "res://assets/audio/impact_metal.wav",

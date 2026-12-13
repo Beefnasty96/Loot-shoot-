@@ -12,7 +12,8 @@ extends Node3D
 const MAX_SPLATS := 60          ## Wall/floor splatter decals.
 const MAX_PUDDLES := 70         ## Drips and pools.
 const MAX_SPRAYS := 12
-const DECAL_CULL := 0xFFFFF & ~(2 | 4)   ## Not on the player's own model or viewmodel.
+const DECAL_CULL := 0xFFFFF & ~(2 | 4 | (1 << 11))   ## Not on the player's own model or viewmodel, nor on people.
+const BODY_CULL := 1 << 11     ## Wounds: people's bodies only (CharacterModel.CHAR_LAYER), never the wall behind them.
 const POOL_DEPTH := 0.002       ## m: blood spreads to about 2 mm thick on a floor.
 const MERGE_DIST := 0.16        ## m: drips this close to a puddle add to it.
 const FRESH := Color(0.40, 0.015, 0.015)
@@ -227,7 +228,7 @@ func _body_decal(parent: Node3D, pos: Vector3, normal: Vector3, tex: Texture2D, 
 	var d := Decal.new()
 	d.texture_albedo = tex
 	d.modulate = col
-	d.cull_mask = DECAL_CULL
+	d.cull_mask = BODY_CULL
 	d.size = Vector3(size * aspect, 0.08, size) if along != Vector3.ZERO else Vector3(size, 0.08, size)
 	parent.add_child(d)          # rides on the hitbox, so it follows the bone and the ragdoll
 	d.global_transform = _surface_basis(pos, normal, along)
@@ -323,7 +324,7 @@ func _make_splat(seed_v: int, satellites: int, core: float) -> ImageTexture:
 				var d: float = uv.distance_to(b[0]) / b[1]
 				a = maxf(a, clampf((1.0 - d) * 6.0, 0.0, 1.0))
 			img.set_pixel(x, y, Color(1, 1, 1, a * 0.92))
-	img.generate_mipmaps()
+	img.generate_mipmaps()   # without mipmaps the Thor drew these as black squares at a distance
 	return ImageTexture.create_from_image(img)
 
 
@@ -335,6 +336,7 @@ func _make_droplet() -> ImageTexture:
 		for x in s:
 			var d := Vector2(x - s / 2.0 + 0.5, y - s / 2.0 + 0.5).length() / (s / 2.0)
 			img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 2.5, 0.0, 1.0)))
+	img.generate_mipmaps()   # without mipmaps the Thor drew these as black squares at a distance
 	return ImageTexture.create_from_image(img)
 
 
@@ -357,6 +359,7 @@ func _make_cut_tex() -> ImageTexture:
 			if rim <= 0.0 and core <= 0.0:
 				c = Color(1, 1, 1, 0)
 			img.set_pixel(x, y, c)
+	img.generate_mipmaps()   # without mipmaps the Thor drew these as black squares at a distance
 	return ImageTexture.create_from_image(img)
 
 
@@ -369,4 +372,5 @@ func _make_wound_tex() -> ImageTexture:
 			var d := Vector2(x - s / 2.0 + 0.5, y - s / 2.0 + 0.5).length() / (s / 2.0)
 			var c := Color(0.1, 0.1, 0.1, 1.0) if d < 0.3 else Color(1, 1, 1, clampf((1.0 - d) / 0.7, 0.0, 1.0) * 0.85)
 			img.set_pixel(x, y, c)
+	img.generate_mipmaps()   # without mipmaps the Thor drew these as black squares at a distance
 	return ImageTexture.create_from_image(img)

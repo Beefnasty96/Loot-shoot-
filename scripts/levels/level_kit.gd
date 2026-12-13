@@ -556,7 +556,7 @@ func _is_actor(n: Node) -> bool:
 ## so rooms don't need roofs and walls in the shadow pass to stay dark. People, dropped
 ## items and the player's own body and gun swap in and out as they go in and out.
 const INDOOR_LAYER := 1 << 10
-const SUN_MASK := 0xFFFFF & ~INDOOR_LAYER
+const SUN_MASK := 0xFFFFF & ~INDOOR_LAYER & ~(1 << 11)   ## nor CharacterModel.CHAR_LAYER: people are lit through layer 1 when outdoors
 const PLAYER_LAYERS := 2 | 4      ## Player.PLAYER_MODEL_LAYER, Viewmodel.LAYER
 const SUN_TRACK := "world_item"   ## Group: dropped things to keep in or out of the sun.
 

@@ -196,7 +196,7 @@ func food_counter(n: Node3D, w: float, d: float, col := Color(0.8, 0.2, 0.1)) ->
 	_b(n, Vector3(w, 0.5, 0.9), Vector3(0, 2.25, -d / 2.0 + 0.45), metal, "sheet_metal", false)      # hood
 	# Menu board and the sign band on top.
 	_b(n, Vector3(w - 0.3, 0.7, 0.05), Vector3(0, 2.15, -d / 2.0 + 0.95), black, "crt", false)
-	_b(n, Vector3(w - 0.4, 0.62, 0.005), Vector3(0, 2.15, -d / 2.0 + 0.978), poster_mat(), "glass", false)
+	_b(n, Vector3(w - 0.4, 0.62, 0.005), Vector3(0, 2.15, -d / 2.0 + 0.978), _glow("menu", [Color(0.95, 0.85, 0.6), Color(0.9, 0.3, 0.2), Color(0.25, 0.3, 0.6)][rng.randi() % 3], 0.9), "glass", false)
 	_b(n, Vector3(w, 0.4, 0.15), Vector3(0, 2.75, d / 2.0 - 0.1), _glow("food_sign_%s" % col.to_html(), col.lightened(0.2), 1.4), "sheet_metal", false)
 	_solid(n, Vector3(w, 1.1, 0.7), Vector3(0, 0.55, d / 2.0 - 0.35), "cabinet")
 

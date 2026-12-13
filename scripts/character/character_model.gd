@@ -229,9 +229,14 @@ func _build_visual(g: GearInstance) -> Array[Node]:
 	return out
 
 
+## Other people's bodies also sit on CHAR_LAYER, the only layer wound decals project
+## onto (so a wound never stains a wall behind someone; the player's own body is layer 2).
+const CHAR_LAYER := 1 << 11
+
+
 func _apply_layers(node: Node) -> void:
-	if node is VisualInstance3D:
-		node.layers = layers
+	if node is VisualInstance3D and not node is Decal:
+		node.layers = layers | (CHAR_LAYER if layers & 1 else 0)
 	for c in node.get_children():
 		_apply_layers(c)
 
