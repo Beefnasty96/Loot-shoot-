@@ -68,6 +68,9 @@ func _ready() -> void:
 	_status.outline_size = 10
 	add_child(_status)
 	_update_status()
+	# Wound decals only project onto people (CharacterModel.CHAR_LAYER); the dummy counts.
+	for v: Node in _body.find_children("*", "GeometryInstance3D", true, false):
+		(v as GeometryInstance3D).layers |= 1 << 11
 
 
 func take_hit(info: Dictionary) -> void:

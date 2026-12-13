@@ -1217,7 +1217,7 @@ func _lot() -> void:
 func _materials() -> void:
 	super()
 	var t := textures
-	_m.lobby_carpet = t.pick_named("floors/carpet", ["lattice", "confetti"] if style == "marquee" else ["confetti"], [textured("lobby_carpet", img_noise(Color(0.15, 0.12, 0.3), 0.08, 32, 31), 1.8, 1.0)], _rng)
+	_m.lobby_carpet = t.pick_named("floors/carpet", ["lattice", "confetti", "diamond", "starburst"] if style == "marquee" else ["confetti", "arcade", "starburst"], [textured("lobby_carpet", img_noise(Color(0.15, 0.12, 0.3), 0.08, 32, 31), 1.8, 1.0)], _rng)
 	_m.aud_carpet = t.pick_named("floors/carpet", ["cinema_plain"], [flat("aud_carpet", Color(0.16, 0.15, 0.17), 1.0)], _rng)
 	_m.drapes = []
 	_m.acoustic = []
@@ -1245,12 +1245,12 @@ func _materials() -> void:
 	var look := RandomNumberGenerator.new()
 	look.seed = layout_seed * 137 + 29
 	if look.randf() < 0.65:
-		_m.foyer_wall = t.pick_named("walls", ["deco_", "velvet_", "lobby_slat", "lobby_glossy"], [_m.foyer_wall], look)
+		_m.foyer_wall = t.pick_named("walls", ["deco_", "velvet_", "lobby_"], [_m.foyer_wall], look)
 		if look.randf() < 0.5:
 			_m.corridor_wall = _m.foyer_wall
 	if look.randf() < 0.35:
 		_m.lobby_carpet = t.pick_named("floors/terrazzo", ["theater_terrazzo"], [_m.lobby_carpet], look) if look.randf() < 0.7 \
-			else t.pick_named("floors/tile", ["polished_concrete"], [_m.lobby_carpet], look)
+			else t.pick_named("floors/tile", ["polished_concrete", "theater_checker", "theater_penny"], [_m.lobby_carpet], look)
 	if look.randf() < 0.5:
 		_m.foyer_ceiling = t.pick_named("ceilings", ["coffer", "acoustic_black"], [_m.foyer_ceiling], look)
 	if look.randf() < 0.3:

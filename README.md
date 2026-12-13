@@ -607,7 +607,7 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
 - **Site:** a big parking lot (five rows of stalls, lot lights) and a pylon sign with the name and a letter board.
 - **Occupants:** 6 to 16, more in bigger theaters. One watches the doors from the lobby, one is up in the booth.
 - **Furniture (`scripts/levels/gen/theater_furniture.gd`):** concession counters, menu boards, popcorn carts, Pic'n'Mix, ticket kiosks, the ticket podium, arcade cabinets, claw machines, poster cases, standees, neon art, high tops, trash cabinets, screen numbers, projectors, film platters and cans, and the auditorium seats. The bank's and school's pieces are used too.
-- **Textures:** `assets/textures/theater/` has 30 textures made by `tools/textures/make_theater_textures.py`:
+- **Textures:** `assets/textures/theater/` has 58 textures made by `tools/textures/make_theater_textures.py` (the second pack, 28 more, is appended so the first files stay byte-identical):
   - Carpets: three confetti carpets (navy, black, purple), a burgundy lattice carpet, and charcoal and burgundy auditorium carpet.
   - Auditorium walls: four pleated drapes and four acoustic panels.
   - Lobby finishes:
@@ -615,6 +615,14 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
     - floors: black-and-gold and oxblood terrazzo, polished concrete
     - ceilings: a walnut-and-gold coffered ceiling, black acoustic tile, a starfield for over the seats
     - concession counters: red and black-sparkle laminate
+  - The second pack:
+    - lobby carpets: teal and red confetti, an 80s neon arcade pattern, a red-and-gold diamond, a navy starburst
+    - auditorium carpets: navy, forest and plum
+    - drapes: gold, purple, green; acoustic panels: purple, teal, tan, ribbed charcoal
+    - lobby walls: a gold deco sunburst, gold deco wallpaper, purple velvet, green marble with brass joints, cherry panelling, mirror strips between chrome fins
+    - floors: teal and cream-and-brass terrazzo, a black-and-white checker, black penny tile
+    - ceilings: a blue nebula starfield, a white-and-gold coffer; a purple sparkle laminate
+  - **Movie posters:** 16 made-up one-sheets (`tools/textures/make_posters.py`, into `assets/textures/theater/posters/`). Each has an original title and tagline, flat art (silhouettes, skylines, moons, planets, bursts), a billing block of invented names, a rating box and a date. Nothing on them is a real film. They go in the lit poster cases, on the standees and on the concession menu boards. The posters are drawn on quads, so the whole sheet shows. Each theater shuffles them and hands them out in turn, so a film repeats only after all the others have been used.
   - How often they show up: about 2 lobbies in 3 get one of the new wall finishes, 1 in 3 gets terrazzo or concrete instead of carpet, half get the coffered or black ceiling, and 3 in 10 auditoriums get stars.
   - The theater also uses the school's and the bank's textures.
 
