@@ -189,6 +189,17 @@ Every bullet is simulated: G1 drag (Cd from the G1 table x sectional density / B
 
 On impact a bullet either ricochets (shallow angle on hard surfaces), turns to dust (frangible on hard surfaces), or penetrates: the thickness it crosses is measured from the geometry, converted to gel-equivalent millimetres for that material, and compared with what the bullet can still penetrate at its current speed (scaled from published 10% gel results). It stops inside (all energy delivered) or exits slower, possibly deflected. Hollow points expand in flesh above their opening speed, may plug in drywall/wood, and get crushed shut by steel/glass. Damage = energy deposited in the body part + tissue crushed by the (expanded) diameter.
 
+**Hit camera** (`scripts/ui/hit_cam.gd`, on by default, *Settings → Hit camera*): when one of your bullets hits someone, a box on the right shows an x-ray of the body, like War Thunder's.
+- **The view:** the body's zones are drawn as wireframe boxes, with the organs and bones inside. The bullet's path draws in over about half a second, and each organ or bone lights up as the path reaches it.
+- **The path:** it is drawn from the entry to the exit, or to a red marker where the bullet stopped. A bullet that goes through an arm and into the chest is drawn as one path, and the pellets of one shotgun shot show together.
+- **The text:**
+  - where it hit, and KILL, DOWN or HIT
+  - the round, its speed in and out (ft/s) and the range
+  - how far it went through the body, and whether it expanded, fragmented or tumbled
+  - anything it went through first (drywall, a door)
+  - the organs and bones it hit, and the damage
+- **Timing:** the box stays up 4 s after the last hit, then fades. The 3D view only renders while the box is up.
+
 | Load (.45 ACP, 5" barrel) | Muzzle | Energy | Gel | Notes |
 | --- | --- | --- | --- | --- |
 | 230gr FMJ | 835 fps | 356 ft-lb | ~30" | Deep, narrow, overpenetrates, best on hard barriers |
@@ -432,6 +443,7 @@ godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions en
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
+godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad
 godot --headless --fixed-fps 60 -s tools/tests/texture_pool_test.gd # uploaded textures: folders, size tags, normal maps, per-map pools, used in a house
 godot --headless --fixed-fps 60 -s tools/tests/pad_menu_test.gd  # menus on a gamepad: D-pad/stick move (wrapping), A press, B back, pause menu buttons

@@ -24,6 +24,7 @@ var _body_text: Label
 var _death: Label
 var _objective: Label
 var touch: TouchControls          ## On-screen controller (phones without a gamepad).
+var hit_cam: HitCam               ## X-ray of each person the player's bullets hit.
 var _hint: Label
 var _body_root: Control
 var _touch_layout := false
@@ -91,6 +92,9 @@ func _ready() -> void:
 	_build_pause_panel()
 	Ballistics.impact.connect(_on_impact)
 	Ballistics.melee_impact.connect(_on_melee)
+	hit_cam = HitCam.new()
+	add_child(hit_cam)
+	Ballistics.impact.connect(hit_cam.on_impact)
 	_load = _label("", 22)
 	_load.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_load.position += Vector2(24, -84)

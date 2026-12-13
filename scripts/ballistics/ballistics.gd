@@ -207,7 +207,7 @@ func _interact(b: Bullet, hit: Dictionary) -> Dictionary:
 		distance = b.distance, result = "", zone = "", thickness_mm = 0.0, depth_mm = 0.0,
 		expanded = false, clogged = b.clogged, deformed = b.deformed, damage = 0.0,
 		exit_pos = null, fx = props.fx, direction = dir, bone = "", momentum = 0.0,
-		yaw = "", fragmented = b.fragmented,
+		yaw = "", fragmented = b.fragmented, shooter = b.shooter, bullet = b.get_instance_id(),
 	}
 	if hitbox:
 		info.zone = hitbox.zone
