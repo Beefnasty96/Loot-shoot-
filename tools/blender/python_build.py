@@ -147,6 +147,11 @@ def build():
     for sx in (-1, 1):
         cut(frame, box("UnderSide%d" % sx, *((11.0, 30.0) if sx > 0 else (-30.0, -11.0)), -14.0, 64.0, -70.0, low, steel))
         cut(frame, prism_xz("UnderChamfer%d" % sx, [(sx * 6.5, -60.0), (sx * 20.0, -60.0), (sx * 20.0, -39.0)], -14.0, 64.0, steel))
+    # Ahead of the cylinder the frame only has to hold the barrel shank: ~15/16 in across,
+    # its top corners chamfered down into the narrow strap.
+    for sx in (-1, 1):
+        cut(frame, box("FrontSide%d" % sx, *((12.0, 30.0) if sx > 0 else (-30.0, -12.0)), CYL_L + 0.8, 70.0, -70.0, 40.0, steel))
+        cut(frame, prism_xz("FrontChamfer%d" % sx, [(sx * 9.5, 6.0), (sx * 20.0, 6.0), (sx * 20.0, -4.0)], CYL_L + 0.8, 70.0, steel))
     cut(frame, box("UnderTrim", -30.0, 30.0, -3.0, 58.0, -70.0, -44.6, steel))
     cut(frame, box("HammerSlot", -3.8, 3.8, -40.0, -8.0, -30.0, 30.0, steel))
     cut(frame, cyl("Firing", 1.5, -2.0, 0.5, steel, verts=10))
