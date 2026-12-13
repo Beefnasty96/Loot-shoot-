@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m500_build import S, bevel, box, cut, cyl, join, material, prism_yz, reset, ring_loft, smooth, sweep  # noqa: E402
 from m1911_build import prism_xz, uv_box  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
+import m9_trace as T  # noqa: E402  (outlines traced from the photo: m9_trace_photo.py)
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -49,7 +50,12 @@ def P(xb, yb):
 
 
 def Ps(pts):
-    return [P(x, y) for x, y in pts]
+    """Photo points -> mm, wound counter-clockwise in (y, z) like the hand-drawn outlines
+    (traced contours come the other way round)."""
+    out = [P(x, y) for x, y in pts]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(out, out[1:] + out[:1])) < 0:
+        out.reverse()
+    return out
 
 
 SLIDE_HW = 15.0                         # 30 mm slide (38 over the levers)
@@ -154,7 +160,7 @@ def build():
     white = material("SightWhite", (0.88, 0.88, 0.85), rough=0.6, metal=0.0)
     red = material("RedDot", (0.7, 0.05, 0.04), rough=0.5, metal=0.0)
     grip_mat = checker_material()
-    medal = material("M9Medal", (0.3, 0.3, 0.31), rough=0.4, metal=0.8)
+    medal = material("M9Medal", (0.09, 0.09, 0.095), rough=0.45, metal=0.7)
     screw = material("ScrewSteel", (0.55, 0.55, 0.56), rough=0.35, metal=0.9)
     brass = material("Brass", (0.75, 0.55, 0.22), rough=0.35, metal=0.9)
     mag_poly = material("MagPolymer", (0.03, 0.03, 0.033), rough=0.8, metal=0.0)
@@ -232,27 +238,25 @@ def build():
 
     # ---------------- frame: one outline from the photo - the dust cover under the slide,
     # the band over the trigger, the tang sweeping back under the hammer - then the grip.
-    fr = Ps([(188, 205), (1150, 205), (1200, 222), (1240, 255), (1262, 285), (1248, 302), (1210, 320), (1200, 348), (892, 348),
-             (870, 300), (600, 298), (566, 282), (560, 272), (200, 270), (190, 262)])
+    fr = Ps([(188, 205), (1150, 205), (1200, 222), (1240, 255), (1252, 264), (190, 264)])
     frame = prism_yz("FrameBody", fr, -FRAME_HW, FRAME_HW, frame_mat)
     cut(frame, box("HammerSlot", -4.0, 4.0, P(1200, 0)[0], P(1100, 0)[0], P(0, 225)[1], P(0, 200)[1], frame_mat))
     bevel(frame, 1.6, 1)
-    # The trigger guard: a band round the photo's opening.
-    guard = sweep("Guard", Ps([(568, 272), (572, 330), (582, 395), (608, 440), (660, 463), (730, 470), (795, 462), (843, 436),
-                               (870, 395), (885, 348)]), 9.6, 4.4, frame_mat)
+    # Below that, traced from the photo's silhouette: the frame curving down into the
+    # front of the guard, the oval guard round its opening, the grip with the deep curve
+    # under the tang and the flare at the bottom.
+    low = prism_yz("FrameLow", Ps(T.FRAME_LOW), -FRAME_HW, FRAME_HW, frame_mat)
+    bevel(low, 1.2, 1)
+    guard = prism_yz("Guard", Ps(T.GUARD), -4.8, 4.8, frame_mat)
+    cut(guard, prism_yz("Opening", Ps(T.OPENING), -6.0, 6.0, frame_mat))
     bevel(guard, 1.0, 1)
-    # The grip: its side outline (straight front strap, the back strap swelling into the
-    # palm), extruded and chamfered all round.
-    gr = Ps([(888, 345), (912, 435), (936, 525), (960, 620), (984, 718), (998, 792), (1250, 796), (1250, 700), (1240, 560),
-             (1224, 440), (1205, 345)])
-    grip = prism_yz("Grip", gr, -GRIP_HW, GRIP_HW, frame_mat)
-    bevel(grip, 2.4, 1)
+    grip = prism_yz("Grip", Ps(T.GRIP), -GRIP_HW, GRIP_HW, frame_mat)
+    bevel(grip, 1.8, 1)
     cut(grip, prism_yz("Well", [axp(MAG15_L - 12.0, -1.0), axp(MAG15_L - 12.0, MAG_DEPTH + 1.0), axp(MAG15_L + 3.0, MAG_DEPTH + 1.0),
                                 axp(MAG15_L + 3.0, -1.0)], -MAG_HW - 0.5, MAG_HW + 0.5, dark))
     # Grip panels: flat slabs on each side, bevelled, the round medallion, two screws.
     panels = []
-    pp = Ps([(900, 252), (1180, 246), (1212, 335), (1235, 560), (1240, 762), (1226, 782), (1008, 782), (992, 760), (966, 640),
-             (938, 512), (914, 412), (904, 330)])
+    pp = Ps(T.PANEL)
     for sx in (-1, 1):
         x0, x1 = (GRIP_HW - 0.3, GRIP_HW + 4.2) if sx > 0 else (-GRIP_HW - 4.2, -GRIP_HW + 0.3)
         pn = prism_yz("Panel%d" % sx, pp, x0, x1, grip_mat)
@@ -286,9 +290,9 @@ def build():
     rod = cyl("GuideRod", 3.0, P(150, 0)[0], P(92, 0)[0], barrel_mat, z=gz, verts=12)
     lan = cyl("Lanyard", 3.0, 0.0, 2.4, steel, verts=12)
     lan.rotation_euler = (0.0, 0.0, -math.pi / 2)
-    q = P(1222, 802)
+    q = P(1222, 796)
     lan.location = (-1.2 * S, q[0] * S, q[1] * S)
-    frame = join([frame, guard, grip, rod, lan] + panels + ctrl, "Frame")
+    frame = join([frame, low, guard, grip, rod, lan] + panels + ctrl, "Frame")
     for poly in frame.data.polygons:
         poly.use_smooth = False
 
@@ -304,8 +308,8 @@ def build():
     pivot(hammer, (0.0, HAMMER_PIN[0], HAMMER_PIN[1]))
 
     # ---------------- trigger: the curved blade, its pin at the top of the guard.
-    shoe = sweep("TriggerShoe", Ps([(745, 296), (744, 345), (728, 395), (700, 428), (668, 446)]), 6.4, 4.0, steel)
-    bevel(shoe, 0.5, 1)
+    shoe = prism_yz("TriggerShoe", Ps(T.TRIGGER), -3.2, 3.2, steel)
+    bevel(shoe, 0.6, 1)
     trigger = join([shoe], "Trigger")
     tp = P(745, 292)
     pivot(trigger, (0.0, tp[0], tp[1]))

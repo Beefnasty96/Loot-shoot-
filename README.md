@@ -328,7 +328,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
   - **Pawn shop:** it sells them unloaded, and two lie in its display cases.
   - **Enemies:** about 1 in 4 pistol hostiles carries one with 9mm (FMJ, JHP+P or 147gr), now and then with the 20-rounder.
   - **Spare magazines:** pistol hostiles' spares now match their gun. Glock carriers had been getting 1911 magazines.
-- **The model:** ~5,100 tris, built by `tools/blender/m9_build.py`. Its outlines are traced from a side photo of the real gun, scaled so its 306 px are the M9's 217 mm.
+- **The model:** ~5,500 tris, built by `tools/blender/m9_build.py`. Its outlines are traced from a side photo of the real gun, scaled so its 306 px are the M9's 217 mm. The grip, panels, trigger guard, trigger and the frame under the dust cover come straight from the photo's silhouette: `tools/blender/m9_trace_photo.py` finds them with OpenCV contours and writes `m9_trace.py`.
   - **Slide:** the open top, with the barrel showing over low walls. The tall front bridge wraps round the guide rod, with the integral front blade. The rear is full height with eleven serrations, and the top edges are chamfered (angular). There's the port on the right and the curved safety/decocker paddle on each side with the red dot under it.
   - **Frame:** the dust cover, the band over the trigger, and the tang sweeping back under the hammer.
   - **Trigger and guard:** a band round the photo's opening, and a curved blade.
