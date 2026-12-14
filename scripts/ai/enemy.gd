@@ -120,15 +120,28 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 	if weapon == "pistol":
 		var loads := [AmmoDB.get_ammo("45_1_fmj230"), AmmoDB.get_ammo("45_2_jhp230"), AmmoDB.get_ammo("45_3_jhp185p")]
 		var load_type: AmmoType = loads[rng.randi() % loads.size()]
-		# About one in three carries a Glock 30 instead, now and then with the 13-rounder.
+		# About one in three carries a Glock 30 instead, now and then with the 13-rounder;
+		# one in four a Beretta M9 (with 9mm), now and then with the 20-rounder.
 		# (Its own generator, seeded from the level's without drawing from it, so the
 		# rest of a generated layout doesn't change.)
 		var grng := RandomNumberGenerator.new()
 		grng.seed = hash(rng.state)
-		if grng.randf() < 0.3:
+		var roll := grng.randf()
+		var spare := ["", 7]       # magazine id, rounds
+		if roll < 0.3:
 			weapon_item = InvItem.glock30(load_type, 10, true)
+			spare = ["mag_g30", 10]
 			if grng.randf() < 0.2:
 				weapon_item.wpn_mag = InvItem.magazine(load_type, 13, "mag_g21")
+		elif roll < 0.55:
+			var nines := [AmmoDB.get_ammo("9_1_fmj124"), AmmoDB.get_ammo("9_1_fmj124"), AmmoDB.get_ammo("9_2_jhp124p"), AmmoDB.get_ammo("9_3_jhp147")]
+			load_type = nines[grng.randi() % nines.size()]
+			weapon_item = InvItem.m9(load_type, 15, true)
+			spare = ["mag_m9", 15]
+			if grng.randf() < 0.15:
+				weapon_item.wpn_mag = InvItem.magazine(load_type, 20, "mag_m9_20")
+			rng.randf()        # the 1911's two dice below, so the level's own rolls stay in step
+			rng.randf()
 		else:
 			weapon_item = InvItem.pistol(load_type, 7, true)
 			# Some carry a few aftermarket bits.
@@ -138,8 +151,8 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 				weapon_item.mods["sights"] = InvItem.create("sights_1911_night")
 		model.equipment.arm(weapon_item)
 		_stats = WeaponDB.stats(weapon_item)
-		for i in rng.randi_range(1, 2):            # spare magazines in their pockets (lootable)
-			model.equipment.store(InvItem.magazine(load_type, 7))
+		for i in rng.randi_range(1, 2):            # spare magazines in their pockets (lootable), for their gun
+			model.equipment.store(InvItem.magazine(load_type, spare[1]) if spare[0] == "" else InvItem.magazine(load_type, spare[1], spare[0]))
 		gun = (load(weapon_item.def.scene_path) as PackedScene).instantiate()
 		gun.position = Vector3(0.1, -0.3, -0.42)
 		aim.add_child(gun)

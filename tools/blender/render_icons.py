@@ -387,6 +387,25 @@ def glock30():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def m9():
+    """The Beretta M9 from the right side (2x1) with its 15-round magazine, and both
+    magazines on their own, from m9_build.py's glbs."""
+    for glb, out, fp, view in [("m9.glb", "m9", (2, 1), (1, 0.0, 0.06)),
+                               ("mag_m9.glb", "mag_m9", (1, 1), (1, 0.1, 0.05)),
+                               ("mag_m9_20.glb", "mag_m9_20", (1, 2), (1, 0.1, 0.05))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "m9", glb))
+        for o in [o for o in sc.objects if o.type == "MESH" and o.name == "Mag20"]:
+            bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def r700():
     """The Remington 700 from the right side (6x2), from r700_build.py's glb."""
     sc = reset()
@@ -424,6 +443,8 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
         glock30()
         parts(GLOCKPARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "m9":
+        m9()
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":
         mac10()
         parts(MAC10PARTS)
@@ -443,6 +464,7 @@ if __name__ == "__main__":
         parts(MAC10PARTS)
         glock30()
         parts(GLOCKPARTS)
+        m9()
         akm()
         parts(AKPARTS)
         ump45()

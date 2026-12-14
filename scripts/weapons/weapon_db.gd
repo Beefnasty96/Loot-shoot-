@@ -92,6 +92,29 @@ const WEAPONS := {
 			magazine = {accepts = ["glock_45"], magazine = true},
 		},
 	},
+	"m9": {
+		name = "Beretta M9", kind = "pistol", slot = "sidearm", caliber = "9x19mm", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 4.92, weight = 0.95, size = Vector2i(2, 1), ergo = 60, recoil = 0.85, moa = 3.0,
+		scene = "res://assets/weapons/m9/m9.glb", sound = "shot_9mm", value = 700,
+		description = "The US service pistol from 1985: 9mm, 4.9 in barrel, 15 + 1. Open-top slide, an exposed hammer, a safety/decocker on the slide, three-dot sights 6.2 in apart. Takes the 20-round extended magazine too.",
+		rig = {
+			anim = "pistol", travel = 0.05, cycle = 0.075, reload = 1.7, reload_empty = 2.2, mag_axis = Vector3(0.0, -0.969, 0.248),
+			mag_drop = 0.14, zero_m = 22.86, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.09,
+			recoil_k = 0.72, view_kick = 1.0 / 3.9, bloom = 0.45, sight_hold = 0.12, hip_spread = 1.6, auto_climb = 1.0,
+			# Which piece of the model's Magazine shows for which magazine (the 20-rounder sticks out).
+			mag_models = {mag_m9 = "Mag15", mag_m9_20 = "Mag20"},
+			view = {
+				hip = Vector3(0.072, -0.06, -0.225), hip_rot = Vector3(2.0, 4.0, -3.0),
+				aim = Vector3(0.0, -0.011, -0.42), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.01, 0.05), kick_rot = 14.0,
+				arms = "res://assets/viewmodels/arms/arms_m9.glb",
+			},
+			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.075, 0.055), right = Vector3(0.006, -0.095, 0.12), left = Vector3(-0.035, -0.11, 0.1)},
+		},
+		slots = {
+			magazine = {accepts = ["beretta_9"], magazine = true},
+		},
+	},
 	"m4a1": {
 		name = "M4A1 carbine", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 800,
 		barrel_in = 14.5, weight = 2.95, size = Vector2i(5, 2), ergo = 52, recoil = 1.0, moa = 1.5,   # barrel; ammo adds its own (M855: ~3.4 MOA total)
@@ -517,7 +540,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
