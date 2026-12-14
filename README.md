@@ -199,6 +199,7 @@ On impact a bullet either ricochets (shallow angle on hard surfaces), turns to d
   - anything it went through first (drywall, a door)
   - the organs and bones it hit, and the damage
 - **Timing:** the box stays up 4 s after the last hit, then fades. The 3D view only renders while the box is up.
+- **Hit log** (`scripts/ui/hit_log.gd`, *pause → Hit log*): every hit you've made this round, newest first, numbered, with where it hit, KILL / DOWN / HIT, the round and the range. Move through the list with the D-pad or stick and the x-ray of the highlighted hit replays beside it and stays up. A replays the path, B goes back. Hits are logged even with the hit camera turned off; the log starts empty on each new level.
 
 | Load (.45 ACP, 5" barrel) | Muzzle | Energy | Gel | Notes |
 | --- | --- | --- | --- | --- |
@@ -467,6 +468,7 @@ godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top:
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
+godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad
 godot --headless --fixed-fps 60 -s tools/tests/texture_pool_test.gd # uploaded textures: folders, size tags, normal maps, per-map pools, used in a house
 godot --headless --fixed-fps 60 -s tools/tests/pad_menu_test.gd  # menus on a gamepad: D-pad/stick move (wrapping), A press, B back, pause menu buttons

@@ -13,6 +13,7 @@ var _hits: Label
 var _pause_panel: PanelContainer
 var pause_buttons: Array[Button] = []
 var settings_panel: SettingsPanel
+var hit_log: HitLog                 ## Pause menu: every hit this round, x-rays replayed.
 var _hit_lines: Array[String] = []
 var inventory: InventoryScreen
 var _load: Label
@@ -264,7 +265,7 @@ func _build_pause_panel() -> void:
 	box.add_child(row)
 	pause_buttons.clear()
 	var pr := get_node_or_null("/root/Profiles")
-	var specs := [["Resume", func(): _set_paused(false)], ["Settings", func(): _open_settings()]]
+	var specs := [["Resume", func(): _set_paused(false)], ["Settings", func(): _open_settings()], ["Hit log", func(): _open_hit_log()]]
 	if pr == null or pr.current == null:
 		specs.append(["Restart", func():
 			_set_paused(false)
@@ -308,6 +309,25 @@ func _build_pause_panel() -> void:
 	add_child(settings_panel)
 	settings_panel.resized.connect(func():
 		settings_panel.position = (get_viewport().get_visible_rect().size - settings_panel.size) / 2.0)
+	hit_log = HitLog.new()
+	hit_log.visible = false
+	hit_log.closed.connect(func():
+		hit_log.visible = false
+		_pause_panel.visible = true
+		pause_buttons[2].grab_focus.call_deferred())
+	add_child(hit_log)
+	hit_log.resized.connect(func():
+		hit_log.position = (get_viewport().get_visible_rect().size - hit_log.size) / 2.0)
+
+
+func _open_hit_log() -> void:
+	hit_log.source = hit_cam
+	hit_cam.visible = false      # the live box would sit beside the log
+	_pause_panel.visible = false
+	hit_log.visible = true
+	hit_log.open()
+	if hit_log.first_control() == null:
+		pause_buttons[2].release_focus()
 
 
 func _open_settings() -> void:
@@ -320,6 +340,8 @@ func _set_paused(paused: bool) -> void:
 	if not paused and settings_panel and settings_panel.visible:
 		Settings.save_settings()
 		settings_panel.visible = false
+	if not paused and hit_log:
+		hit_log.visible = false
 	get_tree().paused = paused
 	_pause_panel.visible = paused
 	if paused:
@@ -366,6 +388,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed("ui_cancel"):
 			settings_panel.close()
+			get_viewport().set_input_as_handled()
+	elif get_tree().paused and hit_log.visible:
+		if PadFocus.recover(event, get_viewport(), hit_log.first_control()):
+			return
+		if event.is_action_pressed("ui_cancel"):
+			hit_log.close()
 			get_viewport().set_input_as_handled()
 	elif get_tree().paused and _pause_panel.visible:
 		if PadFocus.recover(event, get_viewport(), pause_buttons[0]):
@@ -431,8 +459,10 @@ func _process(_delta: float) -> void:
 		return
 	var open := inventory != null and inventory.is_open()
 	for c in get_children():
-		if c != inventory and c != _pause_panel and c != settings_panel and c is CanvasItem:
+		if c != inventory and c != _pause_panel and c != settings_panel and c != hit_log and c != hit_cam and c is CanvasItem:
 			(c as CanvasItem).visible = not open
+	if hit_cam and (open or (hit_log and hit_log.visible)):
+		hit_cam.visible = false     # it shows itself on the next hit
 	if _hint and _touch_layout:
 		_hint.visible = false   # the on-screen buttons are labelled
 	var stance := "Crouched" if player.crouching else ("Sprinting" if player.sprinting else "Standing")
