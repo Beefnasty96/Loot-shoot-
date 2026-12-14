@@ -451,6 +451,13 @@ func _build_supply() -> void:
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 25, "mag_ump45"))
 		crate.add(InvItem.magazine(null, 0, "mag_ump45"))
+	# .357 Magnum and .38 Special for the Python: 50 loose of each load, and three
+	# speedloaders (two loaded with magnum JHP, one empty to fill).
+	for a in AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
+		crate.add(InvItem.rounds(a.id, 50))
+	for i in 2:
+		crate.add(InvItem.speedloader(AmmoDB.get_ammo("357_1_jhp125")))
+	crate.add(InvItem.create("speedloader_357"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
@@ -494,6 +501,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 13, "mag_g21"))
+	# A Colt Python, six .357 in the cylinder.
+	bench.add(InvItem.python(AmmoDB.get_ammo("357_1_jhp125"), 6))
 	# A Beretta M9, loaded, with a spare 15 and a 20-rounder.
 	bench.add(InvItem.m9(AmmoDB.get_ammo("9_1_fmj124"), 15, true))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("9_1_fmj124"), 15, "mag_m9"))

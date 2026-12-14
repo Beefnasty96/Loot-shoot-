@@ -29,6 +29,12 @@ extends Node
 ##   down. X opens the bolt and presses rounds into the box one at a time (any mix; the
 ##   last one in fires first), then closes it (on the top round, if the chamber's
 ##   empty: a live round already in there stays, so you can top up to 4 + 1).
+## - Revolvers (rig.anim "revolver", the Colt Python): every pull turns the cylinder a
+##   chamber and fires what's under the hammer (double action); the fired cases stay in
+##   their chambers. X swings the cylinder out: with a loaded speedloader in your rig or
+##   pockets you punch everything out (live rounds back into your pockets) and drop the
+##   six in at once; otherwise just the empties fall out and you thumb in loose rounds one
+##   at a time (tap fire to stop). Then it swings shut. .38 Special fits a .357.
 ## - Variable scopes: while aiming, D-pad left/right turn the magnification down/up.
 ## - Sights are zeroed for the rig's zero load and distance (1911: 25 yd, 230gr ball;
 ##   M4: 50 yd, M193 - which crosses again near 200 yd). Aimed shots follow real
@@ -124,11 +130,18 @@ var _stop_loading := false
 var _shell_t := 0.0
 var _load_k := 0.0                   ## Pose blend while loading shells.
 var _last_hull := Color(0, 0, 0, 0)  ## Colour of the hull in the chamber (for the ejected empty).
+var revolver := false                ## rig.anim == "revolver": fires from the cylinder (gun.wpn_mag, its chambers).
+var _rv_stage := 0                   ## Revolver reload: 0 opening, 1 out (empties), 2 loading, 3 closing.
+var _rv_t := 0.0
+var _rv_speed := {}                  ## the speedloader being used ({item, grid}), or empty: loose rounds
+var _crane := 0.0                    ## 0 shut .. 1 swung out
+var _cyl_angle := 0.0                ## degrees the cylinder has turned (shown), and where it's going
+var _cyl_target := 0.0
 
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
-	for key in ["shot_45", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
+	for key in ["shot_45", "shot_357", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
 			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull",
 			"shot_308", "bolt_up", "bolt_back", "bolt_fwd", "bolt_down", "round_in", "scope_click"]:
 		var path := "res://assets/audio/%s.wav" % key
@@ -235,7 +248,17 @@ func register_weapon(root: Node3D, layer: int) -> void:
 		muzzle = root.find_child("Muzzle", true, false),
 		port = root.find_child("EjectionPort", true, false),
 		shroud = root.find_child("Shroud", true, false),
+		crane = root.find_child("Crane", true, false),
+		cylinder = root.find_child("Cylinder", true, false),
 	}
+	d.cases = []
+	if d.cylinder:
+		for i in 6:
+			var c := (d.cylinder as Node).find_child("Case%d" % i, true, false)
+			if c:
+				d.cases.append(c)
+	d.crane_rest = d.crane.rotation if d.crane else Vector3.ZERO
+	d.cyl_rest = d.cylinder.rotation if d.cylinder else Vector3.ZERO
 	d.slide_rot_rest = d.slide.rotation if d.slide else Vector3.ZERO
 	d.shroud_rest = d.shroud.position if d.shroud else Vector3.ZERO
 	d.slide_rest = d.slide.position if d.slide else Vector3.ZERO
@@ -313,13 +336,15 @@ func bind(item: InvItem) -> void:
 		mode = modes[0]
 	pump_gun = String(rig.anim) == "pump" or String(rig.anim) == "bolt"
 	bolt_gun = String(rig.anim) == "bolt"
+	revolver = String(rig.anim) == "revolver"
+	_crane = 0.0
 	_build_models()
 	dust_open = false
 	_charge = 1.0
 	_pump = 1.0
 	spent = false
 	reloading = false
-	slide_locked = not pump_gun and gun != null and gun.wpn_chamber == null and (gun.wpn_mag == null or gun.wpn_mag.mag_count == 0)
+	slide_locked = not pump_gun and not revolver and gun != null and gun.wpn_chamber == null and (gun.wpn_mag == null or gun.wpn_mag.mag_count == 0)
 	hammer_down = false
 	refresh()
 
@@ -330,7 +355,7 @@ func refresh() -> void:
 		_build_models()          # a part that changes the hands (rebuilds the models; parts go on below)
 	stats = WeaponDB.stats(gun) if gun else {}
 	if gun and stats.caliber != "":
-		ammo_types = AmmoDB.all_for(stats.caliber)
+		ammo_types = AmmoDB.all_fitting(stats.caliber)
 		selected = clampi(selected, 0, ammo_types.size() - 1)
 	sight = WeaponDB.sight(gun) if gun else {}
 	optic_node = null
@@ -452,7 +477,7 @@ func _process(delta: float) -> void:
 			_shots_in_burst = 0
 	elif Input.is_action_just_pressed("fire"):
 		_shots_in_burst = 0
-		if pump_gun and reloading:
+		if (pump_gun or revolver) and reloading:
 			_stop_loading = true          # tap fire to stop loading shells
 		else:
 			_try_fire(now)
@@ -484,6 +509,8 @@ func _process(delta: float) -> void:
 	if reloading:
 		if pump_gun:
 			_update_shells(delta)
+		elif revolver:
+			_update_revolver(delta)
 		else:
 			_update_reload(delta)
 	_animate(delta)
@@ -506,6 +533,8 @@ func _try_fire(now: float, auto := false) -> bool:
 			_play("dry_fire")
 		_notify("It won't fire: no %s." % ", ".join(stats.missing))
 		return false
+	if revolver:
+		return _fire_revolver(now)
 	if chambered == null or slide_locked or hammer_down or spent:
 		if not hammer_down:
 			_play("dry_fire")
@@ -695,7 +724,7 @@ func _shell_stacks() -> Array:
 	for grid: InvGrid in player.character.equipment.grids(false):
 		for e in grid.entries:
 			var it: InvItem = e.item
-			if it.def.is_ammo() and it.def.caliber == stats.get("caliber", ""):
+			if it.def.is_ammo() and AmmoDB.fits(String(stats.get("caliber", "")), it.def.caliber):
 				out.append({item = it, grid = grid})
 	return out
 
@@ -960,6 +989,9 @@ func _start_reload() -> void:
 	if pump_gun:
 		_start_shells()
 		return
+	if revolver:
+		_start_revolver()
+		return
 	if reloading or gun == null:
 		return
 	var best := _best_mag()
@@ -1039,6 +1071,16 @@ func charge() -> void:
 
 
 func _mag_check() -> void:
+	if revolver and has_mag:
+		var empty := mag_item.def.mag_capacity - mag_item.shells.size() - mag_item.fired
+		var names: Array[String] = []
+		for i in range(mag_item.shells.size() - 1, -1, -1):
+			names.append(mag_item.shells[i].short_name)
+		mag_check_text = "Cylinder: %d live, %d fired, %d empty\n%s" % [mag_item.shells.size(), mag_item.fired, empty,
+			("Next: " + ", ".join(names)) if not names.is_empty() else "Nothing to fire"]
+		mag_check_time = 2.5
+		changed.emit()
+		return
 	if pump_gun and has_mag:
 		var names: Array[String] = []
 		for i in range(mag_item.shells.size() - 1, -1, -1):
@@ -1066,6 +1108,161 @@ func _mag_check() -> void:
 	changed.emit()
 
 
+# ------------------------------------------------------------------ revolver
+
+## One pull of a double-action revolver: the cylinder turns a chamber and the hammer falls
+## on whatever is under it - a live round fires, an empty or a fired case just clicks.
+func _fire_revolver(now: float) -> bool:
+	if now - _last_shot < float(rig.get("da_interval", 0.3)):
+		return false
+	_last_shot = now
+	_cyl_target += float(rig.get("cyl_step", -60.0))
+	if not has_mag or mag_item.shells.is_empty():
+		_play("dry_fire")
+		_cycle = 0.0
+		return false
+	var ammo := mag_item.tube_pop()
+	mag_item.fired += 1
+	_shots_in_burst += 1
+	_shoot(ammo)
+	_cycle = 0.0
+	_flash_time = 0.07
+	shot_fired.emit(ammo)
+	changed.emit()
+	return true
+
+
+## Speedloaders in your rig and pockets with rounds in them that fit this gun.
+func speedloaders() -> Array:
+	var out: Array = []
+	if player == null or gun == null:
+		return out
+	for grid: InvGrid in player.character.equipment.grids(false):
+		for e in grid.entries:
+			var it: InvItem = e.item
+			if it.def.id == "speedloader_357" and not it.shells.is_empty() and AmmoDB.fits(String(stats.caliber), it.def.caliber):
+				out.append({item = it, grid = grid})
+	return out
+
+
+func _best_speedloader() -> Dictionary:
+	var best := {}
+	var score := -1
+	for e in speedloaders():
+		var it: InvItem = e.item
+		var sc := it.shells.size() * 10 + (5 if it.shells.back() == next_ammo() else 0)
+		if sc > score:
+			score = sc
+			best = e
+	return best
+
+
+func _start_revolver() -> void:
+	if reloading or gun == null or not has_mag:
+		return
+	var cyl := mag_item
+	var sl := _best_speedloader()
+	# A speedloader only helps if it brings more than the live rounds you'd dump.
+	if not sl.is_empty() and (sl.item as InvItem).shells.size() <= cyl.shells.size():
+		sl = {}
+	if sl.is_empty() and cyl.fired == 0 and (cyl.tube_full() or _next_shell_stack().is_empty()):
+		if cyl.tube_full():
+			_notify("The cylinder's full.")
+		else:
+			_notify("No %s rounds or speedloaders in your rig or pockets." % stats.caliber)
+		return
+	_rv_speed = sl
+	_rv_stage = 0
+	_rv_t = 0.0
+	_shell_t = 0.0
+	_stop_loading = false
+	reloading = true
+	reload_progress = 0.0
+	if player:
+		player.sprinting = false
+	_play("mag_out")
+
+
+func _update_revolver(delta: float) -> void:
+	_rv_t += delta
+	reload_progress += delta
+	var cyl := mag_item
+	match _rv_stage:
+		0:   # swinging out
+			if _rv_t >= 0.35:
+				_rv_stage = 1
+				_rv_t = 0.0
+		1:   # thumb on the ejector rod: out they come
+			if _rv_t >= float(rig.reload_empty) * 0.5:
+				var dump := not _rv_speed.is_empty()
+				for i in cyl.fired:
+					_drop_case()
+				cyl.fired = 0
+				if dump and not cyl.shells.is_empty():
+					_pocket_rounds(cyl.shells.duplicate())
+					for i in cyl.shells.size():
+						_drop_case()
+					cyl.shells.clear()
+				cyl._tube_sync()
+				_rv_stage = 2
+				_rv_t = 0.0
+				_shell_t = 0.0
+				changed.emit()
+		2:   # loading
+			if not _rv_speed.is_empty():
+				if _rv_t >= float(rig.get("speed_time", 0.7)):
+					var sl: InvItem = _rv_speed.item
+					while not sl.shells.is_empty() and not cyl.tube_full():
+						cyl.tube_push(sl.shells.pop_front())
+					sl._tube_sync()
+					_play("mag_in")
+					_rv_stage = 3
+					_rv_t = 0.0
+					changed.emit()
+			else:
+				_shell_t += delta
+				if _shell_t >= float(rig.reload):
+					_shell_t -= float(rig.reload)
+					if not cyl.tube_full():
+						var a := _take_loose()
+						if a:
+							cyl.tube_push(a)
+							_play("round_in")
+							changed.emit()
+				if _stop_loading or cyl.tube_full() or _next_shell_stack().is_empty():
+					_rv_stage = 3
+					_rv_t = 0.0
+		3:   # swing it shut
+			if _rv_t >= 0.3:
+				reloading = false
+				_play("slide_release")
+				changed.emit()
+
+
+## Live rounds punched out with the empties go back into your rig or pockets (a stack per load).
+func _pocket_rounds(list: Array) -> void:
+	var counts := {}
+	for a: AmmoType in list:
+		counts[a.id] = int(counts.get(a.id, 0)) + 1
+	var lost := 0
+	for id: String in counts:
+		var it := InvItem.rounds(id, counts[id])
+		var placed := false
+		for g: InvGrid in player.character.equipment.grids():
+			if g.auto_place(it):
+				placed = true
+				break
+		if not placed:
+			lost += int(counts[id])
+	if lost > 0:
+		_notify("No room for %d live rounds: they fell on the floor." % lost)
+
+
+## An empty case falling out of the swung-out cylinder.
+func _drop_case() -> void:
+	_eject_casing(false, true)
+
+
 # ------------------------------------------------------------------ animation + effects
 
 func _active_part() -> Dictionary:
@@ -1076,7 +1273,7 @@ func _active_part() -> Dictionary:
 
 
 func reload_pose() -> float:
-	if pump_gun:
+	if pump_gun or revolver:
 		return _load_k
 	if not reloading:
 		return 0.0
@@ -1090,7 +1287,10 @@ func reload_pose() -> float:
 
 func _animate(delta: float) -> void:
 	_advance_pump(delta)
-	_load_k = move_toward(_load_k, 1.0 if (pump_gun and reloading) else 0.0, delta * 5.0)
+	_load_k = move_toward(_load_k, 1.0 if ((pump_gun or revolver) and reloading) else 0.0, delta * 5.0)
+	if revolver:
+		_crane = move_toward(_crane, 1.0 if (reloading and _rv_stage < 3) else 0.0, delta / 0.3)
+		_cyl_angle = move_toward(_cyl_angle, _cyl_target, delta * 900.0)
 	_cycle = minf(1.0, _cycle + delta / float(rig.cycle))
 	_charge = minf(1.0, _charge + delta / CHARGE_TIME)
 	# Charging handle: pulled back over the first 45%, rides home with the bolt.
@@ -1151,7 +1351,26 @@ func _animate(delta: float) -> void:
 			var angles: Dictionary = rig.get("selector_angles", {"safe": 0.0, "semi": 90.0, "burst": 135.0, "auto": 180.0})
 			var ang := float(angles.get(mode, 90.0))
 			d.selector.rotation = d.selector_rest + Vector3(deg_to_rad(ang), 0, 0)
-		if d.hammer:
+		if revolver:
+			# Double action: the hammer rides back as the trigger's pulled and snaps down on the shot.
+			var cock := 0.0
+			if _cycle < 0.15:
+				cock = 1.0 - _cycle / 0.15
+			elif trigger_back and not reloading:
+				cock = 0.35
+			if d.hammer:
+				d.hammer.rotation = d.hammer_rest + Vector3(deg_to_rad(float(rig.get("hammer_cock", 40.0)) * cock), 0, 0)
+			if d.get("crane"):
+				var ck := smoothstep(0.0, 1.0, _crane)
+				d.crane.rotation = d.crane_rest + Vector3(0, 0, deg_to_rad(float(rig.get("crane_deg", 78.0)) * ck))
+			if d.get("cylinder"):
+				d.cylinder.rotation = d.cyl_rest + Vector3(0, 0, deg_to_rad(_cyl_angle))
+			var held := 0
+			if mag_item:
+				held = mag_item.shells.size() + mag_item.fired
+			for i in (d.cases as Array).size():
+				(d.cases[i] as Node3D).visible = i < held
+		elif d.hammer:
 			var down := hammer_down or (_cycle < 0.15 and not slide_locked)
 			d.hammer.rotation = d.hammer_rest + Vector3(deg_to_rad(-38.0) if down else 0.0, 0, 0)
 		if d.trigger:
@@ -1185,7 +1404,7 @@ func _play(key: String) -> void:
 	_audio.play()
 
 
-func _eject_casing(hull := false) -> void:
+func _eject_casing(hull := false, drop := false) -> void:
 	var port := _active_part().get("port") as Node3D
 	if port == null:
 		return
@@ -1246,6 +1465,8 @@ func _eject_casing(hull := false) -> void:
 	body.global_transform = Transform3D(Basis(cam_basis.z, PI / 2.0) * cam_basis, port.global_position)
 	body.linear_velocity = cam_basis.x * randf_range(1.8, 2.6) + cam_basis.y * randf_range(1.4, 2.0) \
 		+ cam_basis.z * 0.4 + player.velocity
+	if drop:          # out of a revolver's cylinder: they fall, with a little scatter
+		body.linear_velocity = Vector3(randf_range(-0.4, 0.4), randf_range(-1.5, -0.5), randf_range(-0.4, 0.4)) + player.velocity
 	body.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20))
 	var tinkled := [false]
 	body.body_entered.connect(func(_b):

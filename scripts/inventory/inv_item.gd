@@ -11,6 +11,7 @@ var gear: GearInstance          ## Wearable items.
 var mag_ammo: AmmoType          ## Magazines: what's loaded.
 var mag_count := 0
 var shells: Array[AmmoType] = []  ## Tube magazines: the shells in it, last loaded at the back (fed first).
+var fired := 0                     ## A revolver's cylinder: fired cases still in their chambers (they take room).
 var wpn_chamber: AmmoType       ## Guns: round in the chamber (null = empty).
 var mods: Dictionary = {}       ## Weapons/parts: slot name -> InvItem mounted there (the attachment tree).
 var wpn_mag: InvItem:           ## Guns: the magazine in the magazine slot (null = none).
@@ -62,6 +63,22 @@ static func glock30(ammo: AmmoType, rounds_in_mag := 10, chamber := true, mag_id
 	var it := create("glock30")
 	it.wpn_mag = magazine(ammo, rounds_in_mag, mag_id)
 	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
+## A Colt Python with `rounds` in its cylinder (the rest of the chambers empty).
+static func python(ammo: AmmoType, rounds := 6) -> InvItem:
+	var it := create("python")
+	for i in mini(rounds, it.wpn_mag.def.mag_capacity):
+		it.wpn_mag.tube_push(ammo)
+	return it
+
+
+## A loaded speedloader for the Python.
+static func speedloader(ammo: AmmoType, rounds := 6) -> InvItem:
+	var it := create("speedloader_357")
+	for i in mini(rounds, 6):
+		it.tube_push(ammo)
 	return it
 
 
@@ -136,7 +153,7 @@ static func bolt_rifle(ammo: AmmoType, rounds := 4, chamber := true) -> InvItem:
 
 ## Tube magazines: load one shell (it goes to the back, so it feeds first). False if full.
 func tube_push(ammo: AmmoType) -> bool:
-	if shells.size() >= def.mag_capacity:
+	if shells.size() + fired >= def.mag_capacity:
 		return false
 	shells.append(ammo)
 	_tube_sync()
@@ -159,7 +176,7 @@ func _tube_sync() -> void:
 
 
 func tube_full() -> bool:
-	return def.mag_tube and shells.size() >= def.mag_capacity
+	return def.mag_tube and shells.size() + fired >= def.mag_capacity
 
 
 static func rounds(ammo_id: String, amount: int) -> InvItem:

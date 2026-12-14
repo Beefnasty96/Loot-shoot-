@@ -115,6 +115,29 @@ const WEAPONS := {
 			magazine = {accepts = ["beretta_9"], magazine = true},
 		},
 	},
+	"python": {
+		name = "Colt Python", kind = "pistol", slot = "sidearm", caliber = ".357 Magnum", action = "revolver", modes = ["semi"], rpm = 0,
+		barrel_in = 6.0, weight = 1.36, size = Vector2i(3, 2), ergo = 50, recoil = 1.0, moa = 2.0,
+		scene = "res://assets/weapons/python/python.glb", sound = "shot_357", value = 2400,
+		description = "Colt's .357 Magnum revolver (the 2020 Python): 6 in vent-rib barrel with the full underlug, six shots, double action. Takes .38 Special too. Swing the cylinder out to reload: a speedloader, or a round at a time.",
+		rig = {
+			anim = "revolver", travel = 0.0, cycle = 0.32, reload = 0.85, reload_empty = 0.75, speed_time = 0.7,
+			crane_deg = 78.0, cyl_step = -60.0, hammer_cock = 42.0, da_interval = 0.3,
+			mag_axis = Vector3(0.0, -1.0, 0.0), mag_drop = 0.0, zero_m = 22.86, zero_ammo = "357_1_jhp125",
+			casing = Vector2(0.0048, 0.033), flash = 0.16,
+			recoil_k = 0.62, view_kick = 1.0 / 3.0, bloom = 0.55, sight_hold = 0.1, hip_spread = 1.7, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.075, -0.065, -0.24), hip_rot = Vector3(2.0, 4.0, -3.0),
+				aim = Vector3(0.0, -0.0186, -0.44), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.07, 0.05, 0.05), reload_rot = Vector3(60.0, 45.0, -20.0), kick_pos = Vector3(0.0, 0.012, 0.055), kick_rot = 18.0,
+				arms = "res://assets/viewmodels/arms/arms_python.glb",
+			},
+			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.075, 0.07), right = Vector3(0.006, -0.095, 0.13), left = Vector3(-0.035, -0.11, 0.11)},
+		},
+		slots = {
+			magazine = {accepts = ["cyl_python"], magazine = true, required = true, default = "cyl_python"},
+		},
+	},
 	"m4a1": {
 		name = "M4A1 carbine", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 800,
 		barrel_in = 14.5, weight = 2.95, size = Vector2i(5, 2), ergo = 52, recoil = 1.0, moa = 1.5,   # barrel; ammo adds its own (M855: ~3.4 MOA total)
@@ -540,7 +563,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or

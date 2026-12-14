@@ -406,6 +406,21 @@ def m9():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def python():
+    """The Colt Python from the left side (3x2), and a loaded speedloader (1x1)."""
+    for glb, out, fp, view in [("python.glb", "python", (3, 2), (1, 0.0, 0.06)),
+                               ("speedloader_357.glb", "speedloader_357", (1, 1), (1, 0.6, 0.4))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "python", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def r700():
     """The Remington 700 from the right side (6x2), from r700_build.py's glb."""
     sc = reset()
@@ -445,6 +460,8 @@ if __name__ == "__main__":
         parts(GLOCKPARTS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m9":
         m9()
+    elif len(sys.argv) > 2 and sys.argv[2] == "python":
+        python()
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":
         mac10()
         parts(MAC10PARTS)
@@ -465,6 +482,7 @@ if __name__ == "__main__":
         glock30()
         parts(GLOCKPARTS)
         m9()
+        python()
         akm()
         parts(AKPARTS)
         ump45()

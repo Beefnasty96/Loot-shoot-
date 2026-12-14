@@ -774,7 +774,7 @@ func _merge_kind(other: InvItem) -> String:
 		return "stack"
 	if other.def.is_weapon() and (_held.def.is_mag() or _held.def.is_part()) and not _slot_for(other, _held).is_empty():
 		return "fit"
-	if _held.def.is_ammo() and _tube_of(other) and _tube_of(other).def.caliber == _held.def.caliber and not _tube_of(other).tube_full():
+	if _held.def.is_ammo() and _tube_of(other) and AmmoDB.fits(_tube_of(other).def.caliber, _held.def.caliber) and not _tube_of(other).tube_full():
 		return "tube"
 	if _held.def.is_ammo() and other.def.is_mag() and not other.def.mag_tube and other.def.caliber == _held.def.caliber \
 			and other.mag_count < other.def.mag_capacity and (other.mag_count == 0 or other.mag_ammo.id == _held.def.ammo_id):
@@ -782,10 +782,13 @@ func _merge_kind(other: InvItem) -> String:
 	return ""
 
 
-## A shotgun's tube magazine (null for anything else).
+## A gun's tube magazine (a shotgun's tube, a rifle's box, a revolver's cylinder), or a
+## speedloader on its own (null for anything else).
 func _tube_of(it: InvItem) -> InvItem:
 	if it and it.def.is_firearm() and it.wpn_mag and it.wpn_mag.def.mag_tube:
 		return it.wpn_mag
+	if it and it.def.is_mag() and it.def.mag_tube and it.def.id == "speedloader_357":
+		return it
 	return null
 
 
@@ -797,7 +800,7 @@ func _load_tube(gun: InvItem) -> void:
 	while _held.count > 0 and tube.tube_push(ammo):
 		_held.count -= 1
 		n += 1
-	_flash("Loaded %d x %s into the tube." % [n, ammo.display_name])
+	_flash("Loaded %d x %s into the %s." % [n, ammo.display_name, "speedloader" if gun.def.id == "speedloader_357" else ("cylinder" if tube.def.id == "cyl_python" else "tube")])
 	if _held.count <= 0:
 		_held = null
 	_gun_changed(gun)
@@ -823,7 +826,7 @@ func _drop_any() -> void:
 	if t.kind == "wslot" and _held.def.is_ammo():
 		var gw := (t.eq as Equipment).get_weapon(t.slot)
 		var tube := _tube_of(gw)
-		if tube and tube.def.caliber == _held.def.caliber and not tube.tube_full():
+		if tube and AmmoDB.fits(tube.def.caliber, _held.def.caliber) and not tube.tube_full():
 			_load_tube(gw)
 			return
 	if t.kind == "wslot" and (_held.def.is_mag() or _held.def.is_part()):

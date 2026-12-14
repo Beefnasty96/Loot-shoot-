@@ -494,7 +494,15 @@ func _process(_delta: float) -> void:
 		var chamber := " + 1" if f.chambered else " + 0"
 		_ammo_big.text = mag + chamber
 		var lines := []
-		if f.pump_gun:
+		if f.revolver and f.has_mag:
+			var cyl: InvItem = f.mag_item
+			_ammo_big.text = "%d / %d" % [cyl.shells.size(), cyl.def.mag_capacity]
+			lines.append("Cylinder: %s" % (("next " + cyl.shells.back().display_name) if not cyl.shells.is_empty() else "empty"))
+			if cyl.fired > 0:
+				lines.append("%d fired case%s in it" % [cyl.fired, "" if cyl.fired == 1 else "s"])
+			lines.append("Load:  <  %s  >  (%d loose, %d speedloader%s)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo()),
+				f.speedloaders().size(), "" if f.speedloaders().size() == 1 else "s"])
+		elif f.pump_gun:
 			lines.append("Chamber: %s" % (("empty case" if f.bolt_gun else "empty hull") if f.spent else f.current_ammo_name()))
 			lines.append("%s: %s" % ["Magazine" if f.bolt_gun else "Tube", ("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"])
 			lines.append("Load:  <  %s  >  (%d loose)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo())])
@@ -513,7 +521,7 @@ func _process(_delta: float) -> void:
 			var sel := ("   [%s]" % f.mode.to_upper()) if modes.size() > 1 else ""
 			lines.push_front(f.gun.def.display_name + sel + ("   [LIGHT ON]" if f.light_on else ""))
 		if f.reloading:
-			lines.push_front("LOADING" if f.pump_gun else "RELOADING")
+			lines.push_front("LOADING" if (f.pump_gun or f.revolver) else "RELOADING")
 		elif f.slide_locked:
 			lines.push_front(("BOLT" if f.rig.anim == "rifle" else "SLIDE") + " LOCKED - reload")
 		_ammo_info.text = "\n".join(lines)

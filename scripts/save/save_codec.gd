@@ -18,7 +18,8 @@ static func item_to(it: InvItem) -> Dictionary:
 	if it.def.mag_tube or not it.shells.is_empty():      # a tube, or a side saddle's shells
 		d.shells = it.shells.map(func(a: AmmoType): return a.id)
 	if it.def.mag_tube:
-		pass
+		if it.fired > 0:
+			d.fired = it.fired             # a revolver's empties, still in the cylinder
 	elif it.def.is_mag():
 		d.rounds = it.mag_count
 		if it.mag_ammo:
@@ -51,6 +52,7 @@ static func item_from(d: Dictionary) -> InvItem:
 		if a:
 			it.shells.append(a)
 	if def.mag_tube:
+		it.fired = clampi(int(d.get("fired", 0)), 0, def.mag_capacity)
 		it._tube_sync()
 	elif def.is_mag():
 		it.mag_ammo = AmmoDB.get_ammo(String(d.get("ammo", "")))
