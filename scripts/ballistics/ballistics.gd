@@ -217,7 +217,35 @@ func _interact(b: Bullet, hit: Dictionary) -> Dictionary:
 	var incidence := rad_to_deg(asin(clampf(-dir.dot(normal), 0.0, 1.0)))  # 0 = grazing, 90 = square
 	var crit: float = props.ricochet * ammo.ricochet_factor
 
-	if props.hard and ammo.disintegrates_on_hard:
+	# Armour: a plate in the way meets the round first (Armor). Stopped: blunt trauma
+	# only. Through: it goes on into the body, slower (and tumbling, after a hard plate).
+	var plate_stop := false
+	if hitbox and hitbox.receiver:
+		var ph := Armor.plate_hit(hitbox, p, dir)
+		if not ph.is_empty():
+			var ar := Armor.resolve(ph, ammo, speed, e_in)
+			info.armor = ar
+			if ar.stopped:
+				plate_stop = true
+			else:
+				speed *= float(ar.speed_factor)
+				b.vel = dir * speed
+				if ar.hard:
+					if ammo.yaws():
+						b.yawed = true
+					if ammo.construction in [AmmoType.Construction.JHP, AmmoType.Construction.LEAD]:
+						b.deformed = true
+				e_in = ammo.energy_j(speed) * b.mass_frac
+				info.speed_plate = speed
+
+	if plate_stop:
+		info.result = "plate"
+		info.material = info.armor.fx
+		var none: Array[Dictionary] = []
+		info.organs = none
+		b.alive = false
+		out.stop_pos = p
+	elif props.hard and ammo.disintegrates_on_hard:
 		info.result = "disintegrated"
 		b.alive = false
 	elif crit > 0.0 and incidence < crit and randf() < (1.0 - incidence / crit) * 1.3:
@@ -298,7 +326,12 @@ func _interact(b: Bullet, hit: Dictionary) -> Dictionary:
 	# Momentum handed to what was hit (kg·m/s): what the bullet lost, along its path.
 	info.momentum = ammo.mass_kg() * b.mass_frac * maxf(0.0, speed - info.speed_out)
 	info.wound_ratio = _wound_ratio(b) if info.result != "ricochet" else 1.0
-	if hitbox and hitbox.receiver and info.result != "ricochet":
+	if plate_stop:
+		info.deposited = info.energy_in       # all of it into the plate (and the body behind it)
+		info.damage = float(info.armor.blunt)
+		info.wound_ratio = 1.0
+		hitbox.receiver.take_hit(info)
+	elif hitbox and hitbox.receiver and info.result != "ricochet":
 		info.damage = DamageModel.damage_for(info.deposited, info.wound_ratio)
 		hitbox.receiver.take_hit(info)
 	fx.spawn(info)

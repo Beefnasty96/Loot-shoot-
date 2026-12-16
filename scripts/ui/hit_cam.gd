@@ -215,7 +215,7 @@ func on_impact(info: Dictionary) -> void:
 		ammo = info.ammo, speed_in = info.speed_in, speed_out = info.get("speed_out", 0.0), distance = info.distance,
 		thickness_mm = info.thickness_mm, depth_mm = info.depth_mm, organs = info.get("organs", []),
 		damage = info.damage, expanded = info.expanded, fragmented = info.fragmented, yaw = info.yaw,
-		deformed = info.deformed, barriers = _barriers.get(bid, []).duplicate()})
+		deformed = info.deformed, barriers = _barriers.get(bid, []).duplicate(), armor = info.get("armor", {}).duplicate()})
 	_pending_t = GATHER
 
 
@@ -428,12 +428,18 @@ func _text_for(shot: Dictionary) -> Dictionary:
 		elif r.has_method("downed") and r.downed():
 			status = "DOWN"
 			col = Color(1.0, 0.6, 0.15)
-	var title := "%s  —  %s" % [" / ".join(zones), status]
 	var f: Dictionary = segs[0]
 	var last: Dictionary = segs[-1]
 	for s: Dictionary in segs:
 		if s.bullet == f.bullet:
 			last = s
+	var plate_held := true            # every hit this time was stopped by a plate
+	for s: Dictionary in segs:
+		plate_held = plate_held and s.result == "plate"
+	if plate_held and status == "HIT":
+		status = "PLATE"
+		col = Color(0.55, 0.78, 1.0)
+	var title := "%s  —  %s" % [" / ".join(zones), status]
 	var a: AmmoType = f.ammo
 	var lines: Array[String] = []
 	var spd := "%s ft/s" % _n(AmmoType.ms_to_fps(f.speed_in))
@@ -453,6 +459,18 @@ func _text_for(shot: Dictionary) -> Dictionary:
 			lines.append("Stopped inside after %s" % Units.inches(through))
 		"ricochet":
 			lines.append("Glanced off")
+		"plate":
+			lines.append("Stopped by the plate")
+	var ar: Dictionary = f.get("armor", {})
+	if not ar.is_empty():
+		var plate := "Level %s %s plate (%s)" % [ar.level, {aramid = "soft", steel = "steel", pe = "polyethylene", ceramic = "ceramic"}[ar.material], ar.side]
+		var wear := "%d%% → %d%%" % [roundi(ar.cond_before * 100.0), roundi(ar.cond_after * 100.0)]
+		if ar.stopped:
+			lines.append("[color=#8cf]%s held: blunt trauma only[/color]  [color=#aab]plate %s[/color]" % [plate, wear])
+			if not (ar.spall as Dictionary).is_empty():
+				lines.append("[color=#fa6]Spall off the steel into the %s[/color]" % String(ar.spall.zone).replace("_l", " (L)").replace("_r", " (R)").replace("arm", "arm"))
+		else:
+			lines.append("[color=#f96]Through the %s%s[/color]  [color=#aab]plate %s[/color]" % [plate, ": worn out" if ar.worn_out else "", wear])
 	var flags: Array[String] = []
 	if f.expanded:
 		flags.append("expanded")
@@ -469,9 +487,12 @@ func _text_for(shot: Dictionary) -> Dictionary:
 		for e: Array in f.barriers:
 			bs.append(("%s (%s)" % [String(e[0]).replace("_", " "), Units.inches(e[1])]) if e[2] == "penetrated" else "a ricochet off %s" % String(e[0]).replace("_", " "))
 		lines.append("[color=#aab]First through:[/color] " + ", ".join(bs))
-	lines.append(", ".join(organs) if not organs.is_empty() else "[color=#aab]No organs or bones hit[/color]")
+	if not plate_held:
+		lines.append(", ".join(organs) if not organs.is_empty() else "[color=#aab]No organs or bones hit[/color]")
 	lines.append("[color=#aab]Damage: %d HP[/color]" % roundi(dmg))
 	var line := "%s  —  %s   %s at %s" % [" / ".join(zones), status, a.short_name if a else "?", Units.feet(f.distance)]
+	if not ar.is_empty():
+		line += "   [%s %s]" % [ar.level, "held" if ar.stopped else "through"]
 	return {title = title, color = col, body = "\n".join(lines), line = line}
 
 

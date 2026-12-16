@@ -52,8 +52,8 @@ func spawn(info: Dictionary) -> void:
 		if not person and pane == null:
 			_decal(info.exit_pos, dir, info.collider, props.fx, 1.3)
 			_puff(info.exit_pos, dir, props, 0.6)
-	if not person:
-		_puff(pos, normal, props, 1.0)
+	if not person or result == "plate":
+		_puff(pos, normal, props, 0.7 if person else 1.0)   # a plate stop: its dust or sparks, no blood
 	_sound("ricochet" if result == "ricochet" else String(props.fx), pos)
 	var fixture: Object = info.collider.get_meta("light_fixture") if is_instance_valid(info.collider) and info.collider.has_meta("light_fixture") else null
 	var target: Object = info.collider.get_meta("shot_target") if is_instance_valid(info.collider) and info.collider.has_meta("shot_target") else null

@@ -12,6 +12,7 @@ var mag_ammo: AmmoType          ## Magazines: what's loaded.
 var mag_count := 0
 var shells: Array[AmmoType] = []  ## Tube magazines: the shells in it, last loaded at the back (fed first).
 var fired := 0                     ## A revolver's cylinder: fired cases still in their chambers (they take room).
+var condition := 1.0               ## Armour plates: 1 new, worn down by every hit it takes (see Armor).
 var wpn_chamber: AmmoType       ## Guns: round in the chamber (null = empty).
 var mods: Dictionary = {}       ## Weapons/parts: slot name -> InvItem mounted there (the attachment tree).
 var wpn_mag: InvItem:           ## Guns: the magazine in the magazine slot (null = none).
@@ -230,6 +231,8 @@ func contains_grid(grid: InvGrid) -> bool:
 
 
 func label() -> String:
+	if def.is_plate():
+		return "%d%%" % roundi(condition * 100.0)
 	if def.is_mag():
 		return "%d/%d" % [mag_count, def.mag_capacity]
 	if def.is_firearm():
@@ -241,6 +244,8 @@ func label() -> String:
 
 func info() -> String:
 	var lines := [def.display_name]
+	if def.is_plate():
+		lines.append(Armor.plate_info(self))
 	if def.is_mag():
 		lines.append("%d / %d  %s" % [mag_count, def.mag_capacity, mag_ammo.display_name if mag_ammo and mag_count > 0 else "empty"])
 	elif def.is_firearm():

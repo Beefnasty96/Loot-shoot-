@@ -1,7 +1,7 @@
 """Builds wearable test gear that fits the base body.
 
-Usage:  python3 gear_build.py <body.blend> <gear_dir>
-Writes <gear_dir>/<id>/<id>.glb and <id>_detail.png for each item.
+Usage:  python3 gear_build.py <body.blend> <gear_dir> [id ...]
+Writes <gear_dir>/<id>/<id>.glb and <id>_detail.png for each item (or just the ids given).
 
 Two kinds of gear:
 - SKINNED (clothes): made from the body's own surface (selected regions + height
@@ -131,8 +131,20 @@ def paint_backpack(P, n):
     return np.stack([np.clip(r, 0, 1), g], 1)
 
 
+def paint_carrier(P, n):
+    """Plate carriers: MOLLE rows across the plate bags; G = the shoulder pads (second colour)."""
+    x, y, z = P.T
+    r = 0.8 + 0.12 * (n[2] * 0.5 + 0.5) + rng_noise(len(P), 10, 0.02)
+    bag = (np.abs(x) < 0.14) & (z > 1.12) & (z < 1.5)
+    r -= 0.22 * bag * (np.abs((z * 39.4) % 1 - 0.5) < 0.09) * (np.abs(n[1]) > 0.6)   # 1 in rows of webbing
+    r -= 0.18 * (np.abs(np.abs(x) - 0.137) < 0.004) * bag                            # bag edge seams
+    g = ((z > 1.488) & (np.abs(x) > 0.05)).astype(np.float32)          # shoulder pads (second colour)
+    return np.stack([np.clip(r, 0, 1), g], 1)
+
+
 PAINTERS = {"tshirt": paint_tshirt, "jacket": paint_jacket, "pants": paint_pants, "boots": paint_boots,
-            "gloves": paint_gloves, "beanie": paint_beanie, "vest": paint_vest, "cap": paint_cap, "backpack": paint_backpack}
+            "gloves": paint_gloves, "beanie": paint_beanie, "vest": paint_vest, "cap": paint_cap, "backpack": paint_backpack,
+            "plate_carrier": paint_carrier, "plate_carrier_lp": paint_carrier}
 
 
 # ----------------------------------------------------------------- build helpers
@@ -270,6 +282,75 @@ def build_backpack():
     return ob
 
 
+# Plate carriers. The chest plane of the base body: front y -0.133, back y +0.150 (z 1.15-1.47).
+FRONT_Y = -0.136
+BACK_Y = 0.152
+
+
+def build_carrier(rig, item_id, full):
+    """A plate carrier: front and back plate bags (flat, square-edged boxes that ride the
+    Chest bone, sized for 10 x 12 in plates), shoulder straps and a cummerbund made from
+    the body's own surface (so they bend with it). `full`: three rifle-magazine pouches
+    and an admin pouch on the front, a wider cummerbund; otherwise a slick low-profile
+    carrier."""
+    # Straps and cummerbund: torso faces, pushed out.
+    src = bpy.data.objects["Body_torso"]
+    band = src.copy()
+    band.data = src.data.copy()
+    bpy.context.scene.collection.objects.link(band)
+    cz = (1.10, 1.25) if full else (1.13, 1.21)
+    bm = bmesh.new()
+    bm.from_mesh(band.data)
+
+    def keep(c):
+        strap = c.z > 1.42 and 0.05 < abs(c.x) < 0.13
+        cumm = cz[0] < c.z < cz[1] and abs(c.x) > 0.1
+        return strap or cumm
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * 0.018
+    bm.to_mesh(band.data)
+    bm.free()
+    # Plate bags and pouches: boxes, all on the Chest bone.
+    bm = bmesh.new()
+
+    def box(x0, x1, y0, y1, z0, z1, bevel=0.004):
+        r = bmesh.ops.create_cube(bm, size=1.0)
+        vs = r["verts"]
+        for v in vs:
+            v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0)))
+        if bevel:
+            bmesh.ops.bevel(bm, geom=[e for e in bm.edges if all(v in vs for v in e.verts)], offset=bevel, segments=1, affect="EDGES")
+
+    t = 0.042 if full else 0.034                               # bag thickness (plate + cordura)
+    box(-0.138, 0.138, FRONT_Y - t, FRONT_Y, 1.14, 1.485)      # front plate bag
+    box(-0.138, 0.138, BACK_Y, BACK_Y + t, 1.13, 1.475)        # back plate bag
+    if full:
+        for cx in (-0.078, 0.0, 0.078):                        # rifle magazine pouches
+            box(cx - 0.034, cx + 0.034, FRONT_Y - t - 0.04, FRONT_Y - t + 0.002, 1.14, 1.29, 0.005)
+        box(-0.07, 0.07, FRONT_Y - t - 0.022, FRONT_Y - t + 0.002, 1.31, 1.4, 0.004)   # admin pouch
+        box(-0.12, 0.12, BACK_Y + t - 0.002, BACK_Y + t + 0.012, 1.42, 1.465)        # drag handle
+    me = bpy.data.meshes.new(item_id + "_bags")
+    bm.to_mesh(me)
+    bm.free()
+    bags = bpy.data.objects.new(item_id + "_bags", me)
+    bpy.context.scene.collection.objects.link(bags)
+    grp = bags.vertex_groups.new(name="Chest")
+    grp.add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    select_only(band, bags)
+    bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.name = ob.data.name = item_id
+    ob.data.materials.clear()
+    ob.data.materials.append(make_material(item_id))
+    for p in ob.data.polygons:
+        p.use_smooth = False
+    smart_uv(ob)
+    return ob
+
+
 def export(objs, item_id, with_rig):
     folder = os.path.join(OUT, item_id)
     os.makedirs(folder, exist_ok=True)
@@ -283,13 +364,26 @@ def export(objs, item_id, with_rig):
 def main():
     bpy.ops.wm.open_mainfile(filepath=BODY)
     rig = bpy.data.objects["HumanRig"]
+    only = set(sys.argv[3:])
+    for item_id, full in (("plate_carrier", True), ("plate_carrier_lp", False)):
+        if only and item_id not in only:
+            continue
+        ob = build_carrier(rig, item_id, full)
+        write_detail(ob, item_id)
+        export([ob, rig], item_id, True)
+        print(f"{item_id:<9} skinned {sum(len(p.vertices) - 2 for p in ob.data.polygons):>5} tris")
+        bpy.data.objects.remove(ob)
     for item_id, regions, zlim, inflate, xlim in SKINNED:
+        if only and item_id not in only:
+            continue
         ob = build_skinned(rig, item_id, regions, zlim, inflate, xlim)
         write_detail(ob, item_id)
         export([ob, rig], item_id, True)
         print(f"{item_id:<9} skinned {sum(len(p.vertices) - 2 for p in ob.data.polygons):>5} tris")
         bpy.data.objects.remove(ob)
     for item_id, builder in (("cap", build_cap), ("backpack", build_backpack)):
+        if only and item_id not in only:
+            continue
         ob = builder()
         write_detail(ob, item_id)
         export([ob], item_id, False)

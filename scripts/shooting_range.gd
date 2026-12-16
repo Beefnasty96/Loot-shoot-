@@ -34,6 +34,7 @@ func _ready() -> void:
 	_build_dummies()
 	_build_civilians()
 	_build_supply()
+	_build_armor()
 
 	player = Player.new()
 	player.name = "Player"
@@ -384,6 +385,45 @@ func _build_civilians() -> void:
 		add_child(n)
 		n.randomize_person(rng)
 	_label("LOOT TEST - shoot them, then search the bodies (A)", Vector3(13.9, 2.4, 11.5), 44)
+
+
+## Armour: a locker with both carriers and two plates of each level, and a row of
+## people in plate carriers (front and back plates), one per level, to shoot at.
+func _build_armor() -> void:
+	var locker := LootContainer.new("Armour locker", 12, 12)
+	locker.position = Vector3(-6.6, 0.45, 17.2)
+	locker.set_meta("material", "sheet_metal")
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.4, 0.9, 0.8)
+	mesh.mesh = box
+	mesh.material_override = _checker_material(Color(0.25, 0.27, 0.3), Color(0.22, 0.24, 0.27), 0.25)
+	locker.add_child(mesh)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	cs.shape = shape
+	locker.add_child(cs)
+	add_child(locker)
+	_label("ARMOUR", Vector3(-6.6, 1.3, 17.2), 40)
+	locker.add(InvItem.create("plate_carrier"))
+	locker.add(InvItem.create("plate_carrier_lp"))
+	for pid: String in Armor.PLATES:
+		for i in 2:
+			locker.add(InvItem.create(pid))
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var i := 0
+	for pid: String in Armor.PLATES:
+		var n := Npc.new()
+		n.position = Vector3(1.0 + i * 2.0, 0.0, 11.5)
+		n.rotation.y = PI  # face the spawn
+		add_child(n)
+		n.randomize_person(rng)
+		Armor.dress(n.model.equipment, rng, pid, pid)
+		n.set_meta("plate_test", pid)
+		_label("PLATE TEST\nLevel %s" % Armor.PLATES[pid].level, Vector3(1.0 + i * 2.0, 2.3, 11.5), 40)
+		i += 1
 
 
 func _mag8() -> InvItem:

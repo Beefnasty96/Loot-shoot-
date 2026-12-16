@@ -254,6 +254,9 @@ func _act_wounded(delta: float) -> void:
 func take_hit(info: Dictionary) -> void:
 	var dir: Vector3 = info.get("direction", -global_transform.basis.z)
 	var push := hit_impulse(info)
+	if info.get("result", "") == "plate":
+		_plate_hit(info, dir, push)
+		return
 	var wound: Dictionary = info.wound if info.has("wound") else DamageModel.make_wound(info)
 	damage.add_wound(wound)
 	Ballistics.blood.hit(info, wound)
@@ -271,6 +274,23 @@ func take_hit(info: Dictionary) -> void:
 	# Stagger: the whole body, so lighter people (and lighter loads) get moved more.
 	model.react(info.zone, dir, clampf(push / model.segment_mass_kg(info.bone) * 1.5, 0.05, 1.5))
 	pain = clampf(pain + info.damage / 40.0, 0.0, 1.0)
+	var mass := model.total_mass_kg()
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	_stagger += global_transform.basis.inverse() * flat * (push / mass) * 8.0
+
+
+## A round stopped by their plate: no hole, just the blow (blunt trauma, a jolt, pain)
+## and, off steel, maybe spall in an arm or the neck.
+func _plate_hit(info: Dictionary, dir: Vector3, push: float) -> void:
+	if dead:
+		model.apply_ragdoll_impulse(dir * push, info.position, info.bone)
+		return
+	damage.plate_effects(info)
+	if damage.dead:
+		die(dir * push, info.position, info.bone)
+		return
+	model.react(info.zone, dir, clampf(push / model.segment_mass_kg(info.bone) * 1.5, 0.05, 1.5))
+	pain = clampf(pain + 0.15 + info.damage / 30.0, 0.0, 1.0)
 	var mass := model.total_mass_kg()
 	var flat := Vector3(dir.x, 0.0, dir.z)
 	_stagger += global_transform.basis.inverse() * flat * (push / mass) * 8.0

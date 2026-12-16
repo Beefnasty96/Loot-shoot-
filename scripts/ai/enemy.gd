@@ -32,6 +32,7 @@ const RUN := 4.0
 const SNEAK := 1.1                  ## Crouch-walking pace (m/s)
 const CROUCH_DROP := 0.6            ## How much lower their eyes (and gun) sit when crouched
 
+const ARMOR_CHANCE := 0.35         ## Share of hostiles in a plate carrier (Armor.dress rolls the plates).
 var weapon := "pistol"             ## "pistol" or "knife"
 var role := "holder"               ## "holder" holds a spot; "pusher" hunts
 var post: Vector3                  ## Where they start / return to.
@@ -117,6 +118,12 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 	role = as_role
 	randomize_person(rng)
 	_hostile_rids = hitbox_rids()
+	# About a third wear a plate carrier (their own generator, seeded from the level's
+	# without drawing from it, so generated layouts don't change).
+	var arng := RandomNumberGenerator.new()
+	arng.seed = hash(str(rng.state) + "armour")
+	if arng.randf() < ARMOR_CHANCE:
+		Armor.dress(model.equipment, arng)
 	if weapon == "pistol":
 		var loads := [AmmoDB.get_ammo("45_1_fmj230"), AmmoDB.get_ammo("45_2_jhp230"), AmmoDB.get_ammo("45_3_jhp185p")]
 		var load_type: AmmoType = loads[rng.randi() % loads.size()]
