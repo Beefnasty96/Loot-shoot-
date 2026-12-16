@@ -25,6 +25,8 @@ GEAR = {
     "vest": ((3, 3), (0.2, -1, 0.15), (0.5, 0.4, 0.27), False),
     "cap": ((2, 1), (0.6, -1, 0.4), (0.16, 0.2, 0.33), False),
     "backpack": ((4, 4), (-0.4, 1, 0.25), (0.62, 0.53, 0.38), False),
+    "plate_carrier": ((3, 3), (0.35, -1, 0.2), (0.5, 0.4, 0.27), False),
+    "plate_carrier_lp": ((3, 3), (0.35, -1, 0.2), (0.12, 0.12, 0.13), False),
 }
 
 
@@ -107,27 +109,33 @@ def frame_and_render(sc, objs, view, footprint, path):
     print("icon", os.path.basename(path))
 
 
+def gear_icon(gid):
+    """One gear item's icon, rendered from its glb."""
+    fp, view, color, half = GEAR[gid]
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "gear", gid, gid + ".glb"))
+    for o in [o for o in sc.objects if o.type == "MESH" and o.name.startswith("Icosphere")]:
+        bpy.data.objects.remove(o)  # the importer's bone-display shape
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    for o in meshes:
+        o.modifiers.clear()
+        o.parent = None
+        if half:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x < 0], context="VERTS")
+            bm.to_mesh(o.data)
+            bm.free()
+        tint(o, color, os.path.join(ROOT, "assets", "gear", gid, gid + "_detail.png"))
+    for o in [o for o in sc.objects if o.type == "ARMATURE"]:
+        bpy.data.objects.remove(o)
+    frame_and_render(sc, meshes, view, fp, os.path.join(OUT, gid + ".png"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for gid, (fp, view, color, half) in GEAR.items():
-        sc = reset()
-        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "gear", gid, gid + ".glb"))
-        for o in [o for o in sc.objects if o.type == "MESH" and o.name.startswith("Icosphere")]:
-            bpy.data.objects.remove(o)  # the importer's bone-display shape
-        meshes = [o for o in sc.objects if o.type == "MESH"]
-        for o in meshes:
-            o.modifiers.clear()
-            o.parent = None
-            if half:
-                bm = bmesh.new()
-                bm.from_mesh(o.data)
-                bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x < 0], context="VERTS")
-                bm.to_mesh(o.data)
-                bm.free()
-            tint(o, color, os.path.join(ROOT, "assets", "gear", gid, gid + "_detail.png"))
-        for o in [o for o in sc.objects if o.type == "ARMATURE"]:
-            bpy.data.objects.remove(o)
-        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, gid + ".png"))
+        gear_icon(gid)
 
     # Magazine: the Magazine part of the 1911.
     sc = reset()
@@ -435,7 +443,11 @@ def r700():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[2] == "optics":
+    if len(sys.argv) > 2 and sys.argv[2] == "gear":
+        os.makedirs(OUT, exist_ok=True)
+        for gid in sys.argv[3:] or list(GEAR):
+            gear_icon(gid)
+    elif len(sys.argv) > 2 and sys.argv[2] == "optics":
         parts(OPTICS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m4parts":
         parts(M4PARTS)

@@ -137,6 +137,16 @@ static func make_wound(info: Dictionary, rng := RandomNumberGenerator.new()) -> 
 	return {zone = zone, bone = info.get("bone", ""), rate = rate, heavy = heavy, through = through, lost = 0.0}
 
 
+## A round stopped by armour: blunt trauma to the zone behind the plate (no wound), and
+## steel spall (info.armor.spall: a small bleeding cut in an arm or the neck).
+func plate_effects(info: Dictionary) -> void:
+	apply(info.zone, info.damage)
+	var sp: Dictionary = info.get("armor", {}).get("spall", {})
+	if not sp.is_empty():
+		add_wound({zone = sp.zone, bone = "", rate = sp.rate, heavy = false, through = false, lost = 0.0, spall = true})
+		apply(sp.zone, sp.damage)
+
+
 ## Skin-surface blood supply for cuts (slashes bleed from skin and muscle, not deep organs).
 const SKIN_VASCULAR := {head = 1.7, thorax = 0.8, stomach = 0.8, arm_l = 1.0, arm_r = 1.0, leg_l = 0.9, leg_r = 0.9}
 ## Chance per cm of cut depth (slash, at 2 cm) that a slash opens a vessel: throat, wrists, inner thigh.

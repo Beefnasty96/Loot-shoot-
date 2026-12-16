@@ -244,3 +244,35 @@ for key, (bc, shape, case_len) in WHEELGUN.items():
             if shape == "soft":
                 d.chord(S(x - 3.5, top, x + 3.5, top + 9), 180, 360, fill=(130, 125, 120))
     save(img, "ammo_" + key)
+
+# ---------------------------------------------------------------- armour plates (2x3: 10 x 12 in, shooter's cut)
+# Front view: the top corners cut away for the arms; colour by material; level and
+# material marked on the label. Soft IIIA is a quilted fabric panel.
+from PIL import ImageFont  # noqa: E402
+PLATES = {
+    "plate_iiia": ((52, 54, 58), (90, 92, 98), "IIIA", "SOFT", True),
+    "plate_iii": ((70, 74, 80), (120, 125, 132), "III", "STEEL", False),
+    "plate_iiip": ((200, 196, 182), (230, 226, 212), "III+", "PE", False),
+    "plate_iv": ((38, 38, 40), (80, 80, 84), "IV", "CERAMIC", False),
+}
+try:
+    _font_big = ImageFont.truetype("DejaVuSans-Bold.ttf", 26 * SS)
+    _font_small = ImageFont.truetype("DejaVuSans-Bold.ttf", 11 * SS)
+except OSError:
+    _font_big = _font_small = ImageFont.load_default()
+for key, (body, edge, level, mat, soft) in PLATES.items():
+    img, d = canvas(2, 3)
+    W, H = 2 * CELL, 3 * CELL
+    x0, y0, x1, y1 = 14, 10, W - 14, H - 10
+    cut = 24
+    outline = [(x0, y0 + cut), (x0 + cut, y0), (x1 - cut, y0), (x1, y0 + cut), (x1, y1 - 8), (x1 - 8, y1), (x0 + 8, y1), (x0, y1 - 8)]
+    d.polygon([(x * SS, y * SS) for x, y in outline], fill=body + (255,), outline=(15, 15, 15, 255), width=3 * SS)
+    inset = [(x + (4 if x < W / 2 else -4), y + (4 if y < H / 2 else -4)) for x, y in outline]
+    d.line([(x * SS, y * SS) for x, y in inset + inset[:1]], fill=edge + (255,), width=2 * SS)
+    if soft:
+        for yy in range(y0 + 22, y1 - 6, 16):            # quilting
+            d.line(S(x0 + 6, yy, x1 - 6, yy), fill=edge + (255,), width=SS)
+    d.rounded_rectangle(S(W / 2 - 34, H / 2 - 8, W / 2 + 34, H / 2 + 42), radius=4 * SS, fill=(235, 232, 220, 255), outline=(20, 20, 20, 255), width=SS)
+    d.text((W / 2 * SS, (H / 2 + 12) * SS), level, font=_font_big, fill=(20, 20, 20, 255), anchor="mm")
+    d.text((W / 2 * SS, (H / 2 + 33) * SS), mat, font=_font_small, fill=(70, 70, 70, 255), anchor="mm")
+    save(img, key)

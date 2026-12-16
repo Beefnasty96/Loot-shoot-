@@ -13,9 +13,12 @@ static func create(item_id: String, color := 0) -> GearInstance:
 	g.item = GearDB.get_item(item_id)
 	g.color_index = color
 	var names := GearDB.grid_names(item_id)
+	var only: Dictionary = GearDB.GRID_ACCEPTS.get(item_id, {})
 	for i in g.item.grid_layout.size():
 		var s: Vector2i = g.item.grid_layout[i]
-		g.grids.append(InvGrid.new(s.x, s.y, names[i] if i < names.size() else ""))
+		var gr := InvGrid.new(s.x, s.y, names[i] if i < names.size() else "")
+		gr.accepts = only.get(i, "")
+		g.grids.append(gr)
 	return g
 
 

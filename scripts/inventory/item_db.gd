@@ -32,12 +32,19 @@ static func _ensure() -> void:
 	var C := ItemDef.Category
 	# Wearables: footprint when stored (folded / packed).
 	var stored := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
-		gloves = Vector2i(1, 1), beanie = Vector2i(1, 1), vest = Vector2i(3, 3), cap = Vector2i(2, 1), backpack = Vector2i(4, 4)}
+		gloves = Vector2i(1, 1), beanie = Vector2i(1, 1), vest = Vector2i(3, 3), cap = Vector2i(2, 1), backpack = Vector2i(4, 4),
+		plate_carrier = Vector2i(3, 3), plate_carrier_lp = Vector2i(3, 3)}
 	var shorts := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
-		beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack"}
+		beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack",
+		plate_carrier = "Carrier", plate_carrier_lp = "LP carrier"}
 	for g: GearItem in GearDB.all():
 		var d := _add(g.id, g.display_name, shorts.get(g.id, _short(g.display_name)), C.GEAR, stored.get(g.id, Vector2i(2, 2)), g.weight_kg, 1, 40, g.description)
 		d.gear_id = g.id
+	# Armour plates (10 x 12 in), one per NIJ level: they go in a carrier's plate pockets.
+	for pid: String in Armor.PLATES:
+		var pl: Dictionary = Armor.PLATES[pid]
+		var pd := _add(pid, pl.name, pl.short, C.ARMOR, Vector2i(2, 3), pl.kg, 1, pl.value, pl.desc)
+		pd.plate_level = pl.level
 	# Magazine.
 	var mag := _add("mag_1911", "1911 magazine (7 rd)", "Mag", C.MAGAZINE, Vector2i(1, 1), 0.12, 1, 25,
 		"Single-stack .45 ACP. Drop loose rounds on it to load.")

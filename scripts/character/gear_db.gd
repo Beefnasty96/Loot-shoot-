@@ -19,12 +19,21 @@ const GRIDS := {
 	jacket = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 2)],
 	vest = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1), Vector2i(1, 1), Vector2i(2, 2)],
 	backpack = [Vector2i(4, 5)],
+	plate_carrier = [Vector2i(2, 3), Vector2i(2, 3), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 1)],
+	plate_carrier_lp = [Vector2i(2, 3), Vector2i(2, 3), Vector2i(1, 1)],
 }
 const GRID_NAMES := {
 	pants = ["Front L", "Front R", "Back L", "Back R", "Cargo L", "Cargo R"],
 	jacket = ["Chest L", "Chest R", "Hand L", "Hand R"],
 	vest = ["Mag", "Mag", "Mag", "Mag", "Utility", "Utility", "Admin"],
 	backpack = ["Main"],
+	plate_carrier = ["Front plate", "Back plate", "Mag", "Mag", "Mag", "Admin"],
+	plate_carrier_lp = ["Front plate", "Back plate", "Admin"],
+}
+## Pockets that take only one kind of thing (by grid index).
+const GRID_ACCEPTS := {
+	plate_carrier = {0: "plate", 1: "plate"},
+	plate_carrier_lp = {0: "plate", 1: "plate"},
 }
 
 
@@ -91,6 +100,12 @@ static func _ensure() -> void:
 		_c(["black", "olive", "grey", "orange", "navy", "maroon"]), Color(0.1, 0.1, 0.1), "Knit watch cap.")
 	_add("vest", "Chest rig", "vest", S, [], 1.2, 6.0,
 		_c(["olive", "tan", "black", "coyote"]), Color(0.1, 0.1, 0.1), "Webbing and magazine pouches.")
+	_add("plate_carrier", "Plate carrier", "vest", S, [], 1.4, 7.0,
+		_c(["coyote", "olive", "black", "tan"]), Color(0.1, 0.1, 0.1),
+		"Front and back pockets for 10 x 12 in armour plates, three rifle magazine pouches and an admin pouch. Protects only with plates in.")
+	_add("plate_carrier_lp", "Low-profile plate carrier", "vest", S, [], 0.6, 1.0,
+		_c(["black", "coyote", "olive", "navy"]), Color(0.1, 0.1, 0.1),
+		"A slick carrier: front and back plate pockets and a small admin pouch, nothing else. Protects only with plates in.")
 	var cap := _add("cap", "Baseball cap", "head", R, [], 0.1, 0.0,
 		_c(["navy", "black", "red", "tan", "olive"]), Color(0.1, 0.1, 0.1), "Brim keeps the sun out.")
 	cap.attach_bone = "Head"

@@ -37,6 +37,16 @@ func _ready() -> void:
 func take_hit(info: Dictionary) -> void:
 	if dead:
 		return
+	if info.get("result", "") == "plate":
+		# Your plate stopped it: the blow (and maybe steel spall), no hole.
+		damage.plate_effects(info)
+		pain = clampf(pain + 0.2 + info.damage / 25.0, 0.0, 1.0)
+		flash = 0.6
+		_cancel_use()
+		hurt.emit(info)
+		if damage.dead:
+			_die("killed: %s" % damage.cause if damage.cause != "wound" else "killed (blunt trauma)")
+		return
 	var wound: Dictionary = info.wound if info.has("wound") else DamageModel.make_wound(info)
 	damage.add_wound(wound)
 	Ballistics.blood.hit(info, wound)

@@ -2,7 +2,7 @@ class_name ItemDef
 extends Resource
 ## What an item IS (shared by every copy): footprint in squares, weight, stacking.
 
-enum Category { GEAR, MAGAZINE, AMMO, MEDICAL, FOOD, VALUABLE, TECH, WEAPON, PART }
+enum Category { GEAR, MAGAZINE, AMMO, MEDICAL, FOOD, VALUABLE, TECH, WEAPON, PART, ARMOR }
 
 @export var id := ""
 @export var display_name := ""
@@ -26,6 +26,11 @@ enum Category { GEAR, MAGAZINE, AMMO, MEDICAL, FOOD, VALUABLE, TECH, WEAPON, PAR
 @export var weapon_kind := ""                ## Weapon: pistol, rifle, smg, shotgun, knife.
 @export var part_id := ""                    ## Attachment: WeaponDB.PARTS id.
 @export var scene_path := ""                 ## Weapon/part: the 3D model.
+@export var plate_level := ""                ## Armour plate: NIJ level (IIIA, III, III+, IV). See Armor.PLATES.
+
+
+func is_plate() -> bool:
+	return plate_level != ""
 
 
 func is_gear() -> bool:

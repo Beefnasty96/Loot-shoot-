@@ -5,6 +5,7 @@ extends RefCounted
 var size := Vector2i(1, 1)
 var label := ""
 var entries: Array = []   ## Array of {item: InvItem, pos: Vector2i}
+var accepts := ""         ## "" = anything; "plate" = armour plates only (a carrier's plate pocket).
 
 
 func _init(w := 1, h := 1, name := "") -> void:
@@ -38,6 +39,8 @@ func fits(item: InvItem, pos: Vector2i, ignore: InvItem = null) -> bool:
 	if r.position.x < 0 or r.position.y < 0 or r.end.x > size.x or r.end.y > size.y:
 		return false
 	if item.contains_grid(self):
+		return false
+	if accepts == "plate" and not item.def.is_plate():
 		return false
 	for e in entries:
 		if e.item == ignore or e.item == item:

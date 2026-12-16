@@ -153,7 +153,38 @@ Gear (`scripts/character/`):
 
 **Walking** is procedural and foot-planted. A foot on the ground slides back under the body at exactly the walking speed, so it doesn't skate. Cadence and stride come from the speed. It's direction-aware: walking backwards lands toes first, and side-steps are quicker and shorter so the legs don't cross. The heel strikes and the foot rolls off the toes. The hips bob twice a stride, sway over the planted leg, turn with the swinging leg and sink a little for long strides. The chest turns back against the hips (held steady when aiming a gun). The body leans into the walk, and the arms swing against the legs with more elbow bend when running. **Crouch-walking** takes short, quick steps on a wider base. The swing foot stays lower, the lean is deeper and the hips ride a little higher than a still crouch.
 
-Test gear (built by `tools/blender/gear_build.py`): T-shirt, field jacket, cargo pants, work boots, gloves, beanie, chest rig, baseball cap, 25 L daypack. 
+Test gear (built by `tools/blender/gear_build.py`): T-shirt, field jacket, cargo pants, work boots, gloves, beanie, chest rig, baseball cap, 25 L daypack, plate carrier, low-profile plate carrier.
+
+## Body armour (`scripts/combat/armor.gd`)
+
+**Carriers** go in the vest slot. Both have a **Front plate** and a **Back plate** pocket (2x3), which take plates and nothing else.
+- **Plate carrier** (3.1 lb): three rifle-magazine pouches and an admin pouch.
+- **Low-profile carrier** (1.3 lb): slick, just the plate pockets and a small admin pouch.
+
+A carrier protects only with plates in.
+
+**Plates** are 10 x 12 in (SAPI medium) items you find, swap and carry. They cover the chest and upper belly, front or back, from the base of the throat down: about 9.5 in wide by 12.5 in tall. Side shots and shots under the arm get past them.
+
+| Plate | Weight | Stops | Notes |
+| --- | --- | --- | --- |
+| Level IIIA soft panel (aramid) | 1.5 lb | handguns (.357 from the Python too), buckshot, slugs | rifle rounds go straight through; the most blunt trauma |
+| Level III steel (AR500) | 7.9 lb | handguns, rifle ball (M193, PS, M80) | barely wears; throws spall into the arms or neck on about half its rifle stops; fast rounds punch through (M193 above ~2,950 fps, M855 above ~2,600, so up close) |
+| Level III+ polyethylene | 3.5 lb | handguns, rifle ball, M855 green tip at full speed | light; AP gets through (slowed to 75%); wears with rifle hits |
+| Level IV ceramic | 7.3 lb | everything, AP (7N23, M61) included | the ceramic cracks a little with every rifle hit |
+
+- **Threat classes:** each round counts as handgun (pistol loads and 12 gauge), rifle ball, steel-core rifle (M855) or armour piercing (7N23, M61), from its calibre and construction.
+- **When a plate stops it:**
+  - There's no hole and no bleeding, just blunt trauma: HP off that zone (about 8 HP for M855 into a IV; soft armour bruises about twice as much), pain and a jolt.
+  - The hit readout says "STOPPED by the IV plate". The hit camera titles it PLATE and shows the plate's wear.
+- **When it doesn't stop it:** the round goes on into the body, slower. A hard plate also leaves a rifle round tumbling and flattens a hollow point.
+- **Wear:** every hit wears a plate, in proportion to the hit's energy^0.7.
+  - A new IV takes three rifle hits for sure; after four or five it can't be trusted.
+  - A worn plate can fail even against what it's rated for, more often the more worn it is.
+  - The tile shows the plate's condition (%), the tooltip its level, condition and what it stops. Wear is saved.
+- **Where to find them:**
+  - **Range:** the **ARMOUR** locker next to the supply crate has both carriers and two plates of each level.
+  - **Range plate test:** a row of four people in carriers, one per level (front and back plates).
+  - **Enemies:** about a third of hostiles wear a carrier, usually the full one, with a random level. Plates come a bit used; the back plate is there 60% of the time. Search their bodies for it.
 
 ## Inventory (grid, Tarkov-style)
 
@@ -387,7 +418,8 @@ python3 tools/blender/m1911_build.py assets/weapons/m1911
 python3 tools/blender/render_preview.py assets/weapons/m1911/m1911.blend /tmp/renders
 python3 tools/blender/arms_build.py assets/viewmodels/arms     # gloved first-person arms, rigged
 python3 tools/blender/body_build.py assets/characters/base/source/base_mesh.fbx assets/characters/base
-python3 tools/blender/gear_build.py assets/characters/base/body.blend assets/gear
+python3 tools/blender/gear_build.py assets/characters/base/body.blend assets/gear    # all gear (or add ids: ... assets/gear plate_carrier plate_carrier_lp)
+python3 tools/blender/render_icons.py . gear plate_carrier plate_carrier_lp            # gear icons (all of them with no ids)
 python3 tools/blender/render_gear.py assets/characters/base/body.blend assets/gear /tmp/fit.png tshirt,pants,boots
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms.blend assets/weapons/m1911/m1911.blend /tmp/fp
 python3 tools/blender/m4_import.py assets/weapons/m4a1/source/M4A1_New.blend assets/weapons/m4a1   # M4A1 from the source model
@@ -494,6 +526,7 @@ godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top:
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
+godot --headless --fixed-fps 60 -s tools/tests/armor_test.gd      # armour: carriers + plate-only pockets, four levels vs each threat, fast rounds through steel, worn plates failing, blunt trauma, spall, wear saved, real shots on the plate-test row (front, back, side), armoured enemies
 godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad
 godot --headless --fixed-fps 60 -s tools/tests/texture_pool_test.gd # uploaded textures: folders, size tags, normal maps, per-map pools, used in a house
