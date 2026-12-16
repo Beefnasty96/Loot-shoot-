@@ -271,6 +271,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Beretta M9 (9mm) | Holster. 15+1 (20+1 with the extended magazine), slide lock, exposed hammer, three-dot sights | `assets/weapons/m9/m9.glb` |
 | Colt Python 6" (.357 Magnum) | Holster. 6-shot double-action revolver; also fires .38 Special. Speedloaders or loose rounds | `assets/weapons/python/python.glb` |
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
+| M16A2 (5.56 NATO) | Primary slot. Semi / 3-round burst (800 rpm), 30+1, 20 in barrel, fixed A2 stock, round handguards, fixed carry handle with the A2 rear sight; M4 magazines and muzzle devices | `assets/weapons/m16a2/m16a2.glb` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
@@ -286,6 +287,16 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a scoped R700 with four M118LR in the box (chamber empty: work the bolt) on the gun bench. The supply crate has a 20-round box of each .308 load, plus two more of the match loads.
 - **Loot:** about 1 long gun in 10 in mission caches is an R700, 6 in 10 of them with the scope; .308 turns up loose too.
 - **The model:** ~2,570 tris, built by `tools/blender/r700_build.py`. Its outline is traced from a right-side photo at 1.0255 mm per pixel (39.6 in overall, Remington's figure), with the stock lofted along the traced top and bottom lines, the barrel's measured taper (1.09 in at the shank to 0.81 in), the round receiver with the ejection port cut through it, the bolt (turns and runs back) and shroud, the bottom metal and sling studs. Measurements go to `r700_dims.json`, which the bolt-gun arms (`arms_build.py ... bolt`) are built from: the left hand wraps the forend's middle, 0.7 in under the bore.
+
+**M16A2:** 39.63 in overall, 20 in barrel, 7.5 lb without a magazine, 30 + 1 in 5.56. SAFE / SEMI / BURST: hold the trigger on BURST and it fires three and stops; let go early and it stops early. There's no full auto.
+- **Ballistics:** the longer barrel gives M855 about 3,100 fps (vs 2,890 from the M4's 14.5 in). Rifle-length gas and the extra weight make it kick less than the M4, but it's longer to swing and a size bigger in the pack (6x2).
+- **Sights:** the fixed carry handle with the A2 aperture, 19.75 in sight radius (the M4's is 14.5 in), at 1.5x. There's no rail, so no optics.
+- **Parts:** the M4's STANAG magazines and its muzzle devices (birdcage, three-prong, brake, can) on the same thread, 5.5 in further out. The handguards and stock are fixed.
+- **Where to get one:** the range's gun bench (M855 in, chamber empty), the pawn shop's long-gun rack, and as loot: about a third of the 5.56 rifles that turn up are M16s.
+- **The model:** built by `m16a2_import.py` from the same source model as the M4A1 (by Beefnasty96), at the same scale, checked against a side photo.
+  - **Rifle length:** everything ahead of the middle of the handguard (front sight base, front cap, flash hider) moves forward 5.5 in. The round ribbed handguards, heat shield and gas tube stretch evenly between the caps, so the ribs stay evenly spaced.
+  - **Stock:** the A2 fixed stock replaces the six-position stock and buffer tube. Its side outline is traced from the photo, 1.75 in wide at the butt and 1.3 in at the receiver, with chamfered edges, a butt plate and a sling swivel.
+  - About 10,400 tris; measurements go to `m16a2_dims.json`. The arms hold it with the left hand at the middle of the long handguard.
 
 **AKM (our first Kalashnikov):** 16.3 in barrel with the slant brake, wood stock and handguards, 34.6 in overall, 6.8 lb without a magazine, 30 + 1 in 7.62x39.
 - **Selector:** hold Y for SEMI / AUTO; the safety lever on the right side moves with it (auto in the middle notch, semi at the bottom). Auto is 600 rounds a minute, 10 a second.
@@ -391,6 +402,9 @@ python3 tools/blender/gear_build.py assets/characters/base/body.blend assets/gea
 python3 tools/blender/render_gear.py assets/characters/base/body.blend assets/gear /tmp/fit.png tshirt,pants,boots
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms.blend assets/weapons/m1911/m1911.blend /tmp/fp
 python3 tools/blender/m4_import.py assets/weapons/m4a1/source/M4A1_New.blend assets/weapons/m4a1   # M4A1 from the source model
+python3 tools/blender/m16a2_import.py assets/weapons/m4a1/source/M4A1_New.blend assets/weapons/m16a2   # M16A2 from the same source model
+python3 tools/blender/arms_build.py assets/viewmodels/arms m16a2       # arms holding the M16A2
+python3 tools/blender/render_icons.py . m16a2                          # M16A2 icon
 python3 tools/blender/stanag_build.py assets/weapons/stanag           # 30-round STANAG (also seated in the M4 by m4_import.py)
 python3 tools/blender/arms_build.py assets/viewmodels/arms rifle      # arms holding the M4
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms_rifle.blend assets/weapons/m4a1/m4a1.blend /tmp/fp 24 rifle
@@ -480,6 +494,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm 
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/python_test.gd     # Colt Python: .357/.38, DA cylinder turn, fired cases stay, click, speedloader + loose reload, sights line up, save
 godot --headless --fixed-fps 60 -s tools/tests/m9_test.gd         # Beretta M9: holster gun, ~950 g, 15+1, 20-rounder (fits, shows longer), ~158 mm sight radius, slide lock, three-dot aim at 1.5x, save
