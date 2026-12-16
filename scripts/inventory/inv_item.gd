@@ -115,6 +115,14 @@ static func rifle(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvIt
 	return it
 
 
+## An M16A2 with a 30-round STANAG in.
+static func m16(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
+	var it := create("m16a2")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_stanag")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A UMP45 with a 25-round magazine in, its stock out.
 static func ump(ammo: AmmoType, rounds_in_mag := 25, chamber := true) -> InvItem:
 	var it := create("ump45")

@@ -406,6 +406,19 @@ def m9():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def m16a2():
+    """The M16A2 from the right side (6x2), with its 30-round magazine, from m16a2.glb (m16a2_import.py)."""
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "m16a2", "m16a2.glb"))
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    frame_and_render(sc, meshes, (1, 0.0, 0.06), (6, 2), os.path.join(OUT, "m16a2.png"))
+
+
 def python():
     """The Colt Python from the left side (3x2), and a loaded speedloader (1x1)."""
     for glb, out, fp, view in [("python.glb", "python", (3, 2), (1, 0.0, 0.06)),
@@ -462,6 +475,8 @@ if __name__ == "__main__":
         m9()
     elif len(sys.argv) > 2 and sys.argv[2] == "python":
         python()
+    elif len(sys.argv) > 2 and sys.argv[2] == "m16a2":
+        m16a2()
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":
         mac10()
         parts(MAC10PARTS)
@@ -483,6 +498,7 @@ if __name__ == "__main__":
         parts(GLOCKPARTS)
         m9()
         python()
+        m16a2()
         akm()
         parts(AKPARTS)
         ump45()

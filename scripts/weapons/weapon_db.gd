@@ -168,6 +168,31 @@ const WEAPONS := {
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
 	},
+	"m16a2": {
+		name = "M16A2 rifle", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "burst"], rpm = 800,
+		barrel_in = 20.0, weight = 3.4, size = Vector2i(6, 2), ergo = 44, recoil = 0.9, moa = 1.2,   # rifle-length gas and a heavier gun: softer than the M4
+		scene = "res://assets/weapons/m16a2/m16a2.glb", sound = "shot_556", value = 1600,
+		description = "The 1980s service rifle: 20 in barrel, fixed A2 stock, round ribbed handguards, fixed carry handle with the A2 rear sight. Three-round burst in place of full auto. Faster with the same 5.56 than the M4, longer and heavier. Takes the M4's magazines and muzzle devices. Hold Y for semi / burst.",
+		rig = {
+			anim = "rifle", travel = 0.075, cycle = 0.075, reload = 2.3, reload_empty = 2.7, mag_axis = Vector3(0.0, -0.99, -0.12),
+			mag_drop = 0.26, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.14,
+			recoil_k = 0.38, view_kick = 0.11, bloom = 0.2, sight_hold = 0.07, hip_spread = 1.25, auto_climb = 0.75,
+			# The A2 selector: safe forward, semi up, burst to the rear.
+			selector_angles = {safe = 0.0, semi = 90.0, burst = 180.0},
+			view = {
+				hip = Vector3(0.12, -0.145, -0.27), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0649, -0.2128), sprint = Vector3(0.06, -0.16, -0.291), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.032), kick_rot = 4.5,
+				arms = "res://assets/viewmodels/arms/arms_m16a2.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.078, 0.156), right = Vector3(0.018, -0.081, 0.199), left = Vector3(-0.03, -0.048, -0.186)},
+		},
+		slots = {
+			# Same 1/2-28 thread as the M4, 5.5 in further out. bare_z: the end of the barrel.
+			muzzle = {accepts = ["muzzle_556"], default = "fh_a2", at = Vector3(0.0, 0.0, -0.51), bare_z = -0.5257},
+			magazine = {accepts = ["stanag"], magazine = true},
+		},
+	},
 	"akm": {
 		name = "AKM", kind = "rifle", slot = "primary", caliber = "7.62x39", action = "auto", modes = ["semi", "auto"], rpm = 600,
 		barrel_in = 16.3, weight = 3.1, size = Vector2i(5, 2), ergo = 48, recoil = 1.3, moa = 2.5,
@@ -836,6 +861,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		return gun
 	if roll < 0.5:
 		var loads := AmmoDB.all_for("5.56 NATO")
+		if roll >= 0.42:
+			# An M16A2 (about a third of the 5.56 rifles). It has no rail to dress up, but
+			# takes the same draws as the M4 below so the level's rng stays in step.
+			gun = InvItem.m16(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+			if rng.randf() < 0.35:
+				rng.randi()
+			rng.randf()
+			return gun
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:
 			gun.mods.erase("upper_rail")
