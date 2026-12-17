@@ -30,15 +30,9 @@ static func _ensure() -> void:
 	if not _defs.is_empty():
 		return
 	var C := ItemDef.Category
-	# Wearables: footprint when stored (folded / packed).
-	var stored := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
-		gloves = Vector2i(1, 1), beanie = Vector2i(1, 1), vest = Vector2i(3, 3), cap = Vector2i(2, 1), backpack = Vector2i(4, 4),
-		plate_carrier = Vector2i(3, 3), plate_carrier_lp = Vector2i(3, 3)}
-	var shorts := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
-		beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack",
-		plate_carrier = "Carrier", plate_carrier_lp = "LP carrier"}
+	# Wearables: footprint when stored (folded / packed) and short names are in GearDB.
 	for g: GearItem in GearDB.all():
-		var d := _add(g.id, g.display_name, shorts.get(g.id, _short(g.display_name)), C.GEAR, stored.get(g.id, Vector2i(2, 2)), g.weight_kg, 1, 40, g.description)
+		var d := _add(g.id, g.display_name, GearDB.SHORTS.get(g.id, _short(g.display_name)), C.GEAR, GearDB.STORED.get(g.id, Vector2i(2, 2)), g.weight_kg, 1, 40, g.description)
 		d.gear_id = g.id
 	# Armour plates (10 x 12 in), one per NIJ level: they go in a carrier's plate pockets.
 	for pid: String in Armor.PLATES:
