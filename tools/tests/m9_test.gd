@@ -63,8 +63,7 @@ func _process(_d: float) -> bool:
 		check(ItemDB.get_def("mag_m9_20").size.y == 2 and ItemDB.get_def("mag_m9").size == Vector2i(1, 1), "the 20-rounder takes two squares, the 15 one")
 		var st := WeaponDB.stats(gun)
 		check(absf(st.weight - 0.95) < 0.01, "about 950 g without a magazine (%.3f)" % st.weight)
-		var src := FileAccess.get_file_as_string("res://scripts/ai/enemy.gd")
-		check(src.contains("InvItem.m9"), "enemies carry M9s now and then")
+		check(EnemyArms.carried().has("m9"), "enemies can carry M9s")
 		check(FileAccess.get_file_as_string("res://scripts/levels/strip_mall.gd").contains("InvItem.m9"), "the pawn shop sells them")
 		check(ResourceLoader.exists("res://assets/icons/m9.png") and ResourceLoader.exists("res://assets/icons/mag_m9_20.png"), "icons for the gun and both magazines")
 

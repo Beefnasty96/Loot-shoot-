@@ -395,7 +395,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Aiming:** the polymer sights through the real gun, 1.5x: a U notch with a white outline at the back and a post with a white dot up front, 5.9 in apart (Glock's figure). Zeroed at 25 yd with 230gr FMJ. It's a hair snappier than the 1911 (lighter gun, recoil 1.1) and gives up about 20 fps of speed with its short barrel.
 - **The rail:** the frame's accessory rail takes the weapon light.
 - **At the range:** a loaded Glock 30 with a spare 10 and a 13-rounder on the gun bench; the threaded barrel, the adapter plate and the pistol dot are on the parts bench.
-- **Enemies:** about 1 in 3 pistol hostiles carries a Glock 30 (a few with a 13-rounder in it) instead of a 1911. That's rolled on its own generator, so the levels themselves don't change.
+- **Enemies:** hostiles can carry one (see Enemy weapons).
 - **The model:** ~3,000 tris, built by `tools/blender/glock30_build.py` to Glock's published dimensions (172 mm slide 28.5 mm wide, 122 mm high with the magazine, 22 degree grip, 72.5 mm trigger reach). The slide is extruded from its real cross-section (flat sides, 45 degree top chamfers), with the bevelled nose, the recoil spring hole and guide rod, nine rear serrations running up into the chamfer, the port, the extractor and the optic cut under a cover plate (MosCover). The grip is angular like the real one: lofted from flat-sided sections square to its axis with their corners chamfered off, two shallow finger grooves down the front strap, the flare at the magazine well, the Gen4 rough texture as a normal map. The frame has the universal rail in its dust cover, the thumb rests, the flat-band square guard with its hook, the slide stop, mag catch, ribbed takedown tabs and pins; the trigger is a curved blade with its safety lever; the sights are ramped polymer, wider at the foot. Both magazines (Mag10, Mag13) have witness holes and the stepped floor plate. Its arms (`arms_build.py ... glock30`) are the pistol hold laid on its grip (`pistol_grip()`).
 
 **Beretta M9 (US service 9mm):** 4.92 in barrel, 8.5 in overall, about 2.1 lb without a magazine, 15 + 1 in 9mm. It goes in the holster.
@@ -404,8 +404,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Where to get one:**
   - **Range:** a loaded M9, a spare 15 and a 20-rounder on the gun bench.
   - **Pawn shop:** it sells them unloaded, and two lie in its display cases.
-  - **Enemies:** about 1 in 4 pistol hostiles carries one with 9mm (FMJ, JHP+P or 147gr), now and then with the 20-rounder.
-  - **Spare magazines:** pistol hostiles' spares now match their gun. Glock carriers had been getting 1911 magazines.
+  - **Enemies:** hostiles can carry one (see Enemy weapons).
 - **The model:** ~5,500 tris, built by `tools/blender/m9_build.py`. Its outlines are traced from a side photo of the real gun, scaled so its 306 px are the M9's 217 mm. The grip, panels, trigger guard, trigger and the frame under the dust cover come straight from the photo's silhouette: `tools/blender/m9_trace_photo.py` finds them with OpenCV contours and writes `m9_trace.py`.
   - **Slide:** the open top, with the barrel showing over low walls. The tall front bridge wraps round the guide rod, with the integral front blade. The rear is full height with eleven serrations, and the top edges are chamfered (angular). There's the port on the right and the curved safety/decocker paddle on each side with the red dot under it.
   - **Frame:** the dust cover, the band over the trigger, and the tang sweeping back under the hammer.
@@ -427,7 +426,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Where to get one:**
   - **Range:** a loaded Python on the gun bench, and a crate with 50 of each load, two loaded speedloaders and an empty one.
   - **Pawn shop:** now and then one is for sale (unloaded) with a speedloader, and one lies in the display case.
-  - **Enemies:** they don't carry it yet; their reloads assume magazines.
+  - **Enemies:** hostiles can carry one (see Enemy weapons); they thumb loose rounds into the cylinder.
 - **The model:** ~6,100 tris, built by `tools/blender/python_build.py`. Traced from a side photo of a 2020 Python, scaled so 220 px are 292 mm. `tools/blender/python_trace_photo.py` (OpenCV) writes `python_trace.py`: the silhouette, frame, grip frame, trigger guard, hammer, trigger and walnut.
   - **Barrel:** the vent rib (3 vents), full underlug, and the ramp front sight with its green insert.
   - **Frame:** a black adjustable rear sight with notch, about 7.5 in sight radius. The cylinder latch on the left, and the hammer and trigger on their pivots.
@@ -564,6 +563,7 @@ godot --headless --fixed-fps 60 -s tools/tests/knife_test.gd      # Ka-Bar: swit
 godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: rooms, doors, walls vs bullets, windows
 godot --headless --fixed-fps 60 -s tools/tests/shotgun_test.gd     # 12 gauge loads, patterns, gel; the Mossberg: pellets, pump, 5+1, shell loading, last in first out, bead, left hand on the pump
 godot --headless --fixed-fps 60 -s tools/tests/enemy_ai_test.gd   # navmesh, sight, hearing, doors, shooting, knife, cover, meds, death
+godot --headless --fixed-fps 60 -s tools/tests/enemy_arms_test.gd # hostiles with every gun: the roll, loaded with spares, pose, bursts / pumps / bolts / pellets, reloads from their pockets, dropped lootable on death (ARMS=m4a1,m500 runs only those)
 godot --headless --fixed-fps 60 -s tools/tests/weapon_mod_test.gd # guns as items, attachment tree, stats, models, light, suppressor + hearing, drops
 godot --headless --fixed-fps 60 -s tools/tests/workbench_test.gd   # workbench vs field rules, 3 s field swaps on a mission, parts loot weights, long-gun loot, supply caches (same layout, same caches)
 godot --headless --fixed-fps 60 -s tools/tests/m500_parts_test.gd  # Mossberg parts: 20 in barrel muzzle, heat shield, pistol-grip stock + hands, light forend rides the pump, side saddle fill / reload / save
@@ -853,15 +853,31 @@ Main menu > Test levels > "1995 shoot house": the original fixed layout, kept fo
 
 ## Enemy AI
 
-The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`): pistol "holders" covering the front door and the master bedroom door, pistol "pushers" patrolling the kitchen/dining and family/hall, and a knife man waiting by the kid's-room door. The HUD counts them down and times you; the house is clear when they're all dead or can't fight.
+The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`): "holders" covering the front door and the master bedroom door, "pushers" patrolling the kitchen/dining and family/hall, and a knife man waiting by the kid's-room door. Everyone but the knife man can carry any gun in the game (see Enemy weapons). The HUD counts them down and times you; the house is clear when they're all dead or can't fight.
 
 - **Sight:** a vision cone (almost all round once alert), with line of sight through glass but not walls or closed doors. Awareness builds faster the closer you are and slower if you're crouched.
 - **Hearing:** gunshots through walls (close ones give away where you are) and running footsteps within a few meters. A round cracking close by makes them take cover.
 - **States:** idle/patrol, then suspicious, investigate, combat, cover, search, and back to idle. Holders hold their spot; pushers come and find you.
-- **Shooting:** a reaction delay when they first spot you, then aimed pairs. The error grows with distance, your movement, their own movement, and their wounds (hurt arms, blood loss, pain). They carry real magazines (lootable from the body), reload behind cover and drop the gun when they die. About one pistol hostile in three carries a Glock 30 instead of a 1911.
+- **Shooting:** a reaction delay when they first spot you, then aimed pairs. The error grows with distance, your movement, their own movement, and their wounds (hurt arms, blood loss, pain). They carry real magazines or loose rounds (lootable from the body), reload behind cover and drop the gun when they die. What they carry and how they shoot it: see Enemy weapons.
 - **Knife enemies:** they rush you and stab or slash with the same blade model as your Ka-Bar.
 - **Crouching:** they duck once they reach cover, and crouch-walk slowly (about 2.5 mph) when they creep up on where they last saw or heard you, or search in the dark. Crouched, their eyes and gun sit 2 ft lower, so low cover hides them.
 - **Movement:** a navmesh is baked from the level at load. Doors are on their own physics layer, so paths go through doorways and the AI opens doors on the way. Wounded enemies limp and go down like anyone else, and they still shoot from the floor if their arms work.
+
+## Enemy weapons (`scripts/ai/enemy_arms.gd`)
+
+Hostiles can spawn with any gun in the game. `Enemy.setup(rng, with, role)` takes `"knife"`, `"pistol"` (a sidearm), `"gun"` (anything, rolled by `EnemyArms.roll`) or a WeaponDB id for that exact gun. Every generated level and the shoot house now send `"gun"` (and the knife man a knife). A gun added to WeaponDB later shows up on hostiles without touching the AI.
+
+- **The roll:** by kind, then evenly among the guns of that kind: pistols 45% (1911, Glock 30, M9, Python, MAC-10), SMGs 20% (MP5, UMP45), shotguns 12%, rifles 23% (M4A1, M16A2, AKM, and the Remington 700 at about a third of an even share, so the sniper is rare). The shares are `EnemyArms.KIND_SHARE` and `RARE`.
+- **The gun:** built loaded (full magazine, one chambered; a tube, box magazine or cylinder full) with a random load for its calibre, now and then an optic on guns that take one. Spares in their pockets match the gun: one or two magazines, or loose rounds for tube guns and the revolver. Searching the body gets all of it, and the gun lies where it fell with the rounds still in it.
+- **How they handle it** (all read from the gun's own data, `EnemyArms.profile`):
+  - **Pistols** fire aimed pairs, as before. The Python fires singles half a second apart.
+  - **Automatics** (M4A1, AKM, MP5, UMP45) fire 3 to 6-round bursts at the gun's rate of fire; the M16A2 fires three-round bursts. The muzzle climbs through a long burst, so later rounds go wide. The MAC-10 sprays 4 to 8 rounds and is the least accurate.
+  - **Pump shotgun:** one shell, then a pause to work the pump. A load throws all its pellets (nine for 00 buck). A semi-auto shotgun fires pairs and triples.
+  - **Bolt rifle:** one shot every couple of seconds, and the best aim of anything they carry, even at range.
+  - **Reloading:** a magazine takes about 2.3 s for a pistol, 2.7 s for the rest. A tube or cylinder takes about half a second a round (the Python less) from the loose rounds in their pockets, up to 4 s. Holders and some pushers still duck into cover to do it.
+  - **Holding it:** the pistol hold for sidearms (including the MAC-10), the two-handed rifle hold for everything else, using the gun's own third-person grip points. Its shot sound is the gun's own, and the flash comes from the muzzle.
+- **Levels don't shift:** the level's own random numbers take the same four draws whatever a hostile carries, and the gun comes from a generator of its own, so a layout comes out the same either way.
+- **Test:** `enemy_arms_test` (below) spawns one of every gun and checks it all.
 
 ## Your body
 

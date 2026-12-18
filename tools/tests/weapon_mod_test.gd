@@ -161,7 +161,7 @@ func _process(_d: float) -> bool:
 		e.position = p.global_position + Vector3(20, 0, 0)
 		rs.add_child(e)
 		var rng := RandomNumberGenerator.new()
-		e.setup(rng, "pistol", "holder")
+		e.setup(rng, "m1911", "holder")
 		set_meta("enemy", e)
 		var bal = root.get_node("/root/Ballistics")
 		bal.gunshot.emit(p.global_position, p.get_rid(), 0.3)

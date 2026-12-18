@@ -68,15 +68,15 @@ func spawn_candidates() -> Array[Vector3]:
 	return out
 
 
-## Five occupants: [room, weapon, role, facing toward, patrol rooms].
+## Five occupants: [room, weapon ("gun": anything, "knife", or a WeaponDB id), role, facing toward, patrol rooms].
 func _spawn_enemies() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var plan := [
-		["living", "pistol", "holder", Vector3(-2.55, 0, 4.7), []],                  # covers the front door
-		["kitchen", "pistol", "pusher", Vector3(-8.0, 0, 1.8), ["kitchen", "dining"]],
-		["master", "pistol", "holder", Vector3(7.8, 0, -0.6), []],                    # covers the bedroom door
-		["family", "pistol", "pusher", Vector3(0.0, 0, 0.0), ["family", "hall", "office"]],
+		["living", "gun", "holder", Vector3(-2.55, 0, 4.7), []],                  # covers the front door
+		["kitchen", "gun", "pusher", Vector3(-8.0, 0, 1.8), ["kitchen", "dining"]],
+		["master", "gun", "holder", Vector3(7.8, 0, -0.6), []],                    # covers the bedroom door
+		["family", "gun", "pusher", Vector3(0.0, 0, 0.0), ["family", "hall", "office"]],
 		["bedroom3", "knife", "holder", Vector3(4.4, 0, -0.6), []],                   # waits by the door
 	]
 	for p: Array in plan:

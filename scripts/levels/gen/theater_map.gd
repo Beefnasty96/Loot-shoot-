@@ -1536,7 +1536,7 @@ func _spawn_enemies() -> void:
 		if r.kind == "foyer":
 			look = entry
 		var role := "holder" if (i <= 1 or rng.randf() < 0.55) else "pusher"
-		var weapon := "pistol"
+		var weapon := "gun"
 		if knives > 0 and i == n - 1:
 			weapon = "knife"
 			role = "holder"

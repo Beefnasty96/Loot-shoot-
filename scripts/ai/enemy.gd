@@ -33,7 +33,8 @@ const SNEAK := 1.1                  ## Crouch-walking pace (m/s)
 const CROUCH_DROP := 0.6            ## How much lower their eyes (and gun) sit when crouched
 
 const ARMOR_CHANCE := 0.35         ## Share of hostiles in a plate carrier (Armor.dress rolls the plates).
-var weapon := "pistol"             ## "pistol" or "knife"
+var weapon := "gun"                ## "gun" (anything but a blade: see gun_id) or "knife"
+var gun_id := ""                   ## Which gun (a WeaponDB id) when they carry one.
 var role := "holder"               ## "holder" holds a spot; "pusher" hunts
 var post: Vector3                  ## Where they start / return to.
 var post_facing := 0.0
@@ -66,6 +67,9 @@ var _yaw_target := 0.0
 var _react := 0.0                  ## Seconds before the first shot after spotting.
 var _shot_t := 0.0
 var _burst := 0
+var _squeeze := 0                  ## Rounds fired in this trigger squeeze.
+var _squeeze_len := 2              ## How many this squeeze will be.
+var _prof := {}                    ## How they handle the gun (EnemyArms.profile).
 var _flinch := 0.0
 var _think := randf() * 0.1     ## Spread everyone's thinking over different frames.
 var _state_t := 0.0
@@ -114,7 +118,7 @@ func _ready() -> void:
 
 ## Arm and dress them. Call after adding to the tree.
 func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
-	weapon = with
+	weapon = "knife" if with == "knife" else "gun"
 	role = as_role
 	outfit_style = "hostile"
 	randomize_person(rng)
@@ -125,59 +129,8 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 	arng.seed = hash(str(rng.state) + "armour")
 	if arng.randf() < ARMOR_CHANCE:
 		Armor.dress(model.equipment, arng)
-	if weapon == "pistol":
-		var loads := [AmmoDB.get_ammo("45_1_fmj230"), AmmoDB.get_ammo("45_2_jhp230"), AmmoDB.get_ammo("45_3_jhp185p")]
-		var load_type: AmmoType = loads[rng.randi() % loads.size()]
-		# About one in three carries a Glock 30 instead, now and then with the 13-rounder;
-		# one in four a Beretta M9 (with 9mm), now and then with the 20-rounder.
-		# (Its own generator, seeded from the level's without drawing from it, so the
-		# rest of a generated layout doesn't change.)
-		var grng := RandomNumberGenerator.new()
-		grng.seed = hash(rng.state)
-		var roll := grng.randf()
-		var spare := ["", 7]       # magazine id, rounds
-		if roll < 0.3:
-			weapon_item = InvItem.glock30(load_type, 10, true)
-			spare = ["mag_g30", 10]
-			if grng.randf() < 0.2:
-				weapon_item.wpn_mag = InvItem.magazine(load_type, 13, "mag_g21")
-		elif roll < 0.55:
-			var nines := [AmmoDB.get_ammo("9_1_fmj124"), AmmoDB.get_ammo("9_1_fmj124"), AmmoDB.get_ammo("9_2_jhp124p"), AmmoDB.get_ammo("9_3_jhp147")]
-			load_type = nines[grng.randi() % nines.size()]
-			weapon_item = InvItem.m9(load_type, 15, true)
-			spare = ["mag_m9", 15]
-			if grng.randf() < 0.15:
-				weapon_item.wpn_mag = InvItem.magazine(load_type, 20, "mag_m9_20")
-			rng.randf()        # the 1911's two dice below, so the level's own rolls stay in step
-			rng.randf()
-		else:
-			weapon_item = InvItem.pistol(load_type, 7, true)
-			# Some carry a few aftermarket bits.
-			if rng.randf() < 0.25:
-				weapon_item.mods["grips"] = InvItem.create("grips_1911_rubber")
-			if rng.randf() < 0.15:
-				weapon_item.mods["sights"] = InvItem.create("sights_1911_night")
-		model.equipment.arm(weapon_item)
-		_stats = WeaponDB.stats(weapon_item)
-		for i in rng.randi_range(1, 2):            # spare magazines in their pockets (lootable), for their gun
-			model.equipment.store(InvItem.magazine(load_type, spare[1]) if spare[0] == "" else InvItem.magazine(load_type, spare[1], spare[0]))
-		gun = (load(weapon_item.def.scene_path) as PackedScene).instantiate()
-		gun.position = Vector3(0.1, -0.3, -0.42)
-		aim.add_child(gun)
-		WeaponDB.assemble(weapon_item, gun)
-		model.grip_point = _marker(gun, Vector3(0.0, -0.064, 0.057))
-		model.grip_right = _marker(gun, Vector3(0.006, -0.085, 0.125))
-		model.grip_left = _marker(gun, Vector3(-0.035, -0.1, 0.105))
-		model.pose_mode = CharacterModel.PoseMode.PISTOL
-		var path := "res://assets/audio/shot_45.wav"
-		if ResourceLoader.exists(path):
-			_audio.stream = load(path)
-		_flash = OmniLight3D.new()
-		_flash.light_color = Color(1.0, 0.8, 0.45)
-		_flash.light_energy = 0.0
-		_flash.omni_range = 4.0
-		gun.add_child(_flash)
-		_flash.position = Vector3(0, 0.0, -0.25)
+	if with != "knife":
+		_arm_gun(rng, with)
 	else:
 		weapon_item = InvItem.create("kabar")
 		model.equipment.arm(weapon_item)
@@ -195,6 +148,48 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 			_audio.stream = load(path)
 	if patrol.size() > 0:
 		state = State.PATROL
+
+
+## Give them a gun. `with`: "pistol" (a sidearm), "gun" (anything: EnemyArms.roll) or a
+## WeaponDB id for that exact gun. (The level's own rng takes the same four draws whatever
+## they carry, so the rest of a generated layout doesn't change; the gun comes from a
+## generator of its own, seeded from the level's.)
+func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
+	rng.randi()
+	rng.randf()
+	rng.randf()
+	rng.randi_range(1, 2)
+	var grng := RandomNumberGenerator.new()
+	grng.seed = hash(rng.state)
+	gun_id = with if not WeaponDB.weapon(with).is_empty() else EnemyArms.roll(grng, "pistol" if with == "pistol" else "")
+	var load_out := EnemyArms.build(gun_id, grng)
+	weapon_item = load_out.item
+	_prof = EnemyArms.profile(weapon_item)
+	_stats = WeaponDB.stats(weapon_item)
+	model.equipment.arm(weapon_item)
+	for spare: InvItem in load_out.spares:     # in their pockets (lootable)
+		model.equipment.store(spare)
+	var rig := WeaponDB.rig(gun_id)
+	gun = (load(weapon_item.def.scene_path) as PackedScene).instantiate()
+	gun.position = rig.tp.pos
+	aim.add_child(gun)
+	var parts := WeaponDB.assemble(weapon_item, gun)
+	model.grip_point = _marker(gun, rig.tp.grip)
+	model.grip_right = _marker(gun, rig.tp.right)
+	model.grip_left = _marker(gun, rig.tp.left)
+	model.pose_mode = CharacterModel.PoseMode.PISTOL if _prof.pose == "pistol" else CharacterModel.PoseMode.RIFLE
+	var snd := String(_stats.get("sound", ""))
+	var path := "res://assets/audio/%s.wav" % (snd if snd != "" else "shot_45")
+	if ResourceLoader.exists(path):
+		_audio.stream = load(path)
+	_flash = OmniLight3D.new()
+	_flash.light_color = Color(1.0, 0.8, 0.45)
+	_flash.light_energy = 0.0
+	_flash.omni_range = 4.0 + 2.0 * float(rig.get("flash", 0.2))
+	gun.add_child(_flash)
+	var muzzle := parts.get("muzzle") as Node3D
+	_flash.position = gun.to_local(muzzle.global_position) if muzzle else Vector3(0, 0.0, -0.25)
+	_squeeze_len = _rng.randi_range(_prof.squeeze.x, _prof.squeeze.y)
 
 
 func _marker(parent: Node3D, pos: Vector3) -> Node3D:
@@ -380,7 +375,7 @@ func _on_impact(info: Dictionary) -> void:
 	# A round cracking past or smacking the wall next to them: get down.
 	if (info.position as Vector3).distance_to(global_position + Vector3(0, 1.0, 0)) < 1.6:
 		_suppressed = 2.5
-		if state == State.COMBAT and weapon == "pistol" and _rng.randf() < 0.5:
+		if state == State.COMBAT and weapon != "knife" and _rng.randf() < 0.5:
 			_set_state(State.COVER)
 
 
@@ -395,7 +390,7 @@ func take_hit(info: Dictionary) -> void:
 	last_known = target.global_position if target and is_instance_valid(target) else from
 	awareness = 1.0
 	_face(last_known)
-	if weapon == "pistol" and not downed() and _rng.randf() < 0.65:
+	if weapon != "knife" and not downed() and _rng.randf() < 0.65:
 		_set_state(State.COVER)
 	elif state != State.COMBAT:
 		_set_state(State.COMBAT)
@@ -478,7 +473,7 @@ func _act(delta: float) -> void:
 		return
 	if incapacitated() or _target_dead():
 		return
-	if weapon == "pistol":
+	if weapon != "knife":
 		_shoot_logic(delta)
 	else:
 		_melee_logic(delta)
@@ -499,18 +494,30 @@ func _shoot_logic(delta: float) -> void:
 	_shot_t -= delta
 	if _shot_t > 0.0:
 		return
-	if not chambered:
+	if not loaded():
 		_start_reload()
 		return
 	_fire(aim_at)
 	_burst += 1
-	_shot_t = _rng.randf_range(0.18, 0.3) if _burst % 2 == 1 else _rng.randf_range(0.45, 0.9)   # controlled pairs
+	_squeeze += 1
+	if _squeeze >= _squeeze_len:        # off the trigger: breathe, re-aim
+		_squeeze = 0
+		_squeeze_len = _rng.randi_range(_prof.squeeze.x, _prof.squeeze.y)
+		_shot_t = _rng.randf_range(_prof.rest.x, _prof.rest.y)
+	else:
+		_shot_t = _rng.randf_range(_prof.gap.x, _prof.gap.y)
+
+
+## A round ready to fire: chambered, or in the cylinder of a revolver.
+func loaded() -> bool:
+	return chambered or (bool(_prof.get("revolver", false)) and mag > 0)
 
 
 ## Angular error (degrees, 1 sigma) of an aimed shot right now.
 func aim_error_deg() -> float:
 	var dist := aim.global_position.distance_to(target.global_position)
-	var e := 1.5 + 0.08 * dist     # a street criminal with a pistol, not a marksman
+	var e: float = float(_prof.err) + float(_prof.err_dist) * dist     # a street criminal, not a marksman
+	e *= 1.0 + float(_prof.climb) * _squeeze * float(_stats.get("recoil", 1.0))     # the muzzle climbs through a long squeeze
 	e *= 1.0 + (1.0 - damage.steadiness()) * 2.5
 	var t_speed := Vector2(target.velocity.x, target.velocity.z).length() if "velocity" in target else 0.0
 	e *= 1.0 + clampf(t_speed / 3.0, 0.0, 1.0) * 0.8
@@ -529,15 +536,22 @@ func _fire(aim_at: Vector3) -> void:
 	var axis := dir.cross(Vector3.UP).normalized().rotated(dir, _rng.randf() * TAU)
 	dir = dir.rotated(axis, absf(_rng.randfn(0.0, err)))
 	var shot_ammo := ammo
-	Ballistics.fire(origin, dir, shot_ammo, get_rid(), shot_ammo.velocity_factor(_stats.get("barrel_in", shot_ammo.reference_barrel_in)), _hostile_rids, _stats.get("loudness", 1.0))
+	var vf := shot_ammo.velocity_factor(_stats.get("barrel_in", shot_ammo.reference_barrel_in))
+	for i in shot_ammo.pellets:          # a shotshell throws its whole pattern
+		var pd := Firearm.pellet_dir(dir, shot_ammo.pattern_moa) if shot_ammo.pellets > 1 else dir
+		Ballistics.fire(origin, pd, shot_ammo, get_rid(), vf, _hostile_rids, _stats.get("loudness", 1.0), i == 0)
 	if _audio.stream:
 		_audio.pitch_scale = _rng.randf_range(0.96, 1.04)
 		_audio.play()
 	if _flash:
 		_flash.light_energy = 3.0
-	# Cycle: next round up from the magazine, or the slide locks back empty.
+	# Cycle: the next round up (from the magazine, the tube or the cylinder), or it runs dry.
 	var m: InvItem = weapon_item.wpn_mag
-	if m and m.mag_count > 0:
+	if _prof.revolver:
+		m.tube_pop()
+	elif m and m.def.mag_tube:
+		weapon_item.wpn_chamber = m.tube_pop()
+	elif m and m.mag_count > 0:
 		weapon_item.wpn_chamber = m.mag_ammo
 		m.mag_count -= 1
 	else:
@@ -547,12 +561,20 @@ func _fire(aim_at: Vector3) -> void:
 func _start_reload() -> void:
 	if reloading > 0.0:
 		return
-	# Find a magazine with rounds in it in their own gear.
+	var m: InvItem = weapon_item.wpn_mag
+	var tube: bool = float(_prof.per_round) > 0.0
+	# Find a magazine with rounds in it (or, for a tube or cylinder, loose rounds of the
+	# gun's calibre) in their own gear.
 	for g: InvGrid in model.equipment.grids(true):
 		for e: Dictionary in g.entries:
 			var it: InvItem = e.item
-			if it.def.is_mag() and WeaponDB.accepts(weapon_item, "magazine", it) and it.mag_count > 0:
-				reloading = 2.3
+			var usable: bool
+			if tube:
+				usable = it.def.is_ammo() and AmmoDB.get_ammo(it.def.ammo_id).caliber == _stats.get("caliber", "")
+			else:
+				usable = it.def.is_mag() and WeaponDB.accepts(weapon_item, "magazine", it) and it.mag_count > 0
+			if usable:
+				reloading = clampf(float(_prof.per_round) * (m.def.mag_capacity - m.mag_count), 0.8, 4.0) if tube else float(_prof.reload)
 				set_meta("next_mag", it)
 				set_meta("next_grid", g)
 				if role == "holder" or _rng.randf() < 0.6:
@@ -566,6 +588,19 @@ func _finish_reload() -> void:
 	var g: InvGrid = get_meta("next_grid", null)
 	if it == null or g == null:
 		return
+	var m: InvItem = weapon_item.wpn_mag
+	if float(_prof.per_round) > 0.0:
+		# Thumb rounds into the tube (or cylinder) from the loose stack.
+		var ammo_type := AmmoDB.get_ammo(it.def.ammo_id)
+		while it.count > 0 and m.tube_push(ammo_type):
+			it.count -= 1
+		if it.count <= 0:
+			g.remove(it)
+		if weapon_item.wpn_chamber == null and not _prof.revolver:
+			weapon_item.wpn_chamber = m.tube_pop()
+		_burst = 0
+		_squeeze = 0
+		return
 	var pos := g.pos_of(it)
 	g.remove(it)
 	var old: InvItem = weapon_item.wpn_mag
@@ -576,6 +611,7 @@ func _finish_reload() -> void:
 		weapon_item.wpn_chamber = it.mag_ammo
 		it.mag_count -= 1
 	_burst = 0
+	_squeeze = 0
 
 
 func _melee_logic(delta: float) -> void:

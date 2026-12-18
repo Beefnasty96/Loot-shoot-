@@ -1417,7 +1417,7 @@ func _spawn_enemies() -> void:
 		if not doors.is_empty():
 			look = _opening_point(r, doors[rng.randi() % doors.size()]) + Vector3(0, at.y, 0)
 		var role := "holder" if (i <= 1 or rng.randf() < 0.55) else "pusher"
-		var weapon := "pistol"
+		var weapon := "gun"
 		if knives > 0 and i == n - 1:
 			weapon = "knife"
 			role = "holder"
