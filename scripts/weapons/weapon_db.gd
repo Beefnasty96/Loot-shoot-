@@ -247,6 +247,30 @@ const WEAPONS := {
 			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
 		},
 	},
+	"marlin1894": {
+		name = "Marlin 1894 Classic", kind = "rifle", slot = "primary", caliber = ".357 Magnum", action = "lever", modes = ["lever"], rpm = 0,
+		barrel_in = 18.63, weight = 2.81, size = Vector2i(6, 2), ergo = 50, recoil = 0.85, moa = 2.5,
+		scene = "res://assets/weapons/marlin/marlin.glb", sound = "shot_357", value = 1100,
+		description = ".357 Magnum lever action: 18.63 in barrel, walnut straight stock and forend, 9 in the tube under the barrel (.38 Special fits too). Works the lever when you let go of the trigger; X pushes rounds one at a time through the loading gate. Semi-buckhorn rear sight, brass bead under a hood.",
+		rig = {
+			anim = "lever", travel = 0.068, cycle = 0.5, reload = 0.5, reload_empty = 0.35, lever_deg = 48.0,
+			# The lever's pin, and where the fingers sit in its loop (gun space): the right hand rides it down and up.
+			lever_pin = Vector3(0.0, -0.0488, 0.0337), grip_hand = Vector3(0.0, -0.0926, 0.1246),
+			mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 45.72, zero_ammo = "357_2_jsp158", casing = Vector2(0.0048, 0.033), flash = 0.16,
+			recoil_k = 0.4, view_kick = 0.08, bloom = 0.35, sight_hold = 0.07, hip_spread = 1.5, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.11, -0.12, -0.32), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0177, -0.285), sprint = Vector3(0.06, -0.16, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.005, 0.045), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_marlin.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.11), right = Vector3(0.018, -0.07, 0.14), left = Vector3(-0.03, -0.04, -0.15)},
+		},
+		slots = {
+			magazine = {accepts = ["tube_1894"], magazine = true, required = true, default = "tube_1894"},
+		},
+	},
 	"benelli_m4": {
 		name = "Benelli M4 Super 90", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "auto", modes = ["semi"], rpm = 0,
 		barrel_in = 18.5, weight = 3.82, size = Vector2i(6, 2), ergo = 42, recoil = 0.82, moa = 3.5,   # gas-operated and heavy: softer than the pump
@@ -689,7 +713,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "m14_762": ".308 Win", "aug_556": "5.56 NATO"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "m14_762": ".308 Win", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -697,7 +721,9 @@ const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500"
 ##         reload_empty = getting the first shell to the loading port; tube magazine, no mag swaps) or
 ##         "bolt" (a turn-bolt: Bolt turns bolt_lift deg and runs back `travel` m, Shroud runs back;
 ##         cycle = one full bolt cycle, reload = one round, reload_empty = opening the bolt;
-##         knob / grip_hand: where the right hand goes to work it; internal box magazine)
+##         knob / grip_hand: where the right hand goes to work it; internal box magazine) or
+##         "lever" (a lever action: Lever turns lever_deg about lever_pin, Bolt runs back `travel` m,
+##         Hammer cocks; grip_hand: the fingers in the lever loop; cycle/reload as "pump"; tube magazine)
 ##   travel: m the slide/bolt runs back; cycle: s for one cycle; reload(_empty): s
 ##   mag_axis / mag_drop: direction (gun space) and distance the magazine comes out
 ##   zero_m / zero_ammo: where the sights cross the bullet path, for which load
@@ -998,6 +1024,12 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		if rng.randf() < 0.3:
 			gun.mods.handguard.mods.tactical = InvItem.create("light_m3")
 	else:
+		if roll < 0.72:
+			# A Marlin 1894 (.357 or .38 in the tube). The same draws as the Mossberg below.
+			var mags := AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special")
+			gun = InvItem.marlin(mags[rng.randi() % mags.size()], rng.randi_range(0, 9), rng.randf() < 0.5)
+			rng.randf()
+			return gun
 		var shells := AmmoDB.all_for("12 gauge")
 		if roll >= 0.84:
 			# A Benelli M4 (about a quarter of the shotguns): up to 7 in the tube, now and then a red dot on the rail.

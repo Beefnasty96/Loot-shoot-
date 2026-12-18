@@ -117,6 +117,13 @@ static func _ensure() -> void:
 	tube.caliber = "12 gauge"
 	tube.mag_family = "tube_m500"
 	tube.mag_tube = true
+	# The Marlin 1894's tube under the barrel: part of the gun, 9 rounds of .357 (or .38).
+	var mtube := _add("tube_1894", "Magazine tube (9 rounds)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
+		"Under the barrel. Push rounds in through the loading gate one at a time: the last one in comes out first.")
+	mtube.mag_capacity = 9
+	mtube.caliber = ".357 Magnum"
+	mtube.mag_family = "tube_1894"
+	mtube.mag_tube = true
 	# The Benelli M4's tube (the 7-shell extension): part of the gun too.
 	var btube := _add("tube_benelli", "Magazine tube (7 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")

@@ -342,6 +342,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Thompson M1A1 (.45 ACP) | Primary slot. Semi / full auto (700 rpm), open bolt, 30-round stick (a 20-round one fits), hooded peep + post, wood stock / grip / forend | `assets/weapons/thompson/thompson.glb` |
 | M14 (7.62x51 NATO) | Primary slot. Semi / full auto (700 rpm), 20+1, aperture + post, walnut stock, no rail | `assets/weapons/m14/m14.glb` |
 | Steyr AUG A1 (5.56 NATO) | Primary slot. Bullpup, semi / full auto (680 rpm), built-in 1.5x scope (ring reticle), own 30/42-round magazines, folding front grip | `assets/weapons/aug/aug.glb` |
+| Marlin 1894 Classic (.357 Magnum) | Primary slot. Lever action, 9 in the tube (.38 Special fits), semi-buckhorn + hooded brass bead, walnut | `assets/weapons/marlin/marlin.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
 | Ingram MAC-10 (.45 ACP) | Holster. Semi / full auto (1,090 rpm) from an open bolt, 30+1, peep + post, folding wire stock | `assets/weapons/mac10/mac10.glb` |
@@ -384,6 +385,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a UMP45 with ball on the gun bench (stock out, chamber empty: charge it), the can and the foregrip on it too. The supply crate has two loaded mags and two empties.
 - **Loot:** about 1 long gun in 10 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
 - **The model:** ~3,800 tris, built by `tools/blender/ump45_build.py`. Traced from your side photo (the gun's left side) at 1.217 mm per pixel (690 mm overall with the stock out, HK's figure; the 200 mm barrel puts the bolt face over the magazine well), and checked by laying its silhouette over the photo. Angular: the chamfered receiver with its slots and ejection port, the front sight's ears and post, the top rail with HK's rear sight (the sloped block, its pivot boss, the aperture tab), the bottom and side rails, the magazine well, the trigger housing and guard, the raked grip, the left charging handle, the selector both sides, the skeleton stock (out, and folded along the right side), the raked 25-round magazine. Measurements go to `ump45_dims.json`, which its arms (`arms_build.py ... ump45`, and `ump45_vfg` with the left hand on the foregrip) are built from. Parts: `ump45_parts_build.py` (the can, the foregrip).
+
+**Marlin 1894 Classic (.357 Magnum lever action):** 18.63 in barrel, 36 in overall, 6.2 lb, 9 + 1.
+- **The lever:** after a shot the fired case stays in the chamber until you let go of the trigger. Then your hand throws the lever down (the bolt runs back, the brass case flies out, the hammer is cocked) and back up (the next round from the tube).
+- **Loading:** X pushes rounds in through the loading gate on the right, one at a time, your chosen load first. The last one in fires first, so you can top up with something special. Tap fire to stop. .38 Special fits too. The real tube holds 10 of the shorter .38s; the game's holds 9 of either.
+- **Sights:** a semi-buckhorn rear on the barrel and a brass bead under a hood, 15.5 in apart, zeroed at 50 yd for 158 gr JSP. You aim through the real sights at 1.5x. No rail.
+- **At the range:** a Marlin on the gun bench (tube full, chamber empty: work the lever). The .357 and .38 loose rounds are already there for the Python.
+- **Loot and shops:** about 1 long gun in 25 in mission caches (with .357 or .38). One stands on the pawn shop's rack. Enemies can carry it and work the lever between shots.
+- **The model:** built by `tools/blender/marlin_build.py`, traced from your side photo at 1.684 mm per pixel (36 in overall): walnut straight stock and forend, the receiver with the side port, loading gate and cross-bolt safety, the hammer, the lever with its two loops, the bands, the tube.
 
 **Steyr AUG A1 (5.56 NATO bullpup):** 20 in barrel in a 31.1 in gun, 7.9 lb with its scope, 30 + 1.
 - **Scope, built in:** 1.5x with a thick black ring: a man fits inside the ring at 300 m; put the target in the middle. 70 mm of eye relief. Aiming zooms 1.5x like the iron sights and shows the scope picture in a big circle. The scope is part of the receiver: it comes off only at a bench, and only for another AUG scope. There is no rail, so no other optic goes on.
@@ -542,6 +551,9 @@ python3 tools/blender/render_icons.py . m14                            # M14 and
 python3 -I tools/blender/aug_import.py assets/weapons/aug/source/steyr_aug_a1_low-poly.glb assets/weapons/aug   # AUG A1 + 30/42 magazines (+ aug_dims.json), from GoldbergR's CC BY model
 python3 tools/blender/arms_build.py assets/viewmodels/arms aug         # arms holding the AUG (grip + front grip)
 python3 tools/blender/render_icons.py . aug                            # AUG, its magazines and its scope
+python3 tools/blender/marlin_build.py assets/weapons/marlin           # Marlin 1894 (+ marlin_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms marlin      # arms holding the Marlin (wrist, forend)
+python3 tools/blender/render_icons.py . marlin                         # Marlin icon
 python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
 python3 tools/blender/glock30_parts_build.py .                         # Glock 30 threaded barrel, optic adapter plate
 python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
@@ -611,6 +623,7 @@ godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 f
 godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45, 10.5 in, 4.7 kg, open bolt, SEMI/AUTO 700 rpm, 30/20-round sticks, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
+godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range

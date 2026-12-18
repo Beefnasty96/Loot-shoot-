@@ -133,7 +133,7 @@ func _process(delta: float) -> void:
 		var back := weapon.global_basis * Vector3(0, 0, firearm.forend_offset())
 		_skel.set_bone_pose_position(_left_bone, _skel.get_bone_rest(_left_bone).origin + _skel.global_basis.inverse() * back)
 	# Bolt guns: the right hand leaves the grip for the bolt knob and back.
-	if _skel and _right_bone >= 0 and firearm and firearm.bolt_gun:
+	if _skel and _right_bone >= 0 and firearm and (firearm.bolt_gun or firearm.lever_gun):
 		var off := weapon.global_basis * firearm.bolt_hand_offset()
 		_skel.set_bone_pose_position(_right_bone, _skel.get_bone_rest(_right_bone).origin + _skel.global_basis.inverse() * off)
 
