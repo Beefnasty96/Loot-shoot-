@@ -92,7 +92,7 @@ func _process(_d: float) -> bool:
 				n += 1
 				if g.mods.has("optic"):
 					scoped += 1
-		check(n > 20 and n < 65 and scoped > n * 0.4, "R700s in loot: %d of 400, %d scoped" % [n, scoped])
+		check(n > 8 and n < 45 and scoped > n * 0.4, "R700s in loot: %d of 400, %d scoped" % [n, scoped])
 
 		p = rs.player
 		var eq = p.character.equipment

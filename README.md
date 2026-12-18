@@ -340,6 +340,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Benelli M4 Super 90 (12 gauge) | Primary slot. Gas-operated semi-auto, the bolt cycles itself, 7+1 tube, ghost-ring rear sight and post, Picatinny rail for an optic, pistol grip, telescoping stock | `assets/weapons/benelli/benelli.glb` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
 | Thompson M1A1 (.45 ACP) | Primary slot. Semi / full auto (700 rpm), open bolt, 30-round stick (a 20-round one fits), hooded peep + post, wood stock / grip / forend | `assets/weapons/thompson/thompson.glb` |
+| M14 (7.62x51 NATO) | Primary slot. Semi / full auto (700 rpm), 20+1, aperture + post, walnut stock, no rail | `assets/weapons/m14/m14.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
 | Ingram MAC-10 (.45 ACP) | Holster. Semi / full auto (1,090 rpm) from an open bolt, 30+1, peep + post, folding wire stock | `assets/weapons/mac10/mac10.glb` |
@@ -382,6 +383,15 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a UMP45 with ball on the gun bench (stock out, chamber empty: charge it), the can and the foregrip on it too. The supply crate has two loaded mags and two empties.
 - **Loot:** about 1 long gun in 10 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
 - **The model:** ~3,800 tris, built by `tools/blender/ump45_build.py`. Traced from your side photo (the gun's left side) at 1.217 mm per pixel (690 mm overall with the stock out, HK's figure; the 200 mm barrel puts the bolt face over the magazine well), and checked by laying its silhouette over the photo. Angular: the chamfered receiver with its slots and ejection port, the front sight's ears and post, the top rail with HK's rear sight (the sloped block, its pivot boss, the aperture tab), the bottom and side rails, the magazine well, the trigger housing and guard, the raked grip, the left charging handle, the selector both sides, the skeleton stock (out, and folded along the right side), the raked 25-round magazine. Measurements go to `ump45_dims.json`, which its arms (`arms_build.py ... ump45`, and `ump45_vfg` with the left hand on the foregrip) are built from. Parts: `ump45_parts_build.py` (the can, the foregrip).
+
+**M14 (7.62x51mm NATO battle rifle):** 22 in barrel, 44.3 in overall, about 9 lb, 20 + 1.
+- **Ammo:** it fires the game's ".308 Win" loads, which are the 7.62x51 NATO ones (M80 ball, M61 AP, M118LR...), so the bolt gun and the M14 share ammo.
+- **Fire:** gas operated, closed bolt. Hold Y for SEMI / AUTO, about 700 rpm. It climbs hard on auto.
+- **Sights:** an aperture on the elevation knob at the back, a post on the flash suppressor at the front, 25 in apart. You aim through the real geometry, at 1.5x. No rail: no optics.
+- **Magazines:** steel boxes (20 rounds 1x2, 10 rounds 1x1). Reload with X.
+- **At the range:** an M14 with ball on the gun bench (chamber empty: charge it); the supply crate has loaded and empty magazines.
+- **Loot:** about 1 long gun in 20 in mission caches. The pawn shop stocks its magazines. Enemies can carry it (it joins the rifle share).
+- **The model:** built by `tools/blender/m14_build.py`, traced from your side photo (the rifle's right side) at 2.12 mm per pixel (44.3 in overall): walnut stock with butt plate and sling loop, the tall handguard with its op-rod channel, the receiver with the ejection port and op-rod handle, aperture sight on its knob, gas cylinder, flash suppressor, round trigger guard.
 
 **Thompson M1A1 (.45 ACP submachine gun):** 10.5 in barrel, 32 in overall, 10.5 lb empty, 30 + 1 (a 20-round stick fits too).
 - **Fires from an open bolt:** the bolt rests back, cocked; pull the trigger and it runs forward and fires. It stays forward when the stick runs dry (charge it after the reload). Hold Y for SEMI / AUTO, about 700 rpm.
@@ -517,6 +527,9 @@ python3 tools/blender/render_icons.py . ump45                          # UMP45, 
 python3 tools/blender/thompson_build.py assets/weapons/thompson      # Thompson M1A1 + its 30- and 20-round magazines (+ thompson_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms thompson   # arms holding the Thompson
 python3 tools/blender/render_icons.py . thompson                      # Thompson and magazine icons
+python3 tools/blender/m14_build.py assets/weapons/m14                  # M14 + its 20- and 10-round magazines (+ m14_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms m14         # arms holding the M14
+python3 tools/blender/render_icons.py . m14                            # M14 and magazine icons
 python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
 python3 tools/blender/glock30_parts_build.py .                         # Glock 30 threaded barrel, optic adapter plate
 python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
@@ -584,6 +597,7 @@ godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: 
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45, 10.5 in, 4.7 kg, open bolt, SEMI/AUTO 700 rpm, 30/20-round sticks, peep/post aim at 1.5x, loot, range, pawn shop, saves
+godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
