@@ -72,6 +72,8 @@ var viewmodel: Viewmodel:
 		return firearm.viewmodel if firearm else null
 var knife: Knife
 var vitals: Vitals
+var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
+var stamina := Stamina.new()
 var hitboxes: Array[Hitbox] = []
 var model: CharacterModel:     ## Same as `character` (Melee and others look for `model`).
 	get:
@@ -121,6 +123,7 @@ func _build() -> void:
 		character.appearance = profile.appearance
 		character.apply_appearance()
 		SaveCodec.equipment_from(profile.equipment, character.equipment)
+		skills = profile.skills      # trained here, saved with the character
 	else:
 		_test_kit()
 	hitboxes = Npc.build_hitboxes(character, self)
@@ -182,6 +185,10 @@ func _build() -> void:
 	add_child(vitals)
 	vitals.died.connect(_on_died)
 	vitals.treated.connect(func(t): _med_note(t))
+	skills.leveled.connect(func(st: String, lv: int): _med_note("%s up: level %d" % [Skills.NAMES[st], lv]))
+	stamina.max_value = skills.stamina_max()
+	stamina.value = stamina.max_value
+	Ballistics.impact.connect(_on_impact)
 
 
 # ---------------------------------------------------------------- input
@@ -203,8 +210,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		# R1: over / up onto what's in front (out of cover too), or a hop.
 		if _try_vault():
 			pass
-		elif not cover.active and is_on_floor() and Encumbrance.can_sprint(carried_weight()):
+		elif not cover.active and is_on_floor() and Encumbrance.can_sprint(felt_weight()) and stamina.spend(Stamina.JUMP_COST):
 			velocity.y = JUMP_SPEED * clampf(vitals.speed_factor(), 0.6, 1.0)
+			skills.train("stamina", 1.5)
+			skills.train("agility", 1.0)
 	elif cover.active and (event.is_action_pressed("cover") or event.is_action_pressed("crouch") or event.is_action_pressed("sprint")):
 		cover.leave()   # L1, B or sprint gets you out of cover
 	elif event.is_action_pressed("cover") and not vitals.dead and ladder == null and not vault.active:
@@ -237,8 +246,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Vault over / climb onto what's in front, if there's something to. Too heavy to
 ## sprint, too heavy to vault; a heavy load or bad legs make it slower.
 func _try_vault() -> bool:
-	var kg := carried_weight()
-	if not Encumbrance.can_sprint(kg) or not vitals.can_sprint() or vitals.using != "":
+	var kg := felt_weight()
+	if not Encumbrance.can_sprint(kg) or not vitals.can_sprint() or vitals.using != "" or not stamina.can_exert():
 		return false
 	var v := vault.probe()
 	if v.is_empty():
@@ -248,9 +257,18 @@ func _try_vault() -> bool:
 	if crouching:
 		_set_crouch(false)
 	sprinting = false
-	vault.start(v, Encumbrance.speed_factor(kg) * vitals.speed_factor())
+	stamina.spend(Stamina.VAULT_COST)
+	skills.train("stamina", 2.0)
+	skills.train("agility", 3.0)
+	vault.start(v, Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult())
 	vault_hint = {}
 	return true
+
+
+## What your load feels like: the weight over your Strength bonus (the slow-down and
+## overweight limits go by this).
+func felt_weight() -> float:
+	return skills.felt_kg(carried_weight())
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -503,7 +521,7 @@ func _process(delta: float) -> void:
 			_cover_probe_t = 0.15
 			var free := ladder == null and not ui_locked and not vault.active
 			cover_hint = cover.probe() if free else {}
-			vault_hint = vault.probe() if free and Encumbrance.can_sprint(carried_weight()) and vitals.can_sprint() else {}
+			vault_hint = vault.probe() if free and Encumbrance.can_sprint(felt_weight()) and vitals.can_sprint() and stamina.can_exert() else {}
 	# Crouch: tap B to toggle, or hold it (Settings.toggle_crouch).
 	if not Settings.toggle_crouch and not cover.active:
 		var want := Input.is_action_pressed("crouch") and not ui_locked and not sprinting
@@ -560,6 +578,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_exert(delta)
 	if vault.active:
 		vault.step(delta)
 		return
@@ -581,8 +600,8 @@ func _physics_process(delta: float) -> void:
 	if input.length() < 0.1:
 		sprinting = false
 
-	var kg := carried_weight()
-	if sprinting and (not Encumbrance.can_sprint(kg) or not vitals.can_sprint()):
+	var kg := felt_weight()
+	if sprinting and (not Encumbrance.can_sprint(kg) or not vitals.can_sprint() or not stamina.can_exert()):
 		sprinting = false
 	var speed := walk_speed
 	if crouching:
@@ -591,7 +610,7 @@ func _physics_process(delta: float) -> void:
 		speed = sprint_speed
 	elif aiming:
 		speed = walk_speed * 0.6
-	speed *= Encumbrance.speed_factor(kg) * vitals.speed_factor()
+	speed *= Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult()
 	if vitals.using != "":
 		speed *= 0.5
 	if vitals.dead:
@@ -604,6 +623,28 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	move_and_slide()
+
+
+## Your bullets hitting someone (or a target) train Marksmanship; a shotgun's
+## pellets share one hit's worth.
+func _on_impact(info: Dictionary) -> void:
+	if info.get("shooter") == get_rid() and String(info.get("zone", "")) != "" and not vitals.dead:
+		skills.train("marksmanship", 2.0 / maxf(1.0, float((info.ammo as AmmoType).pellets)))
+
+
+## Stamina and training from moving about.
+func _exert(delta: float) -> void:
+	var flat := Vector2(velocity.x, velocity.z).length()
+	var running := sprinting and flat > walk_speed * 1.05
+	stamina.max_value = skills.stamina_max()
+	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult())
+	if vitals.dead or flat < 0.5:
+		return
+	skills.train("agility", (1.0 if running else 0.35) * delta)
+	if running:
+		skills.train("stamina", delta)
+	# A load builds strength: nothing under 10 kg, full rate from 40 kg (real weight).
+	skills.train("strength", clampf((carried_weight() - 10.0) / 30.0, 0.0, 1.0) * delta * (1.5 if running else 1.0))
 
 
 ## Get on a ladder (from its foot, or from the top).

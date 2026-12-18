@@ -278,7 +278,10 @@ func store_player(player: Node) -> void:
 	if player.vitals and player.vitals.dead:
 		return          # deaths are settled by the mission, not saved as-is
 	if on_mission():
-		return          # nothing is saved mid-mission: you keep it by extracting
+		# Your kit isn't saved mid-mission (you keep it by extracting), but what you've
+		# trained is: the save still has the kit you left with, and the stats move on.
+		save(current)
+		return
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)
 	# At home: the stash goes in too.
 	var level := player.get_parent()

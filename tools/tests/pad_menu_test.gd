@@ -2,7 +2,7 @@ extends SceneTree
 ## Menus with a gamepad: D-pad / stick move the highlight (wrapping), A presses
 ## (on release, like a click),
 ## B goes back, a tap that clears the highlight is recovered by the next press,
-## and the pause menu has Resume / Settings / Hit log / Restart / Main menu you can pick.
+## and the pause menu has Resume / Settings / Hit log / Character / Restart / Main menu you can pick.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/pad_menu_test.gd
 
 var f := 0
@@ -81,6 +81,7 @@ func _initialize() -> void:
 			check(not _settings_open() and paused, "B closes it, still paused")
 			check(_ftext() == "Settings", "back on the Settings button (%s)" % _ftext())],
 		[func(): _btn(JOY_BUTTON_DPAD_RIGHT), func(): check(_ftext() == "Hit log", "then Hit log (%s)" % _ftext())],
+		[func(): _btn(JOY_BUTTON_DPAD_RIGHT, false); _btn(JOY_BUTTON_DPAD_RIGHT), func(): check(_ftext() == "Character", "then Character (%s)" % _ftext())],
 		[func(): _btn(JOY_BUTTON_DPAD_RIGHT, false); _btn(JOY_BUTTON_DPAD_RIGHT), func(): check(_ftext() == "Restart", "then Restart (%s)" % _ftext())],
 		[func(): _btn(JOY_BUTTON_DPAD_RIGHT, false); _btn(JOY_BUTTON_DPAD_RIGHT), func(): pass],
 		[func(): _btn(JOY_BUTTON_DPAD_RIGHT, false); _btn(JOY_BUTTON_DPAD_RIGHT), func(): check(_ftext() == "Resume", "wraps round to Resume (%s)" % _ftext())],

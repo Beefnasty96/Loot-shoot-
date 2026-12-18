@@ -198,6 +198,8 @@ func _begin(a: Attack) -> void:
 	if a != Attack.STAB:
 		_next_back = not _next_back
 	player.sprinting = false
+	if player.get("stamina"):
+		player.stamina.spend(Stamina.SWING_COST)
 
 
 func _advance(delta: float) -> void:
@@ -273,7 +275,9 @@ func _sweep() -> void:
 	_connected = true
 	var kind := "stab" if attack == Attack.STAB else "slash"
 	var cut := travel if kind == "slash" else player.fp_camera.global_transform.basis.y
-	var strength := 0.9 if player.crouching else 1.0
+	var strength := (0.9 if player.crouching else 1.0) * (player.skills.melee_mult() if player.get("skills") else 1.0)
+	if player.get("skills"):
+		player.skills.train("strength", 2.0)
 	last_hit = Melee.strike(hit, kind, blade, strength, travel if kind == "slash" else d, cut, _rng)
 	if last_hit.zone != "":
 		blood = minf(1.0, blood + (0.45 if kind == "stab" else 0.25))
