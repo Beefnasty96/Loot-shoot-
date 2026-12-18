@@ -71,6 +71,19 @@ static func _ensure() -> void:
 	umag.caliber = ".45 ACP"
 	umag.mag_family = "ump_45"
 	umag.scene_path = "res://assets/weapons/ump45/ump45_mag.glb"
+	# Thompson M1A1: the 30-round stick, and the shorter 20-round one.
+	var tmag := _add("mag_thompson", "Thompson magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.45, 1, 30,
+		"Steel 30-round .45 ACP stick magazine for the Thompson, double column, a rib on each side.")
+	tmag.mag_capacity = 30
+	tmag.caliber = ".45 ACP"
+	tmag.mag_family = "thompson_45"
+	tmag.scene_path = "res://assets/weapons/thompson/thompson_mag.glb"
+	var tmag20 := _add("mag_thompson_20", "Thompson magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.35, 1, 20,
+		"Steel 20-round .45 ACP stick magazine for the Thompson: shorter, easier to carry.")
+	tmag20.mag_capacity = 20
+	tmag20.caliber = ".45 ACP"
+	tmag20.mag_family = "thompson_45"
+	tmag20.scene_path = "res://assets/weapons/thompson/thompson_mag20.glb"
 	# The Mossberg 500's tube: part of the gun (it can't come off), 5 shells, any mix of loads.
 	var tube := _add("tube_m500", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")

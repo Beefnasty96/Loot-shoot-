@@ -411,6 +411,23 @@ def ump45():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def thompson():
+    """The Thompson from the right side (5x2) and its two magazines (1x2), from
+    thompson_build.py's glbs."""
+    for glb, out, fp, view in [("thompson.glb", "thompson", (5, 2), (1, 0.0, 0.05)),
+                               ("thompson_mag.glb", "mag_thompson", (1, 2), (1, 0.1, 0.05)),
+                               ("thompson_mag20.glb", "mag_thompson_20", (1, 2), (1, 0.1, 0.05))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "thompson", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def akm():
     """The AKM from the right side (5x2), its magazine (1x2) and its built-in slant brake,
     from akm_build.py's glbs."""
@@ -550,6 +567,8 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[2] == "ump45":
         ump45()
         parts(UMPPARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "thompson":
+        thompson()
     elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
         glock30()
         parts(GLOCKPARTS)
@@ -588,6 +607,7 @@ if __name__ == "__main__":
         parts(AKPARTS)
         ump45()
         parts(UMPPARTS)
+        thompson()
     else:
         main()
         weapons()

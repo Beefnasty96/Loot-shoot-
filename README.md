@@ -339,6 +339,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | Benelli M4 Super 90 (12 gauge) | Primary slot. Gas-operated semi-auto, the bolt cycles itself, 7+1 tube, ghost-ring rear sight and post, Picatinny rail for an optic, pistol grip, telescoping stock | `assets/weapons/benelli/benelli.glb` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
+| Thompson M1A1 (.45 ACP) | Primary slot. Semi / full auto (700 rpm), open bolt, 30-round stick (a 20-round one fits), hooded peep + post, wood stock / grip / forend | `assets/weapons/thompson/thompson.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
 | Ingram MAC-10 (.45 ACP) | Holster. Semi / full auto (1,090 rpm) from an open bolt, 30+1, peep + post, folding wire stock | `assets/weapons/mac10/mac10.glb` |
@@ -381,6 +382,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a UMP45 with ball on the gun bench (stock out, chamber empty: charge it), the can and the foregrip on it too. The supply crate has two loaded mags and two empties.
 - **Loot:** about 1 long gun in 10 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
 - **The model:** ~3,800 tris, built by `tools/blender/ump45_build.py`. Traced from your side photo (the gun's left side) at 1.217 mm per pixel (690 mm overall with the stock out, HK's figure; the 200 mm barrel puts the bolt face over the magazine well), and checked by laying its silhouette over the photo. Angular: the chamfered receiver with its slots and ejection port, the front sight's ears and post, the top rail with HK's rear sight (the sloped block, its pivot boss, the aperture tab), the bottom and side rails, the magazine well, the trigger housing and guard, the raked grip, the left charging handle, the selector both sides, the skeleton stock (out, and folded along the right side), the raked 25-round magazine. Measurements go to `ump45_dims.json`, which its arms (`arms_build.py ... ump45`, and `ump45_vfg` with the left hand on the foregrip) are built from. Parts: `ump45_parts_build.py` (the can, the foregrip).
+
+**Thompson M1A1 (.45 ACP submachine gun):** 10.5 in barrel, 32 in overall, 10.5 lb empty, 30 + 1 (a 20-round stick fits too).
+- **Fires from an open bolt:** the bolt rests back, cocked; pull the trigger and it runs forward and fires. It stays forward when the stick runs dry (charge it after the reload). Hold Y for SEMI / AUTO, about 700 rpm.
+- **Sights:** a hooded wedge peep at the back, a post in two ears at the front, 21.8 in apart. You aim through the real geometry, at 1.5x, no overlay. No rails: no optics.
+- **Magazines:** steel sticks (1x2). The 30 is 8.5 in long; the 20 is shorter. Reload with X.
+- **At the range:** a Thompson, bolt back, on the gun bench; the supply crate has loaded and empty sticks.
+- **Loot:** about 1 long gun in 25 in mission caches is a Thompson with .45. The pawn shop stocks its magazines. Enemies can carry it (it joins the SMG share).
+- **The model:** built by `tools/blender/thompson_build.py`, traced from your side photo (the gun's right side) at 0.8575 mm per pixel (32 in overall, 10.5 in barrel): wood stock with its butt plate and sling loop, raked wood pistol grip, straight wood forend with its side grooves and swivel, the black receiver with the cocking slot and ejection port, a round trigger guard.
 
 **HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
 - **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
@@ -505,6 +514,9 @@ python3 tools/blender/ump45_build.py assets/weapons/ump45              # UMP45 +
 python3 tools/blender/ump45_parts_build.py .                           # UMP45 suppressor, vertical foregrip
 python3 tools/blender/arms_build.py assets/viewmodels/arms ump45      # arms holding the UMP45 (ump45_vfg: on the foregrip)
 python3 tools/blender/render_icons.py . ump45                          # UMP45, magazine, stock and part icons
+python3 tools/blender/thompson_build.py assets/weapons/thompson      # Thompson M1A1 + its 30- and 20-round magazines (+ thompson_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms thompson   # arms holding the Thompson
+python3 tools/blender/render_icons.py . thompson                      # Thompson and magazine icons
 python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
 python3 tools/blender/glock30_parts_build.py .                         # Glock 30 threaded barrel, optic adapter plate
 python3 tools/blender/optics_build.py . rds_pistol                     # the pistol red dot alone
@@ -571,6 +583,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm 
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45, 10.5 in, 4.7 kg, open bolt, SEMI/AUTO 700 rpm, 30/20-round sticks, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
