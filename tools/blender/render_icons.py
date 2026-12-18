@@ -411,6 +411,46 @@ def ump45():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def aug():
+    """The Steyr AUG from the right side (5x2) and its two magazines, from aug_import.py's glbs."""
+    for glb, out, fp, view in [("aug.glb", "aug_a1", (5, 2), (1, 0.0, 0.05)),
+                               ("aug_mag.glb", "mag_aug", (1, 2), (1, 0.1, 0.05)),
+                               ("aug_mag42.glb", "mag_aug_42", (1, 3), (1, 0.1, 0.05))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "aug", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+    # The built-in scope (scope_aug): the receiver's tube and its glass, cut off above the mounts.
+    import bmesh
+    import json
+    with open(os.path.join(ROOT, "assets", "weapons", "aug", "aug_dims.json")) as fh:
+        cut_z = json.load(fh)["scope_axis_z"] - 0.016
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "aug", "aug.glb"))
+    bpy.context.view_layer.update()
+    keep = []
+    for o in [o for o in sc.objects if o.type == "MESH"]:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+        if o.name.split(".")[0] not in ("Receiver", "Ocular", "Lens"):
+            bpy.data.objects.remove(o, do_unlink=True)
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        # glTF is Y-up: the scope's height is world Z after import.
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw @ v.co).z < cut_z], context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
+        keep.append(o)
+    frame_and_render(sc, keep, (1, 0.0, 0.1), (2, 1), os.path.join(OUT, "scope_aug.png"))
+
+
 def m14():
     """The M14 from the right side (6x2) and its two magazines, from m14_build.py's glbs."""
     for glb, out, fp, view in [("m14.glb", "m14", (6, 2), (1, 0.0, 0.05)),
@@ -583,6 +623,8 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[2] == "ump45":
         ump45()
         parts(UMPPARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "aug":
+        aug()
     elif len(sys.argv) > 2 and sys.argv[2] == "m14":
         m14()
     elif len(sys.argv) > 2 and sys.argv[2] == "thompson":
@@ -627,6 +669,7 @@ if __name__ == "__main__":
         parts(UMPPARTS)
         thompson()
         m14()
+        aug()
     else:
         main()
         weapons()

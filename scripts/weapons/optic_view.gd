@@ -11,7 +11,7 @@ extends Node
 ##    the normal aiming zoom. Only renders while you're aiming.
 
 const PIP_PX := 384
-const KINDS := {dot = 0, holo = 1, chevron = 2, mildot = 3}
+const KINDS := {dot = 0, holo = 1, chevron = 2, mildot = 3, ring = 4}
 
 var player: Player
 var scoped := false                   ## zoom mode: scope picture fully up, gun model hidden
@@ -83,7 +83,8 @@ func _process(_delta: float) -> void:
 		var mat := _overlay.material as ShaderMaterial
 		mat.set_shader_parameter("size", size)
 		mat.set_shader_parameter("moa_per_px", 2.0 * half_tan / size.y * 3437.75)
-		mat.set_shader_parameter("radius", tan(deg_to_rad(float(s.fov)) * 0.5) / half_tan)
+		var vr := float(s.get("view_radius", 0.0))
+		mat.set_shader_parameter("radius", vr if vr > 0.0 else tan(deg_to_rad(float(s.fov)) * 0.5) / half_tan)
 		mat.set_shader_parameter("fade", fade)
 	var hide := zoom and k > 0.95
 	if hide != scoped:

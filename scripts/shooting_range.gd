@@ -497,6 +497,11 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 20, "mag_thompson_20"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_thompson"))
+	# AUG: two loaded 30s, a loaded 42 and an empty 30.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("556_1_m193"), 30, "mag_aug"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("556_1_m193"), 42, "mag_aug_42"))
+	crate.add(InvItem.magazine(null, 0, "mag_aug"))
 	# M14: two loaded 20-round magazines of ball, a loaded 10 and two empties.
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 20, "mag_m14"))
@@ -553,6 +558,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A UMP45 with ball in it, stock out (chamber empty: charge it).
 	bench.add(InvItem.ump(AmmoDB.get_ammo("45_1_fmj230"), 25, false))
+	# A Steyr AUG A1, loaded and chambered.
+	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M14 with ball in it (chamber empty: charge it).
 	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
 	# A Thompson M1A1, bolt back (cocked), a 30-round stick in.

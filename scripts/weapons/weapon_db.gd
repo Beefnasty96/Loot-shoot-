@@ -359,6 +359,29 @@ const WEAPONS := {
 			magazine = {accepts = ["mac10_45"], magazine = true},
 		},
 	},
+	"aug_a1": {
+		name = "Steyr AUG A1", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 680,
+		barrel_in = 20.0, weight = 3.6, size = Vector2i(5, 2), ergo = 50, recoil = 0.9, moa = 1.4, irons = false,
+		scene = "res://assets/weapons/aug/aug.glb", sound = "shot_556", value = 2400,
+		description = "Austrian bullpup: the 20 in barrel in a gun as short as a carbine, the action behind the grip. Green polymer stock, folding front grip, a 1.5x scope built into the carrying handle (black ring reticle: a man fits inside the ring at 300 m). Translucent 30- and 42-round magazines of its own. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.09, cycle = 0.088, reload = 2.6, reload_empty = 3.0, mag_axis = Vector3(0.0, -0.988, 0.154),
+			mag_drop = 0.28, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.14,
+			recoil_k = 0.38, view_kick = 0.11, bloom = 0.2, sight_hold = 0.06, hip_spread = 1.2, auto_climb = 0.8,
+			view = {
+				hip = Vector3(0.13, -0.2, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0725, -0.2673), sprint = Vector3(0.06, -0.16, -0.291), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0,
+				arms = "res://assets/viewmodels/arms/arms_aug.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.078, 0.156), right = Vector3(0.018, -0.081, 0.199), left = Vector3(-0.03, -0.046, -0.116)},
+		},
+		slots = {
+			magazine = {accepts = ["aug_556"], magazine = true},
+			# The scope is part of the receiver: it can only be swapped for another A1 scope, at a bench.
+			scope = {accepts = ["scope_aug"], required = true, default = "scope_aug", at = Vector3(0.0, 0.0725, 0.1973)},
+		},
+	},
 	"m14": {
 		name = "M14", kind = "rifle", slot = "primary", caliber = ".308 Win", action = "auto", modes = ["semi", "auto"], rpm = 700,
 		barrel_in = 22.0, weight = 4.1, size = Vector2i(6, 2), ergo = 42, recoil = 1.0, moa = 1.8,
@@ -529,6 +552,16 @@ const PARTS := {
 		reticle = {kind = "mildot", moa = 0.86, color = Color(0.02, 0.02, 0.02)},
 		scene = "res://assets/weapons/parts/scope_mildot.glb", value = 1500,
 		description = "3.5-10x variable, 30 mm tube, in rings. While aiming, D-pad left / right turn the power down / up. Mil-dot reticle in the first focal plane: dots 1 mil apart (3.6 in at 100 yd) at every power, for holdover and ranging. 3.6 in of eye relief."},
+	# The Steyr AUG A1's own scope (part of its receiver: model_node). Swarovski 1.5x,
+	# 14 mm objective, 70 mm eye relief; the field (13.5 deg) is what its 25 mm eyepiece shows
+	# from 70 mm at 1.5x (Steyr lists 150 mils for the later A3 scope); a black ring 6 mils across inside,
+	# 12 outside, so a man 1.8 m tall fills the inside at 300 m.
+	"scope_aug": {name = "AUG A1 1.5x scope", type = "scope_aug", optic = true, weight = 0.0, size = Vector2i(2, 1),
+		model_node = "Scope", axis_h = 0.0, magnification = 1.5, fov = 13.5, eye_relief = 0.070, ocular_z = 0.0, view_radius = 0.82,
+		reticle = {kind = "ring", moa = 10.31, ring = 20.63, color = Color(0.02, 0.02, 0.02)}, value = 600,
+		# view_radius: up close the eyepiece fills most of your eye, so the scope picture is a big circle (fraction of
+		# half the screen height) rather than its 13.5 deg true field, which would be a pinhole at 1.5x.
+		description = "The AUG A1's built-in 1.5x scope: a black ring, the target goes in the middle. Comes off only at a bench, and only for another AUG A1 scope."},
 	"buis_rear": {name = "Flip-up rear sight (BUIS)", type = "buis_rear", weight = 0.06, size = Vector2i(1, 1), on_mount = true,
 		scene = "res://assets/weapons/parts/buis_rear.glb", value = 80,
 		description = "Folding rear aperture for the back of a flat-top rail. Lines up with the front sight post; looks through a red dot underneath the dot."},
@@ -656,7 +689,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "m14_762": ".308 Win"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "m14_762": ".308 Win", "aug_556": "5.56 NATO"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -943,6 +976,13 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		return gun
 	if roll < 0.5:
 		var loads := AmmoDB.all_for("5.56 NATO")
+		if roll >= 0.38 and roll < 0.42:
+			# A Steyr AUG (its scope is built in); the same draws as the M4 below.
+			gun = InvItem.aug(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+			if rng.randf() < 0.35:
+				rng.randi()
+			rng.randf()
+			return gun
 		if roll >= 0.42:
 			# An M16A2 (about a third of the 5.56 rifles). It has no rail to dress up, but
 			# takes the same draws as the M4 below so the level's rng stays in step.
@@ -990,7 +1030,7 @@ static func sight(gun: InvItem) -> Dictionary:
 		if it.def.part_id == "":
 			continue
 		var p := part(it.def.part_id)
-		if p.get("type", "") != "optic":
+		if p.get("type", "") != "optic" and not p.get("optic", false):
 			continue
 		var at: Vector3 = slots_of(e.owner).get(e.slot, {}).get("at", Vector3.ZERO)
 		var y: float = at.y + float(p.get("axis_h", 0.04))
@@ -999,7 +1039,7 @@ static func sight(gun: InvItem) -> Dictionary:
 			# Keep the eyepiece past the camera's near plane (0.05 m) so it never clips.
 			eye.z = at.z + float(p.get("ocular_z", 0.0)) + maxf(float(p.eye_relief), 0.065)
 		var out_o := {kind = "optic", part = it.def.part_id, magnification = float(p.get("magnification", 1.0)),
-			fov = float(p.get("fov", 0.0)), reticle = p.get("reticle", {}), eye = eye}
+			fov = float(p.get("fov", 0.0)), reticle = p.get("reticle", {}), eye = eye, view_radius = float(p.get("view_radius", 0.0))}
 		if p.has("zoom"):
 			# Variable power: the setting lives on the scope item (meta "power").
 			var z: Vector2 = p.zoom
@@ -1128,6 +1168,12 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 			if pm.has("muzzle_z"):
 				marker.position.z = float(pm.muzzle_z)
 	_attach(gun, gun, root, model, Vector3.ZERO, layer, out)
+	# An optic built into the gun (the AUG's scope) is a node of the gun's own model.
+	if out.get("optic") == null:
+		for e: Dictionary in walk(gun):
+			var bp := part((e.item as InvItem).def.part_id)
+			if bp.get("optic", false) and bp.has("model_node"):
+				out.optic = root.find_child(String(bp.model_node), true, false)
 	# A flip-up rear sight lies folded flat (backwards) while an optic is up.
 	var leaf := root.find_child("Part_buis_rear", true, false)
 	if leaf:

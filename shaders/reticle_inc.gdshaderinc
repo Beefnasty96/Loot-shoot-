@@ -23,6 +23,11 @@ vec2 reticle(int kind, vec2 m, float dot_moa, float ring_moa, float px) {
 			float w = max(1.0, px * 0.7);
 			glow = max(glow, 1.0 - smoothstep(w, w + px, abs(r - ring_moa)));
 		}
+	} else if (kind == 4) {
+		// AUG A1: a thick black ring, 6 mils across inside and 12 outside (inner radius
+		// 10.31 MOA, outer 20.63): put the target in the middle.
+		float w = max(0.0, px * 0.5);
+		black = smoothstep(10.31 - w - px, 10.31 - w, r) * (1.0 - smoothstep(20.63 + w, 20.63 + w + px, r));
 	} else if (kind == 3) {
 		// Mil-dot (first focal plane, so it's true at every power): a thin black cross,
 		// 0.25 mil dots at 1-4 mils each way, and heavy posts from 5 mils out.

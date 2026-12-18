@@ -13,6 +13,7 @@ const CREDITS := [
 	["Game design", "Beefnasty96"],
 	["Human base model", "Beefnasty96"],
 	["M4A1 model", "Beefnasty96"],
+	["Steyr AUG A1 model", "GoldbergR on Sketchfab (CC BY 4.0), scaled and split into parts"],
 	["Code, weapons, gear, textures, sounds", "Built with Claude (Anthropic)"],
 	["Engine", "Godot Engine 4.7 (MIT license)"],
 	["Ballistics references", "Published factory data and 10% gel tests"],

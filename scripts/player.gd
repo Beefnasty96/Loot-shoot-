@@ -664,7 +664,9 @@ func ads_fov() -> float:
 	var zoom := ADS_ZOOM
 	if firearm and Settings.scope_mode != "pip":
 		var s: Dictionary = firearm.sight
-		if float(s.get("magnification", 1.0)) > 1.01 and float(s.get("fov", 0.0)) > 0.0:
+		# (A low-power scope - the AUG's 1.5x - just zooms like the irons: filling the
+		# screen with its field would make it look like a 7x.)
+		if float(s.get("magnification", 1.0)) >= 2.0 and float(s.get("fov", 0.0)) > 0.0:
 			# The scope's true field of view fills SCOPE_FILL of the screen height: you
 			# see exactly what it shows, as big as the Thor's screen allows.
 			return rad_to_deg(2.0 * atan(tan(deg_to_rad(float(s.fov)) / 2.0) / SCOPE_FILL))

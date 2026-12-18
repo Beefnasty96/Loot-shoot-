@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|m9|python|akm|ump45|thompson|m14|ump45_vfg]
+Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|m9|python|akm|ump45|thompson|m14|aug|ump45_vfg]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -489,6 +489,8 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("akm", "akm_dims.json"))
     elif variant == "ump45":          # the UMP45, left hand under the handguard (ump45_build.py writes the hold)
         rig, arms = build_rifle_arms(("ump45", "ump45_dims.json"))
+    elif variant == "aug":            # the Steyr AUG, left hand on its front grip (aug_import.py writes the hold)
+        rig, arms = build_rifle_arms(("aug", "aug_dims.json"))
     elif variant == "m14":            # the M14, left hand round the tall handguard (m14_build.py writes the hold)
         rig, arms = build_rifle_arms(("m14", "m14_dims.json"))
     elif variant == "thompson":       # the Thompson, left hand round the forend (thompson_build.py writes the hold)
@@ -522,7 +524,7 @@ if __name__ == "__main__":
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
             "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
-            "ump45": "arms_ump45", "thompson": "arms_thompson", "m14": "arms_m14", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
+            "ump45": "arms_ump45", "thompson": "arms_thompson", "m14": "arms_m14", "aug": "arms_aug", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()
