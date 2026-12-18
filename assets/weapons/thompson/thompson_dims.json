@@ -8,10 +8,10 @@
  ],
  "sight_rear": [
   0.0,
-  -0.29583750000000003,
+  -0.302055,
   0.02786875
  ],
- "sight_radius_mm": 554.8025,
+ "sight_radius_mm": 561.02,
  "bolt_travel_m": 0.075,
  "muzzle_y": 0.2667,
  "rec_top_m": 0.01157625,

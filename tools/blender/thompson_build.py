@@ -121,13 +121,17 @@ def build():
     hole_c = (Py(539.0), Pz(464.0))
     cut(lower, prism_yz("GuardHole", [(hole_c[0] + 14.5 * math.cos(2 * math.pi * i / 20), hole_c[1] + 14.5 * math.sin(2 * math.pi * i / 20))
                                       for i in range(20)], -20.0, 20.0, black))
-    # Rear sight: a wedge hood with a peep tunnel through it.
-    sight_pts = poly([(302, 376), (304, 367), (318, 346), (327, 346), (376, 367), (375, 376)])
-    sight = prism_yz("RearHood", sight_pts, -10.0, 10.0, black)
-    bevel(sight, 1.2, 1)
-    peep_y = Py(318.0)
+    # Rear sight (as in the rear-view photo): an aperture plate with a big round hole,
+    # between two tall thin ears (the photo's side profile: tall at the back, sloping
+    # forward) standing on a low U-bar across the receiver.
+    ear_pts = poly([(302, 376), (304, 367), (318, 346), (327, 346), (376, 367), (375, 376)])
+    ears = [prism_yz("RearEar%d" % sx, ear_pts, sx * 16.5 - 1.3, sx * 16.5 + 1.3, black) for sx in (-1, 1)]
+    ubar = box("RearBar", -17.8, 17.8, Py(302.0), Py(334.0), REC_TOP - 1.0, REC_TOP + 2.6, black)
+    peep_y = Py(309.0) + 1.5
     peep_z = Pz(357.0)
-    cut(sight, cyl("PeepHole", 2.4, Py(290.0), Py(340.0), black, z=peep_z, verts=8))
+    plate = box("PeepPlate", -6.8, 6.8, Py(309.0), Py(309.0) + 3.0, REC_TOP - 1.0, Pz(346.0) - 2.6, black)
+    cut(plate, cyl("PeepHole", 4.5, Py(300.0), Py(320.0), black, z=peep_z, verts=16))
+    sight = join([plate, ubar] + ears, "RearSight")
     # Stock-screw disc on the right side of the receiver tang, and the rear plate pins.
     screw = prism_yz("Screw", [(Py(328.0) + 10.0 * math.cos(2 * math.pi * i / 10), Pz(450.0) + 10.0 * math.sin(2 * math.pi * i / 10))
                                for i in range(10)], 18.0, 20.5, steel)
