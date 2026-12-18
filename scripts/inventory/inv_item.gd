@@ -134,6 +134,15 @@ static func ump(ammo: AmmoType, rounds_in_mag := 25, chamber := true) -> InvItem
 	return it
 
 
+## A Marlin 1894 with `rounds` in the tube (and one in the chamber if `chamber`).
+static func marlin(ammo: AmmoType, rounds := 9, chamber := true) -> InvItem:
+	var it := create("marlin1894")
+	for i in rounds:
+		it.wpn_mag.tube_push(ammo)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A Steyr AUG A1 with a 30-round magazine in (its scope comes with it).
 static func aug(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
 	var it := create("aug_a1")

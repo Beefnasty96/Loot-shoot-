@@ -33,6 +33,10 @@ extends Node
 ##   down. X opens the bolt and presses rounds into the box one at a time (any mix; the
 ##   last one in fires first), then closes it (on the top round, if the chamber's
 ##   empty: a live round already in there stays, so you can top up to 4 + 1).
+## - Lever guns (rig.anim "lever", the Marlin 1894): the same as the pump, but your
+##   hand throws the lever down (the bolt runs back, out flies the case, the hammer is
+##   cocked) and back up (the next round from the tube). X pushes rounds one at a time
+##   through the loading gate on the right.
 ## - Revolvers (rig.anim "revolver", the Colt Python): every pull turns the cylinder a
 ##   chamber and fires what's under the hammer (double action); the fired cases stay in
 ##   their chambers. X swings the cylinder out: with a loaded speedloader in your rig or
@@ -127,6 +131,7 @@ var _charge := 1.0                   ## 0..1 through a charging-handle pull (1 =
 var _shots_in_burst := 0
 var pump_gun := false                ## rig.anim "pump" or "bolt": internal magazine, worked by hand.
 var bolt_gun := false                ## rig.anim == "bolt": the action is a turn-bolt.
+var lever_gun := false               ## rig.anim == "lever": a lever action (tube magazine, brass cases).
 var autocycle := false               ## rig.autocycle: a pump gun whose bolt cycles itself after every shot.
 var spent := false                   ## Pump: a fired hull still in the chamber.
 var _pump := 1.0                     ## 0..1 through a pump stroke (1 = done).
@@ -255,7 +260,9 @@ func register_weapon(root: Node3D, layer: int) -> void:
 		shroud = root.find_child("Shroud", true, false),
 		crane = root.find_child("Crane", true, false),
 		cylinder = root.find_child("Cylinder", true, false),
+		lever = root.find_child("Lever", true, false),
 	}
+	d.lever_rest = d.lever.rotation if d.lever else Vector3.ZERO
 	d.cases = []
 	if d.cylinder:
 		for i in 6:
@@ -339,8 +346,9 @@ func bind(item: InvItem) -> void:
 	var modes: Array = WeaponDB.weapon(gun.def.weapon_id).get("modes", ["semi"]) if gun else ["semi"]
 	if not (mode in modes):
 		mode = modes[0]
-	pump_gun = String(rig.anim) == "pump" or String(rig.anim) == "bolt"
+	pump_gun = String(rig.anim) in ["pump", "bolt", "lever"]
 	bolt_gun = String(rig.anim) == "bolt"
+	lever_gun = String(rig.anim) == "lever"
 	autocycle = pump_gun and bool(rig.get("autocycle", false))
 	revolver = String(rig.anim) == "revolver"
 	_crane = 0.0
@@ -758,7 +766,9 @@ func pump(by_gas := false) -> void:
 	_pump_stage = 0
 	if player:
 		player.sprinting = false
-	if not bolt_gun and not by_gas:
+	if lever_gun:
+		_play("bolt_back")
+	elif not bolt_gun and not by_gas:
 		_play("pump_back")
 
 
@@ -786,11 +796,11 @@ func _advance_pump(delta: float) -> void:
 		_pump_stage = 1
 		if spent:
 			spent = false
-			_eject_casing(not bolt_gun)
+			_eject_casing(_hulls())
 		elif chambered != null:
 			# Worked with a live round in: it flies out with the empties.
 			chambered = null
-			_eject_casing(not bolt_gun)
+			_eject_casing(_hulls())
 		changed.emit()
 	if _pump_stage == 1 and _pump >= feed_at:
 		_pump_stage = 2
@@ -798,7 +808,7 @@ func _advance_pump(delta: float) -> void:
 			chambered = mag_item.tube_pop()
 		hammer_down = false
 		if not autocycle or reloading:
-			_play("bolt_fwd" if bolt_gun else "pump_fwd")
+			_play("bolt_fwd" if bolt_gun or lever_gun else "pump_fwd")
 		changed.emit()
 
 
@@ -828,6 +838,12 @@ func bolt_pose() -> Vector2:
 ## it rests on the grip; zero when it's on the grip. It goes to the knob, follows it
 ## through the cycle (or sits on it with the bolt open while loading), and comes back.
 func bolt_hand_offset() -> Vector3:
+	if lever_gun and rig.has("lever_pin") and rig.has("grip_hand"):
+		# The fingers ride the lever loop down and back up.
+		var pin: Vector3 = rig.lever_pin
+		var r: Vector3 = (rig.grip_hand as Vector3) - pin
+		var ang := deg_to_rad(float(rig.get("lever_deg", 48.0)) * _pump_k())
+		return (r.rotated(Vector3(1, 0, 0), ang) - r) * 0.8
 	if not bolt_gun or not rig.has("knob"):
 		return Vector3.ZERO
 	var k := 1.0
@@ -849,7 +865,12 @@ func bolt_hand_offset() -> Vector3:
 
 ## How far the forend (and the left hand on it) is back, m.
 func forend_offset() -> float:
-	return float(rig.travel) * _pump_k() if pump_gun and not autocycle else 0.0
+	return float(rig.travel) * _pump_k() if pump_gun and not autocycle and not lever_gun else 0.0
+
+
+## Shotguns throw out plastic hulls; rifles (bolt, lever) brass cases.
+func _hulls() -> bool:
+	return not bolt_gun and not lever_gun
 
 
 func _pump_k() -> float:
@@ -894,7 +915,7 @@ func _start_shells() -> void:
 				extra = " So is the side saddle." if saddle_room() <= 0 else " No loose shells for the side saddle."
 			_notify(("The magazine is full." if bolt_gun else "The tube is full.") + extra)
 		else:
-			_notify("No %s %s in your rig or pockets." % [stats.caliber, "rounds" if bolt_gun else "shells"])
+			_notify("No %s %s in your rig or pockets." % [stats.caliber, "rounds" if not _hulls() else "shells"])
 		return
 	if bolt_gun:
 		# Open the bolt: a fired case flies out. A live round stays put (you press the
@@ -956,7 +977,7 @@ func _update_shells(delta: float) -> void:
 		var a: AmmoType = sd.shells.pop_back() if sd and not sd.shells.is_empty() else _take_loose()
 		if a:
 			mag_item.tube_push(a)
-			_play("round_in" if bolt_gun else "shell_in")
+			_play("round_in" if not _hulls() else "shell_in")
 			_update_saddle()
 			changed.emit()
 	if _stop_loading or mag_item.tube_full() or not _have_shells():
@@ -1096,7 +1117,7 @@ func _mag_check() -> void:
 			names.append(mag_item.shells[i].short_name)
 		mag_check_text = "%s: %d/%d  %s\nChamber: %s" % ["Magazine" if bolt_gun else "Tube", mag_count, mag_item.def.mag_capacity,
 			("(next: " + ", ".join(names) + ")") if not names.is_empty() else "empty",
-			("empty case" if bolt_gun else "empty hull") if spent else current_ammo_name()]
+			("empty hull" if _hulls() else "empty case") if spent else current_ammo_name()]
 		mag_check_time = 2.5
 		changed.emit()
 		return
@@ -1343,6 +1364,13 @@ func _animate(delta: float) -> void:
 				d.slide.rotation = d.slide_rot_rest + Vector3(0, 0, deg_to_rad(float(rig.get("bolt_lift", 60.0)) * bp.x))
 			if d.get("shroud"):
 				(d.shroud as Node3D).position = d.shroud_rest + Vector3(0, 0, bp.y)
+		elif lever_gun:
+			# Lever down: the bolt runs back with it (and cocks the hammer); up: home.
+			var lk := _pump_k()
+			if d.slide:
+				d.slide.position = d.slide_rest + Vector3(0, 0, float(rig.travel) * lk)
+			if d.lever:
+				d.lever.rotation = d.lever_rest + Vector3(deg_to_rad(float(rig.get("lever_deg", 48.0)) * lk), 0, 0)
 		elif pump_gun:
 			var back := Vector3(0, 0, forend_offset())
 			if d.slide:
@@ -1380,6 +1408,10 @@ func _animate(delta: float) -> void:
 				held = mag_item.shells.size() + mag_item.fired
 			for i in (d.cases as Array).size():
 				(d.cases[i] as Node3D).visible = i < held
+		elif d.hammer and lever_gun:
+			# Down from the shot until the bolt pushes it back as the lever goes down.
+			var fell := spent and _pump >= 1.0
+			d.hammer.rotation = d.hammer_rest + Vector3(deg_to_rad(-38.0) if fell or hammer_down else 0.0, 0, 0)
 		elif d.hammer:
 			var down := hammer_down or (_cycle < 0.15 and not slide_locked)
 			d.hammer.rotation = d.hammer_rest + Vector3(deg_to_rad(-38.0) if down else 0.0, 0, 0)

@@ -507,7 +507,7 @@ func _process(_delta: float) -> void:
 			lines.append("Load:  <  %s  >  (%d loose, %d speedloader%s)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo()),
 				f.speedloaders().size(), "" if f.speedloaders().size() == 1 else "s"])
 		elif f.pump_gun:
-			lines.append("Chamber: %s" % (("empty case" if f.bolt_gun else "empty hull") if f.spent else f.current_ammo_name()))
+			lines.append("Chamber: %s" % (("empty hull" if f._hulls() else "empty case") if f.spent else f.current_ammo_name()))
 			lines.append("%s: %s" % ["Magazine" if f.bolt_gun else "Tube", ("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"])
 			lines.append("Load:  <  %s  >  (%d loose)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo())])
 			if f.sight.has("zoom"):

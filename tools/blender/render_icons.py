@@ -411,6 +411,19 @@ def ump45():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def marlin():
+    """The Marlin 1894 from the right side (6x2), from marlin_build.py's glb."""
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "marlin", "marlin.glb"))
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    frame_and_render(sc, meshes, (1, 0.0, 0.05), (6, 2), os.path.join(OUT, "marlin1894.png"))
+
+
 def aug():
     """The Steyr AUG from the right side (5x2) and its two magazines, from aug_import.py's glbs."""
     for glb, out, fp, view in [("aug.glb", "aug_a1", (5, 2), (1, 0.0, 0.05)),
@@ -623,6 +636,8 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[2] == "ump45":
         ump45()
         parts(UMPPARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "marlin":
+        marlin()
     elif len(sys.argv) > 2 and sys.argv[2] == "aug":
         aug()
     elif len(sys.argv) > 2 and sys.argv[2] == "m14":
@@ -670,6 +685,7 @@ if __name__ == "__main__":
         thompson()
         m14()
         aug()
+        marlin()
     else:
         main()
         weapons()

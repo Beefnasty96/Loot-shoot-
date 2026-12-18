@@ -558,6 +558,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A UMP45 with ball in it, stock out (chamber empty: charge it).
 	bench.add(InvItem.ump(AmmoDB.get_ammo("45_1_fmj230"), 25, false))
+	# A Marlin 1894, nine .357 in the tube, chamber empty (work the lever).
+	bench.add(InvItem.marlin(AmmoDB.get_ammo("357_2_jsp158"), 9, false))
 	# A Steyr AUG A1, loaded and chambered.
 	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M14 with ball in it (chamber empty: charge it).

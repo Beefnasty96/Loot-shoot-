@@ -125,7 +125,7 @@ static func profile(gun: InvItem) -> Dictionary:
 	}
 	var tube: bool = gun.wpn_mag != null and gun.wpn_mag.def.mag_tube
 	if tube:
-		p.per_round = 0.45 if action == "revolver" else (0.7 if action == "bolt" else 0.55)
+		p.per_round = 0.45 if action == "revolver" else (0.7 if action == "bolt" else (0.5 if action == "lever" else 0.55))
 	if action == "revolver":
 		p.squeeze = Vector2i(1, 1)
 		p.rest = Vector2(0.55, 1.0)
@@ -135,6 +135,11 @@ static func profile(gun: InvItem) -> Dictionary:
 		p.rest = Vector2(1.7, 2.7)         # works the bolt
 		p.err = 0.5
 		p.err_dist = 0.012
+	elif action == "lever":
+		p.squeeze = Vector2i(1, 1)
+		p.rest = Vector2(0.7, 1.2)         # works the lever
+		p.err = 0.9
+		p.err_dist = 0.03
 	elif action == "pump":
 		p.squeeze = Vector2i(1, 1)
 		p.rest = Vector2(0.9, 1.45)        # pumps it
