@@ -659,7 +659,7 @@ func _shoot(ammo: AmmoType) -> void:
 	# harder). A rifle's stock and weight keep each kick small, but in auto it adds up
 	# (and drifts right-handed: up and right).
 	var momentum := ammo.payload_kg() * ammo.muzzle_ms() * velocity_factor(ammo)
-	var kick := momentum * float(rig.recoil_k) * (1.12 if ammo.plus_p else 1.0) * float(stats.recoil)
+	var kick := momentum * float(rig.recoil_k) * (1.12 if ammo.plus_p else 1.0) * float(stats.recoil) / _handling()
 	var yaw := randf_range(-0.3, 0.3) * kick
 	if _shots_in_burst > 1:
 		kick *= float(rig.auto_climb)
@@ -667,7 +667,9 @@ func _shoot(ammo: AmmoType) -> void:
 	player.add_recoil(kick, -yaw)
 	if viewmodel:
 		viewmodel.kick(momentum * float(rig.view_kick) * float(stats.recoil))
-	bloom = minf(bloom + float(rig.bloom) * float(stats.recoil), 2.5)
+	bloom = minf(bloom + float(rig.bloom) * float(stats.recoil) / _handling(), 2.5)
+	if player.get("skills"):
+		player.skills.train("marksmanship", 0.15)
 	var snd := String(stats.sound) if stats.sound != "" else "shot_45"
 	if subsonic_can and _streams.has(snd + "_sub"):
 		snd += "_sub"
@@ -691,11 +693,13 @@ func spread_degrees() -> float:
 	var moa := sqrt(pow(float(stats.get("moa", 3.0)), 2.0) + ammo_moa * ammo_moa)
 	var s := moa / 60.0 * 0.5
 	if player.aiming:
-		s += float(rig.sight_hold)
+		s += float(rig.sight_hold) / _handling()
 		if sight.get("kind", "irons") == "none":
 			s += 0.8      # no rear sight or optic: only the front post to point with
+		if player.get("stamina"):
+			s += player.stamina.breathless() * 0.3      # out of breath: the sights won't settle
 	else:
-		s += float(rig.get("hip_spread", 1.6))
+		s += float(rig.get("hip_spread", 1.6)) / _handling()
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	s += clampf(speed / 3.2, 0.0, 1.5) * (0.5 if player.aiming else 1.0)
 	if player.crouching:
@@ -703,6 +707,11 @@ func spread_degrees() -> float:
 	if player.vitals:
 		s += player.vitals.shake() * 2.5     # hurt arms, pain, blood loss
 	return s + bloom
+
+
+## Your Marksmanship: recoil, aim spread and reload times are divided by this (1 .. 1.3).
+func _handling() -> float:
+	return float(player.skills.handling_mult()) if player and player.get("skills") else 1.0
 
 
 func _apply_spread(dir: Vector3) -> Vector3:
@@ -928,7 +937,7 @@ func _start_shells() -> void:
 	reloading = true
 	_stop_loading = false
 	reload_progress = 0.0
-	_shell_t = -float(rig.reload_empty)      # turn the gun over, first shell to the port
+	_shell_t = -float(rig.reload_empty) / _handling()      # turn the gun over, first shell to the port
 	if player:
 		player.sprinting = false
 
@@ -936,8 +945,8 @@ func _start_shells() -> void:
 ## Seconds per shell: off the side saddle (right by the loading port) is quicker.
 func _shell_step() -> float:
 	if not _filling_saddle and saddle() and not saddle().shells.is_empty():
-		return float(rig.reload) * 0.7
-	return float(rig.reload)
+		return float(rig.reload) * 0.7 / _handling()
+	return float(rig.reload) / _handling()
 
 
 ## One loose shell out of your rig or pockets.
@@ -1036,8 +1045,10 @@ func _start_reload() -> void:
 	reload_progress = 0.0
 	_reload_stage = 0
 	_reload_empty = chambered == null
-	_reload_len = float(rig.reload_empty) if _reload_empty else float(rig.reload)
+	_reload_len = (float(rig.reload_empty) if _reload_empty else float(rig.reload)) / _handling()
 	player.sprinting = false
+	if player.get("skills"):
+		player.skills.train("marksmanship", 0.8)
 
 
 func _update_reload(delta: float) -> void:
@@ -1223,7 +1234,7 @@ func _update_revolver(delta: float) -> void:
 				_rv_stage = 1
 				_rv_t = 0.0
 		1:   # thumb on the ejector rod: out they come
-			if _rv_t >= float(rig.reload_empty) * 0.5:
+			if _rv_t >= float(rig.reload_empty) * 0.5 / _handling():
 				var dump := not _rv_speed.is_empty()
 				for i in cyl.fired:
 					_drop_case()
@@ -1251,8 +1262,8 @@ func _update_revolver(delta: float) -> void:
 					changed.emit()
 			else:
 				_shell_t += delta
-				if _shell_t >= float(rig.reload):
-					_shell_t -= float(rig.reload)
+				if _shell_t >= float(rig.reload) / _handling():
+					_shell_t -= float(rig.reload) / _handling()
 					if not cyl.tube_full():
 						var a := _take_loose()
 						if a:

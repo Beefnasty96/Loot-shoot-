@@ -14,6 +14,9 @@ var _pause_panel: PanelContainer
 var pause_buttons: Array[Button] = []
 var settings_panel: SettingsPanel
 var hit_log: HitLog                 ## Pause menu: every hit this round, x-rays replayed.
+var character_page: CharacterPage   ## Pause menu: your stats.
+var _stamina_bg: ColorRect          ## Stamina meter, bottom left under the body diagram.
+var _stamina_fill: ColorRect
 var _hit_lines: Array[String] = []
 var inventory: InventoryScreen
 var _load: Label
@@ -99,6 +102,7 @@ func _ready() -> void:
 	_load = _label("", 22)
 	_load.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_load.position += Vector2(24, -84)
+
 	_prompt = _label("", 28)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -168,6 +172,15 @@ func _build_body_diagram() -> void:
 		r.color = Color(0.55, 0.7, 0.5, 0.8)
 		root.add_child(r)
 		_body[z] = r
+	# Stamina meter: an upright bar beside the body, emptying from the top.
+	_stamina_bg = ColorRect.new()
+	_stamina_bg.color = Color(0, 0, 0, 0.5)
+	_stamina_bg.position = Vector2(-14, 0)
+	_stamina_bg.size = Vector2(7, 136)
+	root.add_child(_stamina_bg)
+	_stamina_fill = ColorRect.new()
+	_stamina_fill.size = Vector2(7, 136)
+	_stamina_bg.add_child(_stamina_fill)
 	_body_text = Label.new()
 	_body_text.position = Vector2(72, 30)
 	_body_text.add_theme_font_size_override("font_size", 20)
@@ -265,7 +278,8 @@ func _build_pause_panel() -> void:
 	box.add_child(row)
 	pause_buttons.clear()
 	var pr := get_node_or_null("/root/Profiles")
-	var specs := [["Resume", func(): _set_paused(false)], ["Settings", func(): _open_settings()], ["Hit log", func(): _open_hit_log()]]
+	var specs := [["Resume", func(): _set_paused(false)], ["Settings", func(): _open_settings()], ["Hit log", func(): _open_hit_log()],
+		["Character", func(): _open_character()]]
 	if pr == null or pr.current == null:
 		specs.append(["Restart", func():
 			_set_paused(false)
@@ -318,6 +332,23 @@ func _build_pause_panel() -> void:
 	add_child(hit_log)
 	hit_log.resized.connect(func():
 		hit_log.position = (get_viewport().get_visible_rect().size - hit_log.size) / 2.0)
+	character_page = CharacterPage.new()
+	character_page.visible = false
+	character_page.closed.connect(func():
+		character_page.visible = false
+		_pause_panel.visible = true
+		pause_buttons[3].grab_focus.call_deferred())
+	add_child(character_page)
+	character_page.resized.connect(func():
+		character_page.position = (get_viewport().get_visible_rect().size - character_page.size) / 2.0)
+
+
+func _open_character() -> void:
+	character_page.player = player
+	_pause_panel.visible = false
+	character_page.visible = true
+	character_page.open()
+	pause_buttons[3].release_focus()
 
 
 func _open_hit_log() -> void:
@@ -342,6 +373,8 @@ func _set_paused(paused: bool) -> void:
 		settings_panel.visible = false
 	if not paused and hit_log:
 		hit_log.visible = false
+	if not paused and character_page:
+		character_page.visible = false
 	get_tree().paused = paused
 	_pause_panel.visible = paused
 	if paused:
@@ -394,6 +427,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed("ui_cancel"):
 			hit_log.close()
+			get_viewport().set_input_as_handled()
+	elif get_tree().paused and character_page.visible:
+		if event.is_action_pressed("ui_cancel"):
+			character_page.close()
 			get_viewport().set_input_as_handled()
 	elif get_tree().paused and _pause_panel.visible:
 		if PadFocus.recover(event, get_viewport(), pause_buttons[0]):
@@ -463,7 +500,7 @@ func _process(_delta: float) -> void:
 		return
 	var open := inventory != null and inventory.is_open()
 	for c in get_children():
-		if c != inventory and c != _pause_panel and c != settings_panel and c != hit_log and c != hit_cam and c is CanvasItem:
+		if c != inventory and c != _pause_panel and c != settings_panel and c != hit_log and c != character_page and c != hit_cam and c is CanvasItem:
 			(c as CanvasItem).visible = not open
 	if hit_cam and (open or (hit_log and hit_log.visible)):
 		hit_cam.visible = false     # it shows itself on the next hit
@@ -534,7 +571,12 @@ func _process(_delta: float) -> void:
 	if player.med_notice_time > 0.0:
 		_mag_check.text = player.med_notice
 	var kg := player.carried_weight()
-	var st := Encumbrance.status(kg)
+	var stm: Stamina = player.stamina
+	var fill := 136.0 * clampf(stm.fraction(), 0.0, 1.0)
+	_stamina_fill.size.y = fill
+	_stamina_fill.position.y = 136.0 - fill
+	_stamina_fill.color = Color(0.55, 0.55, 0.55) if stm.winded else (Color(0.5, 0.85, 0.45) if stm.fraction() > 0.4 else Color(1.0, 0.75, 0.25))
+	var st := Encumbrance.status(player.felt_weight())
 	_load.text = "Load %s%s" % [Units.pounds(kg), ("  " + st) if st != "" else ""]
 	_load.add_theme_color_override("font_color", Color(0.9, 0.9, 0.86) if st == "" else (Color(1, 0.8, 0.3) if st == "HEAVY" else Color(1, 0.35, 0.3)))
 	var target := player.interact_target() if not inventory.is_open() and not dead else null

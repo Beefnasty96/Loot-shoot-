@@ -323,10 +323,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BG)
 	# Header: load.
 	var kg := player.carried_weight()
-	var status := Encumbrance.status(kg)
+	var status := Encumbrance.status(player.felt_weight())
 	var col := Color(0.85, 0.9, 0.8) if status == "" else (Color(1, 0.8, 0.3) if status == "HEAVY" else Color(1, 0.35, 0.3))
+	var str_k: float = player.skills.bonus("strength")     # your Strength raises both limits
 	var head := "INVENTORY      Load %s / %s comfortable, %s max   %s   Storage %d squares" % [
-		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG), Units.pounds(Encumbrance.OVERWEIGHT_KG), status, _equipment().storage_cells()]
+		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG * str_k), Units.pounds(Encumbrance.OVERWEIGHT_KG * str_k), status, _equipment().storage_cells()]
 	draw_string(_font, Vector2(COL_EQUIP, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
 	if at_bench:
 		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "WORKBENCH: any gun part can come off or go on here", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.9, 1.0))

@@ -133,6 +133,27 @@ The laptop's mission board offers three jobs, each a map type and a layout (hous
 
 Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_mission / roll_offers`, `scripts/levels/extract_point.gd`, `MissionLevel.cleared() / hostiles_left()`.
 
+## Stats and stamina (`scripts/character/skills.gd`, `stamina.gd`)
+
+Four stats, each from level 0 to 50. Level 50 is about 30% better than a fresh character. They go up as you use them, are saved with the character (mid-mission progress too), and stay when a standard character dies. See them on the pause menu's **Character** page.
+
+| Stat | What it does (at level 50) | Trained by |
+|---|---|---|
+| Strength | A load feels 30% lighter: slowed from 72 lb instead of 55, no sprinting from 129 lb instead of 99. Knife hits 30% harder. | Moving under a load (over 22 lb, full rate from 88 lb), knife hits |
+| Stamina | A 130-point stamina meter instead of 100 (about 14 s of sprinting instead of 11), refilling 30% faster. | Sprinting, jumping, vaulting |
+| Agility | Walk, sprint, crouch and vault 30% faster. | Moving about (more for sprinting and vaulting) |
+| Marksmanship | Recoil, aim spread and reload times cut to 77%. | Hits on people and targets; a little for every shot and reload |
+
+A level takes 10% more practice than the one before: the first Stamina level is a minute of sprinting, the top is about 3 hours.
+
+**Stamina meter** (the upright bar beside the body outline, bottom left):
+- Sprinting drains it (9 a second). A jump costs 12, a vault 15 and a knife swing 6.
+- It starts refilling 1.2 s after you stop: 14 a second standing, slower on the move.
+- Run it dry and you're winded (grey bar): no sprinting, jumping or vaulting until it's back over 30%.
+- While it's low your aimed shots spread more (out of breath).
+
+Next step: XP from missions and kills, character levels, and points to spend on these stats.
+
 ## Characters and gear
 
 Everyone (player in third person, NPCs) is the same **base body** (`assets/characters/base/body.glb`, ~1.5k tris) built from the source mesh by `tools/blender/body_build.py`:
@@ -624,6 +645,7 @@ godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45
 godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
+godot --headless --fixed-fps 60 -s tools/tests/skills_test.gd  # stats: levels 0-50, +30% at the top, training, saving; stamina meter (sprint, winded, refill); agility speed, strength load, marksmanship spread; Character page
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
