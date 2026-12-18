@@ -155,19 +155,21 @@ Gear (`scripts/character/`):
 
 ## Clothing
 
-37 pieces of clothing and gear, all built by `tools/blender/gear_build.py`:
+68 pieces of clothing and gear, all built by `tools/blender/gear_build.py`:
 
 | Slot | Pieces |
 | --- | --- |
-| Shirt (next to the skin) | T-shirt, long-sleeve tee, tank top, flannel shirt, button-up shirt, combat shirt |
-| Jacket (over the top) | field jacket, hoodie, windbreaker, puffer, softshell, work jacket, coveralls (covers the legs too) |
-| Legs | cargo pants, jeans, cargo shorts, sweatpants, combat pants (knee pads) |
-| Feet | work boots, sneakers, tactical boots |
-| Head | beanie, baseball cap, boonie hat, hard hat |
-| Face | sunglasses, shooting glasses, balaclava, bandana mask |
+| Shirt (next to the skin) | T-shirt, long-sleeve tee, tank top, flannel shirt, button-up shirt, combat shirt, polo, sweater, dress shirt, sports jersey |
+| Jacket (over the top) | field jacket, hoodie, windbreaker, puffer, softshell, work jacket, coveralls (covers the legs too), denim jacket, leather jacket, parka (fur-trimmed hood), fleece, bomber, rain jacket, blazer |
+| Legs | cargo pants, jeans, cargo shorts, sweatpants, combat pants (knee pads), chinos, dress pants, bib overalls |
+| Feet | work boots, sneakers, tactical boots, hiking boots, dress shoes, cowboy boots |
+| Head | beanie, baseball cap, boonie hat, hard hat, bucket hat, cowboy hat |
+| Face | sunglasses, shooting glasses, balaclava, bandana mask, neck gaiter, medical mask, gas mask |
+| Hands | shooting gloves, work gloves, fingerless gloves |
 | Vest | chest rig, hi-vis vest, plate carrier, low-profile plate carrier |
 | Belt | leather belt, battle belt (two mag pouches, IFAK, dump pouch) |
-| Hands, back | shooting gloves; 25 L daypack |
+| Back | sling bag (5 cells), hydration pack (6), school backpack (14), daypack (20), assault pack (33: main, front, two side pouches), military rucksack (42: frame, three outside pockets), hiking pack (44: lid, bottle pockets, hip belt, sleeping pad) |
+| Accessory | hearing protection |
 
 Most pieces have pockets of their own, from the hoodie's kangaroo pocket to the coveralls' five.
 
@@ -182,8 +184,8 @@ There are about 40 pattern variants across the catalogue: camo on the combat shi
 - **Saved:** the choice is saved as the colour index, and the inventory names it ("Woodland camo").
 
 **Who wears what** (`CharacterModel.OUTFITS`): people dress by style.
-- **Civilians:** mostly tees, flannels, hoodies, jeans and sneakers. Some wear work gear (coveralls, hi-vis, hard hats), and a few wear something tactical.
-- **Hostiles:** lean tactical: combat shirts and pants, softshells, tactical boots, boonies, balaclavas and battle belts.
+- **Civilians:** mostly tees, polos, sweaters, flannels, hoodies, fleeces, jeans, chinos and sneakers, with bookbags, daypacks and sling bags. Some wear work gear (coveralls, overalls, hi-vis, hard hats, work gloves), a few dress up (blazer, dress shirt and shoes), and a few wear something tactical.
+- **Hostiles:** lean tactical: combat shirts and pants, softshells, fleeces, tactical boots, boonies, balaclavas, neck gaiters, the odd gas mask, battle belts, assault packs and rucksacks.
 - **Levels don't change:** the choice of piece comes from a generator of its own, so the level's generator makes exactly the draws it always did and generated layouts stay the same.
 
 ## Body armour (`scripts/combat/armor.gd`)
@@ -572,7 +574,7 @@ godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top:
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
-godot --headless --fixed-fps 60 -s tools/tests/clothing_test.gd   # clothing: 26 new pieces (model, texture, icon, size), patterns + rest-pose vertex colours, everything goes on a person, outfit variety by style, level rng draws unchanged, patterns saved
+godot --headless --fixed-fps 60 -s tools/tests/clothing_test.gd   # clothing: 57 new pieces and 7 backpacks (model, texture, icon, size), patterns + rest-pose vertex colours, everything goes on a person, outfit variety by style, level rng draws unchanged, patterns saved
 godot --headless --fixed-fps 60 -s tools/tests/armor_test.gd      # armour: carriers + plate-only pockets, four levels vs each threat, fast rounds through steel, worn plates failing, blunt trauma, spall, wear saved, real shots on the plate-test row (front, back, side), armoured enemies
 godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad

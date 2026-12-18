@@ -15,6 +15,9 @@ const COLOR_NAMES := {
 	"green": Color(0.2, 0.45, 0.25), "blue": Color(0.15, 0.3, 0.65), "hivis_yellow": Color(0.8, 0.95, 0.15),
 	"hivis_orange": Color(1.0, 0.45, 0.05), "pink": Color(0.85, 0.5, 0.6), "teal": Color(0.1, 0.45, 0.45),
 	"smoke": Color(0.08, 0.08, 0.09), "clear": Color(0.75, 0.8, 0.82), "amber": Color(0.85, 0.6, 0.1),
+	"cream": Color(0.85, 0.8, 0.68), "burgundy": Color(0.4, 0.08, 0.12), "camel": Color(0.62, 0.45, 0.26),
+	"purple": Color(0.35, 0.2, 0.5), "light_grey": Color(0.72, 0.72, 0.72), "royal": Color(0.12, 0.25, 0.6),
+	"surgical": Color(0.55, 0.72, 0.85),
 }
 
 ## Patterns, drawn by the cloth shader (shaders/cloth.gdshader): a palette entry can
@@ -57,6 +60,23 @@ const GRIDS := {
 	sweatpants = [Vector2i(1, 1), Vector2i(1, 1)],
 	combat_pants = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 2)],
 	battle_belt = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1), Vector2i(2, 1)],
+	dress_shirt = [Vector2i(1, 1)],
+	denim_jacket = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	leather_jacket = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	parka = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 2)],
+	fleece = [Vector2i(1, 1), Vector2i(1, 1)],
+	bomber = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	rain_jacket = [Vector2i(1, 1), Vector2i(1, 1)],
+	blazer = [Vector2i(1, 1)],
+	chinos = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	dress_pants = [Vector2i(1, 1), Vector2i(1, 1)],
+	overalls = [Vector2i(2, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	sling_bag = [Vector2i(2, 2), Vector2i(1, 1)],
+	bookbag = [Vector2i(3, 4), Vector2i(2, 1)],
+	assault_pack = [Vector2i(5, 5), Vector2i(2, 2), Vector2i(1, 2), Vector2i(1, 2)],
+	hiking_pack = [Vector2i(5, 7), Vector2i(2, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1)],
+	hydration_pack = [Vector2i(2, 3)],
+	rucksack = [Vector2i(5, 6), Vector2i(2, 2), Vector2i(2, 2), Vector2i(2, 2)],
 }
 const GRID_NAMES := {
 	pants = ["Front L", "Front R", "Back L", "Back R", "Cargo L", "Cargo R"],
@@ -80,6 +100,23 @@ const GRID_NAMES := {
 	sweatpants = ["Pocket L", "Pocket R"],
 	combat_pants = ["Front L", "Front R", "Back L", "Back R", "Cargo L", "Cargo R"],
 	battle_belt = ["Mag", "Mag", "IFAK", "Dump"],
+	dress_shirt = ["Chest"],
+	denim_jacket = ["Chest L", "Chest R", "Hand L", "Hand R"],
+	leather_jacket = ["Inside", "Hand L", "Hand R"],
+	parka = ["Chest L", "Chest R", "Hand L", "Hand R"],
+	fleece = ["Hand L", "Hand R"],
+	bomber = ["Hand L", "Hand R", "Sleeve"],
+	rain_jacket = ["Hand L", "Hand R"],
+	blazer = ["Inside"],
+	chinos = ["Front L", "Front R", "Back L", "Back R"],
+	dress_pants = ["Front L", "Front R"],
+	overalls = ["Bib", "Hip L", "Hip R", "Back"],
+	sling_bag = ["Main", "Front"],
+	bookbag = ["Main", "Front"],
+	assault_pack = ["Main", "Front", "Side L", "Side R"],
+	hiking_pack = ["Main", "Lid", "Bottle L", "Bottle R", "Hip belt"],
+	hydration_pack = ["Main"],
+	rucksack = ["Main", "Pocket L", "Pocket C", "Pocket R"],
 }
 ## Footprint when stored (folded / packed), and the short name on its tile.
 const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
@@ -90,14 +127,29 @@ const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vecto
 	coveralls = Vector2i(3, 3), hivis = Vector2i(2, 2), jeans = Vector2i(2, 3), shorts = Vector2i(2, 2), sweatpants = Vector2i(2, 3),
 	combat_pants = Vector2i(2, 3), sneakers = Vector2i(2, 2), tac_boots = Vector2i(2, 2), boonie = Vector2i(2, 1), hardhat = Vector2i(2, 2),
 	sunglasses = Vector2i(1, 1), shooting_glasses = Vector2i(1, 1), balaclava = Vector2i(1, 1), bandana = Vector2i(1, 1),
-	belt = Vector2i(1, 2), battle_belt = Vector2i(3, 2)}
+	belt = Vector2i(1, 2), battle_belt = Vector2i(3, 2),
+	polo = Vector2i(2, 2), sweater = Vector2i(2, 2), dress_shirt = Vector2i(2, 2), jersey = Vector2i(2, 2),
+	denim_jacket = Vector2i(2, 3), leather_jacket = Vector2i(3, 3), parka = Vector2i(3, 4), fleece = Vector2i(2, 3),
+	bomber = Vector2i(2, 3), rain_jacket = Vector2i(2, 2), blazer = Vector2i(3, 3), chinos = Vector2i(2, 3),
+	dress_pants = Vector2i(2, 3), overalls = Vector2i(3, 3), hiking_boots = Vector2i(2, 2), dress_shoes = Vector2i(2, 2),
+	cowboy_boots = Vector2i(2, 3), neck_gaiter = Vector2i(1, 1), med_mask = Vector2i(1, 1), work_gloves = Vector2i(1, 1),
+	fingerless_gloves = Vector2i(1, 1), bucket_hat = Vector2i(2, 1), cowboy_hat = Vector2i(3, 2), gas_mask = Vector2i(2, 2),
+	ear_pro = Vector2i(2, 2), sling_bag = Vector2i(2, 2), bookbag = Vector2i(3, 3), assault_pack = Vector2i(4, 4),
+	hiking_pack = Vector2i(4, 5), hydration_pack = Vector2i(2, 3), rucksack = Vector2i(4, 5)}
 const SHORTS := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
 	beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack", plate_carrier = "Carrier", plate_carrier_lp = "LP carrier",
 	longsleeve = "Long tee", tank_top = "Tank", flannel = "Flannel", buttonup = "Shirt", combat_shirt = "Combat shirt",
 	hoodie = "Hoodie", windbreaker = "Windbreaker", puffer = "Puffer", softshell = "Softshell", work_jacket = "Work jacket",
 	coveralls = "Coveralls", hivis = "Hi-vis", jeans = "Jeans", shorts = "Shorts", sweatpants = "Sweats", combat_pants = "Combat pants",
 	sneakers = "Sneakers", tac_boots = "Tac boots", boonie = "Boonie", hardhat = "Hard hat", sunglasses = "Shades",
-	shooting_glasses = "Glasses", balaclava = "Balaclava", bandana = "Bandana", belt = "Belt", battle_belt = "Battle belt"}
+	shooting_glasses = "Glasses", balaclava = "Balaclava", bandana = "Bandana", belt = "Belt", battle_belt = "Battle belt",
+	polo = "Polo", sweater = "Sweater", dress_shirt = "Dress shirt", jersey = "Jersey", denim_jacket = "Denim jkt",
+	leather_jacket = "Leather jkt", parka = "Parka", fleece = "Fleece", bomber = "Bomber", rain_jacket = "Rain jkt",
+	blazer = "Blazer", chinos = "Chinos", dress_pants = "Slacks", overalls = "Overalls", hiking_boots = "Hikers",
+	dress_shoes = "Dress shoes", cowboy_boots = "Cowboy boots", neck_gaiter = "Gaiter", med_mask = "Mask",
+	work_gloves = "Work gloves", fingerless_gloves = "Fingerless", bucket_hat = "Bucket hat", cowboy_hat = "Stetson",
+	gas_mask = "Gas mask", ear_pro = "Ear pro", sling_bag = "Sling bag", bookbag = "Bookbag", assault_pack = "Assault pack",
+	hiking_pack = "Hiking pack", hydration_pack = "Hydration", rucksack = "Rucksack"}
 ## Pockets that take only one kind of thing (by grid index).
 const GRID_ACCEPTS := {
 	plate_carrier = {0: "plate", 1: "plate"},
@@ -221,6 +273,49 @@ static func _ensure() -> void:
 		_c(["brown", "black", "tan"]), Color(0.65, 0.62, 0.55), "Plain belt with a steel buckle.")
 	_add("battle_belt", "Battle belt", "belt", S, [], 0.9, 3.0,
 		_c(["coyote", "black", "olive", "multicam"]), Color(0.1, 0.1, 0.1), "Padded belt: two magazine pouches, an IFAK and a dump pouch.")
+	# --- Round two (2026-12-17).
+	for spec in [
+			["polo", "Polo shirt", "torso_inner", ["torso"], 0.25, 0.0, ["white", "navy", "black", "green", "red", "light_blue", "yellow", "stripe_navy"], Color(0.85, 0.85, 0.82), "Pique knit, three-button collar."],
+			["sweater", "Sweater", "torso_inner", ["torso", "upper_arms", "forearms"], 0.6, 0.0, ["cream", "navy", "burgundy", "grey", "heather", "forest", "camel", "plaid_green"], Color(0.1, 0.1, 0.1), "Crewneck wool knit."],
+			["dress_shirt", "Dress shirt", "torso_inner", ["torso", "upper_arms", "forearms"], 0.3, 0.2, ["white", "light_blue", "pink", "stripe_navy", "light_grey"], Color(0.9, 0.9, 0.88), "Long sleeves, buttoned cuffs."],
+			["jersey", "Sports jersey", "torso_inner", ["torso"], 0.3, 0.0, ["royal", "red", "green", "black", "white", "purple", "orange"], Color(0.9, 0.9, 0.88), "Mesh jersey with striped sleeves and a number on the back."],
+			["denim_jacket", "Denim jacket", "torso_outer", ["torso", "upper_arms", "forearms"], 1.0, 1.5, ["denim", "light_denim", "dark_denim", "black"], Color(0.78, 0.55, 0.25), "Trucker jacket: flap chest pockets, contrast stitching."],
+			["leather_jacket", "Leather jacket", "torso_outer", ["torso", "upper_arms", "forearms"], 1.6, 1.0, ["black", "brown", "burgundy"], Color(0.65, 0.65, 0.68), "Asymmetric-zip motorcycle jacket."],
+			["parka", "Parka", "torso_outer", ["torso", "upper_arms", "forearms"], 1.8, 3.0, ["olive", "black", "navy", "tan", "woodland", "charcoal"], Color(0.55, 0.47, 0.36), "Hip-length insulated coat with a fur-trimmed hood."],
+			["fleece", "Fleece jacket", "torso_outer", ["torso", "upper_arms", "forearms"], 0.6, 1.0, ["grey", "black", "navy", "olive", "coyote", "teal"], Color(0.15, 0.15, 0.15), "Full-zip polar fleece with nylon shoulder panels."],
+			["bomber", "Bomber jacket", "torso_outer", ["torso", "upper_arms", "forearms"], 1.0, 1.5, ["olive", "black", "navy", "burgundy", "sand"], Color(0.1, 0.1, 0.1), "Flight jacket: rib-knit cuffs and hem, sleeve pocket."],
+			["rain_jacket", "Rain jacket", "torso_outer", ["torso", "upper_arms", "forearms"], 0.5, 1.0, ["yellow", "red", "blue", "olive", "black", "orange"], Color(0.1, 0.1, 0.1), "Waterproof shell with taped seams and a hood."],
+			["blazer", "Blazer", "torso_outer", ["torso", "upper_arms", "forearms"], 1.0, 0.5, ["charcoal", "navy", "black", "camel", "grey"], Color(0.1, 0.1, 0.1), "Two-button suit jacket."],
+			["chinos", "Chinos", "legs", ["hips", "thighs", "shins"], 0.6, 1.0, ["khaki", "navy", "olive", "camel", "grey", "black", "sand"], Color(0.1, 0.1, 0.1), "Cotton twill trousers."],
+			["dress_pants", "Dress pants", "legs", ["hips", "thighs", "shins"], 0.5, 0.5, ["charcoal", "navy", "black", "grey"], Color(0.1, 0.1, 0.1), "Pressed wool slacks."],
+			["overalls", "Bib overalls", "legs", ["hips", "thighs", "shins"], 1.4, 2.0, ["denim", "khaki", "brown", "navy", "stripe_navy"], Color(0.72, 0.6, 0.35), "Work overalls with a bib pocket."],
+			["hiking_boots", "Hiking boots", "feet", ["feet"], 1.2, 0.0, ["brown", "tan", "grey", "olive"], Color(0.08, 0.08, 0.08), "Leather and mesh, lugged soles."],
+			["dress_shoes", "Dress shoes", "feet", ["feet"], 0.9, 0.0, ["black", "brown", "burgundy"], Color(0.06, 0.06, 0.06), "Polished leather oxfords."],
+			["cowboy_boots", "Cowboy boots", "feet", ["feet"], 1.5, 0.0, ["brown", "black", "tan", "camel"], Color(0.2, 0.12, 0.07), "Stitched shafts, stacked heels."],
+			["neck_gaiter", "Neck gaiter", "face", [], 0.05, 0.0, ["black", "multicam", "woodland", "olive", "grey", "desert"], Color(0.1, 0.1, 0.1), "Stretch tube pulled up over the nose."],
+			["med_mask", "Medical mask", "face", [], 0.01, 0.0, ["surgical", "white", "black"], Color(0.9, 0.9, 0.9), "Pleated surgical mask."],
+			["work_gloves", "Work gloves", "hands", ["hands"], 0.2, 0.0, ["tan", "brown", "yellow", "grey"], Color(0.4, 0.3, 0.2), "Leather palms, canvas backs."],
+			["fingerless_gloves", "Fingerless gloves", "hands", [], 0.08, 0.0, ["black", "olive", "coyote", "grey"], Color(0.1, 0.1, 0.1), "Knit or leather, the fingers bare."]]:
+		_add(spec[0], spec[1], spec[2], S, spec[3], spec[4], spec[5], _c(spec[6]), spec[7], spec[8])
+	for spec in [["bucket_hat", "Bucket hat", "head", ["khaki", "black", "olive", "white", "woodland", "desert"], 0.1, 0.0, ""],
+			["cowboy_hat", "Cowboy hat", "head", ["tan", "brown", "black", "cream"], 0.2, 0.0, ""],
+			["gas_mask", "Gas mask", "face", ["black", "olive", "grey"], 0.7, 0.0, "rough"],
+			["ear_pro", "Hearing protection", "accessory", ["black", "olive", "coyote", "hivis_orange"], 0.3, 0.0, "shiny"],
+			["sling_bag", "Sling bag", "back", ["black", "grey", "coyote", "navy", "olive"], 0.4, 5.0, ""],
+			["bookbag", "School backpack", "back", ["navy", "black", "red", "green", "purple", "grey", "royal"], 0.5, 20.0, ""],
+			["assault_pack", "Assault pack", "back", ["coyote", "multicam", "black", "olive", "woodland"], 1.6, 33.0, ""],
+			["hiking_pack", "Hiking pack", "back", ["green", "orange", "royal", "grey", "red", "olive"], 2.0, 60.0, ""],
+			["hydration_pack", "Hydration pack", "back", ["black", "coyote", "olive", "multicam", "blue"], 0.5, 6.0, ""],
+			["rucksack", "Military rucksack", "back", ["olive", "woodland", "coyote", "black"], 2.4, 50.0, ""]]:
+		var descs := {bucket_hat = "Soft cotton hat with a short sloping brim.", cowboy_hat = "Pinched crown, brim curled up at the sides.",
+			gas_mask = "Rubber facepiece, two eye lenses, a filter on the left cheek.", ear_pro = "Earmuffs. Gunfire doesn't ring your ears so much.",
+			sling_bag = "One strap across the chest; a small bag on the back.", bookbag = "Two straps, a main pocket and a front pocket.",
+			assault_pack = "33 L, MOLLE webbing, front and side pouches.", hiking_pack = "60 L frame pack with a lid, bottle pockets, a hip belt and a sleeping pad.",
+			hydration_pack = "Slim pack with a drinking tube down the strap.", rucksack = "ALICE-style rucksack on a frame: three outside pockets and a flap."}
+		var h := _add(spec[0], spec[1], spec[2], R, [], spec[4], spec[5], _c(spec[3]), Color(0.1, 0.1, 0.1), descs[spec[0]])
+		h.attach_bone = "UpperChest" if spec[2] == "back" else "Head"
+		if spec[6] == "shiny":
+			h.roughness = 0.4
 	var cap := _add("cap", "Baseball cap", "head", R, [], 0.1, 0.0,
 		_c(["navy", "black", "red", "tan", "olive", "multicam", "woodland", "white", "blue"]), Color(0.1, 0.1, 0.1), "Brim keeps the sun out.")
 	cap.attach_bone = "Head"
