@@ -359,6 +359,28 @@ const WEAPONS := {
 			magazine = {accepts = ["mac10_45"], magazine = true},
 		},
 	},
+	"thompson": {
+		name = "Thompson M1A1", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 700,
+		barrel_in = 10.5, weight = 4.74, size = Vector2i(5, 2), ergo = 40, recoil = 1.0, moa = 5.0,
+		scene = "res://assets/weapons/thompson/thompson.glb", sound = "shot_45", value = 2100,
+		description = ".45 ACP submachine gun: wood stock, pistol grip and forend, fires from an open bolt about 700 rounds a minute. Slotted 10.5 in barrel, 30-round stick magazine (a 20-round one fits too), hooded peep rear sight. Heavy: 10.5 lb empty. Hold Y for semi / auto.",
+		rig = {
+			# open_bolt: the bolt rests back (cocked) and runs forward to fire.
+			anim = "rifle", open_bolt = true, travel = 0.075, cycle = 0.085, reload = 2.5, reload_empty = 3.2, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.26, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.12,
+			recoil_k = 0.4, view_kick = 0.12, bloom = 0.22, sight_hold = 0.07, hip_spread = 1.3, auto_climb = 0.75,
+			view = {
+				hip = Vector3(0.12, -0.14, -0.4), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0288, -0.496), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 5.0,
+				arms = "res://assets/viewmodels/arms/arms_thompson.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.1), right = Vector3(0.018, -0.07, 0.12), left = Vector3(-0.03, -0.04, -0.05)},
+		},
+		slots = {
+			magazine = {accepts = ["thompson_45"], magazine = true},
+		},
+	},
 	"ump45": {
 		name = "HK UMP45", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 600,
 		barrel_in = 7.87, weight = 2.08, size = Vector2i(3, 2), ergo = 58, recoil = 0.7, moa = 4.0,
@@ -613,7 +635,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -849,6 +871,13 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			gun.mods.mount = mnt
 		if rng.randf() < 0.05:
 			gun.mods.muzzle = InvItem.create("supp_762")
+		return gun
+	if roll >= 0.21 and roll < 0.25:
+		# A Thompson, drum-less: a 30-round stick, bolt back or not.
+		var tfours := AmmoDB.all_for(".45 ACP")
+		gun = InvItem.thompson(tfours[rng.randi() % tfours.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+		for i in 4:
+			rng.randf()
 		return gun
 	if roll >= 0.15 and roll < 0.25:
 		# A UMP45, stock out, sometimes with an optic, a foregrip, a light or the can.

@@ -491,6 +491,12 @@ func _build_supply() -> void:
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 25, "mag_ump45"))
 		crate.add(InvItem.magazine(null, 0, "mag_ump45"))
+	# Thompson: two loaded 30-round sticks, a loaded 20 and two empties.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 30, "mag_thompson"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 20, "mag_thompson_20"))
+	for i in 2:
+		crate.add(InvItem.magazine(null, 0, "mag_thompson"))
 	# .357 Magnum and .38 Special for the Python: 50 loose of each load, and three
 	# speedloaders (two loaded with magnum JHP, one empty to fill).
 	for a in AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
@@ -541,6 +547,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A UMP45 with ball in it, stock out (chamber empty: charge it).
 	bench.add(InvItem.ump(AmmoDB.get_ammo("45_1_fmj230"), 25, false))
+	# A Thompson M1A1, bolt back (cocked), a 30-round stick in.
+	bench.add(InvItem.thompson(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.
 	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))
