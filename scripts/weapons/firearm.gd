@@ -23,6 +23,10 @@ extends Node
 ##   loose shells in your rig and pockets, your chosen load first; tap fire to stop. The
 ##   tube is last-in, first-out, so you can top it up with a slug to fire next. A shotshell
 ##   fires every pellet as its own projectile, spread in the load's pattern.
+## - Self-cycling shotguns (rig.autocycle, the Benelli M4): the same tube and loading, but
+##   the gas works the bolt: right after each shot it runs back (the hull flies out) and
+##   forward (the next shell) on its own, so every pull of the trigger is a shot. The bolt
+##   moves, the forend doesn't.
 ## - Bolt guns (rig.anim "bolt", the Remington 700) work the same way with a bolt: let
 ##   go of the trigger and your hand goes to the knob, lifts it, pulls it back (out
 ##   flies the case), pushes it home (the next round off the internal box) and turns it
@@ -123,6 +127,7 @@ var _charge := 1.0                   ## 0..1 through a charging-handle pull (1 =
 var _shots_in_burst := 0
 var pump_gun := false                ## rig.anim "pump" or "bolt": internal magazine, worked by hand.
 var bolt_gun := false                ## rig.anim == "bolt": the action is a turn-bolt.
+var autocycle := false               ## rig.autocycle: a pump gun whose bolt cycles itself after every shot.
 var spent := false                   ## Pump: a fired hull still in the chamber.
 var _pump := 1.0                     ## 0..1 through a pump stroke (1 = done).
 var _pump_stage := 0
@@ -336,6 +341,7 @@ func bind(item: InvItem) -> void:
 		mode = modes[0]
 	pump_gun = String(rig.anim) == "pump" or String(rig.anim) == "bolt"
 	bolt_gun = String(rig.anim) == "bolt"
+	autocycle = pump_gun and bool(rig.get("autocycle", false))
 	revolver = String(rig.anim) == "revolver"
 	_crane = 0.0
 	_build_models()
@@ -548,7 +554,7 @@ func _try_fire(now: float, auto := false) -> bool:
 	_shoot(ammo)
 	if pump_gun:
 		chambered = null
-		spent = true                     # the hull stays in until you pump
+		spent = true                     # the hull stays in until you pump (or the gas does it)
 	elif has_mag and mag_count > 0:
 		chambered = mag_ammo
 		mag_count -= 1
@@ -561,6 +567,8 @@ func _try_fire(now: float, auto := false) -> bool:
 		_eject_casing()
 	shot_fired.emit(ammo)
 	changed.emit()
+	if autocycle:
+		pump(true)
 	return true
 
 
@@ -743,14 +751,14 @@ func _next_shell_stack() -> Dictionary:
 
 
 ## Work the pump: back (out goes the hull, or a live shell), forward (the next shell from the tube).
-func pump() -> void:
+func pump(by_gas := false) -> void:
 	if not pump_gun or _pump < 1.0 or gun == null:
 		return
 	_pump = 0.0
 	_pump_stage = 0
 	if player:
 		player.sprinting = false
-	if not bolt_gun:
+	if not bolt_gun and not by_gas:
 		_play("pump_back")
 
 
@@ -789,7 +797,8 @@ func _advance_pump(delta: float) -> void:
 		if has_mag and mag_count > 0 and chambered == null:
 			chambered = mag_item.tube_pop()
 		hammer_down = false
-		_play("bolt_fwd" if bolt_gun else "pump_fwd")
+		if not autocycle or reloading:
+			_play("bolt_fwd" if bolt_gun else "pump_fwd")
 		changed.emit()
 
 
@@ -840,7 +849,7 @@ func bolt_hand_offset() -> Vector3:
 
 ## How far the forend (and the left hand on it) is back, m.
 func forend_offset() -> float:
-	return float(rig.travel) * _pump_k() if pump_gun else 0.0
+	return float(rig.travel) * _pump_k() if pump_gun and not autocycle else 0.0
 
 
 func _pump_k() -> float:
@@ -1337,7 +1346,8 @@ func _animate(delta: float) -> void:
 		elif pump_gun:
 			var back := Vector3(0, 0, forend_offset())
 			if d.slide:
-				d.slide.position = d.slide_rest + back
+				# A self-cycling gun: only the bolt moves (the forend stays).
+				d.slide.position = d.slide_rest + (Vector3(0, 0, float(rig.travel) * _pump_k()) if autocycle else back)
 			if d.forend:
 				d.forend.position = d.forend_rest + back
 		elif d.slide:

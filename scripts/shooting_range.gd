@@ -534,6 +534,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.m16(AmmoDB.get_ammo("556_2_m855"), 30, false))
 	# A Mossberg 500 in "cruiser ready" (tube full, chamber empty: pump to make it ready).
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
+	# A Benelli M4 with a full tube (7 00 buck), chamber empty: rack it to make it ready.
+	bench.add(InvItem.benelli(AmmoDB.get_ammo("12_1_00buck"), 7, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
 	# An AKM with PS in it (chamber empty: charge it).
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
