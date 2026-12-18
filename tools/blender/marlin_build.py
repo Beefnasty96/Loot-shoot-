@@ -106,7 +106,7 @@ def build():
     barrel_node = join([barrel, barrel2, bore, tube, band, fore_band, swivel, rbase, rstep, blade, ramp, roof, post, bead] + walls, "Barrel")
 
     # ---------------- forend: walnut from the receiver to the band, and the tip past it.
-    f1 = prism_yz("ForendBody", poly([(292, 72), (421, 73), (421, 95), (380, 96), (330, 97), (292, 99)]), -16.5, 16.5, wood)
+    f1 = prism_yz("ForendBody", poly([(289.5, 72), (421, 73), (421, 95), (380, 96), (330, 97), (289.5, 99)]), -16.5, 16.5, wood)
     bevel(f1, 2.0, 1)
     f2 = prism_yz("ForendTip", poly([(427, 74), (451, 76), (452, 91), (447, 93), (427, 94)]), -16.0, 16.0, wood)
     bevel(f2, 2.0, 1)
@@ -124,13 +124,20 @@ def build():
 
     # ---------------- lever: the round loop round the trigger, the arm up to its pin,
     # and the long loop behind for the fingers. Turns about the pin.
+    # One piece, as on the real lever: a single outline (the arm up to the pin, round the
+    # trigger loop, back along the finger loop) with the two finger holes cut through.
+    def arc(t0, t1, step):
+        return [(243.0 + 9.8 * math.cos(math.radians(t)), 111.5 + 9.8 * math.sin(math.radians(t)))
+                for t in range(t0, t1 + 1 if step > 0 else t1 - 1, step)]
+    outline = ([(264.0, 98.5), (269.0, 100.5), (268.0, 104.0), (258.0, 107.5)] + arc(20, 120, 20) + [(236.7, 119.0), (231.0, 125.0),
+               (196.0, 140.0), (189.0, 139.5), (184.5, 127.0), (191.0, 123.0), (229.0, 108.0)] + arc(200, 300, 20) + [(258.0, 100.0)])
+    lever = prism_yz("Lever", poly(outline), -4.0, 4.0, blue)
     ring_c = (Py(243.0), Pz(111.5))
-    ring = ring_yz("LeverRing", ring_c[0], ring_c[1], 11.5, 16.5, -4.0, 4.0, blue, verts=18)
-    arm = prism_yz("LeverArm", poly([(250, 102), (264, 98.5), (269, 101), (266, 104), (254, 108)]), -4.0, 4.0, blue)
-    loop = prism_yz("LeverLoop", poly([(233, 116), (236, 121), (231, 125), (196, 140), (189, 139.5), (184.5, 127), (191, 123),
-                                       (229, 108)]), -4.0, 4.0, blue)
-    cut(loop, prism_yz("LoopHole", poly([(227, 116.5), (200, 127), (202, 134), (229, 121.5)]), -6.0, 6.0, blue))
-    lever = flat(join([ring, arm, loop], "Lever"))
+    cut(lever, prism_yz("RingHole", [(ring_c[0] + 11.5 * math.cos(2 * math.pi * k / 18), ring_c[1] + 11.5 * math.sin(2 * math.pi * k / 18))
+                                     for k in range(18)], -6.0, 6.0, blue))
+    cut(lever, prism_yz("LoopHole", poly([(227, 116.5), (200, 127), (202, 134), (229, 121.5)]), -6.0, 6.0, blue))
+    bevel(lever, 0.8, 1)
+    flat(lever)
     lever_pin = (0.0, Py(266.0), Pz(101.0))
     pivot(lever, lever_pin)
 
