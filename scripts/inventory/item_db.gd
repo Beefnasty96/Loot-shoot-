@@ -84,6 +84,19 @@ static func _ensure() -> void:
 	tmag20.caliber = ".45 ACP"
 	tmag20.mag_family = "thompson_45"
 	tmag20.scene_path = "res://assets/weapons/thompson/thompson_mag20.glb"
+	# Steyr AUG: its own translucent polymer magazines, 30 and 42 rounds.
+	var augmag := _add("mag_aug", "AUG magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.13, 1, 30,
+		"Translucent polymer 30-round 5.56 magazine for the Steyr AUG: you can see how many are left.")
+	augmag.mag_capacity = 30
+	augmag.caliber = "5.56 NATO"
+	augmag.mag_family = "aug_556"
+	augmag.scene_path = "res://assets/weapons/aug/aug_mag.glb"
+	var augmag42 := _add("mag_aug_42", "AUG magazine (42 rd)", "42rd", C.MAGAZINE, Vector2i(1, 3), 0.17, 1, 45,
+		"The long 42-round AUG magazine, made for the light machine gun version. Fits any AUG.")
+	augmag42.mag_capacity = 42
+	augmag42.caliber = "5.56 NATO"
+	augmag42.mag_family = "aug_556"
+	augmag42.scene_path = "res://assets/weapons/aug/aug_mag42.glb"
 	# M14: the 20-round steel box magazine, and a 10-round one.
 	var m14mag := _add("mag_m14", "M14 magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.5, 1, 20,
 		"Steel 20-round 7.62x51mm box magazine for the M14, double column, a rib down each side.")

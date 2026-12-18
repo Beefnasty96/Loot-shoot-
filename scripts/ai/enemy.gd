@@ -168,7 +168,13 @@ func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
 	_stats = WeaponDB.stats(weapon_item)
 	model.equipment.arm(weapon_item)
 	for spare: InvItem in load_out.spares:     # in their pockets (lootable)
-		model.equipment.store(spare)
+		if not model.equipment.store(spare):
+			# No pocket takes a magazine (thin clothes, no pack): a battle belt's
+			# magazine pouches do, so they can still reload.
+			var belt: GearInstance = model.equipment.worn.get("belt")
+			if belt == null or belt.item.id != "battle_belt":
+				model.equipment.equip(GearInstance.create("battle_belt"))
+				model.equipment.store(spare)
 	var rig := WeaponDB.rig(gun_id)
 	gun = (load(weapon_item.def.scene_path) as PackedScene).instantiate()
 	gun.position = rig.tp.pos
