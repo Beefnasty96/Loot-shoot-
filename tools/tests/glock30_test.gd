@@ -81,8 +81,7 @@ func _process(_d: float) -> bool:
 			"rifle optics don't")
 		check(not WeaponDB.accepts(InvItem.create("claw_mp5"), "optic", dot), "and the pistol dot doesn't go on a rifle rail")
 		check(WeaponDB.accepts(gun, "tactical", InvItem.create("light_m3")), "a light goes on the frame's rail")
-		var src := FileAccess.get_file_as_string("res://scripts/ai/enemy.gd")
-		check(src.contains("InvItem.glock30"), "enemies carry Glock 30s now and then")
+		check(EnemyArms.carried().has("glock30"), "enemies can carry Glock 30s")
 
 		p = rs.player
 		var eq = p.character.equipment

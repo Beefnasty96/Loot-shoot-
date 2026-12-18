@@ -52,7 +52,7 @@ func _process(_d: float) -> bool:
 				unreachable.append(r)
 		check(unreachable.is_empty(), "navmesh: every room can be walked to from the street %s" % ("" if unreachable.is_empty() else str(unreachable)))
 		# 1) A pistol holder in the living room; you walk in front of him.
-		A = rs.add_enemy(Vector3(3.2, 0.05, 2.6), Vector3(-1.0, 0, 2.6), "pistol", "holder")
+		A = rs.add_enemy(Vector3(3.2, 0.05, 2.6), Vector3(-1.0, 0, 2.6), "m1911", "holder")
 		_put_player(Vector3(-0.6, 0.05, 2.6), -90.0)
 		for z in p.vitals.damage.hp:      # tough enough to survive the test
 			p.vitals.damage.hp[z] = 1000.0
@@ -76,8 +76,8 @@ func _process(_d: float) -> bool:
 		if p.vitals.dead:
 			print("      (you died there; restarting the checks with a fresh body)")
 		# 2) Through a wall: B in bedroom 3 facing the hall wall, you stand still in the hall behind it.
-		B = rs.add_enemy(Vector3(5.3, 0.05, -1.4), Vector3(5.3, 0, 0.5), "pistol", "holder")
-		C = rs.add_enemy(Vector3(10.0, 0.05, 2.8), Vector3(9.2, 0, 0.6), "pistol", "pusher")
+		B = rs.add_enemy(Vector3(5.3, 0.05, -1.4), Vector3(5.3, 0, 0.5), "m1911", "holder")
+		C = rs.add_enemy(Vector3(10.0, 0.05, 2.8), Vector3(9.2, 0, 0.6), "m1911", "pusher")
 		_put_player(Vector3(5.3, 0.05, 0.0), 90.0)
 	if f == 5 + 600:
 		check(not B.can_see_target and B.awareness < 0.5, "walls block their sight (awareness %.2f)" % B.awareness)
