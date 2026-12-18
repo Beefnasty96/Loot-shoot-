@@ -817,6 +817,375 @@ def build_shooting_glasses():
 RIGID_MORE = [("boonie", build_boonie), ("hardhat", build_hardhat), ("sunglasses", build_sunglasses), ("shooting_glasses", build_shooting_glasses)]
 
 
+# ================================================================= even more clothing, and backpacks
+
+def paint_polo(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 51, 0.84, 0.012)
+    r -= 0.06 * (np.abs((x * 600) % 2 - 1) < 0.3) * (np.abs((z * 600) % 2 - 1) < 0.3)   # pique knit
+    front = y < -0.05
+    r -= 0.2 * (front & (np.abs(x) < 0.012) & (z > 1.36) & (z < 1.47))
+    r -= 0.3 * (front & (np.abs(x) < 0.006) & (np.abs((z * 25) % 1 - 0.5) < 0.12) & (z > 1.38) & (z < 1.47))
+    return _out(r, ((z > 1.47) & (np.abs(x) < 0.1)) | (np.abs(np.abs(x) - 0.37) < 0.02))   # collar, sleeve bands
+
+
+def paint_sweater(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 52, 0.8, 0.02)
+    r -= 0.12 * (np.abs((x * 45) % 1 - 0.5) < 0.12) * (np.abs(x) < 0.2)                   # knit ribs
+    return _out(r, (z < 0.93) | (np.abs(x) > 0.61) | ((z > 1.47) & (np.abs(x) < 0.1)))     # ribbed hem, cuffs, neck
+
+
+def paint_dress_shirt(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 53, 0.86, 0.01)
+    front = y < -0.05
+    r -= 0.16 * (front & (np.abs(x) < 0.008) & (z > 0.88))
+    r -= 0.28 * (front & (np.abs(x) < 0.008) & (np.abs((z * 12.5) % 1 - 0.5) < 0.06) & (z > 0.95))
+    r -= 0.12 * (np.abs(np.abs(x) - 0.62) < 0.004)
+    return _out(r, ((z > 1.47) & (np.abs(x) < 0.1)) | (np.abs(x) > 0.62))
+
+
+def paint_jersey(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 54, 0.84, 0.01)
+    r -= 0.05 * (np.abs((x * 700) % 2 - 1) < 0.5) * (np.abs((z * 700) % 2 - 1) < 0.5)    # mesh
+    stripes = (np.abs(np.abs(x) - 0.33) < 0.012) | (np.abs(np.abs(x) - 0.36) < 0.012)
+    num = (y > 0.08) & (np.abs(z - 1.26) < 0.09) & (np.abs(x) < 0.08) & ~((np.abs(x) < 0.05) & (np.abs(z - 1.26) < 0.06))
+    return _out(r, stripes | num | ((z > 1.46) & (np.abs(x) < 0.1)))                         # sleeve stripes, back number, collar
+
+
+def paint_denim_jacket(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 55, 0.8, 0.025)
+    r -= 0.07 * (np.abs((x * 400 - z * 400) % 2 - 1) < 0.35)
+    front = y < -0.05
+    r -= 0.22 * (front & (np.abs(x) < 0.006))
+    r -= 0.16 * (front & (np.abs(np.abs(x) - 0.08) < 0.045) & (np.abs(z - 1.31) < 0.004))
+    r -= 0.12 * (front & (np.abs(z - 1.36) < 0.004))                                       # yoke
+    r -= 0.3 * (front & (np.abs(x) < 0.012) & (np.abs((z * 12) % 1 - 0.5) < 0.06))
+    return _out(r, (np.abs(z - 1.36) < 0.003) | (z < 0.935))                                # stitching, waistband
+
+
+def paint_leather_jacket(P, n):
+    x, y, z = P.T
+    r = 0.82 + 0.1 * (n[2] * 0.5 + 0.5) + rng_noise(len(P), 56, 0.04)
+    front = y < -0.05
+    zip_x = 0.04 + (z - 0.92) * 0.12
+    r -= 0.3 * (front & (np.abs(x - zip_x) < 0.005))                                       # asymmetric zip
+    r -= 0.16 * (front & (z > 1.38) & (np.abs(np.abs(x) - (0.04 + (z - 1.38) * 0.8)) < 0.006))   # lapels
+    return _out(r, (z < 0.925) | (np.abs(x) > 0.63))                                        # belt and cuff zips
+
+
+def paint_parka(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 57, 0.8, 0.02)
+    front = y < -0.05
+    r -= 0.25 * (front & (np.abs(x) < 0.006))
+    r -= 0.16 * (front & (np.abs(np.abs(x) - 0.11) < 0.05) & ((np.abs(z - 1.02) < 0.004) | (np.abs(z - 1.28) < 0.004)))
+    return _out(r, z > 1.47)                                                                # the fur-trimmed hood
+
+
+def paint_fleece(P, n):
+    x, y, z = P.T
+    r = 0.82 + 0.1 * (n[2] * 0.5 + 0.5) + rng_noise(len(P), 58, 0.05)
+    r -= 0.25 * ((y < -0.05) & (np.abs(x) < 0.006))
+    return _out(r, ((z > 1.38) & (np.abs(x) > 0.15)) | (np.abs(x) > 0.64))                 # shoulder panels, cuffs
+
+
+def paint_bomber(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 59, 0.82, 0.015)
+    r -= 0.25 * ((y < -0.05) & (np.abs(x) < 0.006))
+    r -= 0.2 * ((np.abs(x - 0.34) < 0.03) & (np.abs(z - 1.44) < 0.004))                    # sleeve pen pocket
+    return _out(r, (z < 0.95) | (np.abs(x) > 0.62) | ((z > 1.47) & (np.abs(x) < 0.1)))     # rib knit
+
+
+def paint_rain_jacket(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 60, 0.84, 0.01)
+    r -= 0.25 * ((y < -0.05) & (np.abs(x) < 0.006))
+    r -= 0.12 * (np.abs(np.abs(x) - 0.2) < 0.006)                                           # taped seams
+    return _out(r, np.abs(np.abs(x) - 0.2) < 0.004)
+
+
+def paint_blazer(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 61, 0.8, 0.012)
+    front = y < -0.05
+    lapel = front & (z > 1.18) & (np.abs(np.abs(x) - (0.015 + (z - 1.18) * 0.32)) < 0.006)
+    r -= 0.22 * lapel
+    r -= 0.3 * (front & (np.abs(x) < 0.01) & ((np.abs(z - 1.1) < 0.008) | (np.abs(z - 1.02) < 0.008)))   # buttons
+    r -= 0.16 * (front & (np.abs(np.abs(x) - 0.11) < 0.05) & (np.abs(z - 0.98) < 0.004))
+    return _out(r)
+
+
+def paint_chinos(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 62, 0.82, 0.015)
+    r -= 0.1 * ((y < -0.05) & (np.abs(np.abs(x) - 0.09) < 0.004) & (z < 0.95))             # crease
+    r -= 0.2 * (np.abs(x) < 0.006) * (z > 0.85)
+    r -= 0.14 * ((np.abs(np.abs(x) - 0.15) < 0.04) & (z > 0.9) & (np.abs(y - 0.0) < 0.12) & (np.abs(z - 1.0 + (np.abs(x) - 0.12)) < 0.006))
+    return _out(r, z > 0.98)
+
+
+def paint_dress_pants(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 63, 0.84, 0.01)
+    r -= 0.14 * ((y < -0.05) & (np.abs(np.abs(x) - 0.09) < 0.003) & (z < 0.95))
+    r -= 0.2 * (np.abs(x) < 0.006) * (z > 0.85)
+    return _out(r, z > 0.985)
+
+
+def paint_overalls(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 64, 0.8, 0.025)
+    r -= 0.07 * (np.abs((x * 400 - z * 400) % 2 - 1) < 0.35)
+    r -= 0.16 * ((y < -0.05) & (np.abs(x) < 0.07) & (np.abs(z - 1.22) < 0.004))            # bib pocket
+    r -= 0.12 * ((np.abs(y) < 0.01) & (z < 0.95))
+    return _out(r, (z > 1.3) & (np.abs(np.abs(x) - 0.09) < 0.02))                           # strap ends, buckles
+
+
+def paint_hiking_boots(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 65, 0.76, 0.03)
+    r -= 0.25 * ((y < -0.03) & (z > 0.06) & (np.abs((z * 250) % 2 - 1) < 0.35) & (np.abs(np.abs(x) - 0.19) < 0.03))
+    return _out(r, (z < 0.035) | (z > 0.2))                                                 # lugged sole, padded collar
+
+
+def paint_dress_shoes(P, n):
+    x, y, z = P.T
+    r = 0.86 + 0.12 * (n[2] * 0.5 + 0.5) + rng_noise(len(P), 66, 0.01)
+    r -= 0.12 * (np.abs(z - 0.04) < 0.003)
+    return _out(r, z < 0.022)
+
+
+def paint_cowboy_boots(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 67, 0.8, 0.02)
+    r -= 0.16 * ((z > 0.15) & (np.abs(np.sin(z * 90.0) * 0.012 + np.abs(x) - 0.19) < 0.003))   # stitched shaft
+    return _out(r, (z < 0.035) | ((z > 0.15) & (z < 0.34) & (np.abs(n[0]) > 0.7)))          # heel and sole, shaft panels
+
+
+def paint_neck_gaiter(P, n):
+    x, y, z = P.T
+    return _out(_shade(P, n, 68, 0.84, 0.01))
+
+
+def paint_med_mask(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 69, 0.9, 0.006)
+    r -= 0.1 * (np.abs((z * 80) % 1 - 0.5) < 0.06)                                          # pleats
+    return _out(r)
+
+
+def paint_work_gloves(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 70, 0.8, 0.03)
+    return _out(r, (np.abs(x) < 0.72) | (y > 0.01))                                         # cuffs, palms
+
+
+def paint_fingerless(P, n):
+    x, y, z = P.T
+    r = _shade(P, n, 71, 0.8, 0.02)
+    return _out(r, np.abs(x) < 0.71)
+
+
+def paint_pack(P, n, seed, molle=False):
+    x, y, z = P.T
+    r = _shade(P, n, seed, 0.8, 0.02)
+    if molle:
+        r -= 0.2 * (np.abs((z * 39.4) % 1 - 0.5) < 0.09) * (np.abs(n[1]) > 0.6) * (y > 0.3)
+    straps = y < 0.155
+    return _out(r, straps | (np.abs(n[2]) > 0.95) * (z < 1.0))                              # straps and webbing, base
+
+
+PAINTERS.update({
+    "polo": paint_polo, "sweater": paint_sweater, "dress_shirt": paint_dress_shirt, "jersey": paint_jersey,
+    "denim_jacket": paint_denim_jacket, "leather_jacket": paint_leather_jacket, "parka": paint_parka, "fleece": paint_fleece,
+    "bomber": paint_bomber, "rain_jacket": paint_rain_jacket, "blazer": paint_blazer, "chinos": paint_chinos,
+    "dress_pants": paint_dress_pants, "overalls": paint_overalls, "hiking_boots": paint_hiking_boots,
+    "dress_shoes": paint_dress_shoes, "cowboy_boots": paint_cowboy_boots, "neck_gaiter": paint_neck_gaiter,
+    "med_mask": paint_med_mask, "work_gloves": paint_work_gloves, "fingerless_gloves": paint_fingerless,
+    "bucket_hat": lambda P, n: paint_hat(P, n, 72, 1.75), "cowboy_hat": lambda P, n: paint_hat(P, n, 73, 1.77),
+    "gas_mask": lambda P, n: _out(_shade(P, n, 74, 0.78, 0.02), (P[:, 1] < -0.17) | (np.abs(P[:, 0] + 0.075) < 0.04) & (P[:, 2] < 1.66)),
+    "ear_pro": lambda P, n: _out(_shade(P, n, 75, 0.8, 0.01), P[:, 2] > 1.8),
+    "sling_bag": lambda P, n: paint_pack(P, n, 76), "bookbag": lambda P, n: paint_pack(P, n, 77),
+    "assault_pack": lambda P, n: paint_pack(P, n, 78, True), "hiking_pack": lambda P, n: paint_pack(P, n, 79),
+    "hydration_pack": lambda P, n: paint_pack(P, n, 80), "rucksack": lambda P, n: paint_pack(P, n, 81),
+})
+
+MORE += [
+    ("polo", ["torso", "upper_arms", "hips"], (0.88, 1.58), 0.008, (0.0, 0.40), None),
+    ("sweater", TOP, (0.88, 1.58), 0.013, ARMS_LONG, None),
+    ("dress_shirt", TOP, (0.86, 1.58), 0.009, ARMS_LONG, None),
+    ("jersey", ["torso", "upper_arms", "hips"], (0.86, 1.58), 0.010, (0.0, 0.42), None),
+    ("denim_jacket", TOP, (0.92, 1.58), 0.016, (0.0, 0.67), None),
+    ("leather_jacket", TOP, (0.9, 1.58), 0.016, (0.0, 0.67), None),
+    ("parka", TOP, (0.78, 1.58), 0.028, ARMS_LONG, None),
+    ("fleece", TOP, (0.88, 1.58), 0.015, (0.0, 0.67), None),
+    ("bomber", TOP, (0.9, 1.58), 0.02, (0.0, 0.67), None),
+    ("rain_jacket", TOP, (0.84, 1.58), 0.015, (0.0, 0.68), None),
+    ("blazer", TOP, (0.82, 1.58), 0.015, (0.0, 0.67), None),
+    ("chinos", LEGS, (0.10, 1.03), 0.008, None, None),
+    ("dress_pants", LEGS, (0.08, 1.03), 0.008, None, None),
+    ("overalls", LEGS, (0.10, 1.36), 0.012, None, lambda c: c.z < 1.03 or abs(c.x) < 0.13),
+    ("hiking_boots", ["feet", "shins"], (-1.0, 0.22), 0.014, None, None),
+    ("dress_shoes", ["feet"], (-1.0, 0.09), 0.008, None, None),
+    ("cowboy_boots", ["feet", "shins"], (-1.0, 0.36), 0.012, None, None),
+    ("neck_gaiter", ["head", "neck"], (1.5, 1.67), 0.011, None, None),
+    ("med_mask", ["head"], (1.57, 1.675), 0.008, None, lambda c: c.y < -0.06),
+    ("work_gloves", ["hands", "forearms"], (-1.0, 9.0), 0.006, (0.63, 9.0), None),
+    ("fingerless_gloves", ["hands", "forearms"], (-1.0, 9.0), 0.004, (0.65, 0.79), None),
+]
+EXTRAS["parka"] = lambda: _hood_roll()
+EXTRAS["rain_jacket"] = lambda: _hood_roll()
+
+
+def build_bucket_hat():
+    bm = bmesh.new()
+    n = 12
+    base = _ring(bm, n, 0.103, 0.123, -0.04, 1.745)
+    top = _ring(bm, n, 0.09, 0.108, -0.04, 1.83)
+    _bridge(bm, base, top)
+    bm.faces.new(top[::-1])
+    brim_out = _ring(bm, n, 0.14, 0.16, -0.04, 1.745, 0.035)                 # short sloped brim
+    _bridge(bm, brim_out, _ring(bm, n, 0.104, 0.124, -0.04, 1.744))
+    return _rigid("bucket_hat", bm)
+
+
+def build_cowboy_hat():
+    bm = bmesh.new()
+    n = 14
+    base = _ring(bm, n, 0.103, 0.123, -0.04, 1.76)
+    mid = _ring(bm, n, 0.098, 0.12, -0.04, 1.85)
+    _bridge(bm, base, mid)
+    crease = [bm.verts.new(Vector((math.sin(2 * math.pi * i / n) * 0.06, -0.04 - math.cos(2 * math.pi * i / n) * 0.1, 1.835))) for i in range(n)]
+    _bridge(bm, mid, crease)                                                    # pinched crown
+    bm.faces.new(crease[::-1])
+    brim_in = _ring(bm, n, 0.104, 0.124, -0.04, 1.759)
+    brim_out = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        side = abs(math.sin(a))                                                 # sides curl up
+        brim_out.append(bm.verts.new(Vector((math.sin(a) * 0.2, -0.04 - math.cos(a) * 0.22, 1.752 + 0.05 * side ** 2))))
+    _bridge(bm, brim_out, brim_in)
+    return _rigid("cowboy_hat", bm)
+
+
+def build_gas_mask():
+    bm = bmesh.new()
+    # Facepiece: a truncated wedge over the face from the chin to the brow.
+    back = [(-0.075, -0.09, 1.585), (0.075, -0.09, 1.585), (0.085, -0.11, 1.75), (-0.085, -0.11, 1.75)]
+    front = [(-0.045, -0.175, 1.6), (0.045, -0.175, 1.6), (0.06, -0.165, 1.735), (-0.06, -0.165, 1.735)]
+    vb = [bm.verts.new(Vector(p)) for p in back]
+    vf = [bm.verts.new(Vector(p)) for p in front]
+    bm.faces.new(vf)
+    bm.faces.new(vb[::-1])
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new([vb[i], vb[j], vf[j], vf[i]])
+    # Filter canister on the left cheek, and the eye lenses.
+    r = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.04, radius2=0.04, depth=0.05)
+    for v in r["verts"]:
+        v.co = Vector((-0.075 + v.co.z * 0.6, -0.17 - v.co.z * 0.5, 1.63)) + Vector((v.co.x, 0.0, v.co.y))
+    for s in (1, -1):
+        r = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.022, radius2=0.022, depth=0.008)
+        for v in r["verts"]:
+            v.co = Vector((s * 0.035 + v.co.x, -0.172 + v.co.z, 1.705 + v.co.y))
+    return _rigid("gas_mask", bm)
+
+
+def build_ear_pro():
+    bm = bmesh.new()
+    for s in (1, -1):
+        r = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.042, radius2=0.036, depth=0.035)
+        for v in r["verts"]:
+            v.co = Vector((s * (0.095 + v.co.z * 0.5 + 0.0175), -0.035 + v.co.x, 1.69 + v.co.y * 1.15))
+    rings = []
+    for k in range(9):                                                         # headband over the top
+        a = math.pi * k / 8
+        cx, cz = math.cos(a) * 0.118, 1.7 + math.sin(a) * 0.14
+        rings.append([bm.verts.new(Vector((cx + dx, -0.035 + dy, cz))) for dx, dy in ((0, -0.012), (0, 0.012))])
+    for a, b in zip(rings, rings[1:]):
+        bm.faces.new([a[0], a[1], b[1], b[0]])
+    return _rigid("ear_pro", bm)
+
+
+def _pack(name, boxes, rolls=()):
+    """A bag: square-edged boxes (x0, x1, y0, y1, z0, z1, bevel) plus cylinders
+    (axis x: x0, x1, y, z, r) rigid on the UpperChest bone; body space."""
+    bm = bmesh.new()
+    for b in boxes:
+        x0, x1, y0, y1, z0, z1 = b[:6]
+        bevel = b[6] if len(b) > 6 else 0.0
+        r = bmesh.ops.create_cube(bm, size=1.0)
+        vs = r["verts"]
+        for v in vs:
+            v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0)))
+        if bevel:
+            bmesh.ops.bevel(bm, geom=[e for e in bm.edges if all(v in vs for v in e.verts)], offset=bevel, segments=1, affect="EDGES")
+    for x0, x1, y, z, rad in rolls:
+        r = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=rad, radius2=rad, depth=x1 - x0)
+        for v in r["verts"]:
+            v.co = Vector(((x0 + x1) / 2 + v.co.z, y + v.co.x, z + v.co.y))
+    return _rigid(name, bm)
+
+
+def _straps(top=1.49, wide=0.05, low=1.12):
+    out = []
+    for s in (1, -1):
+        out += [(s * 0.07, s * (0.07 + wide), 0.0, 0.16, top - 0.04, top),
+                (s * 0.07, s * (0.07 + wide), -0.14, -0.11, low, top - 0.02),
+                (s * 0.07, s * (0.07 + wide), -0.11, 0.0, top - 0.05, top)]
+    return out
+
+
+def build_sling_bag():
+    boxes = [(-0.13, 0.07, 0.15, 0.25, 1.12, 1.38, 0.02), (-0.1, 0.04, 0.25, 0.28, 1.16, 1.3, 0.01)]
+    # One strap from the right shoulder across the chest to the left hip.
+    pts = [(0.1, 0.05, 1.49), (0.09, -0.12, 1.45), (0.0, -0.15, 1.3), (-0.1, -0.13, 1.14), (-0.16, -0.02, 1.08)]
+    for (x0, y0, z0), (x1, y1, z1) in zip(pts, pts[1:]):
+        boxes.append((min(x0, x1) - 0.02, max(x0, x1) + 0.02, min(y0, y1) - 0.006, max(y0, y1) + 0.006, min(z0, z1) - 0.02, max(z0, z1) + 0.02))
+    return _pack("sling_bag", boxes)
+
+
+def build_bookbag():
+    return _pack("bookbag", [(-0.15, 0.15, 0.15, 0.3, 1.0, 1.42, 0.05), (-0.12, 0.12, 0.29, 0.36, 1.04, 1.24, 0.03)] + _straps())
+
+
+def build_assault_pack():
+    return _pack("assault_pack", [
+        (-0.17, 0.17, 0.15, 0.36, 0.98, 1.48, 0.015), (-0.14, 0.14, 0.355, 0.4, 1.04, 1.3, 0.01),
+        (0.17, 0.21, 0.19, 0.32, 1.02, 1.24, 0.008), (-0.21, -0.17, 0.19, 0.32, 1.02, 1.24, 0.008),
+        (-0.04, 0.04, 0.24, 0.27, 1.48, 1.5), (-0.1, 0.1, -0.15, -0.13, 1.3, 1.32)] + _straps(1.49, 0.06))
+
+
+def build_hiking_pack():
+    boxes = [(-0.16, 0.16, 0.17, 0.38, 0.95, 1.6, 0.03), (-0.15, 0.15, 0.16, 0.4, 1.59, 1.67, 0.025),
+             (0.16, 0.2, 0.2, 0.32, 0.97, 1.14, 0.01), (-0.2, -0.16, 0.2, 0.32, 0.97, 1.14, 0.01)]
+    for s in (1, -1):                                                        # hip belt wings
+        boxes += [(s * 0.15, s * 0.21, -0.06, 0.18, 0.94, 1.03, 0.008), (s * 0.06, s * 0.16, -0.15, -0.06, 0.95, 1.02, 0.006)]
+    return _pack("hiking_pack", boxes + _straps(1.5, 0.06, 1.1), rolls=[(-0.2, 0.2, 0.28, 0.88, 0.06)])
+
+
+def build_hydration_pack():
+    boxes = [(-0.12, 0.12, 0.15, 0.22, 1.05, 1.42, 0.02), (0.085, 0.1, -0.135, -0.12, 1.2, 1.46)] + _straps(1.48, 0.04)
+    return _pack("hydration_pack", boxes)
+
+
+def build_rucksack():
+    return _pack("rucksack", [
+        (-0.18, 0.18, 0.16, 0.37, 0.9, 1.38, 0.012), (-0.18, 0.18, 0.15, 0.39, 1.37, 1.42, 0.01),     # bag, flap
+        (-0.11, 0.11, 0.37, 0.44, 0.96, 1.16, 0.012), (0.18, 0.25, 0.2, 0.33, 0.96, 1.16, 0.012), (-0.25, -0.18, 0.2, 0.33, 0.96, 1.16, 0.012),
+        (-0.2, -0.18, 0.15, 0.17, 0.85, 1.45), (0.18, 0.2, 0.15, 0.17, 0.85, 1.45)] + _straps(1.49, 0.055))   # frame bars
+
+
+RIGID_MORE += [("bucket_hat", build_bucket_hat), ("cowboy_hat", build_cowboy_hat), ("gas_mask", build_gas_mask), ("ear_pro", build_ear_pro),
+               ("sling_bag", build_sling_bag), ("bookbag", build_bookbag), ("assault_pack", build_assault_pack),
+               ("hiking_pack", build_hiking_pack), ("hydration_pack", build_hydration_pack), ("rucksack", build_rucksack)]
+
+
 def bake_rest(ob):
     """Rest-pose position as a linear (float) vertex colour: r = (x + 1) / 2, g = y + 0.5,
     b = z / 2. The cloth shader turns it back into metres for its patterns."""

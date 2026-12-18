@@ -154,26 +154,35 @@ func apply_appearance() -> void:
 ## face / belt: how often they wear one.
 const OUTFITS := {
 	civilian = {
-		top = [["tshirt", 30], ["longsleeve", 14], ["tank_top", 6], ["flannel", 12], ["buttonup", 10], ["combat_shirt", 2]],
-		outer = [["jacket", 12], ["hoodie", 26], ["windbreaker", 14], ["puffer", 14], ["work_jacket", 12], ["softshell", 8], ["coveralls", 4]],
-		legs = [["pants", 18], ["jeans", 40], ["shorts", 12], ["sweatpants", 14], ["combat_pants", 4]],
-		feet = [["boots", 30], ["sneakers", 55], ["tac_boots", 8]],
-		head = [["beanie", 32], ["cap", 50], ["boonie", 9], ["hardhat", 9]],
+		top = [["tshirt", 30], ["longsleeve", 14], ["tank_top", 6], ["flannel", 12], ["buttonup", 10], ["combat_shirt", 2],
+			["polo", 10], ["sweater", 10], ["dress_shirt", 7], ["jersey", 6]],
+		outer = [["jacket", 10], ["hoodie", 24], ["windbreaker", 12], ["puffer", 12], ["work_jacket", 10], ["softshell", 6], ["coveralls", 4],
+			["denim_jacket", 12], ["leather_jacket", 8], ["parka", 8], ["fleece", 12], ["bomber", 8], ["rain_jacket", 8], ["blazer", 6]],
+		legs = [["pants", 14], ["jeans", 40], ["shorts", 12], ["sweatpants", 12], ["combat_pants", 3], ["chinos", 16], ["dress_pants", 6], ["overalls", 4]],
+		feet = [["boots", 24], ["sneakers", 50], ["tac_boots", 6], ["hiking_boots", 12], ["dress_shoes", 8], ["cowboy_boots", 5]],
+		head = [["beanie", 30], ["cap", 46], ["boonie", 8], ["hardhat", 8], ["bucket_hat", 10], ["cowboy_hat", 5]],
+		hands = [["gloves", 30], ["work_gloves", 45], ["fingerless_gloves", 25]],
 		vest = [["vest", 40], ["hivis", 60]],
-		face = [["sunglasses", 60], ["shooting_glasses", 10], ["bandana", 20], ["balaclava", 10]],
+		back = [["backpack", 30], ["bookbag", 25], ["sling_bag", 15], ["hiking_pack", 10], ["hydration_pack", 10], ["assault_pack", 5], ["rucksack", 5]],
+		face = [["sunglasses", 50], ["shooting_glasses", 8], ["bandana", 14], ["balaclava", 6], ["neck_gaiter", 10], ["med_mask", 10], ["gas_mask", 2]],
 		belt = [["belt", 92], ["battle_belt", 8]],
-		face_chance = 0.15, belt_chance = 0.35,
+		accessory = [["ear_pro", 100]],
+		face_chance = 0.15, belt_chance = 0.35, accessory_chance = 0.03,
 	},
 	hostile = {
-		top = [["combat_shirt", 30], ["tshirt", 25], ["longsleeve", 18], ["flannel", 12], ["tank_top", 5]],
-		outer = [["jacket", 22], ["softshell", 26], ["hoodie", 26], ["windbreaker", 10], ["puffer", 6], ["work_jacket", 10]],
-		legs = [["combat_pants", 35], ["pants", 25], ["jeans", 30], ["sweatpants", 10]],
-		feet = [["tac_boots", 45], ["boots", 35], ["sneakers", 20]],
-		head = [["beanie", 32], ["cap", 33], ["boonie", 35]],
+		top = [["combat_shirt", 30], ["tshirt", 25], ["longsleeve", 18], ["flannel", 12], ["tank_top", 5], ["sweater", 6], ["jersey", 4]],
+		outer = [["jacket", 20], ["softshell", 24], ["hoodie", 24], ["windbreaker", 8], ["puffer", 5], ["work_jacket", 8],
+			["fleece", 12], ["bomber", 8], ["parka", 8], ["leather_jacket", 6], ["denim_jacket", 4]],
+		legs = [["combat_pants", 35], ["pants", 25], ["jeans", 28], ["sweatpants", 8], ["chinos", 6]],
+		feet = [["tac_boots", 42], ["boots", 30], ["sneakers", 16], ["hiking_boots", 12]],
+		head = [["beanie", 30], ["cap", 30], ["boonie", 30], ["bucket_hat", 10]],
+		hands = [["gloves", 60], ["fingerless_gloves", 30], ["work_gloves", 10]],
 		vest = [["vest", 100]],
-		face = [["balaclava", 40], ["shooting_glasses", 25], ["sunglasses", 15], ["bandana", 20]],
+		back = [["assault_pack", 35], ["backpack", 20], ["rucksack", 20], ["sling_bag", 10], ["hydration_pack", 10], ["hiking_pack", 5]],
+		face = [["balaclava", 32], ["shooting_glasses", 20], ["sunglasses", 12], ["bandana", 14], ["neck_gaiter", 16], ["gas_mask", 6]],
 		belt = [["battle_belt", 60], ["belt", 40]],
-		face_chance = 0.4, belt_chance = 0.4,
+		accessory = [["ear_pro", 100]],
+		face_chance = 0.4, belt_chance = 0.4, accessory_chance = 0.1,
 	},
 }
 
@@ -209,17 +218,19 @@ func random_outfit(rng: RandomNumberGenerator, style := "civilian") -> void:
 	if rng.randf() < 0.95:
 		equipment.equip(pick.call("feet", rng))
 	if rng.randf() < 0.25:
-		equipment.equip(pick.call("gloves", rng))
+		equipment.equip(pick.call("hands", rng))
 	if rng.randf() < 0.45:
 		equipment.equip(pick.call("head", rng))
 	if rng.randf() < 0.15:
 		equipment.equip(pick.call("vest", rng))
 	if rng.randf() < 0.3:
-		equipment.equip(pick.call("backpack", rng))
+		equipment.equip(pick.call("back", rng))
 	if vrng.randf() < float(table.face_chance):
 		equipment.equip(pick.call("face", vrng))
 	if vrng.randf() < float(table.belt_chance):
 		equipment.equip(pick.call("belt", vrng))
+	if vrng.randf() < float(table.get("accessory_chance", 0.0)):
+		equipment.equip(pick.call("accessory", vrng))
 
 
 func _on_equipment_changed(slot: String) -> void:

@@ -8,7 +8,13 @@ extends SceneTree
 
 const NEW := ["longsleeve", "tank_top", "flannel", "buttonup", "combat_shirt", "hoodie", "windbreaker", "puffer",
 	"softshell", "work_jacket", "coveralls", "hivis", "jeans", "shorts", "sweatpants", "combat_pants", "sneakers",
-	"tac_boots", "balaclava", "bandana", "belt", "battle_belt", "boonie", "hardhat", "sunglasses", "shooting_glasses"]
+	"tac_boots", "balaclava", "bandana", "belt", "battle_belt", "boonie", "hardhat", "sunglasses", "shooting_glasses",
+	# round two
+	"polo", "sweater", "dress_shirt", "jersey", "denim_jacket", "leather_jacket", "parka", "fleece", "bomber", "rain_jacket",
+	"blazer", "chinos", "dress_pants", "overalls", "hiking_boots", "dress_shoes", "cowboy_boots", "neck_gaiter", "med_mask",
+	"work_gloves", "fingerless_gloves", "bucket_hat", "cowboy_hat", "gas_mask", "ear_pro",
+	"sling_bag", "bookbag", "assault_pack", "hiking_pack", "hydration_pack", "rucksack"]
+const PACKS := ["backpack", "sling_bag", "bookbag", "assault_pack", "hiking_pack", "hydration_pack", "rucksack"]
 
 var fails := 0
 var f := 0
@@ -61,13 +67,27 @@ func _process(_d: float) -> bool:
 		slots_ok = slots_ok and g.slot in Equipment.SLOTS
 	check(ok, "%d new pieces, each with a model, detail texture, icon, stored size and short name" % NEW.size())
 	check(slots_ok, "all in real slots")
-	check(GearDB.all().size() >= 37, "%d pieces of clothing and gear in all" % GearDB.all().size())
+	check(GearDB.all().size() >= 68, "%d pieces of clothing and gear in all" % GearDB.all().size())
+	# Backpacks: seven sizes, from a sling bag to a 60 L hiking pack.
+	var cells := []
+	for id: String in PACKS:
+		var g := GearDB.get_item(id)
+		var n := 0
+		for sz: Vector2i in g.grid_layout:
+			n += sz.x * sz.y
+		cells.append(n)
+		check(g.slot == "back" and g.attach_bone == "UpperChest", "%s: on the back (%d cells)" % [id, n])
+	check(cells.min() <= 6 and cells.max() >= 40, "from %d cells (sling bag) to %d (hiking pack)" % [cells.min(), cells.max()])
+	var acc := 0
+	for g: GearItem in GearDB.all():
+		acc += 1 if g.slot == "accessory" else 0
+	check(acc >= 1, "the accessory slot has hearing protection")
 	var face := 0
 	var belt := 0
 	for g: GearItem in GearDB.all():
 		face += 1 if g.slot == "face" else 0
 		belt += 1 if g.slot == "belt" else 0
-	check(face == 4 and belt == 2, "the face and belt slots have something to wear (%d, %d)" % [face, belt])
+	check(face == 7 and belt == 2, "the face and belt slots have plenty to wear (%d, %d)" % [face, belt])
 	var n_pat := 0
 	for g: GearItem in GearDB.all():
 		if g.patterns.size() != g.colors.size():
@@ -142,6 +162,17 @@ func _process(_d: float) -> bool:
 					belts += 1 if s == "belt" else 0
 			m.free()
 	check(same_draws, "outfits draw from the level's generator exactly as before (layouts don't change)")
+	var packs := {}
+	for style in ["civilian", "hostile"]:
+		for i in 300:
+			var m := CharacterModel.new()
+			rng.seed = 5000 + i
+			m.random_outfit(rng, style)
+			var b := m.equipment.get_slot("back")
+			if b:
+				packs[b.item.id] = true
+			m.free()
+	check(packs.size() >= 6, "people carry all sorts of bags (%d kinds)" % packs.size())
 	check(seen.size() > 150, "lots of variety: %d different piece/colour combinations on 300 people" % seen.size())
 	check(tac.hostile > tac.civilian * 3, "hostiles dress tactical, civilians mostly don't (%d vs %d tactical pieces)" % [tac.hostile, tac.civilian])
 	check(faces > 30 and belts > 60, "some wear glasses, masks and belts (%d faces, %d belts)" % [faces, belts])
