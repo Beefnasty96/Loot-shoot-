@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|m9|python|akm|ump45|ump45_vfg]
+Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|m9|python|akm|ump45|ump45_vfg]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -391,13 +391,13 @@ def build_rifle_arms(dims_rel=("m4a1", "m4_dims.json"), over=None):
     return b.build("Arms")
 
 
-def build_shotgun_arms(dims_file="m500_dims.json"):
+def build_shotgun_arms(dims_file="m500_dims.json", folder="m500"):
     """Arms holding the Mossberg 500 (m500_build.py space, measurements from m500_dims.json):
     right hand round the wrist of the stock, index finger on the trigger, thumb over the
     top of the wrist; left hand under the forend, palm up, fingers round the right side
     and the thumb along the left (the game slides the left arm back with the forend)."""
     import json
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", "m500", dims_file)) as fh:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", folder, dims_file)) as fh:
         dims = json.load(fh)
     glove = material("Glove", (0.13, 0.13, 0.14), "glove.png", rough=0.85, metal=0.0)
     knuckle = material("KnuckleGuard", (0.2, 0.2, 0.21), "knuckle.png", rough=0.6, metal=0.0)
@@ -508,6 +508,8 @@ if __name__ == "__main__":
     elif variant == "mac10_strap":    # the MAC-10, left hand through the strap (its bottom loop, mac10_parts_build.py)
         rig, arms = build_rifle_arms(("mac10", "mac10_dims.json"), {"handguard_y": [0.050, 0.082], "rail_top_m": 0.009,
                                                                     "forend_center_z_m": -0.074})
+    elif variant == "benelli":          # the Benelli M4: right hand on its pistol grip, left under the forend (benelli_build.py writes the frame)
+        rig, arms = build_shotgun_arms("benelli_dims.json", "benelli")
     elif variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
         rig, arms = build_shotgun_arms("stock_m500_pg_dims.json")
     else:
@@ -515,7 +517,7 @@ if __name__ == "__main__":
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
-            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "akm": "arms_akm",
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
             "ump45": "arms_ump45", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)

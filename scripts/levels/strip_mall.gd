@@ -611,7 +611,7 @@ func _gun_wall(x0: float, x1: float) -> void:
 	var rack := flat("sm_rack", Color(0.25, 0.17, 0.1), 0.7)
 	box(Vector3(x1 - x0 - 2.6, 0.12, 0.25), Vector3((x0 + x1) / 2.0 - 0.6, 0.45, z + 0.13), rack, "wood")
 	box(Vector3(x1 - x0 - 2.6, 0.06, 0.12), Vector3((x0 + x1) / 2.0 - 0.6, 1.95, z + 0.07), rack, "wood", 0.0, false)
-	var longs := ["akm", "m4a1", "m500", "r700", "mp5", "m16a2", "akm", "m500", "m4a1", "r700"].filter(
+	var longs := ["akm", "m4a1", "m500", "r700", "mp5", "m16a2", "akm", "benelli_m4", "m4a1", "r700"].filter(
 		func(id): return ItemDB.get_def(id) != null)
 	var n := longs.size()
 	# Muzzle up (model -Z to +Y), the right side out to the room (+X to +Z).

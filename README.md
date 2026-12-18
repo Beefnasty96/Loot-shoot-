@@ -304,6 +304,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | M4A1 (5.56 NATO) | Primary slot. Semi / full auto (800 rpm), 30+1, bolt hold-open, charging handle, selector, iron sights (carry-handle rear aperture + A2 front post) | `assets/weapons/m4a1/m4a1.blend` |
 | M16A2 (5.56 NATO) | Primary slot. Semi / 3-round burst (800 rpm), 30+1, 20 in barrel, fixed A2 stock, round handguards, fixed carry handle with the A2 rear sight; M4 magazines and muzzle devices | `assets/weapons/m16a2/m16a2.glb` |
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
+| Benelli M4 Super 90 (12 gauge) | Primary slot. Gas-operated semi-auto, the bolt cycles itself, 7+1 tube, ghost-ring rear sight and post, Picatinny rail for an optic, pistol grip, telescoping stock | `assets/weapons/benelli/benelli.glb` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
@@ -420,6 +421,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** shells (40 of each load) are in the supply crate. A Mossberg is on the gun bench "cruiser ready" (tube full, chamber empty: pump it to make it ready). People can have a few shells in their pockets.
 - **The model:** ~2,600 tris, built by `tools/blender/m500_build.py` to Mossberg's figures. The trigger guard and the standard stock's outline (wrist, semi-pistol-grip hook, comb, deep butt, thick pad) are traced point by point from a photo. 39.5 in overall, as Mossberg lists, 1.25 in receiver with its ejection and loading ports, 1 in magazine tube, ribbed forend on twin action bars with a 3.5 in stroke, tang safety, brass bead. Measurements go to `m500_dims.json`, which the shotgun arms (`arms_build.py ... shotgun`) are built from.
 
+**Benelli M4 Super 90 (semi-auto shotgun):** 18.5 in barrel, 8.4 lb empty, 7 + 1, about 40 in with the stock out. Same 12 gauge loads, pellets and shell loading as the Mossberg, but gas-operated.
+- **Firing:** every pull of the trigger is a shot (semi only). Right after each one the bolt runs back through the ejection port (the hull flies out) and forward again (the next shell comes up) by itself, about a tenth of a second, so there's nothing to do but pull again. Only the bolt moves: the forend and the left hand stay put. Softer than the pump (it's heavy and the gas takes some of it).
+- **Loading:** like the Mossberg: X puts shells into the 7-shell tube one at a time from your rig and pockets, tap fire to stop, last in first out. With the chamber empty it chambers one at the end.
+- **Aiming:** through the real ghost ring and post (no overlay): the ring's thin rim, the post's two ears inside it, the Picatinny rail below the sight line. Sights are at 1.5x like the others. A red dot, holo or 4x scope goes on the rail (an optic slot on the gun) and takes over.
+- **At the range:** a Benelli with the tube full (7 buck) and the chamber empty on the gun bench. In the pawn shop's rack of long guns.
+- **Loot:** about a quarter of the shotguns in mission caches and on bodies are Benelli M4s, with up to 7 shells, now and then a red dot on the rail.
+- **The model:** ~2,000 tris, built by `tools/blender/benelli_build.py` and traced from a side photo (1.0576 mm a pixel, 1,010 mm overall as Benelli lists): the receiver and its slope into the stock tube, the ejection port with the bolt and its handle showing, the loading port, the Picatinny rail, the ghost ring (two ears and a ring plate), the pistol grip, trigger guard, telescoping stock with its cheek riser and butt frame, the squared forend, the barrel and extension tube with the clamp, sling loop and cap, and the front sight. Measurements and the aim pose go to `benelli_dims.json`; the arms (`arms_build.py ... benelli`) put the right hand on the pistol grip and the left under the forend.
+
 Models are built by script with Blender's Python module, so they can be rebuilt or tweaked exactly:
 
 ```
@@ -441,6 +450,9 @@ python3 tools/blender/stanag_build.py assets/weapons/stanag           # 30-round
 python3 tools/blender/arms_build.py assets/viewmodels/arms rifle      # arms holding the M4
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms_rifle.blend assets/weapons/m4a1/m4a1.blend /tmp/fp 24 rifle
 python3 tools/blender/render_icons.py . m4                            # M4, STANAG and furniture icons
+python3 tools/blender/benelli_build.py assets/weapons/benelli          # Benelli M4 (+ benelli_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms benelli      # arms holding the Benelli
+python3 tools/blender/render_icons.py . benelli                         # its icon
 python3 tools/blender/m500_build.py assets/weapons/m500                # Mossberg 500 (+ m500_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms shotgun    # arms holding the Mossberg
 python3 tools/blender/render_icons.py . m500                          # its icon (shell icons: tools/icons/draw_icons.py)
@@ -526,6 +538,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm 
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/python_test.gd     # Colt Python: .357/.38, DA cylinder turn, fired cases stay, click, speedloader + loose reload, sights line up, save
@@ -834,7 +847,7 @@ D-pad up treats you with what you carry, taking a few seconds with no shooting m
 **Parts as loot**
 
 - About one body in seven carries a gun part (`Npc.PART_CHANCE`; rolled on its own generator so it never changes a generated layout).
-- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, a UMP45, an M4, an AKM, a Mossberg or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
+- Every mission has one or two **supply caches** (a hard case on the floor where a hostile starts): 40% of the time a long gun (an MP5, a UMP45, an M4, an AKM, a Mossberg, a Benelli M4 or a Remington 700, partly loaded, sometimes already fitted with an optic, light, pistol-grip stock or side saddle) with ammunition, otherwise now and then a MAC-10 and a spare magazine, plus 1-3 parts, some ammunition and maybe a med kit. The same layout always has the same caches.
 - `WeaponDB.LOOT_PARTS` weights the parts: ribbed handguards and flash hiders are common, red dots and the 20 in barrel uncommon, the 4x scope and suppressors rare.
 
 ## Mossberg 500 parts

@@ -151,6 +151,15 @@ static func shotgun(ammo: AmmoType, shells_in_tube := 5, chamber := true) -> Inv
 	return it
 
 
+## A Benelli M4 with `shells` in the tube (up to 7) and (optionally) one chambered.
+static func benelli(ammo: AmmoType, shells_in_tube := 7, chamber := true) -> InvItem:
+	var it := create("benelli_m4")
+	for i in mini(shells_in_tube, it.wpn_mag.def.mag_capacity):
+		it.wpn_mag.tube_push(ammo)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A Remington 700 with `rounds` in its internal box and (optionally) one chambered.
 static func bolt_rifle(ammo: AmmoType, rounds := 4, chamber := true) -> InvItem:
 	var it := create("r700")

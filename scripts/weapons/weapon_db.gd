@@ -247,6 +247,31 @@ const WEAPONS := {
 			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
 		},
 	},
+	"benelli_m4": {
+		name = "Benelli M4 Super 90", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "auto", modes = ["semi"], rpm = 0,
+		barrel_in = 18.5, weight = 3.82, size = Vector2i(6, 2), ergo = 42, recoil = 0.82, moa = 3.5,   # gas-operated and heavy: softer than the pump
+		scene = "res://assets/weapons/benelli/benelli.glb", sound = "shot_12ga", value = 2400,
+		description = "12 gauge semi-automatic: gas-operated, the bolt cycles itself (no pumping), 18.5 in barrel, 7 + 1, ghost-ring rear sight and post up front, a Picatinny rail on top for an optic, pistol grip and a telescoping stock (extended). X loads shells one at a time from your rig and pockets (any mix; the last one in comes out first).",
+		rig = {
+			# autocycle: the bolt runs back through the ejection port and forward again after every shot, the forend doesn't move.
+			anim = "pump", autocycle = true, travel = 0.075, cycle = 0.1, reload = 0.4, reload_empty = 0.3, mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 22.86, zero_ammo = "12_1_00buck", casing = Vector2(0.0105, 0.064), flash = 0.26,
+			recoil_k = 0.33, view_kick = 0.07, bloom = 0.6, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.10, -0.05, -0.30), hip_rot = Vector3(1.5, 2.5, -5.0),
+				# Eye 3.3 in behind the ghost ring, on the line through the ring and the post (benelli_dims.json).
+				aim = Vector3(0.0, -0.0291, -0.2663), sprint = Vector3(0.06, -0.09, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_benelli.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.08, -0.36), grip = Vector3(0.0, -0.1036, 0.229), right = Vector3(0.018, -0.108, 0.236), left = Vector3(-0.03, -0.05, -0.11)},
+		},
+		slots = {
+			# The rail on top (top 24.3 mm over the bore, 4.9 in long): an optic rides on it, the ghost ring stays behind it.
+			optic = {accepts = ["optic"], at = Vector3(0.0, 0.0243, 0.060)},
+			magazine = {accepts = ["tube_benelli"], magazine = true, required = true, default = "tube_benelli"},
+		},
+	},
 	"mp5a4": {
 		name = "HK MP5A4", kind = "smg", slot = "primary", caliber = "9x19mm", action = "auto", modes = ["semi", "burst", "auto"], rpm = 800,
 		barrel_in = 8.86, weight = 2.13, size = Vector2i(4, 2), ergo = 62, recoil = 0.55, moa = 3.5,
@@ -588,7 +613,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -877,6 +902,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			gun.mods.handguard.mods.tactical = InvItem.create("light_m3")
 	else:
 		var shells := AmmoDB.all_for("12 gauge")
+		if roll >= 0.84:
+			# A Benelli M4 (about a quarter of the shotguns): up to 7 in the tube, now and then a red dot on the rail.
+			# It makes the same draws as the Mossberg below so the level's rng stays in step.
+			gun = InvItem.benelli(shells[rng.randi() % shells.size()], rng.randi_range(0, 7), false)
+			if rng.randf() < 0.3:
+				gun.mods.optic = InvItem.create("rds_micro")
+			rng.randf()
+			return gun
 		gun = InvItem.shotgun(shells[rng.randi() % shells.size()], rng.randi_range(0, 5), false)
 		if rng.randf() < 0.3:
 			gun.mods.stock = InvItem.create("stock_m500_pg")
