@@ -497,6 +497,12 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 20, "mag_thompson_20"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_thompson"))
+	# M14: two loaded 20-round magazines of ball, a loaded 10 and two empties.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 20, "mag_m14"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 10, "mag_m14_10"))
+	for i in 2:
+		crate.add(InvItem.magazine(null, 0, "mag_m14"))
 	# .357 Magnum and .38 Special for the Python: 50 loose of each load, and three
 	# speedloaders (two loaded with magnum JHP, one empty to fill).
 	for a in AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
@@ -509,7 +515,7 @@ func _build_supply() -> void:
 		crate.add(InvItem.rounds(a.id, 20))
 		crate.add(InvItem.rounds(a.id, 20))
 	# Gun parts bench: attachments for the 1911, 8-round mags and a spare pistol.
-	var bench := LootContainer.new("Gun parts", 12, 14)
+	var bench := LootContainer.new("Gun parts", 12, 18)
 	bench.position = Vector3(-4.6, 0.45, 17.2)
 	bench.set_meta("material", "wood_crate")
 	var bm := MeshInstance3D.new()
@@ -547,6 +553,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A UMP45 with ball in it, stock out (chamber empty: charge it).
 	bench.add(InvItem.ump(AmmoDB.get_ammo("45_1_fmj230"), 25, false))
+	# An M14 with ball in it (chamber empty: charge it).
+	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
 	# A Thompson M1A1, bolt back (cocked), a 30-round stick in.
 	bench.add(InvItem.thompson(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.

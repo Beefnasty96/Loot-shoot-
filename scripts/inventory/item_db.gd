@@ -84,6 +84,19 @@ static func _ensure() -> void:
 	tmag20.caliber = ".45 ACP"
 	tmag20.mag_family = "thompson_45"
 	tmag20.scene_path = "res://assets/weapons/thompson/thompson_mag20.glb"
+	# M14: the 20-round steel box magazine, and a 10-round one.
+	var m14mag := _add("mag_m14", "M14 magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.5, 1, 20,
+		"Steel 20-round 7.62x51mm box magazine for the M14, double column, a rib down each side.")
+	m14mag.mag_capacity = 20
+	m14mag.caliber = ".308 Win"
+	m14mag.mag_family = "m14_762"
+	m14mag.scene_path = "res://assets/weapons/m14/m14_mag.glb"
+	var m14mag10 := _add("mag_m14_10", "M14 magazine (10 rd)", "10rd", C.MAGAZINE, Vector2i(1, 1), 0.3, 1, 10,
+		"Steel 10-round 7.62x51mm magazine for the M14: shorter, easier to shoot prone with.")
+	m14mag10.mag_capacity = 10
+	m14mag10.caliber = ".308 Win"
+	m14mag10.mag_family = "m14_762"
+	m14mag10.scene_path = "res://assets/weapons/m14/m14_mag10.glb"
 	# The Mossberg 500's tube: part of the gun (it can't come off), 5 shells, any mix of loads.
 	var tube := _add("tube_m500", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")

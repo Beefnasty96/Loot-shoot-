@@ -134,6 +134,14 @@ static func ump(ammo: AmmoType, rounds_in_mag := 25, chamber := true) -> InvItem
 	return it
 
 
+## An M14 with a 20-round magazine in.
+static func m14(ammo: AmmoType, rounds_in_mag := 20, chamber := true) -> InvItem:
+	var it := create("m14")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_m14")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A Thompson M1A1 with a 30-round stick in. Open bolt: `cocked` = bolt back, ready to fire.
 static func thompson(ammo: AmmoType, rounds_in_mag := 30, cocked := true) -> InvItem:
 	var it := create("thompson")

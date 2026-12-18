@@ -359,6 +359,27 @@ const WEAPONS := {
 			magazine = {accepts = ["mac10_45"], magazine = true},
 		},
 	},
+	"m14": {
+		name = "M14", kind = "rifle", slot = "primary", caliber = ".308 Win", action = "auto", modes = ["semi", "auto"], rpm = 700,
+		barrel_in = 22.0, weight = 4.1, size = Vector2i(6, 2), ergo = 42, recoil = 1.0, moa = 1.8,
+		scene = "res://assets/weapons/m14/m14.glb", sound = "shot_308", value = 2600,
+		description = "7.62x51mm NATO battle rifle (it fires the same .308 loads as the bolt gun): walnut stock, 22 in barrel, gas operated, 20-round box magazine, aperture rear sight and a post on the flash suppressor, 25 in apart. Hard to hold on full auto. Hold Y for semi / auto. No rail: no optic.",
+		rig = {
+			anim = "rifle", travel = 0.075, cycle = 0.086, reload = 2.6, reload_empty = 3.1, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.3, zero_m = 91.44, zero_ammo = "308_1_m80", casing = Vector2(0.006, 0.0513), flash = 0.2,
+			recoil_k = 0.55, view_kick = 0.17, bloom = 0.3, sight_hold = 0.06, hip_spread = 1.4, auto_climb = 1.5,
+			view = {
+				hip = Vector3(0.12, -0.145, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0330, -0.2937), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.05), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_m14.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.07, 0.27), right = Vector3(0.018, -0.07, 0.31), left = Vector3(-0.03, -0.03, -0.12)},
+		},
+		slots = {
+			magazine = {accepts = ["m14_762"], magazine = true},
+		},
+	},
 	"thompson": {
 		name = "Thompson M1A1", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 700,
 		barrel_in = 10.5, weight = 4.74, size = Vector2i(5, 2), ergo = 40, recoil = 1.0, moa = 5.0,
@@ -635,7 +656,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "m14_762": ".308 Win"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -905,6 +926,13 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			gun.mods.handguard = InvItem.create("handguard_mp5_light")
 		if rng.randf() < 0.06:
 			gun.mods.muzzle = InvItem.create("supp_mp5")
+		return gun
+	if roll >= 0.95:
+		# An M14, with 7.62 NATO ball or whatever .308 turns up.
+		var m14s := AmmoDB.all_for(".308 Win")
+		gun = InvItem.m14(m14s[rng.randi() % m14s.size()], rng.randi_range(0, 20), rng.randf() < 0.5)
+		for i in 3:
+			rng.randf()
 		return gun
 	if roll >= 0.9:
 		# A Remington 700, usually with a scope on (it has no iron sights).
