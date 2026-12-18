@@ -81,20 +81,23 @@ def build():
     bevel(upper, 1.6, 1)
     port_y0, port_y1 = Py(192.0), Py(248.0)
     cut(upper, box("PortCut", 9.0, 25.0, port_y0, port_y1, Pz(190.0), REC_TOP + 2.0, steel))
-    front_block = box("FrontBlock", -14.0, 14.0, Py(248.0), Py(274.0), Pz(186.0), Pz(177.0), steel)
+    front_block = box("FrontBlock", -14.0, 14.0, Py(248.0), Py(274.0), Pz(186.0), Pz(181.0), steel)
     bevel(front_block, 1.4, 1)
     rear_y0, rear_y1 = Py(196.0), Py(232.0)
-    sight_base = box("SightBase", -6.5, 6.5, rear_y0, rear_y1, REC_TOP - 1.0, Pz(180.0), steel)
+    sight_base = box("SightBase", -7.5, 7.5, rear_y0, rear_y1, REC_TOP - 1.0, Pz(180.0), steel)
     bevel(sight_base, 1.4, 1)
-    # The aperture: a thin plate at the back of the base with a small hole in it.
+    # The aperture (as in the reference): a plate with a round hole between two thin
+    # ears, a big knob on each side of the base.
     peep_z = Pz(176.5)
-    plate = box("PeepPlate", -4.5, 4.5, rear_y0 + 3.0, rear_y0 + 9.0, Pz(180.0) - 6.0, Pz(171.0), steel)
-    cut(plate, cyl("PeepHole", 2.4, rear_y0, rear_y0 + 12.0, steel, z=peep_z, verts=8))
-    sight_base = join([sight_base, plate], "SightBase")
-    knob_y = Py(203.0)
-    drum = prism_yz("ElevKnob", circle_pts(knob_y, Pz(177.5), 9.0, 12), 6.0, 12.5, bright)
-    wind = box("WindKnob", 6.0, 12.0, Py(218.0), Py(228.0), Pz(180.0), Pz(175.0), bright)
-    receiver = join([upper, front_block, sight_base, drum, wind], "Receiver")
+    plate = box("PeepPlate", -6.6, 6.6, rear_y0 + 3.0, rear_y0 + 7.0, REC_TOP - 1.0, 40.0, steel)
+    cut(plate, cyl("PeepHole", 3.9, rear_y0, rear_y0 + 12.0, steel, z=peep_z, verts=12))
+    ears = [box("SightEar%d" % sx, sx * 8.0 - 1.1, sx * 8.0 + 1.1, rear_y0 + 1.0, rear_y0 + 9.0, REC_TOP - 1.0, 40.0, steel)
+            for sx in (-1, 1)]
+    knob_y = rear_y0 + 17.0
+    knobs = [prism_yz("SightKnob%d" % sx, circle_pts(knob_y, 22.0, 5.6, 14), min(sx * 11.0, sx * 17.5), max(sx * 11.0, sx * 17.5), bright)
+             for sx in (-1, 1)]
+    sight_base = join([sight_base, plate] + ears + knobs, "SightBase")
+    receiver = join([upper, front_block, sight_base], "Receiver")
 
     # ---------------- barrel: a 16 mm tube from the receiver to the muzzle, the gas
     # collar and cylinder under it, the front sight and the flash suppressor at the end.
@@ -152,7 +155,7 @@ def build():
     empty("Muzzle", (0.0, MUZZLE_Y, 0.0))
     empty("EjectionPort", (24.0, (port_y0 + port_y1) / 2.0, Pz(187.0)))
     front_z = Pz(177.0)
-    peep_y = rear_y0 + 6.0
+    peep_y = rear_y0 + 5.0
     empty("SightFront", (0.0, Py(516.0), front_z))
     empty("SightRear", (0.0, peep_y, peep_z))
 
