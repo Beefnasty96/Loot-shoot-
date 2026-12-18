@@ -150,29 +150,76 @@ func apply_appearance() -> void:
 	_root.scale = Vector3.ONE * appearance.height
 
 
-## Random civilian clothes from the catalogue.
-func random_outfit(rng: RandomNumberGenerator) -> void:
-	var pick := func(id: String) -> GearInstance:
+## What people wear, by style: per piece, weighted choices (ids from GearDB).
+## face / belt: how often they wear one.
+const OUTFITS := {
+	civilian = {
+		top = [["tshirt", 30], ["longsleeve", 14], ["tank_top", 6], ["flannel", 12], ["buttonup", 10], ["combat_shirt", 2]],
+		outer = [["jacket", 12], ["hoodie", 26], ["windbreaker", 14], ["puffer", 14], ["work_jacket", 12], ["softshell", 8], ["coveralls", 4]],
+		legs = [["pants", 18], ["jeans", 40], ["shorts", 12], ["sweatpants", 14], ["combat_pants", 4]],
+		feet = [["boots", 30], ["sneakers", 55], ["tac_boots", 8]],
+		head = [["beanie", 32], ["cap", 50], ["boonie", 9], ["hardhat", 9]],
+		vest = [["vest", 40], ["hivis", 60]],
+		face = [["sunglasses", 60], ["shooting_glasses", 10], ["bandana", 20], ["balaclava", 10]],
+		belt = [["belt", 92], ["battle_belt", 8]],
+		face_chance = 0.15, belt_chance = 0.35,
+	},
+	hostile = {
+		top = [["combat_shirt", 30], ["tshirt", 25], ["longsleeve", 18], ["flannel", 12], ["tank_top", 5]],
+		outer = [["jacket", 22], ["softshell", 26], ["hoodie", 26], ["windbreaker", 10], ["puffer", 6], ["work_jacket", 10]],
+		legs = [["combat_pants", 35], ["pants", 25], ["jeans", 30], ["sweatpants", 10]],
+		feet = [["tac_boots", 45], ["boots", 35], ["sneakers", 20]],
+		head = [["beanie", 32], ["cap", 33], ["boonie", 35]],
+		vest = [["vest", 100]],
+		face = [["balaclava", 40], ["shooting_glasses", 25], ["sunglasses", 15], ["bandana", 20]],
+		belt = [["battle_belt", 60], ["belt", 40]],
+		face_chance = 0.4, belt_chance = 0.4,
+	},
+}
+
+
+static func _weighted(table: Array, rng: RandomNumberGenerator) -> String:
+	var total := 0
+	for e: Array in table:
+		total += int(e[1])
+	var roll := rng.randi() % total
+	for e: Array in table:
+		roll -= int(e[1])
+		if roll < 0:
+			return e[0]
+	return table[0][0]
+
+
+## Random clothes from the catalogue, in a style (OUTFITS). Which piece is worn comes
+## from a generator of its own, seeded from `rng` without drawing from it, and `rng`
+## makes exactly the draws it always did, so generated levels don't change.
+func random_outfit(rng: RandomNumberGenerator, style := "civilian") -> void:
+	var table: Dictionary = OUTFITS.get(style, OUTFITS.civilian)
+	var vrng := RandomNumberGenerator.new()
+	vrng.seed = hash(str(rng.state) + "outfit")
+	var pick := func(kind: String, colour_rng: RandomNumberGenerator) -> GearInstance:
+		var id := _weighted(table[kind], vrng) if table.has(kind) else kind
 		var it := GearDB.get_item(id)
-		return GearInstance.create(id, rng.randi() % maxi(1, it.colors.size()))
+		return GearInstance.create(id, colour_rng.randi() % maxi(1, it.colors.size()))
 	if rng.randf() < 0.9:
-		equipment.equip(pick.call("tshirt"))
+		equipment.equip(pick.call("top", rng))
 	if rng.randf() < 0.4:
-		equipment.equip(pick.call("jacket"))
-	equipment.equip(pick.call("pants"))
+		equipment.equip(pick.call("outer", rng))
+	equipment.equip(pick.call("legs", rng))
 	if rng.randf() < 0.95:
-		equipment.equip(pick.call("boots"))
+		equipment.equip(pick.call("feet", rng))
 	if rng.randf() < 0.25:
-		equipment.equip(pick.call("gloves"))
-	var h := rng.randf()
-	if h < 0.2:
-		equipment.equip(pick.call("beanie"))
-	elif h < 0.45:
-		equipment.equip(pick.call("cap"))
+		equipment.equip(pick.call("gloves", rng))
+	if rng.randf() < 0.45:
+		equipment.equip(pick.call("head", rng))
 	if rng.randf() < 0.15:
-		equipment.equip(pick.call("vest"))
+		equipment.equip(pick.call("vest", rng))
 	if rng.randf() < 0.3:
-		equipment.equip(pick.call("backpack"))
+		equipment.equip(pick.call("backpack", rng))
+	if vrng.randf() < float(table.face_chance):
+		equipment.equip(pick.call("face", vrng))
+	if vrng.randf() < float(table.belt_chance):
+		equipment.equip(pick.call("belt", vrng))
 
 
 func _on_equipment_changed(slot: String) -> void:
@@ -200,6 +247,12 @@ func _build_visual(g: GearInstance) -> Array[Node]:
 	if ResourceLoader.exists(item.texture_path):
 		mat.set_shader_parameter("detail", load(item.texture_path))
 	mat.set_shader_parameter("main_color", g.color())
+	var pat := g.pattern()
+	if pat != "":
+		var pd: Dictionary = GearDB.PATTERNS[pat]
+		mat.set_shader_parameter("pattern", int(pd.kind))
+		for i in 3:
+			mat.set_shader_parameter("pat%d" % (i + 1), pd.c[i])
 	mat.set_shader_parameter("accent_color", item.accent)
 	mat.set_shader_parameter("roughness", item.roughness)
 	var out: Array[Node] = []

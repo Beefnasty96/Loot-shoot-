@@ -153,7 +153,38 @@ Gear (`scripts/character/`):
 
 **Walking** is procedural and foot-planted. A foot on the ground slides back under the body at exactly the walking speed, so it doesn't skate. Cadence and stride come from the speed. It's direction-aware: walking backwards lands toes first, and side-steps are quicker and shorter so the legs don't cross. The heel strikes and the foot rolls off the toes. The hips bob twice a stride, sway over the planted leg, turn with the swinging leg and sink a little for long strides. The chest turns back against the hips (held steady when aiming a gun). The body leans into the walk, and the arms swing against the legs with more elbow bend when running. **Crouch-walking** takes short, quick steps on a wider base. The swing foot stays lower, the lean is deeper and the hips ride a little higher than a still crouch.
 
-Test gear (built by `tools/blender/gear_build.py`): T-shirt, field jacket, cargo pants, work boots, gloves, beanie, chest rig, baseball cap, 25 L daypack, plate carrier, low-profile plate carrier.
+## Clothing
+
+37 pieces of clothing and gear, all built by `tools/blender/gear_build.py`:
+
+| Slot | Pieces |
+| --- | --- |
+| Shirt (next to the skin) | T-shirt, long-sleeve tee, tank top, flannel shirt, button-up shirt, combat shirt |
+| Jacket (over the top) | field jacket, hoodie, windbreaker, puffer, softshell, work jacket, coveralls (covers the legs too) |
+| Legs | cargo pants, jeans, cargo shorts, sweatpants, combat pants (knee pads) |
+| Feet | work boots, sneakers, tactical boots |
+| Head | beanie, baseball cap, boonie hat, hard hat |
+| Face | sunglasses, shooting glasses, balaclava, bandana mask |
+| Vest | chest rig, hi-vis vest, plate carrier, low-profile plate carrier |
+| Belt | leather belt, battle belt (two mag pouches, IFAK, dump pouch) |
+| Hands, back | shooting gloves; 25 L daypack |
+
+Most pieces have pockets of their own, from the hoodie's kangaroo pocket to the coveralls' five.
+
+**Colours and patterns:** every piece has a palette of 3–11 choices. A choice can be a plain colour or a pattern the cloth shader draws (`shaders/cloth.gdshader`):
+- woodland, desert and multi-terrain camo
+- red, blue and green plaid
+- navy and red stripes
+- heather grey and navy
+
+There are about 40 pattern variants across the catalogue: camo on the combat shirt's sleeves, the combat pants, softshell, boonie and caps; plaid flannels; striped tees and shirts; heather hoodies and sweats.
+- **How patterns stay put:** `gear_build.py` stores each vertex's rest-pose position in its vertex colour (`bake_rest`), and the shader draws the pattern in that space. So camo and plaid stay put on the cloth however the body moves, with no seams.
+- **Saved:** the choice is saved as the colour index, and the inventory names it ("Woodland camo").
+
+**Who wears what** (`CharacterModel.OUTFITS`): people dress by style.
+- **Civilians:** mostly tees, flannels, hoodies, jeans and sneakers. Some wear work gear (coveralls, hi-vis, hard hats), and a few wear something tactical.
+- **Hostiles:** lean tactical: combat shirts and pants, softshells, tactical boots, boonies, balaclavas and battle belts.
+- **Levels don't change:** the choice of piece comes from a generator of its own, so the level's generator makes exactly the draws it always did and generated layouts stay the same.
 
 ## Body armour (`scripts/combat/armor.gd`)
 
@@ -541,6 +572,7 @@ godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top:
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
+godot --headless --fixed-fps 60 -s tools/tests/clothing_test.gd   # clothing: 26 new pieces (model, texture, icon, size), patterns + rest-pose vertex colours, everything goes on a person, outfit variety by style, level rng draws unchanged, patterns saved
 godot --headless --fixed-fps 60 -s tools/tests/armor_test.gd      # armour: carriers + plate-only pockets, four levels vs each threat, fast rounds through steel, worn plates failing, blunt trauma, spall, wear saved, real shots on the plate-test row (front, back, side), armoured enemies
 godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad

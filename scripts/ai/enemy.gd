@@ -116,6 +116,7 @@ func _ready() -> void:
 func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 	weapon = with
 	role = as_role
+	outfit_style = "hostile"
 	randomize_person(rng)
 	_hostile_rids = hitbox_rids()
 	# About a third wear a plate carrier (their own generator, seeded from the level's

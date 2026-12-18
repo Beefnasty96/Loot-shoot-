@@ -19,6 +19,7 @@ enum Kind { SKINNED, RIGID }
 @export var capacity_l := 0.0               ## Nominal volume (flavour text; real storage is grid_layout).
 @export var grid_layout: Array[Vector2i] = [] ## Storage grids (pockets, pouches, main bag) in squares.
 @export var colors: Array[Color] = []       ## Main colour choices.
+@export var patterns: PackedStringArray = [] ## Per colour choice: a GearDB.PATTERNS name, or "" for plain.
 @export var accent: Color = Color(0.08, 0.08, 0.08)
 @export var roughness := 0.9
 @export var description := ""

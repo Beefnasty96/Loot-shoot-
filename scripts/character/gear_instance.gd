@@ -28,5 +28,15 @@ func color() -> Color:
 	return item.colors[color_index % item.colors.size()]
 
 
+## The pattern of this colour choice (GearDB.PATTERNS), or "" for plain.
+func pattern() -> String:
+	if item.patterns.is_empty():
+		return ""
+	return item.patterns[color_index % item.patterns.size()]
+
+
 func color_name() -> String:
+	var p := pattern()
+	if p != "":
+		return GearDB.PATTERNS[p].name
 	return GearDB.color_name(color())
