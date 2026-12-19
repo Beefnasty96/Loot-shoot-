@@ -141,7 +141,7 @@ def stock_parts(poly, rubber, steel, tag):
     knuckle = cyl("Hinge" + tag, 6.0, Pz(86.0), Pz(40.0), steel, verts=10)
     knuckle.rotation_euler = (math.pi / 2, 0.0, 0.0)
     knuckle.location = ((HW - 2.0) * S, Py(HINGE_X + 11.0) * S, 0.0)
-    latch = box("Latch" + tag, -9.0, 9.0, Py(392.0), Py(380.0), Pz(78.0), Pz(60.0), steel)
+    latch = box("Latch" + tag, -11.8, 11.8, Py(392.0), Py(380.0), Pz(78.0), Pz(60.0), steel)   # stands proud of the frame each side
     return [st, butt, knuckle, latch]
 
 

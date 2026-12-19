@@ -188,7 +188,7 @@ def build():
 
     # ---------------- stock: a tube sloping back from the receiver to the collar, the cheek riser
     # and the arm down to the butt frame (open window), and a rubber pad.
-    stock_tube = cyl_axis("StockTube", ph(281, 139.3), ph(184, 165.5), 8.6, poly_m, verts=10)
+    stock_tube = cyl_axis("StockTube", ph(290, 136.9), ph(174, 168.2), 11.5, poly_m, verts=12)   # about as thick as the magazine tube
     arm = prism_yz("Arm", poly([(190, 160), (187, 172), (185, 176), (158, 184), (67, 207), (60, 212), (56, 175), (75, 172), (130, 168)]),
                    -12.5, 12.5, poly_m)
     cheek = prism_yz("Cheek", poly([(209, 120), (212, 127), (208, 131), (178, 151), (150, 170), (110, 181), (75, 178), (55, 160),

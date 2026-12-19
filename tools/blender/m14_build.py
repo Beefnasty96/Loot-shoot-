@@ -94,7 +94,8 @@ def build():
     ears = [box("SightEar%d" % sx, sx * 8.0 - 1.1, sx * 8.0 + 1.1, rear_y0 + 1.0, rear_y0 + 9.0, REC_TOP - 1.0, 40.0, steel)
             for sx in (-1, 1)]
     knob_y = rear_y0 + 17.0
-    knobs = [prism_yz("SightKnob%d" % sx, circle_pts(knob_y, 22.0, 5.6, 14), min(sx * 11.0, sx * 17.5), max(sx * 11.0, sx * 17.5), bright)
+    # On the base's sides (the right one sits over the ejection port, so it can't hang off the receiver).
+    knobs = [prism_yz("SightKnob%d" % sx, circle_pts(knob_y, 22.0, 5.6, 14), min(sx * 7.0, sx * 14.0), max(sx * 7.0, sx * 14.0), bright)
              for sx in (-1, 1)]
     sight_base = join([sight_base, plate] + ears + knobs, "SightBase")
     receiver = join([upper, front_block, sight_base], "Receiver")
@@ -109,21 +110,26 @@ def build():
     base = cyl("FrontBase", 11.0, Py(509.0), Py(522.0), steel, verts=14)
     hider = cyl("FlashSuppressor", 8.6, Py(522.0), MUZZLE_Y, steel, verts=14)
     ears = [box("FrontEar%d" % sx, sx * 5.0 - 1.0, sx * 5.0 + 1.0, Py(511.0), Py(520.0), Pz(190.0), Pz(177.0), steel) for sx in (-1, 1)]
-    post = box("Post", -0.9, 0.9, Py(513.0), Py(519.0), Pz(186.0), Pz(177.0), bright)
+    post = box("Post", -0.9, 0.9, Py(513.0), Py(519.0), Pz(188.5), Pz(177.0), bright)   # down into the base
     bore = disk("Bore", 4.6, MUZZLE_Y + 0.05, dark, verts=12)
     barrel_node = join([barrel, collar, gas, gas_end, base, hider, post, bore] + ears, "Barrel")
 
     # ---------------- walnut forend (a tall handguard), the op-rod channel on the right.
-    fore = prism_yz("Forend", poly([(276, 181), (428, 180), (430, 206.5), (290, 207), (276, 208)]), -21.0, 21.0, wood)
+    # It starts against the receiver's front (no gap) and is the stock's width (a hair over,
+    # so the faces don't fight), tapering a little toward the front band; a groove along
+    # each side marks the handguard on top of the stock.
+    fore = prism_yz("Forend", poly([(273.6, 181), (428, 180), (430, 203.5), (290, 207), (273.6, 208)]), -19.3, 19.3, wood)
     bevel(fore, 2.0, 1)
+    for sx in (-1, 1):
+        cut(fore, box("HandguardLine%d" % sx, sx * 18.7, sx * 21.0, Py(286.0), Py(426.0), Pz(190.6), Pz(189.8), wood))
     cut(fore, box("RodChannel", 15.0, 25.0, Py(276.0), Py(336.0), Pz(190.0), Pz(184.0), wood))
     rod = cyl("OpRod", 3.5, Py(278.0), Py(334.0), bright, x=13.0, z=Pz(187.5), verts=10)
-    swivel = ring_yz("SwivelRing", Py(382.0), Pz(211.0), 3.0, 5.5, -1.2, 1.2, bright, verts=12)
+    swivel = ring_yz("SwivelRing", Py(382.0), Pz(204.5) - 4.5, 3.0, 5.5, -1.2, 1.2, bright, verts=12)   # hung from the forend's underside
     forend = join([fore, rod, swivel], "Forend")
 
     # ---------------- stock: the photo outline, a steel butt plate, a sling loop.
-    stock_pts = poly([(31, 203), (36, 199.5), (140, 199.5), (147, 201), (160, 196), (172, 192), (180, 191.5), (276, 191.5),
-                      (276, 208), (264, 213), (182, 214), (172, 217), (160, 224), (154, 230), (146, 234), (136, 232), (112, 237),
+    stock_pts = poly([(31, 203), (36, 199.5), (140, 199.5), (147, 201), (160, 196), (172, 192), (180, 191.5), (279, 191.5),
+                      (279, 208), (264, 213), (182, 214), (172, 217), (160, 224), (154, 230), (146, 234), (136, 232), (112, 237),
                       (88, 246), (80, 255), (33, 256), (29, 250), (28, 215)])
     stock_body = prism_yz("StockBody", stock_pts, -19.0, 19.0, wood)
     bevel(stock_body, 2.4, 1)

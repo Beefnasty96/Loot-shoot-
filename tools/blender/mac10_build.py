@@ -145,9 +145,9 @@ def build():
     bevel(cap, 1.0, 1)
     holes = [disk("StrutHole" + t, 3.6, REC_REAR - 2.6, dark, x=x, z=12.0, verts=10) for t, x in (("L", -20.0), ("R", 20.0))]
     # Two screws on the right: the barrel nut lock (the round one at the front) and a pin.
-    screw = cyl("Screw", 6.2, 0.0, 1.2, steel, verts=16)
+    screw = cyl("Screw", 6.2, 0.0, 2.0, steel, verts=16)
     screw.rotation_euler = (0.0, 0.0, -math.pi / 2)
-    screw.location = (REC_HW * S, Py(290.0) * S, Pz(85.0) * S)
+    screw.location = ((REC_HW - 0.8) * S, Py(290.0) * S, Pz(85.0) * S)
     receiver = join([upper, lower, port_back, slot_floor, plate, hook, cap, screw] + holes, "Receiver")
 
     # ---------------- sights: a post between two ears up front, a peep between two ears

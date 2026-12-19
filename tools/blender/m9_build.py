@@ -278,7 +278,7 @@ def build():
                          -FRAME_HW - 1.5, -FRAME_HW + 0.3, steel))
     ctrl.append(prism_yz("Takedown", Ps([(574, 208), (648, 208), (646, 246), (614, 268), (592, 282), (574, 262)]),
                          -FRAME_HW - 1.3, -FRAME_HW + 0.3, steel))
-    for name, c, r, x, h in (("TdPivot", (590, 272), 2.4, -FRAME_HW - 1.2, 0.5), ("MagRelease", (906, 440), 4.0, -GRIP_HW - 4.6, 2.4),
+    for name, c, r, x, h in (("TdPivot", (590, 272), 2.4, -FRAME_HW - 1.2, 0.5), ("MagRelease", (906, 440), 4.0, -GRIP_HW + 0.3, 7.0),
                              ("TdButton", (590, 250), 2.6, FRAME_HW - 0.2, 1.2), ("TriggerPin", (745, 292), 1.5, -FRAME_HW - 0.2, 0.4),
                              ("HammerPinL", (1135, 188), 1.8, -FRAME_HW - 0.2, 0.4)):
             d = cyl(name, r, 0.0, h, steel, verts=12)
