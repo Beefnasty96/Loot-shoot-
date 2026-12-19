@@ -2,7 +2,7 @@ class_name ItemDef
 extends Resource
 ## What an item IS (shared by every copy): footprint in squares, weight, stacking.
 
-enum Category { GEAR, MAGAZINE, AMMO, MEDICAL, FOOD, VALUABLE, TECH, WEAPON, PART, ARMOR }
+enum Category { GEAR, MAGAZINE, AMMO, MEDICAL, FOOD, VALUABLE, TECH, WEAPON, PART, ARMOR, EXPLOSIVE }
 
 @export var id := ""
 @export var display_name := ""

@@ -279,6 +279,9 @@ func label() -> String:
 		return "%d/%d" % [mag_count, def.mag_capacity]
 	if def.is_firearm():
 		return "%s+%d" % [str(wpn_mag.mag_count) if wpn_mag else "-", 1 if wpn_chamber else 0]
+	if def.id == "c4_charge":
+		var t := int(get_meta("timer", 0))
+		return "%ds" % t if t > 0 else "clk"
 	if def.max_stack > 1:
 		return str(count)
 	return ""

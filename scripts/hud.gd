@@ -523,6 +523,11 @@ func _process(_delta: float) -> void:
 		_ammo_big.text = "UNARMED"
 		_ammo_info.text = "Put a weapon in your holster or sheath (inventory)."
 		_mag_check.text = ""
+	elif player.active_weapon == "detonator":
+		_ammo_big.text = "CLACKER"
+		var n: int = player.detonator.charges().size()
+		_ammo_info.text = "R2: fire %d C4 charge%s\nY: next weapon" % [n, "" if n == 1 else "s"]
+		_mag_check.text = ""
 	elif player.active_weapon == "knife":
 		_ammo_big.text = "KA-BAR"
 		var lines := ["R2: slash     L2 + R2: stab", "Y: next weapon"]

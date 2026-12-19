@@ -71,6 +71,8 @@ var viewmodel: Viewmodel:
 	get:
 		return firearm.viewmodel if firearm else null
 var knife: Knife
+var detonator: Detonator              ## The clacker, in your hands while C4 of yours waits on it.
+var _clacker_grip: Node3D
 var vitals: Vitals
 var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
 var stamina := Stamina.new()
@@ -81,7 +83,7 @@ var model: CharacterModel:     ## Same as `character` (Melee and others look for
 var med_notice := ""
 var med_notice_time := 0.0
 signal player_died(cause: String)
-var active_weapon := "pistol"   ## "rifle", "pistol", "knife" or "none"; Y switches, hold Y = fire selector.
+var active_weapon := "pistol"   ## "rifle", "pistol", "knife", "detonator" or "none"; Y switches, hold Y = fire selector.
 var _knife_grip: Node3D
 var _y_hold := -1.0
 var _recoil_recover := 0.0  ## Degrees of muzzle climb still to settle.
@@ -175,6 +177,10 @@ func _build() -> void:
 	knife.player = self
 	add_child(knife)
 	_knife_grip = knife.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
+	detonator = Detonator.new()
+	detonator.player = self
+	add_child(detonator)
+	_clacker_grip = detonator.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
 	sidearm_fa.bind(character.equipment.get_weapon("sidearm"))
 	primary_fa.bind(character.equipment.get_weapon("primary"))
 	character.equipment.weapon_changed.connect(_on_weapon_changed)
@@ -239,8 +245,117 @@ func _unhandled_input(event: InputEvent) -> void:
 		_light_hold = 0.0
 	elif event.is_action_pressed("interact") and ladder == null and not vault.active:
 		var target := interact_target()
-		if target and target.has_method("use"):
+		if target is Door and (not _find_c4().is_empty() or own_charge_on(target as Door) != null):
+			# With C4 on you (or yours on it) A at a door waits: a tap opens/closes it on
+			# release, a hold places a charge (or takes yours back).
+			_place_door = target as Door
+			_place_hold = 0.0
+		elif target and target.has_method("use"):
 			target.use(self)
+
+
+# ---------------------------------------------------------------- C4
+
+const PLACE_TIME := 0.8          ## Seconds holding A to stick a charge on (or take it off).
+var _place_door: Door = null     ## The door A went down on (waiting to see: tap or hold).
+var _place_hold := 0.0
+
+
+## A C4 charge in your gear: {item, grid}, or {} if none.
+func _find_c4() -> Dictionary:
+	for g: InvGrid in character.equipment.grids(true):
+		for e: Dictionary in g.entries:
+			if (e.item as InvItem).def.id == "c4_charge":
+				return {item = e.item, grid = g}
+	return {}
+
+
+## Your charge on `door` (null if none).
+func own_charge_on(door: Door) -> BreachCharge:
+	if door == null or not is_instance_valid(door) or door.panel() == null:
+		return null
+	for c in door.panel().get_children():
+		if c is BreachCharge and not (c as BreachCharge).gone and (c as BreachCharge).placed_by == self:
+			return c
+	return null
+
+
+## The extra prompt at a door ("" if none): place / take back / the progress of the hold.
+func charge_prompt(door: Door) -> String:
+	if vitals == null or vitals.dead:
+		return ""
+	var mine := own_charge_on(door)
+	if _place_door == door and _place_hold > 0.15:
+		return "%s C4... %d%%" % ["Taking back" if mine else "Placing", roundi(clampf(_place_hold / PLACE_TIME, 0.0, 1.0) * 100.0)]
+	if mine:
+		return "hold A: take C4 back" if mine.fuse <= 0.0 else "hold A: take C4 back (%d s!)" % ceili(mine.left)
+	var c4 := _find_c4()
+	if not c4.is_empty():
+		return "hold A: place C4 (%s)" % BreachCharge.mode_text(int((c4.item as InvItem).get_meta("timer", 0)))
+	return ""
+
+
+func _place_tick(delta: float) -> void:
+	if _place_door == null:
+		return
+	if not is_instance_valid(_place_door) or _place_door.broken or not can_act():
+		_place_door = null
+		return
+	if Input.is_action_pressed("interact"):
+		_place_hold += delta
+		if _place_hold >= PLACE_TIME:
+			var d := _place_door
+			_place_door = null
+			var mine := own_charge_on(d)
+			if mine:
+				take_charge_back(mine)
+			else:
+				place_charge(d)
+	else:
+		var d := _place_door            # let go early: it was a tap
+		_place_door = null
+		d.use(self)
+
+
+## Stick a charge from your gear on `door` (your side). A clacker charge puts the clacker
+## in your hands. Returns the charge (null if you've none or the door's gone).
+func place_charge(door: Door) -> BreachCharge:
+	var found := _find_c4()
+	if found.is_empty() or door == null or door.panel() == null:
+		return null
+	var it: InvItem = found.item
+	(found.grid as InvGrid).remove(it)
+	var c := BreachCharge.place(door, global_position, it, self)
+	if c == null:
+		character.equipment.store(it)
+		return null
+	_med_note("C4 set: %s" % BreachCharge.mode_text(int(it.get_meta("timer", 0))))
+	if c.fuse <= 0.0:
+		if active_weapon != "detonator":
+			detonator.after = active_weapon
+		_set_weapon("detonator")
+	return c
+
+
+## Take your charge back off its door (into your gear; not if you've no room).
+func take_charge_back(c: BreachCharge) -> bool:
+	if c == null or c.gone:
+		return false
+	if not character.equipment.store(c.item):
+		_med_note("No room for the C4")
+		return false
+	c.take_back()
+	_med_note("Took the C4 back")
+	if active_weapon == "detonator" and not detonator.has_charges():
+		put_away_clacker()
+	return true
+
+
+## The last clacker charge is gone: back to what you had out.
+func put_away_clacker() -> void:
+	var avail := available_weapons()
+	var to: String = detonator.after if detonator.after in avail else (avail[0] if not avail.is_empty() else "none")
+	_set_weapon(to)
 
 
 ## Vault over / climb onto what's in front, if there's something to. Too heavy to
@@ -313,6 +428,65 @@ func take_hit(info: Dictionary) -> void:
 	_turn(randf_range(-2.0, 2.0) * k, randf_range(1.0, 3.0) * k)
 
 
+## Caught in a blast (Explosion): kpa = peak overpressure here, dir = away from it.
+## Hurts like anyone (Vitals), shoves you, shakes the view, and leaves your ears
+## ringing (sound muffled) for a while by how close it was.
+func take_blast(kpa: float, dir: Vector3) -> void:
+	vitals.take_blast(kpa)
+	feel_blast(kpa)
+	if kpa >= 60.0 and not vitals.dead:
+		velocity += Vector3(dir.x, 0.0, dir.z).normalized() * clampf(kpa / 80.0, 0.0, 4.0) + Vector3.UP * clampf(kpa / 300.0, 0.0, 1.0)
+
+
+## The shake and the ringing (also from blasts too far off to hurt: kpa can be small).
+func feel_blast(kpa: float) -> void:
+	blast_shake = maxf(blast_shake, clampf(kpa / 60.0, 0.15, 1.5))
+	var ring := clampf((kpa - 3.0) / 4.0, 0.0, 15.0)        # seconds: 16 kPa (3.5 m off a door charge) ~3 s, 60+ the full 15
+	if ring > ears_ringing:
+		ears_ringing = ring
+		ears_ringing_max = ring
+		_start_ringing()
+
+
+var blast_shake := 0.0            ## 0..1.5: how hard the view is shaking (decays fast).
+var ears_ringing := 0.0           ## Seconds of ringing left.
+var ears_ringing_max := 0.0
+var _ring_player: AudioStreamPlayer
+var _muffle: AudioEffectLowPassFilter
+const RING_BUS := "Ringing"
+
+
+## Ringing ears: a high tone fading out, and everything else muffled (a low-pass on the
+## master bus that opens back up as it fades).
+func _start_ringing() -> void:
+	var master := AudioServer.get_bus_index("Master")
+	if _muffle == null:
+		_muffle = AudioEffectLowPassFilter.new()
+		_muffle.cutoff_hz = 20000.0
+		AudioServer.add_bus_effect(master, _muffle)
+	if _ring_player == null and ResourceLoader.exists("res://assets/audio/ear_ring.wav"):
+		_ring_player = AudioStreamPlayer.new()
+		_ring_player.stream = load("res://assets/audio/ear_ring.wav")
+		add_child(_ring_player)
+	if _ring_player:
+		_ring_player.play()
+
+
+func _blast_tick(delta: float) -> void:
+	if blast_shake > 0.0:
+		_turn(randf_range(-1.0, 1.0) * blast_shake * 1.6, randf_range(-1.0, 1.0) * blast_shake * 1.2)
+		blast_shake = maxf(0.0, blast_shake - delta * 2.5)
+	if ears_ringing > 0.0:
+		ears_ringing = maxf(0.0, ears_ringing - delta)
+		var f := ears_ringing / maxf(ears_ringing_max, 0.01)     # 1 just now .. 0 gone
+		if _muffle:
+			_muffle.cutoff_hz = lerpf(20000.0, 450.0, pow(f, 0.6))
+		if _ring_player:
+			_ring_player.volume_db = linear_to_db(maxf(0.001, 0.5 * f))
+			if ears_ringing <= 0.0:
+				_ring_player.stop()
+
+
 func _med_note(text: String) -> void:
 	if text == "":
 		return
@@ -343,6 +517,7 @@ func _on_died(cause: String) -> void:
 	for fa in firearms:
 		fa.set_drawn(false)
 	knife.view.visible = false
+	detonator.set_active(false)
 	character.start_ragdoll(Vector3.ZERO, Vector3.ZERO, "")
 	view = View.THIRD
 	pitch = -55.0
@@ -362,6 +537,8 @@ func available_weapons() -> Array[String]:
 		out.append("pistol")
 	if eq.get_weapon("melee"):
 		out.append("knife")
+	if detonator and detonator.has_charges():
+		out.append("detonator")
 	return out
 
 
@@ -375,7 +552,7 @@ func switch_weapon(to := "") -> void:
 			to = avail[(i + 1) % avail.size()]
 	elif to != "none" and not (to in avail):
 		return
-	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW):
+	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()):
 		return
 	_set_weapon(to)
 
@@ -386,8 +563,13 @@ func _set_weapon(to: String) -> void:
 		fa.set_drawn(fa.serves == to)
 	if knife.active != (to == "knife"):
 		knife.set_active(to == "knife")
+	if detonator and detonator.active != (to == "detonator"):
+		detonator.set_active(to == "detonator")
 	var fa := firearm
-	if to == "none":
+	if to == "detonator":
+		character.pose_mode = CharacterModel.PoseMode.KNIFE      # one hand out in front, as with the knife
+		character.grip_right = _clacker_grip
+	elif to == "none":
 		character.pose_mode = CharacterModel.PoseMode.IDLE
 	elif (to == "pistol" or to == "rifle") and fa and fa.tp_grips.size() == 3:
 		character.pose_mode = CharacterModel.PoseMode.RIFLE if to == "rifle" else CharacterModel.PoseMode.PISTOL
@@ -615,6 +797,8 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_exert(delta)
+	_blast_tick(delta)
+	_place_tick(delta)
 	if vault.active:
 		vault.step(delta)
 		return

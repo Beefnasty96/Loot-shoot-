@@ -638,6 +638,8 @@ godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks,
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
 godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A picks what's under the crosshair: a door with a body at your feet, searching only when you look at the body
+godot --headless --fixed-fps 60 -s tools/tests/door_break_test.gd  # doors give way to a lot of gunfire (hollow ~30 rounds of 9 mm, solid ~45 of 5.56), steel only to a charge on it; blast curve
+godot --headless --fixed-fps 60 -s tools/tests/c4_test.gd          # C4: hold A to place / take back, the clacker fires it, the hostile behind the door is down, a 5 s timer charge, settings save
 godot --headless --fixed-fps 60 -s tools/tests/ragdoll_test.gd    # body + gear mass, flinch, FMJ vs JHP push, ragdolls settle, corpses take hits
 godot --headless --fixed-fps 60 -s tools/tests/blood_test.gd      # wound bleed rates, arterial bleeds, clotting, bleeding out, blood decals
 godot --headless --fixed-fps 60 -s tools/tests/surface_mark_test.gd # bullet holes are flat marks on the face they hit (entry and exit), no projected decals in the world
@@ -915,6 +917,26 @@ Starting a level from the menu, restarting from the pause menu or going back to 
 - **When it closes:** the card fades out once you and the enemies are placed.
 - **One longer step:** the AI's navigation map still bakes in one go on the main thread. In Godot 4.7 a bake started on another thread never finishes. That step is about a quarter of a second on a desktop, longer on the Thor, and the card says "Mapping routes for the AI" while it runs.
 - **Direct loads:** levels opened without the loader (tests, the editor) still build all in one frame.
+
+## Breaking doors and C4 (`scripts/levels/door.gd`, `scripts/combat/explosion.gd`, `scripts/weapons/breach_charge.gd`, `detonator.gd`)
+- **Shooting a door down:** each hit takes the square root of its energy (J) off the door's HP.
+  - Hollow-core: 700 (about 30 rounds of 9 mm, 16 of 5.56, 5 buckshot shells).
+  - Solid: 1,800 (about 45 rounds of 5.56).
+  - Steel: bullets do nothing; only a C4 charge stuck on it takes it down.
+  - A broken wood door comes apart into ragged pieces and splinters; a steel one comes off whole. The pieces are on the debris layer (8): they hit the world, not you or bullets, and they freeze once they've landed. The doorway stays open.
+- **C4 breaching charge** (item `c4_charge`, 1x2, needs a rig or pack):
+  - Hold A at a door to stick one on your side, on the lock side. A tap still opens and closes the door. Holding A on your charge takes it back.
+  - **Clacker** (the default setting): placing it puts the clacker in your hands. R2 fires every charge of yours on it; Y swaps to your guns and back while any are out. It's put away once none are left.
+  - **Timer:** Y on the charge in the inventory cycles clacker / 5 / 10 / 20 s. A timer charge beeps (faster in the last 3 s) and goes by itself. The setting shows on its tile and saves.
+  - Found in the range crate (four on the clacker, two on 10 s), sometimes in the pawn shop, on about half the enemy leaders, and now and then in mission loot.
+- **The blast** (`Explosion.detonate`):
+  - The charge is 4 oz of C4 (1.34x TNT).
+  - **Overpressure:** Kinney-Graham free-air curve: about 240 kPa at 1 m, 24 kPa at 3 m. It's cut to a third with a wall or closed door in the way.
+  - **What it does to people** (`DamageModel.apply_blast`): eardrums go at 35 kPa, lungs from 70 (blast lung past 140/200), a concussion past 180, and it's usually fatal around 300. Enemies are stunned for a few seconds (no shooting).
+  - **What it does to you:** you're shoved, the view shakes, and your ears ring with the sound muffled. The ringing lasts up to 15 s.
+  - **Splinters and fragments:** a breached wood door sprays splinters into the room beyond (real projectiles through Ballistics), and the cap throws small fragments every way.
+  - **Surroundings:** wood doors within about 1.2 m are blown in, windows within a few metres shatter, lights close by go out, and loose bodies and debris are thrown.
+  - **Effects and sound:** a flash, a fireball, smoke and a scorch mark. Enemies hear it a long way off.
 
 ## Lights you can shoot out
 
