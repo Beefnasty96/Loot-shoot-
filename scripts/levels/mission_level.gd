@@ -8,6 +8,8 @@ extends LevelKit
 var player: Player
 var enemies: Array[Enemy] = []
 var spawn_enemies := true        ## Tests turn this off to place their own.
+var rank_mix: Dictionary = EnemyRank.DEFAULT_MIX   ## Weights for thug / regular / veteran (factions will set their own).
+var leaders := 1                   ## How many of the level's hostiles are promoted to leader.
 ## Layout seed. 0 = pick a new one every time the level loads (generated levels).
 var layout_seed := 0
 ## Room name -> a free spot on its floor (enemies are placed in and patrol between these).
@@ -70,6 +72,7 @@ func _ready() -> void:
 	_hud = hud
 	if spawn_enemies:
 		_spawn_enemies()
+		_crown_leaders()
 		await _safe_start()
 	if spawn_enemies:
 		_place_caches()
@@ -307,6 +310,10 @@ func add_enemy(at: Vector3, look_at_point: Vector3, weapon: String, role: String
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
+	# Their rank, from the level's mix (a generator of its own: the layout doesn't change).
+	var rrng := RandomNumberGenerator.new()
+	rrng.seed = hash(str(rng.state) + "rank")
+	var r := EnemyRank.pick(rrng, rank_mix)
 	var e := Enemy.new()
 	e.position = at
 	var d := look_at_point - at
@@ -316,6 +323,23 @@ func add_enemy(at: Vector3, look_at_point: Vector3, weapon: String, role: String
 	e.post = at
 	e.post_facing = e.rotation.y
 	e._yaw_target = e.rotation.y
-	e.setup(rng, weapon, role)
+	e.setup(rng, weapon, role, r)
 	enemies.append(e)
 	return e
+
+
+## Promote `leaders` of the level's hostiles to leader once they've all spawned: those
+## with guns, holders first (the ones guarding something).
+func _crown_leaders() -> void:
+	if leaders <= 0 or enemies.is_empty():
+		return
+	var lrng := RandomNumberGenerator.new()
+	lrng.seed = hash(str(enemies.size()) + str((enemies[0] as Node3D).position) + "leader")
+	var pool: Array = enemies.filter(func(e): return e.weapon == "gun" and e.role == "holder")
+	if pool.is_empty():
+		pool = enemies.filter(func(e): return e.weapon == "gun")
+	if pool.is_empty():
+		pool = enemies.duplicate()
+	for i in mini(leaders, pool.size()):
+		var e: Enemy = pool.pop_at(lrng.randi() % pool.size())
+		e.promote("leader", lrng)
