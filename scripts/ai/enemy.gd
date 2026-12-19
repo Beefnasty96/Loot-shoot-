@@ -32,10 +32,12 @@ const RUN := 4.0
 const SNEAK := 1.1                  ## Crouch-walking pace (m/s)
 const CROUCH_DROP := 0.6            ## How much lower their eyes (and gun) sit when crouched
 
-const ARMOR_CHANCE := 0.35         ## Share of hostiles in a plate carrier (Armor.dress rolls the plates).
 var weapon := "gun"                ## "gun" (anything but a blade: see gun_id) or "knife"
 var gun_id := ""                   ## Which gun (a WeaponDB id) when they carry one.
 var role := "holder"               ## "holder" holds a spot; "pusher" hunts
+var rank := "regular"              ## How good they are (EnemyRank): thug, regular, veteran or leader.
+var skills := Skills.new()         ## Their stats, rolled for the rank: aim, speed, melee, stamina.
+var stamina := Stamina.new()       ## Running wears them out too.
 var post: Vector3                  ## Where they start / return to.
 var post_facing := 0.0
 var patrol: Array[Vector3] = []    ## Patrol points (empty = stand at post)
@@ -117,18 +119,22 @@ func _ready() -> void:
 
 
 ## Arm and dress them. Call after adding to the tree.
-func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
+func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank := "regular") -> void:
 	weapon = "knife" if with == "knife" else "gun"
 	role = as_role
 	outfit_style = "hostile"
 	randomize_person(rng)
 	_hostile_rids = hitbox_rids()
-	# About a third wear a plate carrier (their own generator, seeded from the level's
-	# without drawing from it, so generated layouts don't change).
+	# Their stats and armour come from generators of their own, seeded from the level's
+	# without drawing from it, so generated layouts don't change.
+	var srng := RandomNumberGenerator.new()
+	srng.seed = hash(str(rng.state) + "skills")
+	_take_rank(as_rank, srng)
+	# Some wear a plate carrier: about a third of regulars, most veterans, every leader.
 	var arng := RandomNumberGenerator.new()
 	arng.seed = hash(str(rng.state) + "armour")
-	if arng.randf() < ARMOR_CHANCE:
-		Armor.dress(model.equipment, arng)
+	if arng.randf() < float(EnemyRank.info(rank).armor):
+		Armor.dress(model.equipment, arng, EnemyRank.plate(rank, arng))
 	if with != "knife":
 		_arm_gun(rng, with)
 	else:
@@ -148,6 +154,24 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String) -> void:
 			_audio.stream = load(path)
 	if patrol.size() > 0:
 		state = State.PATROL
+
+
+func _take_rank(r: String, srng: RandomNumberGenerator) -> void:
+	rank = r if EnemyRank.RANKS.has(r) else "regular"
+	skills = EnemyRank.roll_skills(rank, srng)
+	title = "Hostile - %s" % EnemyRank.info(rank).name      # what a search of the body tells you
+	stamina.max_value = skills.stamina_max()
+	stamina.value = stamina.max_value
+
+
+## Make them a leader (or any rank) after they've spawned: new stats, and leaders get a
+## plate carrier with good plates (any old plates go in their pockets).
+func promote(r: String, rng: RandomNumberGenerator) -> void:
+	_take_rank(r, rng)
+	var info := EnemyRank.info(rank)
+	if rng.randf() < float(info.armor):
+		var plate := EnemyRank.plate(rank, rng)
+		Armor.dress(model.equipment, rng, plate, plate if rng.randf() < 0.8 else "random")
 
 
 ## Give them a gun. `with`: "pistol" (a sidearm), "gun" (anything: EnemyArms.roll) or a
@@ -329,7 +353,7 @@ func _perceive(dt: float) -> void:
 				can_see_target = true
 				break
 	if can_see_target:
-		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen)
+		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * float(EnemyRank.info(rank).notice)
 		if "crouching" in target and target.crouching:
 			rate *= 0.6
 		if awareness > 0.3:
@@ -338,7 +362,7 @@ func _perceive(dt: float) -> void:
 		awareness = minf(1.0, awareness + rate * dt)
 		last_known = target.global_position
 		if awareness >= 1.0 and was < 1.0:
-			_react = _rng.randf_range(0.25, 0.6) * (1.6 - damage.steadiness() * 0.6)
+			_react = _rng.randf_range(0.25, 0.6) * (1.6 - damage.steadiness() * 0.6) * float(EnemyRank.info(rank).react)
 	else:
 		# Footsteps.
 		var speed := Vector2(target.velocity.x, target.velocity.z).length() if "velocity" in target else 0.0
@@ -523,7 +547,8 @@ func loaded() -> bool:
 func aim_error_deg() -> float:
 	var dist := aim.global_position.distance_to(target.global_position)
 	var e: float = float(_prof.err) + float(_prof.err_dist) * dist     # a street criminal, not a marksman
-	e *= 1.0 + float(_prof.climb) * _squeeze * float(_stats.get("recoil", 1.0))     # the muzzle climbs through a long squeeze
+	e *= float(EnemyRank.info(rank).aim) / skills.handling_mult()      # how good a shot they are
+	e *= 1.0 + float(_prof.climb) * _squeeze * float(_stats.get("recoil", 1.0)) / skills.handling_mult()     # the muzzle climbs through a long squeeze
 	e *= 1.0 + (1.0 - damage.steadiness()) * 2.5
 	var t_speed := Vector2(target.velocity.x, target.velocity.z).length() if "velocity" in target else 0.0
 	e *= 1.0 + clampf(t_speed / 3.0, 0.0, 1.0) * 0.8
@@ -580,7 +605,7 @@ func _start_reload() -> void:
 			else:
 				usable = it.def.is_mag() and WeaponDB.accepts(weapon_item, "magazine", it) and it.mag_count > 0
 			if usable:
-				reloading = clampf(float(_prof.per_round) * (m.def.mag_capacity - m.mag_count), 0.8, 4.0) if tube else float(_prof.reload)
+				reloading = (clampf(float(_prof.per_round) * (m.def.mag_capacity - m.mag_count), 0.8, 4.0) if tube else float(_prof.reload)) / skills.handling_mult()
 				set_meta("next_mag", it)
 				set_meta("next_grid", g)
 				if role == "holder" or _rng.randf() < 0.6:
@@ -652,7 +677,7 @@ func _strike() -> void:
 	if hit.is_empty():
 		return
 	var kind := "stab" if _rng.randf() < 0.55 else "slash"
-	var strength := 0.85 * (1.0 - 0.5 * maxf(damage.hurt("arm_r"), 0.0))
+	var strength := 0.85 * (1.0 - 0.5 * maxf(damage.hurt("arm_r"), 0.0)) * skills.melee_mult()
 	var cut := Vector3.UP if kind == "stab" else dir.cross(Vector3.UP).normalized()
 	Melee.strike(hit, kind, blade, strength, dir, cut, _rng)
 
@@ -733,7 +758,13 @@ func _move(delta: float) -> void:
 				moving = false
 	if _cant_move:
 		moving = false
-	speed *= _mobility
+	# Running wears them out: winded, they drop to a jog until they've got their breath back.
+	var running := moving and speed >= RUN
+	if running and not stamina.can_exert():
+		speed = MOVE
+		running = false
+	stamina.update(delta, running, moving)
+	speed *= _mobility * skills.speed_mult()
 	if moving:
 		var next := agent.get_next_path_position()
 		want = next - global_position

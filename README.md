@@ -646,6 +646,7 @@ godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.3
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/skills_test.gd  # stats: levels 0-50, +30% at the top, training, saving; stamina meter (sprint, winded, refill); agility speed, strength load, marksmanship spread; Character page
+godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range
@@ -937,6 +938,23 @@ The shoot house has five armed occupants (`scripts/ai/enemy.gd`, built on `Npc`)
 - **Knife enemies:** they rush you and stab or slash with the same blade model as your Ka-Bar.
 - **Crouching:** they duck once they reach cover, and crouch-walk slowly (about 2.5 mph) when they creep up on where they last saw or heard you, or search in the dark. Crouched, their eyes and gun sit 2 ft lower, so low cover hides them.
 - **Movement:** a navmesh is baked from the level at load. Doors are on their own physics layer, so paths go through doorways and the AI opens doors on the way. Wounded enemies limp and go down like anyone else, and they still shoot from the floor if their arms work.
+
+## Enemy ranks (`scripts/ai/enemy_rank.gd`)
+
+Hostiles come in ranks. Each rank rolls the same four stats you have (Strength, Stamina, Agility, Marksmanship) somewhere in its range, and adds what only the AI needs:
+
+| Rank | Stats (levels) | Aim (x error) | Reaction | Noticing you | Plate carrier |
+|---|---|---|---|---|---|
+| Thug | 0-8 | 1.45 | x1.4 slower | x0.8 | 15%, IIIA / III |
+| Regular | 6-18 | 1.0 | x1.0 | x1.0 | 35%, any |
+| Veteran | 18-32 | 0.75 | x0.8 | x1.15 | 65%, III / III+ / IV |
+| Leader | 32-48 | 0.6 | x0.65 | x1.3 | always, III+ / IV |
+
+- Their stats work as yours do. Marksmanship tightens their aim, steadies a long burst and quickens reloads; Agility makes them faster; Strength puts more into a knife; Stamina lets them run longer. Hostiles now get winded running and drop to a jog.
+- A leader aims about twice as tight as a thug, reacts faster, spots you sooner and is always in good plates.
+- **A level's mix:** 30% thugs, 50% regulars, 20% veterans, then one gun-carrying hostile is promoted to leader (a holder first). `MissionLevel.rank_mix` and `leaders` set this, ready for factions.
+- Searching a body tells you its rank ("Hostile - Leader").
+- Ranks, stats and armour come from generators of their own, so generated layouts don't change.
 
 ## Enemy weapons (`scripts/ai/enemy_arms.gd`)
 
