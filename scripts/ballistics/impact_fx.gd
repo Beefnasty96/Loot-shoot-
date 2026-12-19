@@ -16,7 +16,7 @@ const SOUNDS := {
 	"ricochet": "res://assets/audio/ricochet.wav",
 }
 
-var _decals: Array[Decal] = []
+var _decals: Array[Node3D] = []
 var _particles: Array[Node] = []
 var _hole_tex: ImageTexture
 var _streams: Dictionary = {}
@@ -69,7 +69,7 @@ func spawn(info: Dictionary) -> void:
 
 
 func _decal(pos: Vector3, normal: Vector3, collider: Object, fx: String, scale := 1.0) -> void:
-	var d := Decal.new()
+	var d := SurfaceMark.new()       # not a Decal: see SurfaceMark
 	d.texture_albedo = _hole_tex
 	d.size = Vector3(0.026, 0.06, 0.026) * scale
 	d.cull_mask = DECAL_CULL

@@ -57,9 +57,10 @@ CYL_R = 19.7                     # 1.55 in cylinder
 CYL_Z = -12.7                    # its axis: the top chamber lines up with the bore
 CHAMBER_R = 4.65
 CRANE_HINGE = (-8.0, -35.0)      # (x, z): the crane swings out to the left about this
-SIGHT_Z = 18.6
+SIGHT_Z = 21.2                   # the sight line: the rear notch's top, level with the front blade's top
+NOTCH_D = 2.6                    # the notch's depth (its floor at SIGHT_Z - NOTCH_D)
 FRONT_Y, REAR_Y = 184.0, -6.5
-NOTCH_HW = 1.8
+NOTCH_HW = 1.85
 HAMMER_PIN = P(395, 520)
 RIB_TOP = P(0, 378)[1]
 
@@ -152,6 +153,19 @@ def build():
     for sx in (-1, 1):
         cut(frame, box("FrontSide%d" % sx, *((12.0, 30.0) if sx > 0 else (-30.0, -12.0)), CYL_L + 0.8, 70.0, -70.0, 40.0, steel))
         cut(frame, prism_xz("FrontChamfer%d" % sx, [(sx * 9.5, 6.0), (sx * 20.0, 6.0), (sx * 20.0, -4.0)], CYL_L + 0.8, 70.0, steel))
+    # The recoil shield (the frame just behind the cylinder) follows the cylinder round:
+    # outside a circle a little bigger than the cylinder it's cut away, leaving the top
+    # strap above and the slim rail below. (A full-width block here framed the cylinder
+    # as a square in the sight picture.)
+    shield_r = CYL_R + 0.6
+    for sx in (-1, 1):
+        a0 = math.asin(9.5 / shield_r)
+        a1 = math.pi - math.asin(11.0 / shield_r)
+        arc = [(sx * shield_r * math.sin(a0 + (a1 - a0) * i / 14.0), CYL_Z + shield_r * math.cos(a0 + (a1 - a0) * i / 14.0)) for i in range(15)]
+        pts = [(sx * 9.5, 40.0)] + arc + [(sx * 11.0, -70.0), (sx * 30.0, -70.0), (sx * 30.0, 40.0)]
+        if sx < 0:
+            pts.reverse()     # keep it counter-clockwise in (x, z), as box() is
+        cut(frame, prism_xz("ShieldRound%d" % sx, pts, -14.0, -0.5, steel))
     cut(frame, box("UnderTrim", -30.0, 30.0, -3.0, 58.0, -70.0, -44.6, steel))
     cut(frame, box("HammerSlot", -3.8, 3.8, -40.0, -8.0, -30.0, 30.0, steel))
     cut(frame, cyl("Firing", 1.5, -2.0, 0.5, steel, verts=10))
@@ -181,16 +195,16 @@ def build():
     bevel(latch, 0.6, 1)
     for k in range(4):
         cut(latch, box("LatchCut%d" % k, -21.5, -20.4, -12.0 + k * 2.2, -11.0 + k * 2.2, -12.0, -3.0, steel))
-    pins = [cyl_x("HammerPin%d" % sx, 1.8, (18.5 if sx > 0 else -18.9), (18.9 if sx > 0 else -18.5), HAMMER_PIN[0], HAMMER_PIN[1], steel, verts=10)
+    pins = [cyl_x("HammerPin%d" % sx, 1.8, (10.8 if sx > 0 else -11.2), (11.2 if sx > 0 else -10.8), HAMMER_PIN[0], HAMMER_PIN[1], steel, verts=10)
             for sx in (-1, 1)]
     tp = P(490, 668)
     for sx in (-1, 1):
-        pins.append(cyl_x("TrigPin%d" % sx, 1.5, (18.5 if sx > 0 else -18.9), (18.9 if sx > 0 else -18.5), tp[0], tp[1] + 3.0, steel, verts=10))
+        pins.append(cyl_x("TrigPin%d" % sx, 1.5, (10.8 if sx > 0 else -11.2), (11.2 if sx > 0 else -10.8), tp[0], tp[1] + 3.0, steel, verts=10))
     # The rear sight: a black adjustable block on the strap, a square notch.
-    rs = box("RearSight", -6.5, 6.5, REAR_Y - 4.5, REAR_Y + 4.5, RIB_TOP - 4.0, SIGHT_Z + 2.6, black)
-    cut(rs, box("Notch", -NOTCH_HW, NOTCH_HW, REAR_Y - 6.0, REAR_Y + 6.0, SIGHT_Z, SIGHT_Z + 5.0, black))
+    rs = box("RearSight", -6.5, 6.5, REAR_Y - 4.5, REAR_Y + 4.5, RIB_TOP - 4.0, SIGHT_Z, black)
+    cut(rs, box("Notch", -NOTCH_HW, NOTCH_HW, REAR_Y - 6.0, REAR_Y + 6.0, SIGHT_Z - NOTCH_D, SIGHT_Z + 5.0, black))
     for sx in (-1, 1):
-        cut(rs, prism_xz("RsTaper%d" % sx, [(sx * 7.0, SIGHT_Z + 3.0), (sx * 7.0, RIB_TOP - 2.0), (sx * 4.5, SIGHT_Z + 3.0)], REAR_Y - 6.0, REAR_Y + 6.0, black))
+        cut(rs, prism_xz("RsTaper%d" % sx, [(sx * 7.0, SIGHT_Z + 0.4), (sx * 7.0, RIB_TOP - 2.0), (sx * 4.5, SIGHT_Z + 0.4)], REAR_Y - 6.0, REAR_Y + 6.0, black))
     bevel(rs, 0.4, 1)
     frame = join([frame, gripframe, guard, grips, latch, rs] + trims + pins, "Frame")
     for poly in frame.data.polygons:
@@ -211,7 +225,7 @@ def build():
     crown = cyl("Crown", 4.55, MUZZLE_Y - 4.0, MUZZLE_Y - 3.6, dark, verts=16)
     fs = prism_yz("FrontRamp", [(FRONT_Y - 7.0, RIB_TOP - 0.4), (FRONT_Y + 8.0, RIB_TOP - 0.4), (FRONT_Y + 8.0, SIGHT_Z), (FRONT_Y - 1.0, SIGHT_Z)],
                   -1.5, 1.5, steel)
-    insert = box("FrontInsert", -1.4, 1.4, FRONT_Y - 1.4, FRONT_Y - 0.5, SIGHT_Z - 2.6, SIGHT_Z - 0.6, green)
+    insert = box("FrontInsert", -1.45, 1.45, FRONT_Y - 1.4, FRONT_Y - 0.5, SIGHT_Z - 3.0, SIGHT_Z - 0.7, green)
     barrel = join([barrel, crown, fs, insert], "Barrel")
     smooth(barrel, 35.0)
 

@@ -405,23 +405,59 @@ func _set_weapon(to: String) -> void:
 ## Nearest thing you can use with A (container or mirror), within reach in front of you,
 ## on your floor.
 func interact_target() -> Node3D:
+	var eye := fp_camera.global_position
+	var look := -fp_camera.global_transform.basis.z
+	# What's right under the crosshair wins. A body can only be searched this way, so one
+	# lying in a doorway doesn't take A away from the door you're looking at.
+	var q := PhysicsRayQueryParameters3D.create(eye, eye + look * 2.4, 1 | Hitbox.LAYER | Door.LAYER)
+	var skip := hitbox_rids()
+	skip.append(get_rid())
+	q.exclude = skip
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		var c: Node = hit.collider
+		if c is Hitbox:
+			var r: Node = (c as Hitbox).receiver
+			if r is Npc and (r as Npc).dead and r.is_in_group("interactable"):
+				return r as Node3D
+		else:
+			while c and not c.is_in_group("interactable"):
+				c = c.get_parent()
+			if c and not c is Npc and _same_floor(c as Node3D):
+				return c as Node3D
+	# Otherwise the nearest thing you're roughly facing (bodies left out), favouring what's
+	# nearer the middle of your view.
 	var best: Node3D = null
-	var best_d := 2.2
+	var best_s := INF
 	var fwd := -global_transform.basis.z
 	for n in get_tree().get_nodes_in_group("interactable"):
+		if n is Npc:
+			continue
 		var node := n as Node3D
+		if not _same_floor(node):
+			continue
 		var at: Vector3 = node.interact_point() if node.has_method("interact_point") else node.global_position
 		var d := at - global_position
-		# Same floor only: use points sit 0-1 m above their floor (a door 1.0, a ladder
-		# end 0.9), so anything on the floor below is at least 1.7 m under your feet.
-		if d.y < -0.6 or d.y > 2.0:
-			continue
 		d.y = 0.0
 		var dist := d.length()
-		if dist < best_d and (dist < 0.8 or d.normalized().dot(fwd) > 0.3):
-			best = node
-			best_d = dist
+		if dist >= 2.2:
+			continue
+		var facing := d.normalized().dot(fwd) if dist > 0.001 else 1.0
+		if dist < 0.8 or facing > 0.3:
+			var aim := (at - eye).normalized().dot(look)
+			var score := dist * (2.0 - aim)
+			if score < best_s:
+				best = node
+				best_s = score
 	return best
+
+
+## Same floor only: use points sit 0-1 m above their floor (a door 1.0, a ladder end
+## 0.9), so anything on the floor below is at least 1.7 m under your feet.
+func _same_floor(node: Node3D) -> bool:
+	var at: Vector3 = node.interact_point() if node.has_method("interact_point") else node.global_position
+	var dy := at.y - global_position.y
+	return dy >= -0.6 and dy <= 2.0
 
 
 func _move_input() -> Vector2:

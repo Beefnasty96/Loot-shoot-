@@ -637,8 +637,10 @@ godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / cli
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
+godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A picks what's under the crosshair: a door with a body at your feet, searching only when you look at the body
 godot --headless --fixed-fps 60 -s tools/tests/ragdoll_test.gd    # body + gear mass, flinch, FMJ vs JHP push, ragdolls settle, corpses take hits
 godot --headless --fixed-fps 60 -s tools/tests/blood_test.gd      # wound bleed rates, arterial bleeds, clotting, bleeding out, blood decals
+godot --headless --fixed-fps 60 -s tools/tests/surface_mark_test.gd # bullet holes are flat marks on the face they hit (entry and exit), no projected decals in the world
 godot --headless --fixed-fps 60 -s tools/tests/wounded_test.gd    # limp, limp arm, clutching wounds, hunching, going down, shock
 godot --headless --fixed-fps 60 -s tools/tests/knife_test.gd      # Ka-Bar: switching, stab/slash wounds, clothing, blade blood, spurts
 godot --headless --fixed-fps 60 -s tools/tests/shoot_house_test.gd # house: rooms, doors, walls vs bullets, windows
@@ -886,6 +888,8 @@ Built on the school's generator, with its own open concourse, walkways, escalato
 
 Measured with `tools/tests/perf_report.gd` (numbers and method in the project notes).
 - **Only people cast shadows:** no level geometry is in the sun's shadow pass. Instead the sun doesn't light indoors at all: each level says where its insides are (plan levels: every room; the strip mall, shoot house and stash house: their buildings, canopy and porch), and indoor geometry goes on its own render layer (`LevelKit.INDOOR_LAYER`) that the sun skips. People, the player's body and gun, and dropped items swap on and off that layer four times a second as they go in and out, so someone indoors is lit by the room and their shadow can't land outside through a wall. Level lights have dim highlights (`light_specular` 0.15), and polished floors are a bit rougher, so there are no bright ovals on the floor under every light.
+- **Marks on walls (bullet holes, blood, stains):** flat quads laid on the surface (`SurfaceMark`), not projected `Decal`s. On the Mobile renderer a decal shares its per-object slots with lights, so near lamps they could show as black squares, and they projected through thin walls. Only wounds on people (on their hitboxes) are still decals.
+- **What A does:** whatever's under the crosshair (within 8 ft) comes first. A body can only be searched by looking right at it; doors, loot and switches nearby still work with a near miss.
 - **Water stains on lay-in ceilings:** six irregular tide-mark decals (`tools/textures/make_stain_decals.py`), about one room in six, each a different size, turn and strength. Their own random generator, so the layout doesn't change.
 - **Bigger merged chunks:** small static pieces merge in 10 m cells in schools and 8 m in houses (5 m elsewhere). Big pieces (a room's ceiling or floor, long walls) stay in 5 m cells, so no chunk loses lights to the mobile renderer's 8-lights-per-mesh limit.
 - **Light fixtures drawn in groups:** lamps sharing a mesh and material are drawn as one MultiMesh per 12 m cell and storey (160 fixtures → 19 draws in a 2-storey school). A shot-out fixture shrinks out of its group and shows its own dark lamp.

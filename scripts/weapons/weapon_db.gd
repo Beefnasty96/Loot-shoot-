@@ -128,7 +128,7 @@ const WEAPONS := {
 			recoil_k = 0.62, view_kick = 1.0 / 3.0, bloom = 0.55, sight_hold = 0.1, hip_spread = 1.7, auto_climb = 1.0,
 			view = {
 				hip = Vector3(0.075, -0.065, -0.24), hip_rot = Vector3(2.0, 4.0, -3.0),
-				aim = Vector3(0.0, -0.0186, -0.44), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				aim = Vector3(0.0, -0.0212, -0.44), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
 				reload_pos = Vector3(-0.07, 0.05, 0.05), reload_rot = Vector3(60.0, 45.0, -20.0), kick_pos = Vector3(0.0, 0.012, 0.055), kick_rot = 18.0,
 				arms = "res://assets/viewmodels/arms/arms_python.glb",
 			},

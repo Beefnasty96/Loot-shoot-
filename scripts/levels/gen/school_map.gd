@@ -971,7 +971,7 @@ func _stains(q: Rect2, h: float) -> void:
 	if _stain_rng.randf() < 0.17:
 		n = 2 if _stain_rng.randf() < 0.15 else 1
 	for i in n:
-		var d := Decal.new()
+		var d := SurfaceMark.new()      # flat on the tiles (a Decal could show through)
 		var s := _stain_rng.randf_range(0.45, 1.3)
 		d.size = Vector3(s, 0.3, s * _stain_rng.randf_range(0.7, 1.3))
 		d.texture_albedo = _stain_tex[_stain_rng.randi() % _stain_tex.size()]

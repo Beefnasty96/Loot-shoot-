@@ -26,7 +26,7 @@ var _wound_tex: ImageTexture
 var _stain_tex: ImageTexture
 var _cut_tex: ImageTexture
 var _drop_mat: StandardMaterial3D     ## Round droplet for spray particles (shared).
-var _splats: Array[Decal] = []
+var _splats: Array[Node3D] = []
 var _puddles: Array[Dictionary] = []   ## {decal, pos, ml, age}
 var _sprays: Array[Node] = []
 var _dry_clock := 0.0
@@ -126,7 +126,7 @@ func _cast_off(from: Vector3, swing: Vector3, depth_mm: float) -> void:
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			continue
-		var dec := Decal.new()
+		var dec := SurfaceMark.new()
 		dec.texture_albedo = _drop_tex
 		dec.cull_mask = DECAL_CULL
 		dec.modulate = FRESH
@@ -177,7 +177,7 @@ func drip(from: Vector3, ml: float) -> void:
 			p.age = 0.0
 			_size_puddle(p)
 			return
-	var dec := Decal.new()
+	var dec := SurfaceMark.new()
 	dec.texture_albedo = _drop_tex if ml < 20.0 else _splat_tex[_rng.randi() % _splat_tex.size()]
 	dec.cull_mask = DECAL_CULL
 	dec.modulate = FRESH
@@ -245,7 +245,7 @@ func _wall_splatter(from: Vector3, dir: Vector3, energy_out: float, ratio: float
 	var dist := from.distance_to(hit.position)
 	var size := clampf((0.12 + energy_out / 1500.0) * ratio * (0.6 + dist * 0.5), 0.1, 0.6)
 	var cosi := absf(dir.dot(hit.normal))
-	var d := Decal.new()
+	var d := SurfaceMark.new()
 	d.texture_albedo = _splat_tex[_rng.randi() % _splat_tex.size()]
 	d.cull_mask = DECAL_CULL
 	d.modulate = FRESH
