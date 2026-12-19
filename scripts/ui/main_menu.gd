@@ -185,6 +185,7 @@ func _page_main() -> Control:
 		pr.notice = ""
 	_button(box, "Play", func(): _show("characters"))
 	_button(box, "Test levels", func(): _show("tests"))
+	_button(box, "Model viewer", func(): get_tree().change_scene_to_file("res://scenes/model_viewer.tscn"))
 	_button(box, "Settings", func(): _show("settings"))
 	_button(box, "Quit", func(): get_tree().quit())
 	return box.get_parent()

@@ -133,6 +133,17 @@ The laptop's mission board offers three jobs, each a map type and a layout (hous
 
 Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_mission / roll_offers`, `scripts/levels/extract_point.gd`, `MissionLevel.cleared() / hostiles_left()`.
 
+## Model viewer (main menu > Model viewer, `scripts/ui/model_viewer.gd`)
+
+Look over every model in the game to spot things to fix: all the guns (built as the game builds them, with their default parts), every part, and every magazine.
+- **Pick:** LB / RB, or the list (D-pad, A). D-pad right leaves the list so the sticks move the view; D-pad left goes back to it.
+- **Look:** right stick turns the model, left stick moves it, LT / RT zoom. With a mouse: drag to turn, right-drag to move, wheel to zoom. On the touch screen: drag to turn.
+- **Y:** look down the sights from where your eye sits when you aim, at the game's 1.5x.
+- **X:** work the action. The bolt or slide comes back, a lever comes down, a pump's forend comes back, a revolver's cylinder swings out, and the magazine comes out.
+- **A:** hands on or off. These are the first-person arms, so they end past the elbow.
+- **SELECT:** wireframe. **START:** labels on the model's parts and markers. **B:** back to the menu.
+- The text at the top gives the length, height and width in inches (and mm), the triangle count, the calibre, action and barrel, the sights, and the names of the model's parts. The grid is in inches: a heavier line every 6 in, and a red one every foot.
+
 ## Stats and stamina (`scripts/character/skills.gd`, `stamina.gd`)
 
 Four stats, each from level 0 to 50. Level 50 is about 30% better than a fresh character. They go up as you use them, are saved with the character (mid-mission progress too), and stay when a standard character dies. See them on the pause menu's **Character** page.
@@ -647,6 +658,7 @@ godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 i
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/skills_test.gd  # stats: levels 0-50, +30% at the top, training, saving; stamina meter (sprint, winded, refill); agility speed, strength load, marksmanship spread; Character page
 godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
+godot --headless --fixed-fps 60 -s tools/tests/model_viewer_test.gd  # model viewer: every gun, part and magazine loads; sight view at the aiming eye (1.5x); action opens; hands; back to the menu
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/m16a2_test.gd      # M16A2: 20 in / 39.63 in / 19.75 in sight radius, M855 ~3,100 fps, SEMI/BURST (3 per pull, no auto) + selector, M4 mags and muzzle devices, aperture/post at 1.5x, reload, can, save, loot, range, pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/akm_test.gd        # AKM: five 7.62x39 loads (speeds, yaw, subsonic US), 3.1 kg, SEMI/AUTO 600 rpm + safety lever, 378 mm sight radius 48.5 mm over the bore, notch/post aim at 1.5x, reload + charge, side mount + optic, can, save, loot, range

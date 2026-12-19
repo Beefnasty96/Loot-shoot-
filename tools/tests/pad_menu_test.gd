@@ -57,7 +57,7 @@ func _initialize() -> void:
 	steps = [
 		[func(): pass, func(): check(_ftext() == "Play", "the first button is highlighted (%s)" % _ftext())],
 		[func(): _btn(JOY_BUTTON_DPAD_DOWN), func(): check(_ftext() == "Test levels", "D-pad down moves the highlight (%s)" % _ftext())],
-		[func(): _btn(JOY_BUTTON_DPAD_DOWN, false); _stick(1.0), func(): check(_ftext() == "Settings", "so does the left stick (%s)" % _ftext())],
+		[func(): _btn(JOY_BUTTON_DPAD_DOWN, false); _stick(1.0), func(): check(_ftext() == "Model viewer", "so does the left stick (%s)" % _ftext())],
 		[func(): _stick(0.0); _btn(JOY_BUTTON_DPAD_UP), func(): pass],
 		[func(): _btn(JOY_BUTTON_DPAD_UP, false); _btn(JOY_BUTTON_DPAD_UP), func(): pass],
 		[func(): _btn(JOY_BUTTON_DPAD_UP, false); _btn(JOY_BUTTON_DPAD_UP), func(): check(_ftext() == "Quit", "up from the top wraps to the bottom (%s)" % _ftext())],
