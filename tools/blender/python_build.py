@@ -2,7 +2,7 @@
 with its full-length underlug, the frame with the cylinder window and the narrow top
 strap, the fluted six-shot cylinder on its crane (it swings out to the left), a round in
 every chamber, the hammer (down), the trigger and guard, checkered walnut grips with a
-plain gold medallion, the black adjustable rear sight and the front ramp with its green
+plain gold medallion, the black adjustable rear sight and the front ramp with its orange
 insert. Also a speedloader (six rounds round a knob) for its inventory item.
 
 Usage:  python3 python_build.py <asset_dir>
@@ -58,6 +58,7 @@ CYL_Z = -12.7                    # its axis: the top chamber lines up with the b
 CHAMBER_R = 4.65
 CRANE_HINGE = (-8.0, -35.0)      # (x, z): the crane swings out to the left about this
 SIGHT_Z = 21.2                   # the sight line: the rear notch's top, level with the front blade's top
+RS_BASE = 10.8                   # the rear sight block's base (it's ~10 mm tall, as wide as the frame)
 NOTCH_D = 2.6                    # the notch's depth (its floor at SIGHT_Z - NOTCH_D)
 FRONT_Y, REAR_Y = 184.0, -6.5
 NOTCH_HW = 1.85
@@ -129,7 +130,8 @@ def build():
     bright = material("PyPolished", (0.8, 0.81, 0.83), rough=0.2, metal=0.18)
     dark = material("Inside", (0.03, 0.03, 0.035), rough=0.6, metal=0.3)
     black = material("SightBlack", (0.025, 0.025, 0.028), rough=0.6, metal=0.2)
-    green = material("SightGreen", (0.2, 0.95, 0.25), rough=0.4, metal=0.0)
+    shade = material("PyShieldShade", (0.36, 0.37, 0.39), rough=0.45, metal=0.12)   # the recoil shield's face sits in shadow
+    orange = material("SightOrange", (1.0, 0.3, 0.04), rough=0.4, metal=0.0)
     gold = material("PyMedal", (0.78, 0.62, 0.28), rough=0.3, metal=0.9)
     brass = material("Brass", (0.75, 0.55, 0.22), rough=0.35, metal=0.9)
     lead = material("Lead", (0.42, 0.4, 0.38), rough=0.5, metal=0.5)
@@ -157,7 +159,7 @@ def build():
     # outside a circle a little bigger than the cylinder it's cut away, leaving the top
     # strap above and the slim rail below. (A full-width block here framed the cylinder
     # as a square in the sight picture.)
-    shield_r = CYL_R + 0.6
+    shield_r = CYL_R - 2.2          # a little under the cylinder, so its rim shows round it
     for sx in (-1, 1):
         a0 = math.asin(9.5 / shield_r)
         a1 = math.pi - math.asin(11.0 / shield_r)
@@ -166,6 +168,9 @@ def build():
         if sx < 0:
             pts.reverse()     # keep it counter-clockwise in (x, z), as box() is
         cut(frame, prism_xz("ShieldRound%d" % sx, pts, -14.0, -0.5, steel))
+    shield_face = cyl("ShieldFace", shield_r - 0.3, -14.15, -14.0, shade, z=CYL_Z, verts=30)
+    # The traced side carries the rear sight's outline in steel; the black sight replaces it.
+    cut(frame, box("SightSeat", -30.0, 30.0, -20.0, REAR_Y + 4.5, RS_BASE, 40.0, steel))
     cut(frame, box("UnderTrim", -30.0, 30.0, -3.0, 58.0, -70.0, -44.6, steel))
     cut(frame, box("HammerSlot", -3.8, 3.8, -40.0, -8.0, -30.0, 30.0, steel))
     cut(frame, cyl("Firing", 1.5, -2.0, 0.5, steel, verts=10))
@@ -191,22 +196,19 @@ def build():
         trims.append(cyl_x("Medal%d" % sx, 6.5, x0, x0 + 0.7, medal_y, medal_z, gold))
         trims.append(cyl_x("GripScrew%d" % sx, 2.3, x0, x0 + 0.7, screw_y, screw_z, steel, verts=10))
     # The cylinder latch (left, behind the window) and the frame's pins.
-    latch = box("Latch", -21.0, -18.0, -13.0, -3.5, -11.0, -4.0, steel)
-    bevel(latch, 0.6, 1)
-    for k in range(4):
-        cut(latch, box("LatchCut%d" % k, -21.5, -20.4, -12.0 + k * 2.2, -11.0 + k * 2.2, -12.0, -3.0, steel))
+    # The cylinder latch: seen from behind it's a round knob on the left of the shield.
+    latch = cyl("Latch", 3.6, -13.0, -1.5, bright, z=-14.0, x=-17.2, verts=16)
+    bevel(latch, 1.4, 2)
     pins = [cyl_x("HammerPin%d" % sx, 1.8, (10.8 if sx > 0 else -11.2), (11.2 if sx > 0 else -10.8), HAMMER_PIN[0], HAMMER_PIN[1], steel, verts=10)
             for sx in (-1, 1)]
     tp = P(490, 668)
     for sx in (-1, 1):
         pins.append(cyl_x("TrigPin%d" % sx, 1.5, (10.8 if sx > 0 else -11.2), (11.2 if sx > 0 else -10.8), tp[0], tp[1] + 3.0, steel, verts=10))
     # The rear sight: a black adjustable block on the strap, a square notch.
-    rs = box("RearSight", -6.5, 6.5, REAR_Y - 4.5, REAR_Y + 4.5, RIB_TOP - 4.0, SIGHT_Z, black)
+    rs = box("RearSight", -9.2, 9.2, REAR_Y - 4.5, REAR_Y + 4.5, RS_BASE, SIGHT_Z, black)
     cut(rs, box("Notch", -NOTCH_HW, NOTCH_HW, REAR_Y - 6.0, REAR_Y + 6.0, SIGHT_Z - NOTCH_D, SIGHT_Z + 5.0, black))
-    for sx in (-1, 1):
-        cut(rs, prism_xz("RsTaper%d" % sx, [(sx * 7.0, SIGHT_Z + 0.4), (sx * 7.0, RIB_TOP - 2.0), (sx * 4.5, SIGHT_Z + 0.4)], REAR_Y - 6.0, REAR_Y + 6.0, black))
     bevel(rs, 0.4, 1)
-    frame = join([frame, gripframe, guard, grips, latch, rs] + trims + pins, "Frame")
+    frame = join([frame, shield_face, gripframe, guard, grips, latch, rs] + trims + pins, "Frame")
     for poly in frame.data.polygons:
         poly.use_smooth = False
 
@@ -225,7 +227,7 @@ def build():
     crown = cyl("Crown", 4.55, MUZZLE_Y - 4.0, MUZZLE_Y - 3.6, dark, verts=16)
     fs = prism_yz("FrontRamp", [(FRONT_Y - 7.0, RIB_TOP - 0.4), (FRONT_Y + 8.0, RIB_TOP - 0.4), (FRONT_Y + 8.0, SIGHT_Z), (FRONT_Y - 1.0, SIGHT_Z)],
                   -1.5, 1.5, steel)
-    insert = box("FrontInsert", -1.45, 1.45, FRONT_Y - 1.4, FRONT_Y - 0.5, SIGHT_Z - 3.0, SIGHT_Z - 0.7, green)
+    insert = box("FrontInsert", -1.55, 1.55, FRONT_Y - 1.5, FRONT_Y - 0.4, SIGHT_Z - 2.6, SIGHT_Z, orange)   # the orange insert at the blade's top
     barrel = join([barrel, crown, fs, insert], "Barrel")
     smooth(barrel, 35.0)
 
@@ -272,7 +274,11 @@ def build():
     hb = prism_yz("HammerSpur", Ps(T.HAMMER), -3.4, 3.4, steel)
     body = prism_yz("HammerBody", [(HAMMER_PIN[0] - 5.0, HAMMER_PIN[1] - 4.0), (HAMMER_PIN[0] + 5.5, HAMMER_PIN[1] - 4.0),
                                    (HAMMER_PIN[0] + 7.0, P(0, 470)[1]), (HAMMER_PIN[0] - 2.0, P(0, 470)[1])], -3.4, 3.4, steel)
-    hammer = join([hb, body], "Hammer")
+    # The spur's thumb piece is wide (about 9/16 in) and rounded; the rest is the narrow body.
+    pad = prism_yz("HammerPad", [(-36.9, 8.2), (-36.2, 7.2), (-30.3, 7.2), (-27.6, 5.9), (-26.9, 4.6), (-24.6, 4.6), (-24.6, 9.6),
+                                 (-28.3, 9.9), (-34.7, 10.4), (-36.7, 9.5)], -7.0, 7.0, bright)
+    bevel(pad, 1.8, 2)
+    hammer = join([hb, body, pad], "Hammer")
     bevel(hammer, 0.4, 1)
     pivot(hammer, (0.0, HAMMER_PIN[0], HAMMER_PIN[1]))
 
