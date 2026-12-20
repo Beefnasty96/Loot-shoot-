@@ -75,7 +75,10 @@ def build():
     # The cross-bolt safety: a button through the receiver behind the port.
     button = prism_yz("Safety", [(Py(240.0) + 2.4 * math.cos(2 * math.pi * k / 8), Pz(79.0) + 2.4 * math.sin(2 * math.pi * k / 8)) for k in range(8)],
                       -15.5, 15.5, dark)
-    receiver = join([rec, gate, button] + pins, "Receiver")
+    # The lug under the receiver's front that the lever's pin goes through.
+    lug = box("LeverLug", -14.0, 14.0, Py(262.5), Py(270.0), Pz(103.0), Pz(99.0), blue)
+    bevel(lug, 1.0, 1)
+    receiver = join([rec, gate, button, lug] + pins, "Receiver")
 
     # ---------------- barrel, magazine tube, the bands, the sights.
     barrel = cyl("BarrelTube", 9.3, -2.0, Py(330.0), blue, verts=16)
@@ -87,7 +90,7 @@ def build():
     bevel(band, 1.5, 1)
     fore_band = box("ForendBand", -18.5, 18.5, Py(420.0), Py(427.5), Pz(95.5), Pz(66.8), blue)
     bevel(fore_band, 1.5, 1)
-    swivel = ring_yz("ForendSwivel", Py(423.5), Pz(99.0), 2.6, 4.6, -1.1, 1.1, blue, verts=10)
+    swivel = ring_yz("ForendSwivel", Py(423.5), Pz(95.5) - 3.8, 2.6, 4.6, -1.1, 1.1, blue, verts=10)   # hung from the band
     # Rear sight: a dovetail base, the elevator step and the semi-buckhorn blade (from
     # behind: a shallow U with horns up each side and a small V in the middle).
     bar_top = 9.3

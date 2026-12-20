@@ -203,7 +203,7 @@ def build():
             for sx in (-1, 1)]
     tp = P(490, 668)
     for sx in (-1, 1):
-        pins.append(cyl_x("TrigPin%d" % sx, 1.5, (10.8 if sx > 0 else -11.2), (11.2 if sx > 0 else -10.8), tp[0], tp[1] + 3.0, steel, verts=10))
+        pins.append(cyl_x("TrigPin%d" % sx, 1.5, (10.8 if sx > 0 else -11.2), (11.2 if sx > 0 else -10.8), tp[0], -41.0, steel, verts=10))   # in the frame, above its trimmed bottom
     # The rear sight: a black adjustable block on the strap, a square notch.
     rs = box("RearSight", -9.2, 9.2, REAR_Y - 4.5, REAR_Y + 4.5, RS_BASE, SIGHT_Z, black)
     cut(rs, box("Notch", -NOTCH_HW, NOTCH_HW, REAR_Y - 6.0, REAR_Y + 6.0, SIGHT_Z - NOTCH_D, SIGHT_Z + 5.0, black))

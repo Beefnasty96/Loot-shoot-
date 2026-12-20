@@ -237,7 +237,7 @@ def build():
     groove = box("Groove", -3.0, 3.0, REC_REAR + 34, REC_FRONT - 6, REC_TOP - 0.6, REC_TOP - 0.05, dark)
     rec = join([rec, groove], "Receiver")
     # Elevator (lifter) seen through the loading port.
-    elev = box("Elevator", -9.0, 9.0, -92.0, -10.0, -33.0, -31.0, steel)
+    elev = box("Elevator", -11.8, 11.8, -92.0, -10.0, -33.0, -31.0, steel)   # wall to wall in the port
     rec = join([rec, elev], "Receiver")
 
     # ---------------- bolt (rides with the forend; visible through the port).

@@ -161,10 +161,11 @@ def build():
     forend = join([fore, swivel], "Forend")
 
     # ---------------- buttstock: the photo outline, a black butt plate, a sling loop.
-    stock_pts = poly([(28, 487), (39, 481), (224, 432), (235, 429), (244, 432), (252, 443), (255, 445), (288, 443), (299, 436),
-                      (309, 438), (320, 425), (368, 424), (380, 430), (383, 438), (378, 450), (368, 456), (364, 456), (356, 468),
-                      (341, 479), (333, 480), (323, 487), (282, 497), (235, 516), (133, 580), (75, 607), (51, 614), (40, 613),
-                      (32, 600), (32, 520), (28, 500)])
+    # Cleaned of the photo's jitter; its top runs flush along the receiver's underside from
+    # the receiver's back end to the lower frame, so there's no gap under the receiver.
+    stock_pts = poly([(28, 487), (39, 481), (224, 432), (236, 429), (250, 437), (262, 442), (270, 438), (277, 420.0),
+                      (372, 420.0), (381, 428), (384, 438), (378, 450), (362, 460), (345, 476), (325, 486),
+                      (282, 497), (235, 516), (133, 580), (75, 607), (51, 614), (40, 613), (32, 600), (32, 520), (28, 500)])
     stock_body = prism_yz("StockBody", stock_pts, -19.5, 19.5, wood)
     bevel(stock_body, 2.2, 1)
     plate = prism_yz("ButtPlate", poly([(26, 482), (33, 482), (33, 617), (26, 617)]), -19.8, 19.8, black)
@@ -172,9 +173,10 @@ def build():
     stock = join([stock_body, plate, sling], "Stock")
 
     # ---------------- pistol grip: raked wood, the photo outline.
-    grip_pts = poly([(480, 448), (458, 448), (451, 453), (442, 454), (440, 463), (423, 477), (396, 512), (397, 519), (401, 521),
-                     (401, 537), (405, 542), (438, 563), (443, 561), (447, 544), (458, 535), (458, 521), (469, 504), (499, 481),
-                     (495, 460)])
+    # Smooth front and back edges (the photo's outline was lumpy); the top and front run a few
+    # pixels up into the lower frame (which is wider) so the two meet with no seam.
+    grip_pts = poly([(483, 444), (458, 444), (450, 448), (442, 451), (437, 465), (421, 482), (399, 512), (398, 537),
+                     (404, 543), (437, 563), (444, 560), (452, 540), (466, 515), (482, 497), (502, 483), (499, 460)])
     grip_body = prism_yz("GripBody", grip_pts, -16.5, 16.5, wood)
     bevel(grip_body, 2.0, 1)
     grip = flat(join([grip_body], "Grip"))
@@ -188,7 +190,7 @@ def build():
 
     # ---------------- bolt: modelled forward (the game rests it back and runs it forward
     # to fire), seen in the ejection port, with the cocking knob in the right slot.
-    bolt_side = box("BoltSide", 15.5, 19.0, port_y0 + 2.0, port_y1 - 1.0, Pz(388.0), Pz(377.0), steel)
+    bolt_side = box("BoltSide", 15.5, 19.0, port_y0 + 2.0, port_y1 - 1.0, Pz(393.0), Pz(377.0), steel)   # down into the bolt body
     bolt_body = box("BoltBody", -16.0, 19.0, Py(663.0) - 45.0, Py(663.0) - 1.0, Pz(420.0), Pz(392.0), steel)
     knob_y = Py(535.0)
     knob_stem = box("KnobStem", 17.0, 22.5, knob_y - 3.5, knob_y + 3.5, Pz(397.0), Pz(391.0), steel)

@@ -80,7 +80,7 @@ def foregrip():
     # The clamp: a block under the rail with the dovetail jaws up its sides, a cross bolt.
     clamp = box("Clamp", -12.5, 12.5, -22.0, 22.0, -9.0, 0.0, poly)
     bevel(clamp, 1.2, 1, 30.0)
-    jaws = [box("Jaw%d" % sx, sx * 12.5 - 2.0, sx * 12.5 + (1.0 if sx > 0 else -1.0), -20.0, 20.0, -1.0, 4.0, poly) for sx in (-1, 1)]
+    jaws = [box("Jaw%d" % sx, min(sx * 10.5, sx * 13.5), max(sx * 10.5, sx * 13.5), -20.0, 20.0, -1.0, 4.0, poly) for sx in (-1, 1)]   # mirrored both sides
     bolt = cyl("CrossBolt", 3.0, -14.5, 14.5, steel, verts=6)
     bolt.rotation_euler = (0.0, 0.0, math.pi / 2)
     bolt.location = (0.0, 0.006, -0.0045)

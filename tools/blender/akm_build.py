@@ -230,7 +230,10 @@ def build():
         cut(upper, prism_xz("UpperCh%d" % sx, [(sx * 14.5, Pz(163.5) + 1.0), (sx * 14.5, Pz(163.5) - 7.0), (sx * 8.0, Pz(163.5) + 1.0)],
                             Py(318.0), Py(375.0), wood))
     gas_lock = box("GasLock", 6.0, 16.0, Py(316.0), Py(322.0), Pz(176.0), Pz(167.0), steel)
-    handguard = flat(join([lower, retainer, upper, gas_lock], "Handguard"))
+    # The gas tube's bare steel back end, from the rear sight block to the upper handguard
+    # (it locks into the block; without it there was an open gap here).
+    tube_rear = cyl("GasTubeRear", GAS_R - 1.3, Py(294.5), Py(324.0), steel, z=GAS_Z, verts=14)
+    handguard = flat(join([lower, retainer, upper, gas_lock, tube_rear], "Handguard"))
 
     # ---------------- stock: the traced outline (the hump of the comb), a little wider
     # at the butt, the steel butt plate.
