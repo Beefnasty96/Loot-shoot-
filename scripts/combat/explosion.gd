@@ -132,7 +132,7 @@ func _go() -> void:
 	# People first (before the door's pieces exist to get in the way).
 	var people: Array[Node] = []
 	people.append_array(get_tree().get_nodes_in_group("player"))
-	people.append_array(get_tree().get_nodes_in_group("enemy"))
+	people.append_array(get_tree().get_nodes_in_group("npc"))      # enemies, bystanders, the range's dummies
 	for n in people:
 		var body := n as Node3D
 		if body == null or not body.has_method("take_blast"):
