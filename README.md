@@ -640,6 +640,7 @@ godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up
 godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A picks what's under the crosshair: a door with a body at your feet, searching only when you look at the body
 godot --headless --fixed-fps 60 -s tools/tests/door_break_test.gd  # doors give way to a lot of gunfire (hollow ~30 rounds of 9 mm, solid ~45 of 5.56), steel only to a charge on it; blast curve
 godot --headless --fixed-fps 60 -s tools/tests/c4_test.gd          # C4: hold A to place / take back, the clacker fires it, the hostile behind the door is down, a 5 s timer charge, settings save
+godot --headless --fixed-fps 60 -s tools/tests/keyhole_test.gd     # crouched at a closed door, L2 peeks through the keyhole (far-side view, limited look, no moving/shooting); let go / stand / door opens ends it
 godot --headless --fixed-fps 60 -s tools/tests/grenade_test.gd     # M67: Y, hold R2 pin out, let go throws; 4-5 s fuse; fragments hit a hostile 3 m off; ~25 m aimed 30° up; dropped live if you go down
 godot --headless --fixed-fps 60 -s tools/tests/enemy_grenade_test.gd # enemies run from a live grenade (out of sight or well clear), lob one where they last saw you, and not again soon (cooldowns)
 godot --headless --fixed-fps 60 -s tools/tests/ragdoll_test.gd    # body + gear mass, flinch, FMJ vs JHP push, ragdolls settle, corpses take hits
@@ -920,6 +921,12 @@ Starting a level from the menu, restarting from the pause menu or going back to 
 - **When it closes:** the card fades out once you and the enemies are placed.
 - **One longer step:** the AI's navigation map still bakes in one go on the main thread. In Godot 4.7 a bake started on another thread never finishes. That step is about a quarter of a second on a desktop, longer on the Thor, and the card says "Mapping routes for the AI" while it runs.
 - **Direct loads:** levels opened without the loader (tests, the editor) still build all in one frame.
+
+## Keyhole peek (`scripts/combat/keyhole.gd`)
+- **Starting it:** crouched at a closed door you're looking at, the prompt adds "L2: peek through the keyhole". Hold L2 to put your eye to it instead of aiming.
+- **The view:** a camera just under the knob on the far side (0.84 m up, 62° FOV), looking into the room. It's framed by a keyhole cut-out (a canvas shader), and the HUD is hidden.
+- **Looking around:** the stick moves your eye 35° each way and 20° up and down. Your body doesn't turn, and you can't move or shoot.
+- **Ending it:** let go of L2, stand up, or the door opens or is blown.
 
 ## Breaking doors, C4 and grenades (`scripts/levels/door.gd`, `scripts/combat/explosion.gd`, `scripts/weapons/breach_charge.gd`, `detonator.gd`)
 - **Shooting a door down:** each hit takes the square root of its energy (J) off the door's HP.
