@@ -73,6 +73,7 @@ var _squeeze := 0                  ## Rounds fired in this trigger squeeze.
 var _squeeze_len := 2              ## How many this squeeze will be.
 var _prof := {}                    ## How they handle the gun (EnemyArms.profile).
 var _flinch := 0.0
+var stunned := 0.0                 ## Seconds still dazed by a blast: no shooting or swinging.
 var _think := randf() * 0.1     ## Spread everyone's thinking over different frames.
 var _state_t := 0.0
 var _patrol_i := 0
@@ -172,6 +173,14 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 	if rng.randf() < float(info.armor):
 		var plate := EnemyRank.plate(rank, rng)
 		Armor.dress(model.equipment, rng, plate, plate if rng.randf() < 0.8 else "random")
+	if rank == "leader":
+		# Leaders sometimes carry a C4 charge or two (lootable; they don't use them).
+		var crng := RandomNumberGenerator.new()
+		crng.seed = hash(str(rng.state) + "c4")
+		if crng.randf() < 0.5:
+			for i in crng.randi_range(1, 2):
+				if not model.equipment.store(InvItem.create("c4_charge")):
+					break
 
 
 ## Give them a gun. `with`: "pistol" (a sidearm), "gun" (anything: EnemyArms.roll) or a
@@ -239,6 +248,7 @@ func _physics_process(delta: float) -> void:
 		target = get_tree().get_first_node_in_group("player") as Node3D
 	_state_t += delta
 	_flinch = maxf(0.0, _flinch - delta)
+	stunned = maxf(0.0, stunned - delta)
 	_suppressed = maxf(0.0, _suppressed - delta)
 	_melee_t = maxf(0.0, _melee_t - delta)
 	_think -= delta
@@ -426,6 +436,22 @@ func take_hit(info: Dictionary) -> void:
 		_set_state(State.COMBAT)
 
 
+## Caught in a blast: hurt as anyone (Npc), then stunned - deafened and dazed for a few
+## seconds by how close it was (no shooting back), and they know where it came from.
+func take_blast(kpa: float, dir: Vector3) -> void:
+	super.take_blast(kpa, dir)
+	if dead:
+		return
+	_mobility = damage.mobility()
+	_cant_move = downed() or incapacitated()
+	stunned = maxf(stunned, clampf(kpa / 25.0, 0.5, 6.0))
+	_flinch = 0.6
+	last_known = global_position - dir * 3.0
+	awareness = 1.0
+	if state != State.COMBAT and state != State.COVER:
+		_set_state(State.COMBAT)
+
+
 # ------------------------------------------------------------------ decisions
 
 func _set_state(s: State) -> void:
@@ -519,7 +545,7 @@ func _shoot_logic(delta: float) -> void:
 	if _react > 0.0:
 		_react -= delta
 		return
-	if _flinch > 0.0 or reloading > 0.0 or absf(wrapf(rotation.y - _yaw_target, -PI, PI)) > 0.25:
+	if _flinch > 0.0 or stunned > 0.0 or reloading > 0.0 or absf(wrapf(rotation.y - _yaw_target, -PI, PI)) > 0.25:
 		return
 	_shot_t -= delta
 	if _shot_t > 0.0:
@@ -657,7 +683,7 @@ func _melee_logic(delta: float) -> void:
 		if _melee_windup < 0.0:
 			_strike()
 		return
-	if d < 1.25 and _melee_t <= 0.0 and _flinch <= 0.0:
+	if d < 1.25 and _melee_t <= 0.0 and _flinch <= 0.0 and stunned <= 0.0:
 		_melee_windup = 0.22
 		_audio.play()
 

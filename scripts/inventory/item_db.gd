@@ -232,6 +232,9 @@ static func _ensure() -> void:
 	_add("docs", "Classified folder", "Docs", C.VALUABLE, Vector2i(1, 1), 0.3, 1, 2500, "Government building loot.")
 	_add("gpu", "Graphics card", "GPU", C.TECH, Vector2i(2, 1), 1.0, 1, 800, "Office loot.")
 	_add("laptop", "Laptop", "Laptop", C.TECH, Vector2i(3, 2), 2.2, 1, 400, "Office loot.")
+	# Explosives.
+	_add("c4_charge", "C4 breaching charge", "C4", C.EXPLOSIVE, Vector2i(1, 2), 0.35, 1, 450,
+		"A 4 oz strip of C4 with a cap and a firing module. Hold A at a door to stick it on. Y here sets it: clacker (fire it with R2) or a 5 / 10 / 20 s timer.")
 
 
 static func _part_short(p: Dictionary) -> String:

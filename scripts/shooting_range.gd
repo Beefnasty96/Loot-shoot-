@@ -515,6 +515,12 @@ func _build_supply() -> void:
 	for i in 2:
 		crate.add(InvItem.speedloader(AmmoDB.get_ammo("357_1_jhp125")))
 	crate.add(InvItem.create("speedloader_357"))
+	# C4 breaching charges: four on the clacker, two on a 10 s timer.
+	for i in 6:
+		var c4 := InvItem.create("c4_charge")
+		if i >= 4:
+			c4.set_meta("timer", 10)
+		crate.add(c4)
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))

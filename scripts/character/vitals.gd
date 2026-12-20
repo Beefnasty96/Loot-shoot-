@@ -61,6 +61,19 @@ func take_hit(info: Dictionary) -> void:
 		_die(("killed: %s" % damage.cause) if damage.cause != "wound" else "killed (%s)" % String(info.zone).replace("_", " "))
 
 
+## Caught in a blast (Explosion via Player.take_blast): overpressure in kPa.
+func take_blast(kpa: float) -> void:
+	if dead:
+		return
+	damage.apply_blast(kpa)
+	if kpa >= 20.0:
+		pain = clampf(pain + kpa / 200.0, 0.0, 1.0)
+		flash = clampf(kpa / 120.0, 0.3, 1.0)
+		_cancel_use()
+	if damage.dead:
+		_die("killed: blast")
+
+
 func _process(delta: float) -> void:
 	flash = maxf(0.0, flash - delta * 2.5)
 	if dead:

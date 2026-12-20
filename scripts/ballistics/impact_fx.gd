@@ -57,6 +57,9 @@ func spawn(info: Dictionary) -> void:
 	_sound("ricochet" if result == "ricochet" else String(props.fx), pos)
 	var fixture: Object = info.collider.get_meta("light_fixture") if is_instance_valid(info.collider) and info.collider.has_meta("light_fixture") else null
 	var target: Object = info.collider.get_meta("shot_target") if is_instance_valid(info.collider) and info.collider.has_meta("shot_target") else null
+	var door: Object = info.collider.get_meta("door") if is_instance_valid(info.collider) and info.collider.has_meta("door") else null
+	if door != null and is_instance_valid(door) and result != "ricochet":
+		door.bullet_hit(info)                 # enough rounds and a wood door gives way (Door)
 	if target != null and is_instance_valid(target):
 		target.hit(info)                      # a reactive target (SteelTarget: swings and rings)
 	if fixture != null and is_instance_valid(fixture):

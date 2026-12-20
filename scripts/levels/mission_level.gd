@@ -242,6 +242,10 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 	c.add(InvItem.rounds(l2[rng.randi() % l2.size()].id, rng.randi_range(10, 25)))
 	if rng.randf() < 0.5:
 		c.add(InvItem.create(["ifak", "painkillers"][rng.randi() % 2]))
+	var crng := RandomNumberGenerator.new()          # its own dice: the rest of the loot doesn't change
+	crng.seed = hash(str(rng.state) + "c4")
+	if crng.randf() < 0.08:
+		c.add(InvItem.create("c4_charge"))
 
 
 ## Everyone's down (dead or can't fight back).

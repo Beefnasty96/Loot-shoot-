@@ -744,6 +744,12 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	var gear := ["backpack", "vest", "jacket", "boots", "gloves", "cap", "beanie", "pants"]
 	for i in rng.randi_range(1, 3):
 		items.append(InvItem.create(gear[rng.randi() % gear.size()]))
+	# Now and then a C4 charge or two under the counter (its own dice: the rest of the stock doesn't change).
+	var crng := RandomNumberGenerator.new()
+	crng.seed = hash(str(rng.state) + "c4")
+	if crng.randf() < 0.35:
+		for i in crng.randi_range(1, 2):
+			items.append(InvItem.create("c4_charge"))
 	items.sort_custom(func(a: InvItem, b: InvItem): return a.footprint().x * a.footprint().y > b.footprint().x * b.footprint().y)
 	for it in items:
 		if grid.merge_stacks(it) > 0:

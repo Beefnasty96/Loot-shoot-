@@ -220,6 +220,18 @@ func hit(shard: Object, info: Dictionary) -> void:
 		_shatter(Vector2(p.x, p.y), dir)
 
 
+## A blast close by (Explosion): it breaks, the pieces thrown away from `from`.
+func blast(from: Vector3) -> void:
+	var dir := global_position - from
+	dir = dir.normalized() if dir.length() > 0.01 else -global_basis.z
+	if not shattered:
+		_shatter(Vector2.ZERO, dir)
+	else:
+		for s in shards:
+			if is_instance_valid(s) and s.get_parent() == self:
+				_drop(s, dir, 1.0)
+
+
 func _mark(body: StaticBody3D, at: Vector2) -> void:
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()

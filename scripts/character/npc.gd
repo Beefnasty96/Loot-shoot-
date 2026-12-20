@@ -280,6 +280,25 @@ func take_hit(info: Dictionary) -> void:
 	_stagger += global_transform.basis.inverse() * flat * (push / mass) * 8.0
 
 
+## Caught in a blast (Explosion): kpa = peak overpressure where they stand, dir = away
+## from it. Lungs, ears, a concussion (DamageModel.apply_blast) and a shove that
+## staggers them, or throws the body if it kills.
+func take_blast(kpa: float, dir: Vector3) -> void:
+	var push := clampf(kpa * 0.5, 0.0, 260.0)       # N·s: ~1 m/s on a person at 150 kPa
+	if dead:
+		model.apply_ragdoll_impulse(dir * push, global_position + Vector3(0, 1.1, 0), "")
+		return
+	damage.apply_blast(kpa)
+	if damage.dead:
+		die(dir * push + Vector3.UP * push * 0.3, global_position + Vector3(0, 1.1, 0), "")
+		return
+	pain = clampf(pain + kpa / 250.0, 0.0, 1.0)
+	var mass := model.total_mass_kg()
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	_stagger += global_transform.basis.inverse() * flat * (push / mass) * 8.0
+	model.react("thorax", dir, clampf(push / 30.0, 0.1, 1.5))
+
+
 ## A round stopped by their plate: no hole, just the blow (blunt trauma, a jolt, pain)
 ## and, off steel, maybe spall in an arm or the neck.
 func _plate_hit(info: Dictionary, dir: Vector3, push: float) -> void:

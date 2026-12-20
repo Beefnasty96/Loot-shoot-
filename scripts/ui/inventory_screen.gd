@@ -540,6 +540,12 @@ func _input(event: InputEvent) -> void:
 			elif it and it.def.is_firearm():
 				_mod_gun = it
 				_relayout()
+			elif it and it.def.id == "c4_charge":
+				# Y on a C4 charge: its setting - clacker, or a 5 / 10 / 20 s timer.
+				var ts: Array = BreachCharge.TIMERS
+				var i := ts.find(int(it.get_meta("timer", 0)))
+				it.set_meta("timer", ts[(i + 1) % ts.size()])
+				_flash("C4 set to %s." % BreachCharge.mode_text(int(it.get_meta("timer", 0))))
 			else:
 				_unload_mag()
 	elif event.is_action_pressed("reload"):

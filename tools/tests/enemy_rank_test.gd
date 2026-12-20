@@ -29,7 +29,8 @@ func _plate_ids(e) -> Array:
 	if c and c.item.id.begins_with("plate_carrier"):
 		for g: InvGrid in c.grids:
 			for en: Dictionary in g.entries:
-				out.append((en.item as InvItem).def.id)
+				if (en.item as InvItem).def.is_plate():      # (pouches can hold other things: a leader's C4)
+					out.append((en.item as InvItem).def.id)
 	return out
 
 

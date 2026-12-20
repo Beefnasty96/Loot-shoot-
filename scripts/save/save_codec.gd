@@ -30,6 +30,8 @@ static func item_to(it: InvItem) -> Dictionary:
 		d.cond = snappedf(it.condition, 0.001)
 	if bool(it.get_meta("extended", false)):        # a folding stock, pulled out
 		d.ext = true
+	if int(it.get_meta("timer", 0)) > 0:             # a C4 charge's timer setting
+		d.timer = int(it.get_meta("timer", 0))
 	if not it.mods.is_empty():
 		var m := {}
 		for slot: String in it.mods:
@@ -65,6 +67,8 @@ static func item_from(d: Dictionary) -> InvItem:
 		it.condition = clampf(float(d.get("cond", 1.0)), 0.0, 1.0)
 	if d.get("ext", false):
 		it.set_meta("extended", true)
+	if int(d.get("timer", 0)) > 0:
+		it.set_meta("timer", int(d.timer))
 	var mods: Dictionary = d.get("mods", {})
 	for slot: String in mods:
 		var m := item_from(mods[slot])

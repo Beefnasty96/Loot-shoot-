@@ -325,3 +325,44 @@ gap = highpass(lowpass(n, 5000), 1800) * env(len(n), 0.0003, 0.012) * 1.2
 boom = lowpass(n, 160) * env(len(n), 0.001, 0.09) * 4.6
 tail = lowpass(noise(1.0), 1000) * env(len(n), 0.02, 0.35) * 1.0
 save("shot_357.wav", crack + blast + gap + boom + tail + ring(95, 1.0, 0.06, 1.0), 0.98)
+
+# --- C4 breaching charge: a huge, flat crack (the detonation wave), a deep thump that
+#     goes on shaking the room, a rattle of debris, and a long rumbling tail.
+n = noise(3.2)
+crack = highpass(n, 1500) * env(len(n), 0.0001, 0.012) * 3.0
+blast = lowpass(n, 700) * env(len(n), 0.0002, 0.09) * 5.0
+thump = lowpass(n, 90) * env(len(n), 0.002, 0.35) * 9.0
+rumble = lowpass(noise(3.2), 260) * env(len(n), 0.05, 1.1) * 2.2
+debris = np.zeros(len(n))
+for k in range(26):
+    at = int(SR * (0.08 + rng.uniform(0.0, 1.3)))
+    bit = mix(burst(0.03, 1200, 0.0002, 0.008), ring(rng.uniform(900, 3200), 0.05, 0.01, 0.3)) * rng.uniform(0.15, 0.6)
+    debris[at:at + len(bit)] += bit[:max(0, len(n) - at)]
+save("c4_blast.wav", crack + blast + thump + rumble + debris + ring(45, 3.2, 0.5, 2.0), 0.99)
+# The firing module's beep (a timer charge counting down) and its two-tone "armed" chirp.
+save("c4_beep.wav", pad(ring(3200, 0.09, 0.05, 1.0) * np.clip(t(0.09) / 0.004, 0, 1), 0.12), 0.45)
+save("c4_arm.wav", pad(np.concatenate([ring(2400, 0.07, 0.04, 1.0), ring(3600, 0.09, 0.05, 1.0)]), 0.2), 0.4)
+# The clacker: the lever squeezed home - a dry plastic snap and the spring.
+snap = mix(burst(0.015, 1500, 0.0001, 0.004) * 1.2, ring(1900, 0.05, 0.012, 0.4), ring(5200, 0.03, 0.006, 0.2))
+save("clacker_click.wav", pad(snap, 0.1), 0.7)
+# A wood door giving way: a splitting crack, the panel tearing, pieces clattering down.
+n = noise(1.4)
+split = highpass(n, 900) * env(len(n), 0.0003, 0.03) * 2.0
+tear = lowpass(n, 1800) * env(len(n), 0.01, 0.18) * 1.6
+thud = lowpass(n, 160) * env(len(n), 0.003, 0.12) * 2.5
+clatter = np.zeros(len(n))
+for k in range(12):
+    at = int(SR * (0.15 + rng.uniform(0.0, 0.9)))
+    bit = mix(burst(0.02, 600, 0.0002, 0.01), ring(rng.uniform(300, 900), 0.06, 0.02, 0.4)) * rng.uniform(0.3, 0.8)
+    clatter[at:at + len(bit)] += bit[:max(0, len(n) - at)]
+save("door_break.wav", split + tear + thud + clatter, 0.9)
+# A steel door torn off its hinges: a bang and a long metal clang as it lands.
+n = noise(1.8)
+bang = lowpass(n, 1200) * env(len(n), 0.0005, 0.05) * 2.5
+clang = mix(ring(310, 1.8, 0.5, 0.8), ring(740, 1.4, 0.35, 0.5), ring(1530, 1.0, 0.2, 0.3))
+land = np.roll(pad(mix(burst(0.04, 400, 0.0005, 0.03) * 1.5, ring(220, 0.5, 0.15, 0.7)), 1.8), int(SR * 0.55))
+save("door_break_steel.wav", bang + clang + land[:len(n)], 0.9)
+# Ringing ears: a pure high tone with a slight beat, for after a blast (faded in game).
+tt = t(6.0)
+tone = np.sin(2 * np.pi * 4100 * tt) * 0.7 + np.sin(2 * np.pi * 4113 * tt) * 0.3
+save("ear_ring.wav", tone * np.clip(tt / 0.05, 0, 1), 0.35)

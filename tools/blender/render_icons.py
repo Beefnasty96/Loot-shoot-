@@ -611,6 +611,19 @@ def r700():
     frame_and_render(sc, meshes, (1, 0.0, 0.05), (6, 2), os.path.join(OUT, "r700.png"))
 
 
+def c4():
+    """The C4 breaching charge (1x2), face on with a little turn (c4_build.py)."""
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "c4", "c4_charge.glb"))
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    frame_and_render(sc, meshes, (0.35, -1.0, 0.2), (1, 2), os.path.join(OUT, "c4_charge.png"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "gear":
         os.makedirs(OUT, exist_ok=True)
@@ -655,6 +668,8 @@ if __name__ == "__main__":
         m16a2()
     elif len(sys.argv) > 2 and sys.argv[2] == "benelli":
         benelli()
+    elif len(sys.argv) > 2 and sys.argv[2] == "c4":
+        c4()
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":
         mac10()
         parts(MAC10PARTS)

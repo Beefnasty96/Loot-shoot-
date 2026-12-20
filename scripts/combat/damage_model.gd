@@ -147,6 +147,38 @@ func plate_effects(info: Dictionary) -> void:
 		apply(sp.zone, sp.damage)
 
 
+## A blast wave: peak overpressure in kPa (Explosion). No holes - the pressure itself:
+## ~35 kPa bursts eardrums, from ~70 the lungs bruise (blast lung: from ~140 one
+## lung, ~200 both, so breathing suffers), a concussion past ~180, the limbs thrown
+## about past ~120. Around 300 kPa it's usually fatal (the short pulse of a small
+## breaching charge; long pulses from big bombs kill at less).
+func apply_blast(kpa: float) -> void:
+	if kpa < 20.0:
+		return
+	if kpa >= 35.0 and not ("ruptured eardrums" in injuries):
+		injuries.append("ruptured eardrums")
+	if kpa >= 140.0:
+		lungs_hit["lung_l"] = true
+		if kpa >= 200.0:
+			lungs_hit["lung_r"] = true
+		if not ("blast lung" in injuries):
+			injuries.append("blast lung")
+	if kpa >= 180.0 and not ("concussion" in injuries):
+		injuries.append("concussion")
+	var was_dead := dead
+	if kpa >= 70.0:
+		apply("thorax", (kpa - 70.0) * 0.38)
+	if kpa >= 100.0:
+		apply("stomach", (kpa - 100.0) * 0.2)
+	if kpa >= 120.0:
+		for z in ["arm_l", "arm_r", "leg_l", "leg_r"]:
+			apply(z, (kpa - 120.0) * 0.15)
+	if kpa >= 180.0:
+		apply("head", (kpa - 180.0) * 0.12)
+	if dead and not was_dead:
+		cause = "blast"
+
+
 ## Skin-surface blood supply for cuts (slashes bleed from skin and muscle, not deep organs).
 const SKIN_VASCULAR := {head = 1.7, thorax = 0.8, stomach = 0.8, arm_l = 1.0, arm_r = 1.0, leg_l = 0.9, leg_r = 0.9}
 ## Chance per cm of cut depth (slash, at 2 cm) that a slash opens a vessel: throat, wrists, inner thigh.
