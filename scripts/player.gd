@@ -73,6 +73,7 @@ var viewmodel: Viewmodel:
 var knife: Knife
 var detonator: Detonator              ## The clacker, in your hands while C4 of yours waits on it.
 var _clacker_grip: Node3D
+var keyhole: Keyhole                  ## Peeking through a door's keyhole (crouched, L2 at the door).
 var grenade: GrenadeHand              ## An M67 in your hand (Y, when you carry one).
 var _grenade_grip: Node3D
 var vitals: Vitals
@@ -183,6 +184,9 @@ func _build() -> void:
 	detonator.player = self
 	add_child(detonator)
 	_clacker_grip = detonator.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
+	keyhole = Keyhole.new()
+	keyhole.player = self
+	add_child(keyhole)
 	grenade = GrenadeHand.new()
 	grenade.player = self
 	add_child(grenade)
@@ -290,6 +294,11 @@ func own_charge_on(door: Door) -> BreachCharge:
 func charge_prompt(door: Door) -> String:
 	if vitals == null or vitals.dead:
 		return ""
+	var peek := "     L2: peek through the keyhole" if keyhole and keyhole.can_peek(door) else ""
+	return (_c4_prompt(door) + peek).strip_edges()
+
+
+func _c4_prompt(door: Door) -> String:
 	var mine := own_charge_on(door)
 	if _place_door == door and _place_hold > 0.15:
 		return "%s C4... %d%%" % ["Taking back" if mine else "Placing", roundi(clampf(_place_hold / PLACE_TIME, 0.0, 1.0) * 100.0)]
@@ -423,6 +432,8 @@ func _on_weapon_changed(slot: String) -> void:
 
 ## Free to shoot/swing: not in a menu, not treating yourself, not dead.
 func can_act() -> bool:
+	if keyhole and keyhole.active:
+		return false
 	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null and not (vault and vault.active)
 
 
@@ -664,7 +675,7 @@ func _same_floor(node: Node3D) -> bool:
 
 
 func _move_input() -> Vector2:
-	if ui_locked:
+	if ui_locked or (keyhole and keyhole.active):
 		return Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
@@ -676,6 +687,9 @@ func add_recoil(pitch_deg: float, yaw_deg: float) -> void:
 
 
 func _turn(yaw_deg: float, pitch_deg: float) -> void:
+	if keyhole and keyhole.active:
+		keyhole.look(yaw_deg, pitch_deg)     # your eye moves about the keyhole instead
+		return
 	rotate_y(deg_to_rad(yaw_deg))
 	pitch = clampf(pitch + pitch_deg, -85.0, 85.0)
 
@@ -741,7 +755,10 @@ func _process(delta: float) -> void:
 		_recoil_recover -= settle
 
 	var was_aiming := aiming
-	aiming = Input.is_action_pressed("aim") and not ui_locked
+	# Crouched at a closed door you're looking at, L2 puts your eye to its keyhole instead.
+	if Input.is_action_just_pressed("aim") and not ui_locked and keyhole.can_peek(interact_target()):
+		keyhole.start(interact_target() as Door)
+	aiming = Input.is_action_pressed("aim") and not ui_locked and not keyhole.active
 	if aiming != was_aiming:
 		if aiming:
 			sprinting = false
