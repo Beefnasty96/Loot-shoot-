@@ -58,7 +58,8 @@ func _process(_d: float) -> bool:
 			quit(1)
 			return true
 		# Somebody else's bullet: no hit camera.
-		shoot(Vector3(-0.1, 1.38, 0.0), "9_1_fmj124", RID())
+		# (In the thigh: one in the chest has them clutch it, an arm across where the next one goes.)
+		shoot(Vector3(-0.11, 0.70, 0.0), "9_1_fmj124", RID())
 		wait = f + 30
 		step = 1
 	elif step == 1 and f >= wait:
