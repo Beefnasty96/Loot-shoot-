@@ -246,6 +246,8 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 	crng.seed = hash(str(rng.state) + "c4")
 	if crng.randf() < 0.08:
 		c.add(InvItem.create("c4_charge"))
+	if crng.randf() < 0.08:
+		c.add(InvItem.create("m67"))
 
 
 ## Everyone's down (dead or can't fight back).

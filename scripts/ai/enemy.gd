@@ -181,6 +181,10 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 			for i in crng.randi_range(1, 2):
 				if not model.equipment.store(InvItem.create("c4_charge")):
 					break
+		if crng.randf() < 0.5:
+			for i in crng.randi_range(1, 2):
+				if not model.equipment.store(InvItem.create("m67")):
+					break
 
 
 ## Give them a gun. `with`: "pistol" (a sidearm), "gun" (anything: EnemyArms.roll) or a

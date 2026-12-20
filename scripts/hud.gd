@@ -523,6 +523,11 @@ func _process(_delta: float) -> void:
 		_ammo_big.text = "UNARMED"
 		_ammo_info.text = "Put a weapon in your holster or sheath (inventory)."
 		_mag_check.text = ""
+	elif player.active_weapon == "grenade":
+		var n: int = player.grenade.count()
+		_ammo_big.text = "M67 x%d" % n
+		_ammo_info.text = "Hold R2: pull pin\nLet go: throw (hold L2: underhand)"
+		_mag_check.text = "PIN OUT" if player.grenade.phase == GrenadeHand.Phase.READY else ""
 	elif player.active_weapon == "detonator":
 		_ammo_big.text = "CLACKER"
 		var n: int = player.detonator.charges().size()
