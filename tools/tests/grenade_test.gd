@@ -97,6 +97,7 @@ func _process(_d: float) -> bool:
 				break
 		g.global_position = spot
 		g.linear_velocity = Vector3.ZERO
+		g.freeze = true                  # stays put where the hostile can see it (no rolling behind something)
 		g.fuse = maxf(g.fuse, 0.5)
 		t_left = g.fuse
 		check(t_left > 3.0 and t_left < 5.0, "the fuse burns 4-5 s from the throw (%.2f s left)" % t_left)
