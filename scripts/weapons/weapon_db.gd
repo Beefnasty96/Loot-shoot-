@@ -480,6 +480,30 @@ const WEAPONS := {
 			magazine = {accepts = ["ump_45"], magazine = true},
 		},
 	},
+	"mp40": {
+		name = "MP40", kind = "smg", slot = "primary", caliber = "9x19mm", action = "auto", modes = ["auto"], rpm = 550,
+		barrel_in = 9.87, weight = 3.57, size = Vector2i(4, 2), ergo = 48, recoil = 0.6, moa = 4.5,
+		scene = "res://assets/weapons/mp40/mp40.glb", sound = "shot_9mm", value = 1900,
+		description = "The German 9mm submachine gun of 1940: steel tube receiver, bakelite frame and grip, fires from an open bolt a slow, steady 550 rounds a minute - full auto only. 32-round stick magazine, 9.9 in barrel with a rest hook under it, hooded front post and a flip rear sight. The stock folds under: open the gun (Y) and press Y on the stock. 8.75 lb empty.",
+		rig = {
+			# open_bolt: the bolt rests back (cocked) and runs forward to fire.
+			anim = "rifle", open_bolt = true, travel = 0.095, cycle = 0.109, reload = 2.6, reload_empty = 3.3, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.3, zero_m = 91.44, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.1,
+			recoil_k = 0.3, view_kick = 0.08, bloom = 0.17, sight_hold = 0.06, hip_spread = 1.2, auto_climb = 0.5,
+			view = {
+				# Stock folded: held out, the eye 14 in behind the rear notch (6 in behind the hinge plate).
+				hip = Vector3(0.1, -0.13, -0.38), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0291, -0.5492), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 4.0,
+				arms = "res://assets/viewmodels/arms/arms_mp40.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.14), right = Vector3(0.018, -0.07, 0.17), left = Vector3(-0.03, -0.05, -0.05)},
+		},
+		slots = {
+			stock = {accepts = ["stock_mp40"], default = "stock_mp40"},
+			magazine = {accepts = ["mp40_9mm"], magazine = true},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -700,6 +724,14 @@ const PARTS := {
 			# Shouldered: the eye 3.5 in behind the aperture.
 			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0621, -0.267),
 			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
+	# --- MP40: the underfolding stock is a piece of its own model (StockFolded / StockOut).
+	"stock_mp40": {name = "MP40 folding stock", type = "stock_mp40", weight = 0.4, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 160,
+		description = "Two steel arms on a hinge at the back of the frame and a curved butt plate. Folded under, the gun is 25 in; out (Y on it in the gun's parts) it's 33 in and on your shoulder: much less kick and climb, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.3, ergo = -2, size_add = Vector2i(1, 0), view = {
+			# Shouldered: the eye on the stock arms, 9.5 in behind the rear notch, 2 in behind the hinge plate.
+			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0291, -0.4292),
+			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.0}}},
 	"supp_ump45": {name = "UMP45 suppressor", type = "muzzle_ump", field = true, weight = 0.42, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
 		loudness = 0.25, recoil = -0.1, ergo = -6, length = 0.19, flash = false, sound = "shot_45_supp", on_mount = true,
 		scene = "res://assets/weapons/parts/supp_ump45.glb", value = 850,
@@ -713,7 +745,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "m14_762": ".308 Win", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -951,6 +983,15 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			gun.mods.mount = mnt
 		if rng.randf() < 0.05:
 			gun.mods.muzzle = InvItem.create("supp_762")
+		return gun
+	if roll >= 0.11 and roll < 0.15:
+		# An MP40, stock out (as most are found) or folded; the same draws as the MP5 below.
+		var nines40 := AmmoDB.all_for("9x19mm")
+		gun = InvItem.mp40(nines40[rng.randi() % nines40.size()], rng.randi_range(0, 32), rng.randf() < 0.5)
+		if rng.randf() < 0.3:
+			(gun.mods.stock as InvItem).set_meta("extended", false)
+		for i in 3:
+			rng.randf()
 		return gun
 	if roll >= 0.21 and roll < 0.25:
 		# A Thompson, drum-less: a 30-round stick, bolt back or not.

@@ -371,6 +371,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | Benelli M4 Super 90 (12 gauge) | Primary slot. Gas-operated semi-auto, the bolt cycles itself, 7+1 tube, ghost-ring rear sight and post, Picatinny rail for an optic, pistol grip, telescoping stock | `assets/weapons/benelli/benelli.glb` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
+| MP40 (9x19mm) | Primary slot. Full auto only (550 rpm), open bolt, 32-round stick, hooded post + flip notch, underfolding stock, bakelite frame and grip | `assets/weapons/mp40/mp40.glb` |
 | Thompson M1A1 (.45 ACP) | Primary slot. Semi / full auto (700 rpm), open bolt, 30-round stick (a 20-round one fits), hooded peep + post, wood stock / grip / forend | `assets/weapons/thompson/thompson.glb` |
 | M14 (7.62x51 NATO) | Primary slot. Semi / full auto (700 rpm), 20+1, aperture + post, walnut stock, no rail | `assets/weapons/m14/m14.glb` |
 | Steyr AUG A1 (5.56 NATO) | Primary slot. Bullpup, semi / full auto (680 rpm), built-in 1.5x scope (ring reticle), own 30/42-round magazines, folding front grip | `assets/weapons/aug/aug.glb` |
@@ -450,6 +451,15 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a Thompson, bolt back, on the gun bench; the supply crate has loaded and empty sticks.
 - **Loot:** about 1 long gun in 25 in mission caches is a Thompson with .45. The pawn shop stocks its magazines. Enemies can carry it (it joins the SMG share).
 - **The model:** built by `tools/blender/thompson_build.py`, traced from your side photo (the gun's right side) at 0.8575 mm per pixel (32 in overall, 10.5 in barrel): wood stock with its butt plate and sling loop, raked wood pistol grip, straight wood forend with its side grooves and swivel, the black receiver with the cocking slot and ejection port, a round trigger guard.
+
+**MP40 (9x19mm submachine gun):** 9.9 in barrel, 24.8 in overall with the stock folded and 32.8 in with it out, 8.75 lb empty, 32 + 1.
+- **Fires from an open bolt:** the bolt rests back, cocked. Full auto only, a slow, steady 550 rpm: about 9 rounds a second. It stays forward when the stick runs dry (charge it after the reload).
+- **Underfolding stock:** open the gun (Y) and press Y on the stock to fold it under or pull it out. Out, it's on your shoulder: much less kick and climb, but the gun takes a square more. Folded, you hold it out in front of you.
+- **Sights:** a post in a round hood at the front, a flip notch at the back (the 100 m leaf up, the 200 m leaf folded), 16.1 in apart. You aim through the real geometry, at 1.5x, no overlay. No rails: no optics.
+- **Magazines:** 32-round steel sticks (1x2). Reload with X. The support hand holds the magazine housing.
+- **At the range:** an MP40, bolt back, stock out, on the gun bench; the supply crate has two loaded sticks and an empty.
+- **Loot:** about 1 long gun in 25 in mission caches is an MP40 with 9mm, some with the stock folded. The pawn shop stocks its magazines. Enemies can carry it (it joins the SMG share).
+- **The model:** built by `tools/blender/mp40_build.py`, traced from your side photo (the gun's left side, stock folded) at 0.428 mm per pixel (630 mm folded, 251 mm barrel): the knurled muzzle nut, the hooded front post, the barrel rest under the barrel, the hex barrel nut, the receiver tube with the bolt slot and safety notch on the left, the ribbed magazine housing, the bakelite frame and grip, the hinge plate with its sling slot, and the stock both ways.
 
 **HK MP5A4 (our first submachine gun):** 8.86 in barrel, fixed stock, 26.8 in overall, 5.6 lb, 30 + 1 in 9x19mm.
 - **Selector:** hold Y to go SEMI -> BURST -> AUTO. On BURST, one pull fires three rounds at 800 rpm. Let go early and it stops.
@@ -574,6 +584,9 @@ python3 tools/blender/ump45_build.py assets/weapons/ump45              # UMP45 +
 python3 tools/blender/ump45_parts_build.py .                           # UMP45 suppressor, vertical foregrip
 python3 tools/blender/arms_build.py assets/viewmodels/arms ump45      # arms holding the UMP45 (ump45_vfg: on the foregrip)
 python3 tools/blender/render_icons.py . ump45                          # UMP45, magazine, stock and part icons
+python3 tools/blender/mp40_build.py assets/weapons/mp40              # MP40 (StockFolded / StockOut) + its 32-round magazine (+ mp40_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms mp40       # arms holding the MP40
+python3 tools/blender/render_icons.py . mp40                          # MP40, magazine and stock icons
 python3 tools/blender/thompson_build.py assets/weapons/thompson      # Thompson M1A1 + its 30- and 20-round magazines (+ thompson_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms thompson   # arms holding the Thompson
 python3 tools/blender/render_icons.py . thompson                      # Thompson and magazine icons
@@ -659,6 +672,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm 
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/mp40_test.gd  # MP40: 9mm, 9.9 in, 4 kg, open bolt, AUTO 550 rpm, 32-round stick, underfolding stock, notch/post aim at 1.5x both ways, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45, 10.5 in, 4.7 kg, open bolt, SEMI/AUTO 700 rpm, 30/20-round sticks, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
