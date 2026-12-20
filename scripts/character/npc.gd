@@ -27,18 +27,23 @@ extends CharacterBody3D
 
 const HITBOXES := [
 	# zone, bone, centre (rest pose, rig space: +Z forward, +X = their left), size, gel factor
+	# Sized to the body mesh's cross-sections (tools/blender/check_hitboxes.py), so a shot
+	# through the outline hits. They don't overlap (each box traces the organs on its own chord).
 	["head", "Head", Vector3(0, 1.70, 0.04), Vector3(0.17, 0.25, 0.22), 1.3],
-	["thorax", "UpperChest", Vector3(0, 1.33, 0.0), Vector3(0.36, 0.30, 0.25), 1.1],
-	["stomach", "Spine", Vector3(0, 1.08, 0.0), Vector3(0.32, 0.24, 0.22), 1.0],
-	["stomach", "Hips", Vector3(0, 0.92, 0.0), Vector3(0.34, 0.14, 0.22), 1.0],
-	["arm_l", "LeftUpperArm", Vector3(0.30, 1.43, 0.0), Vector3(0.27, 0.10, 0.10), 1.0],
-	["arm_l", "LeftLowerArm", Vector3(0.57, 1.415, 0.0), Vector3(0.26, 0.08, 0.08), 1.0],
-	["arm_r", "RightUpperArm", Vector3(-0.30, 1.43, 0.0), Vector3(0.27, 0.10, 0.10), 1.0],
-	["arm_r", "RightLowerArm", Vector3(-0.57, 1.415, 0.0), Vector3(0.26, 0.08, 0.08), 1.0],
-	["leg_l", "LeftUpperLeg", Vector3(0.12, 0.715, 0.0), Vector3(0.15, 0.43, 0.17), 1.0],
-	["leg_l", "LeftLowerLeg", Vector3(0.165, 0.29, 0.0), Vector3(0.12, 0.42, 0.13), 1.0],
-	["leg_r", "RightUpperLeg", Vector3(-0.12, 0.715, 0.0), Vector3(0.15, 0.43, 0.17), 1.0],
-	["leg_r", "RightLowerLeg", Vector3(-0.165, 0.29, 0.0), Vector3(0.12, 0.42, 0.13), 1.0],
+	["thorax", "UpperChest", Vector3(0, 1.33, -0.005), Vector3(0.36, 0.30, 0.285), 1.1],
+	["head", "Neck", Vector3(0, 1.5275, -0.005), Vector3(0.16, 0.095, 0.185), 1.0],   # throat: cord, carotids
+	["thorax", "UpperChest", Vector3(0.14, 1.5025, -0.01), Vector3(0.12, 0.045, 0.17), 1.0],    # tops of the shoulders
+	["thorax", "UpperChest", Vector3(-0.14, 1.5025, -0.01), Vector3(0.12, 0.045, 0.17), 1.0],
+	["stomach", "Spine", Vector3(0, 1.08, 0.012), Vector3(0.32, 0.24, 0.255), 1.0],
+	["stomach", "Hips", Vector3(0, 0.92, 0.008), Vector3(0.40, 0.14, 0.26), 1.0],
+	["arm_l", "LeftUpperArm", Vector3(0.30, 1.42, -0.014), Vector3(0.27, 0.16, 0.15), 1.0],
+	["arm_l", "LeftLowerArm", Vector3(0.57, 1.42, -0.003), Vector3(0.26, 0.10, 0.095), 1.0],
+	["arm_r", "RightUpperArm", Vector3(-0.30, 1.42, -0.014), Vector3(0.27, 0.16, 0.15), 1.0],
+	["arm_r", "RightLowerArm", Vector3(-0.57, 1.42, -0.003), Vector3(0.26, 0.10, 0.095), 1.0],
+	["leg_l", "LeftUpperLeg", Vector3(0.115, 0.715, 0.005), Vector3(0.19, 0.43, 0.20), 1.0],
+	["leg_l", "LeftLowerLeg", Vector3(0.165, 0.29, -0.022), Vector3(0.14, 0.42, 0.15), 1.0],
+	["leg_r", "RightUpperLeg", Vector3(-0.115, 0.715, 0.005), Vector3(0.19, 0.43, 0.20), 1.0],
+	["leg_r", "RightLowerLeg", Vector3(-0.165, 0.29, -0.022), Vector3(0.14, 0.42, 0.15), 1.0],
 	["leg_l", "LeftFoot", Vector3(0.187, 0.04, 0.05), Vector3(0.10, 0.08, 0.26), 1.0],
 	["leg_r", "RightFoot", Vector3(-0.187, 0.04, 0.05), Vector3(0.10, 0.08, 0.26), 1.0],
 ]
