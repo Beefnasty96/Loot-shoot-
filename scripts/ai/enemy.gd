@@ -74,6 +74,27 @@ var _squeeze_len := 2              ## How many this squeeze will be.
 var _prof := {}                    ## How they handle the gun (EnemyArms.profile).
 var _flinch := 0.0
 var stunned := 0.0                 ## Seconds still dazed by a blast: no shooting or swinging.
+
+# Grenades. They run from any live one they see land near (or hear clunk close by), to a
+# spot out of its line of sight, and they throw their own - sparingly: only at someone
+# who's gone to ground (unseen 3+ s at 7-22 m), with no friend near the spot, a clear
+# arc, nobody else's grenade still live, at least 25 s since their own last throw and
+# 15 s since anyone's, and then only a 25% chance a second.
+const FRAG_CHANCE := {thug = 0.05, regular = 0.15, veteran = 0.35, leader = 0.0}
+const THROW_MIN := 7.0
+const THROW_MAX := 22.0
+const OWN_COOLDOWN := 25.0
+const SQUAD_COOLDOWN := 15.0
+const THROW_WINDUP := 0.9            ## stop, face, arm back... (released at 0.55)
+static var _squad_last_throw := -1000.0 ## Seconds (engine clock) of the last enemy throw.
+var throws := 0                      ## How many they've thrown (tests).
+var _throw_cd := 0.0                 ## Seconds before they'd think of another.
+var _throwing := -1.0                ## Seconds into a throw (-1: not throwing).
+var _throw_vel := Vector3.ZERO
+var _unseen := 0.0                   ## Seconds since they last saw the target.
+var dodging: Node3D = null           ## The live grenade they're running from.
+var _dodge_to := Vector3.INF
+var _dodge_react := 0.0
 var _think := randf() * 0.1     ## Spread everyone's thinking over different frames.
 var _state_t := 0.0
 var _patrol_i := 0
@@ -153,6 +174,11 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 		var path := "res://assets/audio/knife_swish.wav"
 		if ResourceLoader.exists(path):
 			_audio.stream = load(path)
+	# Some carry a frag: a few thugs, more regulars, a third of veterans (leaders: promote).
+	var grng := RandomNumberGenerator.new()
+	grng.seed = hash(str(rng.state) + "frag")
+	if grng.randf() < float(FRAG_CHANCE.get(rank, 0.0)):
+		model.equipment.store(InvItem.create("m67"))
 	if patrol.size() > 0:
 		state = State.PATROL
 
@@ -255,6 +281,9 @@ func _physics_process(delta: float) -> void:
 	stunned = maxf(0.0, stunned - delta)
 	_suppressed = maxf(0.0, _suppressed - delta)
 	_melee_t = maxf(0.0, _melee_t - delta)
+	_throw_cd = maxf(0.0, _throw_cd - delta)
+	_dodge_react = maxf(0.0, _dodge_react - delta)
+	_unseen = 0.0 if can_see_target else _unseen + delta
 	_think -= delta
 	if _think <= 0.0:
 		_think = 0.1
@@ -262,6 +291,7 @@ func _physics_process(delta: float) -> void:
 		_mobility = damage.mobility()
 		_cant_move = downed() or incapacitated()
 		_perceive(0.1)
+		_watch_grenades()
 		_decide()
 	_act(delta)
 	_move(delta)
@@ -529,6 +559,13 @@ func _act(delta: float) -> void:
 			_finish_reload()
 	if _ladder:
 		return
+	if _throwing >= 0.0:
+		_throw_step(delta)
+		return
+	if _dodge_active():
+		return                           # running, not shooting
+	if state == State.COMBAT or state == State.COVER:
+		_maybe_throw()
 	if state != State.COMBAT and state != State.COVER:
 		return
 	if incapacitated() or _target_dead():
@@ -747,7 +784,20 @@ func _move(delta: float) -> void:
 	var want := Vector3.ZERO
 	var speed := 0.0
 	var moving := true
-	match state:
+	var st: int = state
+	if _dodge_active() and _dodge_react > 0.0:
+		st = -1                          # that split second of "is that a...": frozen
+		moving = false
+	elif _dodge_active():
+		st = -1                          # running from a grenade overrides the rest
+		_go(_dodge_to, 0.4)
+		speed = RUN
+		if _arrived(_dodge_to, 0.6):
+			moving = false
+	elif _throwing >= 0.0:
+		st = -1
+		moving = false
+	match st:
 		State.IDLE, State.SUSPICIOUS:
 			moving = false
 			if state == State.IDLE and global_position.distance_to(post) > 0.8:
@@ -919,6 +969,198 @@ func _find_cover() -> Vector3:
 			best_d = d
 			best = cand
 	return best
+
+
+# ------------------------------------------------------------------ grenades
+
+## A live grenade they can see within 9 m (or hear clunk within 5): run.
+func _watch_grenades() -> void:
+	if dodging != null and (not is_instance_valid(dodging) or dodging.get("gone")):
+		dodging = null
+		_dodge_to = Vector3.INF
+	if dodging != null or _cant_move:
+		return
+	var eye := _eye_pos()
+	var fwd := -global_transform.basis.z
+	for n in get_tree().get_nodes_in_group("grenade"):
+		var g := n as Node3D
+		if g == null or g.get("gone"):
+			continue
+		var to := g.global_position - eye
+		var d := to.length()
+		if d > 9.0:
+			continue
+		var heard := d < 5.0 and (g as RigidBody3D).linear_velocity.length() > 0.5
+		var seen := (fwd.dot(to.normalized()) > VIEW_COS_ALERT or d < 2.0) and _clear(eye, g.global_position + Vector3(0, 0.05, 0))
+		if not (seen or heard):
+			continue
+		dodging = g
+		# A beat to take it in (quicker for the good ones), then away.
+		_dodge_react = _rng.randf_range(0.2, 0.5) * float(EnemyRank.info(rank).react)
+		_dodge_to = _flee_point(g.global_position)
+		var thrower: Variant = g.get("thrower")
+		if thrower is Node3D and thrower == target:
+			_notice(target.global_position, 0.6)
+		if state in [State.IDLE, State.PATROL, State.SUSPICIOUS]:
+			_set_state(State.COMBAT if awareness >= 1.0 else State.SUSPICIOUS)
+		return
+
+
+func _dodge_active() -> bool:
+	if dodging == null:
+		return false
+	if not is_instance_valid(dodging) or dodging.get("gone"):
+		dodging = null
+		return false
+	if _dodge_react > 0.0:
+		return true                      # frozen a moment (no shooting either)
+	return _dodge_to != Vector3.INF
+
+
+## Somewhere to run: on the navmesh, 7+ m from the grenade in the open or 3+ behind a
+## wall (best), the farther from it the better, the nearer to them the better; failing
+## that, straight away from it.
+func _flee_point(from: Vector3) -> Vector3:
+	var map := get_world_3d().navigation_map
+	var best := Vector3.INF
+	var best_s := INF
+	var away := global_position - from
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.05 else -global_transform.basis.z
+	for i in 24:
+		var ang := TAU * i / 24.0 + _rng.randf() * 0.3
+		var r := _rng.randf_range(3.0, 12.0)
+		var cand := NavigationServer3D.map_get_closest_point(map, global_position + Vector3(cos(ang) * r, 0, sin(ang) * r))
+		var gd := cand.distance_to(from)
+		var hidden := not _clear(cand + Vector3(0, 0.6, 0), from + Vector3(0, 0.1, 0))
+		if gd < (3.0 if hidden else 7.0):
+			continue                     # in the open it has to be well clear; behind a wall, nearer will do
+		var s := cand.distance_to(global_position) * 0.6 - minf(gd, 15.0) - (6.0 if hidden else 0.0)
+		if Vector3(cand.x - global_position.x, 0, cand.z - global_position.z).normalized().dot(away) < -0.2:
+			s += 6.0                     # not past the thing
+		if s < best_s:
+			best_s = s
+			best = cand
+	if best == Vector3.INF:
+		best = NavigationServer3D.map_get_closest_point(map, global_position + away * 8.0)
+	return best
+
+
+## Lob one? Only when it makes sense and not often (see the consts).
+func _maybe_throw() -> void:
+	if _throw_cd > 0.0 or stunned > 0.0 or _flinch > 0.0 or reloading > 0.0 or incapacitated() or weapon == "knife":
+		return
+	if _unseen < 3.0 or last_known == Vector3.INF or awareness < 0.6:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _squad_last_throw < SQUAD_COOLDOWN:
+		return
+	var d := global_position.distance_to(last_known)
+	if d < THROW_MIN or d > THROW_MAX:
+		return
+	if _rng.randf() > 0.025:             # checked 10x a second: ~25% a second once it's all true
+		return
+	_throw_cd = 4.0                      # (looked; don't keep re-checking the expensive bits)
+	if _find_grenade().is_empty():
+		_throw_cd = INF
+		return
+	for n in get_tree().get_nodes_in_group("grenade"):
+		if n.get("thrower") is Node and n.get("thrower") != target and not n.get("gone"):
+			return                       # someone's is still live: wait
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Node3D
+		if e != self and not e.get("dead") and e.global_position.distance_to(last_known) < 6.0:
+			return                       # a friend's too close to where it'd land
+	var v := _solve_throw(last_known)
+	if v == Vector3.ZERO:
+		return
+	_throw_vel = v
+	_throwing = 0.0
+	_squad_last_throw = now
+	_face(last_known)
+
+
+func _find_grenade() -> Dictionary:
+	for g: InvGrid in model.equipment.grids(true):
+		for e: Dictionary in g.entries:
+			if (e.item as InvItem).def.id == "m67":
+				return {item = e.item, grid = g}
+	return {}
+
+
+## Launch velocity to land at `at` (a little off, by how good they are), lofted 35° or
+## 55° (over cover), within 17 m/s and with the arc clear of walls. ZERO if there's none.
+func _solve_throw(at: Vector3) -> Vector3:
+	var miss := global_position.distance_to(at) * 0.07 * float(EnemyRank.info(rank).aim)
+	var aim_at := at + Vector3(_rng.randf_range(-miss, miss), 0.0, _rng.randf_range(-miss, miss))
+	var from := _hand_pos()
+	var d := aim_at - from
+	var flat := Vector3(d.x, 0.0, d.z)
+	var r := flat.length()
+	var h := d.y
+	var g := _gravity
+	for deg in [35.0, 55.0]:
+		var th := deg_to_rad(deg)
+		var denom := 2.0 * cos(th) * cos(th) * (r * tan(th) - h)
+		if denom <= 0.0:
+			continue
+		var v2 := g * r * r / denom
+		if v2 <= 0.0 or v2 > 17.0 * 17.0:
+			continue
+		var v := sqrt(v2)
+		var vel := flat.normalized() * v * cos(th) + Vector3.UP * v * sin(th)
+		if _arc_clear(from, vel, r / (v * cos(th))):
+			return vel
+	return Vector3.ZERO
+
+
+func _arc_clear(from: Vector3, vel: Vector3, t_end: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	var prev := from
+	var ex: Array[RID] = [get_rid()]
+	ex.append_array(_hostile_rids)
+	for i in range(1, 11):
+		var t := t_end * float(i) / 10.0 * 0.92          # stop short of the landing itself
+		var pt := from + vel * t + Vector3.DOWN * 0.5 * _gravity * t * t
+		var q := PhysicsRayQueryParameters3D.create(prev, pt, 1 | 32, ex)
+		if not space.intersect_ray(q).is_empty():
+			return false
+		prev = pt
+	return true
+
+
+func _hand_pos() -> Vector3:
+	return global_position + Vector3(0, EYE + 0.15, 0) - global_transform.basis.z * 0.3 + global_transform.basis.x * 0.2
+
+
+## The throw: stop, face, arm back, let go at 0.55 s (spoon off, the item spent), then
+## off to cover.
+func _throw_step(delta: float) -> void:
+	var was := _throwing
+	_throwing += delta
+	_aim_pitch = 0.6
+	if was < 0.55 and _throwing >= 0.55:
+		var found := _find_grenade()
+		if not found.is_empty():
+			(found.grid as InvGrid).remove(found.item)
+			var root := get_tree().current_scene if get_tree().current_scene else get_parent()
+			ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
+			throws += 1
+			_play_swish()
+	if _throwing >= THROW_WINDUP:
+		_throwing = -1.0
+		_throw_cd = OWN_COOLDOWN
+		_set_state(State.COVER)
+
+
+func _play_swish() -> void:
+	var path := "res://assets/audio/knife_swish.wav"
+	if ResourceLoader.exists(path):
+		var ap := AudioStreamPlayer3D.new()
+		ap.stream = load(path)
+		add_child(ap)
+		ap.finished.connect(ap.queue_free)
+		ap.play()
 
 
 # ------------------------------------------------------------------ death

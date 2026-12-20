@@ -641,6 +641,7 @@ godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A picks what
 godot --headless --fixed-fps 60 -s tools/tests/door_break_test.gd  # doors give way to a lot of gunfire (hollow ~30 rounds of 9 mm, solid ~45 of 5.56), steel only to a charge on it; blast curve
 godot --headless --fixed-fps 60 -s tools/tests/c4_test.gd          # C4: hold A to place / take back, the clacker fires it, the hostile behind the door is down, a 5 s timer charge, settings save
 godot --headless --fixed-fps 60 -s tools/tests/grenade_test.gd     # M67: Y, hold R2 pin out, let go throws; 4-5 s fuse; fragments hit a hostile 3 m off; ~25 m aimed 30° up; dropped live if you go down
+godot --headless --fixed-fps 60 -s tools/tests/enemy_grenade_test.gd # enemies run from a live grenade (out of sight or well clear), lob one where they last saw you, and not again soon (cooldowns)
 godot --headless --fixed-fps 60 -s tools/tests/ragdoll_test.gd    # body + gear mass, flinch, FMJ vs JHP push, ragdolls settle, corpses take hits
 godot --headless --fixed-fps 60 -s tools/tests/blood_test.gd      # wound bleed rates, arterial bleeds, clotting, bleeding out, blood decals
 godot --headless --fixed-fps 60 -s tools/tests/surface_mark_test.gd # bullet holes are flat marks on the face they hit (entry and exit), no projected decals in the world
@@ -940,6 +941,15 @@ Starting a level from the menu, restarting from the pause menu or going back to 
     - Another 40 fly at random, for walls and glass.
   - **Going down with the pin out** drops it at your feet, live. The last one thrown puts your hand away.
   - **Where to get it:** the range crate (6), sometimes the pawn shop (1-3), about half of enemy leaders, and now and then mission loot.
+- **Enemies and grenades** (`scripts/ai/enemy.gd`, "grenades"):
+  - **Running:** a hostile who sees a live grenade within 9 m (or hears one clunk within 5) freezes a beat (by rank), then runs. He goes 7+ m clear in the open, or 3+ m behind a wall (preferred). He doesn't shoot while he runs.
+  - **Who carries one:** 5% of thugs, 15% of regulars, 35% of veterans and half of leaders.
+  - **When he throws:** only at you once you've gone to ground: unseen for 3+ s, at 7-22 m.
+  - **How he throws:** a lob (35° or 55° over cover) onto where he last saw you, a little off by rank, with the arc checked clear of walls. Then he takes cover.
+  - **No spam:**
+    - None if a friend is within 6 m of that spot, or another enemy grenade is still live.
+    - 25 s before the same man throws again, and 15 s between anyone's throws.
+    - Even then only about a 25% chance a second.
 - **The blast** (`Explosion.detonate`):
   - The charge is 4 oz of C4 (1.34x TNT).
   - **Overpressure:** Kinney-Graham free-air curve: about 240 kPa at 1 m, 24 kPa at 3 m. It's cut to a third with a wall or closed door in the way.
