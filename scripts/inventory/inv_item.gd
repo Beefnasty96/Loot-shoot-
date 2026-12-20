@@ -159,6 +159,16 @@ static func m14(ammo: AmmoType, rounds_in_mag := 20, chamber := true) -> InvItem
 	return it
 
 
+## An MP40 with a 32-round stick in, its stock out. Open bolt: `cocked` = bolt back, ready to fire.
+static func mp40(ammo: AmmoType, rounds_in_mag := 32, cocked := true) -> InvItem:
+	var it := create("mp40")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_mp40")
+	it.wpn_chamber = ammo if cocked else null
+	if it.mods.has("stock"):
+		(it.mods.stock as InvItem).set_meta("extended", true)
+	return it
+
+
 ## A Thompson M1A1 with a 30-round stick in. Open bolt: `cocked` = bolt back, ready to fire.
 static func thompson(ammo: AmmoType, rounds_in_mag := 30, cocked := true) -> InvItem:
 	var it := create("thompson")

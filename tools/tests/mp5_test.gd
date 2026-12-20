@@ -74,7 +74,7 @@ func _process(_d: float) -> bool:
 				n += 1
 				if g.wpn_mag and g.wpn_mag.mag_ammo and g.wpn_mag.mag_ammo.caliber != "9x19mm":
 					n = -999
-		check(n > 30 and n < 100, "MP5s turn up as loot, loaded with 9 mm (%d of 200)" % n)
+		check(n > 12 and n < 70, "MP5s turn up as loot, loaded with 9 mm (%d of 200)" % n)  # 11% of long guns (the MP40 has 0.11-0.15)
 
 		p = rs.player
 		var eq = p.character.equipment

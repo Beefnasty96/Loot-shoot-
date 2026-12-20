@@ -435,7 +435,7 @@ func _mag8() -> InvItem:
 
 ## Supply crate (A to search) and a mirror (A for a new look) next to spawn.
 func _build_supply() -> void:
-	var crate := LootContainer.new("Supply crate", 14, 16)
+	var crate := LootContainer.new("Supply crate", 14, 18)
 	crate.position = Vector3(-2.6, 0.45, 17.2)
 	crate.set_meta("material", "wood_crate")
 	var mesh := MeshInstance3D.new()
@@ -491,6 +491,10 @@ func _build_supply() -> void:
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 25, "mag_ump45"))
 		crate.add(InvItem.magazine(null, 0, "mag_ump45"))
+	# MP40: two loaded 32-round sticks and an empty.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("9_1_fmj124"), 32, "mag_mp40"))
+	crate.add(InvItem.magazine(null, 0, "mag_mp40"))
 	# Thompson: two loaded 30-round sticks, a loaded 20 and two empties.
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 30, "mag_thompson"))
@@ -572,6 +576,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M14 with ball in it (chamber empty: charge it).
 	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
+	# An MP40, bolt back (cocked), stock out, a 32-round stick in.
+	bench.add(InvItem.mp40(AmmoDB.get_ammo("9_1_fmj124"), 32, true))
 	# A Thompson M1A1, bolt back (cocked), a 30-round stick in.
 	bench.add(InvItem.thompson(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.

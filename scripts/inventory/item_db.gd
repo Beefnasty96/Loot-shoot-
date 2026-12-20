@@ -71,6 +71,13 @@ static func _ensure() -> void:
 	umag.caliber = ".45 ACP"
 	umag.mag_family = "ump_45"
 	umag.scene_path = "res://assets/weapons/ump45/ump45_mag.glb"
+	# MP40: the 32-round stick.
+	var m40 := _add("mag_mp40", "MP40 magazine (32 rd)", "32rd", C.MAGAZINE, Vector2i(1, 2), 0.37, 1, 35,
+		"Steel 32-round 9mm stick magazine for the MP40: double column, single feed, two ribs pressed down each side.")
+	m40.mag_capacity = 32
+	m40.caliber = "9x19mm"
+	m40.mag_family = "mp40_9mm"
+	m40.scene_path = "res://assets/weapons/mp40/mp40_mag.glb"
 	# Thompson M1A1: the 30-round stick, and the shorter 20-round one.
 	var tmag := _add("mag_thompson", "Thompson magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.45, 1, 30,
 		"Steel 30-round .45 ACP stick magazine for the Thompson, double column, a rib on each side.")
