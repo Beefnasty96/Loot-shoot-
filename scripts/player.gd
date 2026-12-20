@@ -73,6 +73,8 @@ var viewmodel: Viewmodel:
 var knife: Knife
 var detonator: Detonator              ## The clacker, in your hands while C4 of yours waits on it.
 var _clacker_grip: Node3D
+var grenade: GrenadeHand              ## An M67 in your hand (Y, when you carry one).
+var _grenade_grip: Node3D
 var vitals: Vitals
 var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
 var stamina := Stamina.new()
@@ -83,7 +85,7 @@ var model: CharacterModel:     ## Same as `character` (Melee and others look for
 var med_notice := ""
 var med_notice_time := 0.0
 signal player_died(cause: String)
-var active_weapon := "pistol"   ## "rifle", "pistol", "knife", "detonator" or "none"; Y switches, hold Y = fire selector.
+var active_weapon := "pistol"   ## "rifle", "pistol", "knife", "grenade", "detonator" or "none"; Y switches, hold Y = fire selector.
 var _knife_grip: Node3D
 var _y_hold := -1.0
 var _recoil_recover := 0.0  ## Degrees of muzzle climb still to settle.
@@ -181,6 +183,10 @@ func _build() -> void:
 	detonator.player = self
 	add_child(detonator)
 	_clacker_grip = detonator.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
+	grenade = GrenadeHand.new()
+	grenade.player = self
+	add_child(grenade)
+	_grenade_grip = grenade.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
 	sidearm_fa.bind(character.equipment.get_weapon("sidearm"))
 	primary_fa.bind(character.equipment.get_weapon("primary"))
 	character.equipment.weapon_changed.connect(_on_weapon_changed)
@@ -351,6 +357,13 @@ func take_charge_back(c: BreachCharge) -> bool:
 	return true
 
 
+## Out of grenades: back to what you had out.
+func put_away_grenade() -> void:
+	var avail := available_weapons()
+	var to: String = grenade.after if grenade.after in avail else (avail[0] if not avail.is_empty() else "none")
+	_set_weapon(to)
+
+
 ## The last clacker charge is gone: back to what you had out.
 func put_away_clacker() -> void:
 	var avail := available_weapons()
@@ -518,6 +531,8 @@ func _on_died(cause: String) -> void:
 		fa.set_drawn(false)
 	knife.view.visible = false
 	detonator.set_active(false)
+	grenade.drop_live()                 # pin out when you went down: it drops, live
+	grenade.set_active(false)
 	character.start_ragdoll(Vector3.ZERO, Vector3.ZERO, "")
 	view = View.THIRD
 	pitch = -55.0
@@ -537,6 +552,8 @@ func available_weapons() -> Array[String]:
 		out.append("pistol")
 	if eq.get_weapon("melee"):
 		out.append("knife")
+	if grenade and grenade.count() > 0:
+		out.append("grenade")
 	if detonator and detonator.has_charges():
 		out.append("detonator")
 	return out
@@ -552,7 +569,7 @@ func switch_weapon(to := "") -> void:
 			to = avail[(i + 1) % avail.size()]
 	elif to != "none" and not (to in avail):
 		return
-	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()):
+	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()) or (grenade and grenade.busy()):
 		return
 	_set_weapon(to)
 
@@ -565,10 +582,14 @@ func _set_weapon(to: String) -> void:
 		knife.set_active(to == "knife")
 	if detonator and detonator.active != (to == "detonator"):
 		detonator.set_active(to == "detonator")
+	if grenade and grenade.active != (to == "grenade"):
+		if to == "grenade" and active_weapon != "grenade":
+			grenade.after = active_weapon
+		grenade.set_active(to == "grenade")
 	var fa := firearm
-	if to == "detonator":
+	if to == "detonator" or to == "grenade":
 		character.pose_mode = CharacterModel.PoseMode.KNIFE      # one hand out in front, as with the knife
-		character.grip_right = _clacker_grip
+		character.grip_right = _clacker_grip if to == "detonator" else _grenade_grip
 	elif to == "none":
 		character.pose_mode = CharacterModel.PoseMode.IDLE
 	elif (to == "pistol" or to == "rifle") and fa and fa.tp_grips.size() == 3:

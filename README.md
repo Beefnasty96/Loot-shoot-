@@ -640,6 +640,7 @@ godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up
 godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A picks what's under the crosshair: a door with a body at your feet, searching only when you look at the body
 godot --headless --fixed-fps 60 -s tools/tests/door_break_test.gd  # doors give way to a lot of gunfire (hollow ~30 rounds of 9 mm, solid ~45 of 5.56), steel only to a charge on it; blast curve
 godot --headless --fixed-fps 60 -s tools/tests/c4_test.gd          # C4: hold A to place / take back, the clacker fires it, the hostile behind the door is down, a 5 s timer charge, settings save
+godot --headless --fixed-fps 60 -s tools/tests/grenade_test.gd     # M67: Y, hold R2 pin out, let go throws; 4-5 s fuse; fragments hit a hostile 3 m off; ~25 m aimed 30° up; dropped live if you go down
 godot --headless --fixed-fps 60 -s tools/tests/ragdoll_test.gd    # body + gear mass, flinch, FMJ vs JHP push, ragdolls settle, corpses take hits
 godot --headless --fixed-fps 60 -s tools/tests/blood_test.gd      # wound bleed rates, arterial bleeds, clotting, bleeding out, blood decals
 godot --headless --fixed-fps 60 -s tools/tests/surface_mark_test.gd # bullet holes are flat marks on the face they hit (entry and exit), no projected decals in the world
@@ -919,7 +920,7 @@ Starting a level from the menu, restarting from the pause menu or going back to 
 - **One longer step:** the AI's navigation map still bakes in one go on the main thread. In Godot 4.7 a bake started on another thread never finishes. That step is about a quarter of a second on a desktop, longer on the Thor, and the card says "Mapping routes for the AI" while it runs.
 - **Direct loads:** levels opened without the loader (tests, the editor) still build all in one frame.
 
-## Breaking doors and C4 (`scripts/levels/door.gd`, `scripts/combat/explosion.gd`, `scripts/weapons/breach_charge.gd`, `detonator.gd`)
+## Breaking doors, C4 and grenades (`scripts/levels/door.gd`, `scripts/combat/explosion.gd`, `scripts/weapons/breach_charge.gd`, `detonator.gd`)
 - **Shooting a door down:** each hit takes the square root of its energy (J) off the door's HP.
   - Hollow-core: 700 (about 30 rounds of 9 mm, 16 of 5.56, 5 buckshot shells).
   - Solid: 1,800 (about 45 rounds of 5.56).
@@ -930,6 +931,15 @@ Starting a level from the menu, restarting from the pause menu or going back to 
   - **Clacker** (the default setting): placing it puts the clacker in your hands. R2 fires every charge of yours on it; Y swaps to your guns and back while any are out. It's put away once none are left.
   - **Timer:** Y on the charge in the inventory cycles clacker / 5 / 10 / 20 s. A timer charge beeps (faster in the last 3 s) and goes by itself. The setting shows on its tile and saves.
   - Found in the range crate (four on the clacker, two on 10 s), sometimes in the pawn shop, on about half the enemy leaders, and now and then in mission loot.
+- **M67 frag grenade** (item `m67`, 1x1; `scripts/weapons/grenade_hand.gd`, `thrown_grenade.gd`, model `tools/blender/m67_build.py`):
+  - **In hand:** Y brings it up when you carry one. Hold R2 to pull the pin (you keep the spoon held, so nothing burns yet).
+  - **Throwing:** let go of R2 to throw it overhand along your aim at 17 m/s (about 12 m aimed level, 25-29 m aimed 30° up). Hold L2 as you let go for an underhand roll (7 m/s).
+  - **Fuze:** the spoon flies off and the fuze burns 4-5 s from the throw. It bounces off walls, doors and people.
+  - **The blast:** 6.5 oz of Comp B (0.18 kg C4 equivalent) and about 2,000 fragments.
+    - Each person in sight gets their statistical share of fragments, fired at them as real projectiles: about 4 hits at 5 m and 1 at 10 m.
+    - Another 40 fly at random, for walls and glass.
+  - **Going down with the pin out** drops it at your feet, live. The last one thrown puts your hand away.
+  - **Where to get it:** the range crate (6), sometimes the pawn shop (1-3), about half of enemy leaders, and now and then mission loot.
 - **The blast** (`Explosion.detonate`):
   - The charge is 4 oz of C4 (1.34x TNT).
   - **Overpressure:** Kinney-Graham free-air curve: about 240 kPa at 1 m, 24 kPa at 3 m. It's cut to a third with a wall or closed door in the way.

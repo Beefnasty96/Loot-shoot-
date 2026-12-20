@@ -366,3 +366,24 @@ save("door_break_steel.wav", bang + clang + land[:len(n)], 0.9)
 tt = t(6.0)
 tone = np.sin(2 * np.pi * 4100 * tt) * 0.7 + np.sin(2 * np.pi * 4113 * tt) * 0.3
 save("ear_ring.wav", tone * np.clip(tt / 0.05, 0, 1), 0.35)
+
+# --- M67: the pin dragged out of the fuze (a metallic scrape and click), the spoon's
+#     ping as it flies off, a clunk off the floor, and the frag's bang: a sharper crack
+#     than the C4 with fragments whining off for a moment.
+scrape = highpass(noise(0.12), 3000) * env(int(SR * 0.12), 0.01, 0.06) * 0.6
+save("grenade_pin.wav", pad(mix(scrape, np.roll(pad(ring(4200, 0.04, 0.01, 0.6), 0.12), int(SR * 0.09))[:len(scrape)]), 0.2), 0.6)
+save("grenade_spoon.wav", pad(mix(ring(5300, 0.35, 0.12, 0.6), ring(7900, 0.25, 0.08, 0.3), burst(0.01, 2500, 0.0001, 0.003)), 0.4), 0.45)
+save("grenade_bounce.wav", pad(mix(burst(0.03, 500, 0.0003, 0.012) * 1.4, ring(380, 0.12, 0.04, 0.6), ring(1150, 0.08, 0.02, 0.3)), 0.18), 0.7)
+n = noise(2.6)
+crack = highpass(n, 2000) * env(len(n), 0.0001, 0.008) * 3.5
+blast = lowpass(n, 900) * env(len(n), 0.0002, 0.06) * 4.5
+thump = lowpass(n, 110) * env(len(n), 0.002, 0.25) * 7.0
+rumble = lowpass(noise(2.6), 300) * env(len(n), 0.04, 0.8) * 1.8
+whine = np.zeros(len(n))
+for k in range(9):
+    at = int(SR * rng.uniform(0.01, 0.25))
+    f0 = rng.uniform(1800, 4200)
+    tt = t(0.25)
+    w = np.sin(2 * np.pi * (f0 * tt - 1800 * tt * tt)) * env(len(tt), 0.01, 0.12) * rng.uniform(0.05, 0.15)
+    whine[at:at + len(w)] += w[:max(0, len(n) - at)]
+save("frag_blast.wav", crack + blast + thump + rumble + whine, 0.99)

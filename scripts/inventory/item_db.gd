@@ -235,6 +235,8 @@ static func _ensure() -> void:
 	# Explosives.
 	_add("c4_charge", "C4 breaching charge", "C4", C.EXPLOSIVE, Vector2i(1, 2), 0.35, 1, 450,
 		"A 4 oz strip of C4 with a cap and a firing module. Hold A at a door to stick it on. Y here sets it: clacker (fire it with R2) or a 5 / 10 / 20 s timer.")
+	_add("m67", "M67 frag grenade", "M67", C.EXPLOSIVE, Vector2i(1, 1), 0.4, 1, 300,
+		"6.5 oz of Comp B in a steel ball; ~2,000 fragments, deadly to 5 m, dangerous to 15. Y to bring it up, hold R2 to pull the pin, let go to throw (hold L2 for underhand). 4-5 s fuse from the throw.")
 
 
 static func _part_short(p: Dictionary) -> String:

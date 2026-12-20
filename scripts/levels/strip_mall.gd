@@ -750,6 +750,9 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	if crng.randf() < 0.35:
 		for i in crng.randi_range(1, 2):
 			items.append(InvItem.create("c4_charge"))
+	if crng.randf() < 0.3:
+		for i in crng.randi_range(1, 3):
+			items.append(InvItem.create("m67"))
 	items.sort_custom(func(a: InvItem, b: InvItem): return a.footprint().x * a.footprint().y > b.footprint().x * b.footprint().y)
 	for it in items:
 		if grid.merge_stacks(it) > 0:

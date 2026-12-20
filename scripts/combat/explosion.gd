@@ -11,6 +11,12 @@ extends Node3D
 ##  - Splinters: a breached wood door sprays pieces into the room beyond (and a few
 ##    back), and the cap and wrapper throw small bits every way - real projectiles
 ##    through Ballistics, so they wound by the same rules as bullets.
+##  - A cased charge (a grenade: `frags` > 0) bursts its steel body into fragments.
+##    Thousands fly; simulating them all is too much for the Thor, so each person in
+##    sight gets the share that would statistically reach them (frags x their ~0.6 m2
+##    over the sphere at their distance, Poisson-drawn: an M67's ~2000 give ~4 hits at
+##    5 m, ~1 at 10 m) fired at them as real projectiles, plus 40 at random for the
+##    walls and windows.
 ##  - A flash, a fireball, smoke, a scorch mark, the bang (heard far off: the AI too).
 
 const RE_C4 := 1.34                ## C4's TNT equivalence.
@@ -20,6 +26,8 @@ const FADE := 8.0                  ## Seconds the smoke and dust hang about.
 var kg := 0.113                    ## Explosive mass (C4): a 4 oz breaching strip.
 var face := Vector3.UP             ## The surface it's on, pointing out (toward whoever set it).
 var on_door: Door                  ## The door it's stuck to (null: loose).
+var frags := 0                     ## Steel fragments its case bursts into (0: a bare charge).
+var sound := "c4_blast"
 var effects: Array[Dictionary] = []  ## What it did to people (for tests): {who, kpa, blocked, dist}.
 
 var _t := 0.0
@@ -30,11 +38,14 @@ var _rng := RandomNumberGenerator.new()
 
 static var _splinter: AmmoType
 static var _cap_bit: AmmoType
+static var _steel_frag: AmmoType
 
 
 ## Set off a charge of `charge_kg` of C4 at `at` (world), on a surface facing `face_dir`.
-static func detonate(parent: Node, at: Vector3, face_dir: Vector3, charge_kg: float, door: Door = null) -> Explosion:
+static func detonate(parent: Node, at: Vector3, face_dir: Vector3, charge_kg: float, door: Door = null, frag_count := 0, bang := "c4_blast") -> Explosion:
 	var e := Explosion.new()
+	e.frags = frag_count
+	e.sound = bang
 	e.kg = charge_kg
 	e.face = face_dir.normalized() if face_dir.length() > 0.01 else Vector3.UP
 	e.on_door = door
@@ -67,6 +78,24 @@ static func splinter() -> AmmoType:
 		a.disintegrates_on_hard = true
 		_splinter = a
 	return _splinter
+
+
+## A grenade's case fragments: small, very fast at first, slowed hard by drag.
+static func steel_frag() -> AmmoType:
+	if _steel_frag == null:
+		var a := AmmoType.new()
+		a.id = "frag_steel"
+		a.display_name = "fragment"
+		a.caliber = "fragment"
+		a.mass_grains = 4.0
+		a.muzzle_fps = 4400.0
+		a.bc_g1 = 0.012
+		a.diameter_in = 0.14
+		a.expanded_in = 0.14
+		a.gel_unexpanded_in = 5.0
+		a.disintegrates_on_hard = true
+		_steel_frag = a
+	return _steel_frag
 
 
 ## Bits of the blasting cap and the charge's wrapper: tiny and fast.
@@ -183,8 +212,45 @@ func _go() -> void:
 			dir = dir - face * 2.0 * dir.dot(face)       # the door's in the way on that side (until it isn't)
 		Ballistics.fire(pos + face * 0.05, dir, cap_bit(), RID(), _rng.randf_range(0.5, 1.0), skip, 0.0, false)
 
+	if frags > 0:
+		_burst(pos, space, skip, people)
 	Ballistics.gunshot.emit(pos, RID(), 6.0)          # heard a long way off
 	_effects(pos, space, skip)
+
+
+## The case's fragments: each person in sight gets their statistical share, as real
+## projectiles aimed at their body; 40 more fly at random.
+func _burst(pos: Vector3, space: PhysicsDirectSpaceState3D, skip: Array[RID], people: Array[Node]) -> void:
+	var src := pos + face * 0.04
+	for n in people:
+		var body := n as Node3D
+		if body == null:
+			continue
+		var chest := body.global_position + Vector3(0.0, 1.0, 0.0)
+		var dist := src.distance_to(chest)
+		if dist > 30.0 or _blocked(space, src, chest, skip, body):
+			continue
+		var expect := minf(float(frags) * 0.6 / (4.0 * PI * maxf(dist, 0.5) * maxf(dist, 0.5)), 14.0)
+		var count := _poisson(expect)
+		for i in count:
+			var aim := body.global_position + Vector3(_rng.randf_range(-0.22, 0.22), _rng.randf_range(0.1, 1.75), _rng.randf_range(-0.15, 0.15))
+			var dir := (aim - src).normalized()
+			Ballistics.fire(src, dir, steel_frag(), RID(), _rng.randf_range(0.8, 1.1), skip, 0.0, false)
+	for i in 40:
+		var dir := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.2, 1), _rng.randf_range(-1, 1)).normalized()
+		Ballistics.fire(src, dir, steel_frag(), RID(), _rng.randf_range(0.8, 1.1), skip, 0.0, false)
+
+
+func _poisson(mean: float) -> int:
+	var l := exp(-mean)
+	var k := 0
+	var p := 1.0
+	while true:
+		p *= _rng.randf()
+		if p <= l or k > 30:
+			break
+		k += 1
+	return k
 
 
 ## Something solid (a wall or a closed door) between the blast and `to`?
@@ -271,9 +337,10 @@ func _effects(pos: Vector3, space: PhysicsDirectSpaceState3D, skip: Array[RID]) 
 		var ref := Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT
 		var x := ref.cross(y).normalized()
 		mark.global_transform = Transform3D(Basis(x, y, x.cross(y).normalized()).rotated(y, _rng.randf() * TAU), hit.position)
-	if ResourceLoader.exists("res://assets/audio/c4_blast.wav"):
+	var sp := "res://assets/audio/%s.wav" % sound
+	if ResourceLoader.exists(sp):
 		var ap := AudioStreamPlayer3D.new()
-		ap.stream = load("res://assets/audio/c4_blast.wav")
+		ap.stream = load(sp)
 		ap.unit_size = 25.0
 		ap.max_distance = 400.0
 		ap.max_db = 6.0
