@@ -1,10 +1,11 @@
 extends SceneTree
 ## XP, levels and perks:
 ##  - The curve (100 x n^1.5 in total, capped at 50), one point a level, costs by tier,
-##    tiers opening with what you own in the tree, perks not in the game yet refused.
+##    tiers opening with what you own in the tree.
 ##  - The list: 108 perks, 15 a tree, names and texts for all.
 ##  - Saved with the character; a save from before XP gets credit for its record.
-##  - Every tier 1 perk changes what it says it changes, in the shoot house.
+##  - Every tier 1 perk changes what it says it changes, in the shoot house. (The rest:
+##    perk_guns_test, perk_moves_test, perk_body_test, perk_jobs_test.)
 ##  - The perk screen: tabs, two presses to buy, reached from the Character page.
 ## (No Enemy/Player class names: they depend on autoloads.)
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/perks_test.gd
@@ -58,6 +59,17 @@ func _press(action: String) -> void:
 		Input.parse_input_event(ev)
 
 
+## Every script but the list itself, as one string.
+func _all_code(dir: String) -> String:
+	var out := ""
+	for fn in DirAccess.get_files_at(dir):
+		if fn.ends_with(".gd") and fn != "perk_db.gd":
+			out += FileAccess.get_file_as_string(dir + "/" + fn)
+	for d in DirAccess.get_directories_at(dir):
+		out += _all_code(dir + "/" + d)
+	return out
+
+
 func _numbers() -> void:
 	check(Perks.xp_for(1) == 100 and Perks.xp_for(2) == 283 and Perks.xp_for(50) == 35355, "levels at 100, 283 ... 35,355 XP in total")
 	var pk := Perks.new()
@@ -76,7 +88,8 @@ func _numbers() -> void:
 	pk.leveled.connect(func(l): ups.append(l))
 	check(pk.gain(560) == 3 and ups == [3] and pk.points_left() == 3, "560 XP: level 3, three points")
 	# Buying.
-	check(pk.why_not("double_tap") == "Coming soon" and not pk.buy("double_tap"), "a perk that isn't in the game yet can't be bought")
+	check(pk.why_not("hurdle") == "No such perk" and not pk.buy("hurdle"), "only perks there are")
+	check(pk.why_not("double_tap").begins_with("Needs 3 more Marksman perks"), "tier 2 isn't open yet: '%s'" % pk.why_not("double_tap"))
 	check(pk.buy("hurdler") and pk.has("hurdler") and pk.points_left() == 2, "a tier 1 perk costs a point")
 	check(not pk.buy("hurdler") and pk.points_left() == 2, "only once")
 	pk.buy("fireman")
@@ -93,10 +106,15 @@ func _numbers() -> void:
 			bad.append(id)
 		if i.ready:
 			ready += 1
-			if int(i.tier) != 1:
-				bad.append(id)
 	check(bad.is_empty(), "all with a name, a text and a tree %s" % [bad])
-	check(ready == 30, "all 30 tier 1 perks work")
+	check(ready == 108, "all of them in the game")
+	# Something in the game asks about every one of them.
+	var code := _all_code("res://scripts")
+	var idle := []
+	for id: String in PerkDB.PERKS:
+		if not code.contains("\"%s\"" % id):
+			idle.append(id)
+	check(idle.is_empty(), "and every one does something somewhere %s" % [idle])
 	for t: String in PerkDB.TREES.slice(0, 6):
 		if PerkDB.in_tree(t).size() != 15 or PerkDB.in_tree(t, 1).size() != 5 or PerkDB.in_tree(t, 4).size() != 1:
 			check(false, "%s: 5 / 5 / 4 / 1" % t)
@@ -549,7 +567,16 @@ func _process(_dt: float) -> bool:
 		check(p.perks.has("haggler") and pg._points.text.begins_with("49"), "two buy it (%s)" % pg._points.text)
 		pg.buttons.jackpot.pressed.emit()
 		pg.buttons.jackpot.pressed.emit()
-		check(not p.perks.has("jackpot") and pg._status.text.contains("Coming soon"), "one that isn't in yet: '%s'" % pg._status.text)
+		check(not p.perks.has("jackpot") and pg._status.text.contains("Needs"), "a capstone wants more first: '%s'" % pg._status.text)
+		# Quirks: taken for nothing, and dropped the same way.
+		pg.show_tree("quirks")
+		pg.buttons.cowboy.pressed.emit()
+		check(pg._status.text.contains("take it"), "a quirk's free: '%s'" % pg._status.text)
+		pg.buttons.cowboy.pressed.emit()
+		check(p.perks.has("cowboy") and pg._points.text.begins_with("49"), "taken: '%s'" % pg._status.text)
+		pg.buttons.cowboy.pressed.emit()
+		pg.buttons.cowboy.pressed.emit()
+		check(not p.perks.has("cowboy"), "and dropped again")
 		_press("ui_cancel")
 	if f == 712:
 		check(not hud.perk_page.visible and hud.character_page.visible, "B: back to the Character page")

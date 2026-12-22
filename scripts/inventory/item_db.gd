@@ -232,6 +232,7 @@ static func _ensure() -> void:
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")
 	_add("medkit", "Car first aid kit", "Car kit", C.MEDICAL, Vector2i(2, 1), 0.6, 1, 60, "Bandages and a few pills.")
 	_add("painkillers", "Painkillers", "Pills", C.MEDICAL, Vector2i(1, 1), 0.1, 1, 30, "Takes the edge off.")
+	_add("blood_bag", "Pint of your blood", "Blood", C.MEDICAL, Vector2i(1, 1), 0.55, 1, 0, "Your own, put by at the cabin. D-pad up when you're low gives it back: about 8 seconds. Nobody else wants it.")
 	_add("water", "Water bottle", "Water", C.FOOD, Vector2i(1, 2), 0.6, 1, 10, "Half a liter.")
 	_add("beans", "Canned beans", "Beans", C.FOOD, Vector2i(1, 1), 0.45, 1, 8, "Dinner.")
 	_add("cash", "Roll of cash", "Cash", C.VALUABLE, Vector2i(1, 1), 0.1, 1, 500, "Bank loot.")

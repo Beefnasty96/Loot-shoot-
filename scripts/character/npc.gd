@@ -166,6 +166,7 @@ static func build_hitboxes(model: CharacterModel, receiver: Node) -> Array[Hitbo
 
 
 var _xray := false
+var xp_mult := 1.0                ## What this kill's XP is multiplied by (quirks).
 var killed_zone := ""             ## Where the hit that killed them outright landed ("" = bled out, a blast...).
 
 

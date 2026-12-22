@@ -27,6 +27,11 @@ var in_mission := {}
 ## The strip mall's shops: {pawn = {missions = <stats.missions when stocked>, stock = grid}}.
 ## A shop restocks after each mission.
 var shops := {}
+var truck_bed := {}               ## What's in the back of the truck (Truck Bed), SaveCodec.grid_to().
+var insure := false               ## Insurance is switched on at the laptop (paid as each mission starts).
+var insured := false              ## Paid: this mission's kit is covered.
+var claims := []                  ## Items the insurance will pay out after the next mission.
+var deliveries := []              ## Items waiting to be put in the stash when they next get home.
 
 
 func to_dict() -> Dictionary:
@@ -35,6 +40,7 @@ func to_dict() -> Dictionary:
 		last_played = last_played, appearance = SaveCodec.appearance_to(appearance), money = money,
 		equipment = equipment, stash = stash, stats = stats, offers = offers, in_mission = in_mission,
 		shops = shops, skills = skills.to_dict(), perks = perks.to_dict(),
+		truck_bed = truck_bed, insure = insure, insured = insured, claims = claims, deliveries = deliveries,
 	}
 
 
@@ -63,6 +69,13 @@ static func from_dict(d: Dictionary) -> Profile:
 		# Saved before there was XP: credit what the record shows (kills at a regular's
 		# worth; each extraction as a tier 1 building cleared and got out of).
 		p.perks.xp = int(p.stats.kills) * 20 + int(p.stats.extracts) * 300
+	p.perks.ironman = p.ironman
+	p.perks.extracts = int(p.stats.extracts)
+	p.truck_bed = d.get("truck_bed", {})
+	p.insure = bool(d.get("insure", false))
+	p.insured = bool(d.get("insured", false))
+	p.claims = d.get("claims", [])
+	p.deliveries = d.get("deliveries", [])
 	return p
 
 

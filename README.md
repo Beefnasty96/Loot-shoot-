@@ -176,13 +176,18 @@ Missions pay XP. Every level, up to 50, gives one perk point. Level *n* takes 10
 
 Dying still pays for the kills. Missing in action pays nothing. A character saved before there was XP gets credit for their record: 20 a kill and 300 an extraction.
 
-**Perks:** 108 of them. Six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). **The 30 tier 1 perks work; the rest show as "coming soon".**
+**Perks:** 108 of them. Six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
 
 - **The perk screen:** pause > Character > Perks, or Perks on the laptop. L1 / R1 changes tree, A picks a perk and A again buys it. There are no refunds, and no buying on a mission.
 - **Test levels** give you all 50 points to try perks with. Nothing there is saved.
-- **To add one:** set `ready = true` in PerkDB and check `player.perks.has("its_id")` where it matters (or `pick(id, with, without)` for a number). Search for an id to see what it changes.
+- **Quirks** are free, two at most, and can be dropped again at the cabin. Trust Fund is only for a new character (on the creation screen). **Ironman perks** cost two points each and are only for Ironman characters.
+- **Where they live:** most are a line where the thing happens (search for the id). Things you *do* are in `perk_moves.gd` (sliding, tackling, dashing between cover, blind fire, dragging bodies, holding someone in front of you, the coin, slow time), things you *see* in `perk_senses.gd` (what you're aiming at, outlines, the last-seen ghost). They all use the buttons the game already had.
+- **Some worth knowing:** Mouse Hole (`scripts/levels/wall_hole.gd`) cuts a real hole in an inside wall: colliders, the merged meshes and the AI's way through. Fuse Box (`breaker_panel.gd`), Jackpot and Truck Bed (`truck_bed.gd`) add things to a building without touching how it's generated. The dead Ironman characters' plaques and last will are in `estate.dat` next to the saves.
+- **To add one:** add it to PerkDB and check `player.perks.has("its_id")` where it matters (or `pick(id, with, without)` for a number).
 
 **Doors make noise now.** A hostile within 23 ft hears you open or close one (10 ft if you're crouched) and turns to look. With Slow Hands, a crouched one is silent. Doors that hostiles open make a sound too.
+
+**Enemies find bodies now.** A hostile who sees a dead friend within 40 ft goes to look, then searches. (With the Urban Legend perk that scares them.) **The mission board decides the leader's gun:** it's rolled with the job, so Case the Joint can show it.
 
 ## Characters and gear
 
@@ -698,7 +703,11 @@ godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.3
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/skills_test.gd  # stats: levels 0-50, +30% at the top, training, saving; stamina meter (sprint, winded, refill); agility speed, strength load, marksmanship spread; Character page
-godot --headless --fixed-fps 60 -s tools/tests/perks_test.gd     # XP curve, perk costs and tiers, saving, what each of the 30 tier 1 perks changes, the perk screen
+godot --headless --fixed-fps 60 -s tools/tests/perks_test.gd     # XP curve, perk costs and tiers, saving, what each tier 1 perk changes, the perk screen
+godot --headless --fixed-fps 60 -s tools/tests/perk_guns_test.gd   # Marksman and Breacher past tier 1, the gun quirks (real shots, charges, grenades)
+godot --headless --fixed-fps 60 -s tools/tests/perk_moves_test.gd  # Ghost and Scrapper past tier 1, enemies finding bodies
+godot --headless --fixed-fps 60 -s tools/tests/perk_body_test.gd   # Survivor past tier 1, the other quirks, inventory perks, quirk and Ironman rules
+godot --headless --fixed-fps 60 -s tools/tests/perk_jobs_test.gd   # Scavenger past tier 1, Fuse Box, Blood Bank, Ironman perks, through whole missions
 godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
 godot --headless --fixed-fps 60 -s tools/tests/model_viewer_test.gd  # model viewer: every gun, part and magazine loads; sight view at the aiming eye (1.5x); action opens; hands; back to the menu
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop

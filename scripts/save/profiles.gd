@@ -34,6 +34,11 @@ const TIER := {suburban_house = 1, school = 2, theater = 2, bank = 3, mall = 4}
 const CLEAR_XP := 200
 const EXTRACT_XP := 100
 const LOOT_XP := 0.1
+const LEADER_BONUS := 300          ## Headhunter: cash for each leader down.
+## How many hostiles each kind of place holds (Case the Joint).
+const HOSTILES := {suburban_house = [4, 7], school = [6, 20], bank = [5, 14], theater = [6, 16], mall = [8, 18]}
+## What dead Ironman characters leave behind: {plaques = [{name, level, missions, kills}], will = item}.
+const ESTATE := "estate.dat"
 
 
 func _ready() -> void:
@@ -74,7 +79,7 @@ func load_profile(id: String) -> Profile:
 
 
 ## A new character with the starting kit. Saved straight away.
-func create(name: String, appearance: Appearance, ironman: bool) -> Profile:
+func create(name: String, appearance: Appearance, ironman: bool, trust_fund := false) -> Profile:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var p := Profile.new()
 	p.name = name.strip_edges().left(24)
@@ -93,8 +98,50 @@ func create(name: String, appearance: Appearance, ironman: bool) -> Profile:
 	var eq := Equipment.new()
 	start_kit(eq)
 	p.equipment = SaveCodec.equipment_to(eq)
+	p.perks.ironman = ironman
+	if trust_fund:
+		p.perks.owned.append("trust_fund")
+		p.money += 5000
+	# What those before them left: $100 for each name on the wall, and somebody's legacy.
+	var e := estate()
+	p.money += 100 * (e.plaques as Array).size()
+	if not (e.will as Dictionary).is_empty():
+		p.deliveries.append(e.will)
+		e.will = {}
+		_save_estate(e)
 	save(p)
 	return p
+
+
+func estate() -> Dictionary:
+	var out := {plaques = [], will = {}}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(dir + ESTATE)) if FileAccess.file_exists(dir + ESTATE) else null
+	if d is Dictionary:
+		out.merge(d, true)
+	return out
+
+
+func _save_estate(e: Dictionary) -> void:
+	var f := FileAccess.open(dir + ESTATE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(e))
+
+
+## An Ironman's gone: what their perks leave behind.
+func _leave_estate(p: Profile) -> void:
+	var e := estate()
+	if p.perks.has("name_on_the_wall"):
+		(e.plaques as Array).append({name = p.name, level = p.perks.level(), missions = p.stats.missions, kills = p.stats.kills})
+	if p.perks.has("last_will"):
+		# The most valuable thing in the stash goes to whoever comes next.
+		var best := -1.0
+		for g: Dictionary in p.stash:
+			for it: Dictionary in g.get("items", []):
+				var item := SaveCodec.item_from(it.get("item", {}))
+				if item and ShopCounter.value_of(item) > best:
+					best = ShopCounter.value_of(item)
+					e.will = it.item
+	_save_estate(e)
 
 
 ## What a new character owns: plain clothes, a 1911 with one spare magazine and
@@ -141,6 +188,9 @@ func play(p: Profile) -> void:
 		var where := _type_name(String(p.in_mission.get("type", "")))
 		_lose_kit(p)
 		p.in_mission = {}
+		p.insured = false
+		p.perks.streak = 0
+		_pay_claims()
 		notice = "You never made it back from the %s (the game closed mid-mission).\nEverything you carried is lost." % where
 	if p.offers.is_empty():
 		roll_offers(p)
@@ -161,10 +211,59 @@ func roll_offers(p: Profile) -> void:
 	rng.randomize()
 	p.offers = []
 	var types := MapTypes.available()
-	for i in 3:
+	for i in (4 if p.perks.has("fourth_option") else 3):
 		var t: Dictionary = types[rng.randi() % types.size()] if i >= types.size() else types[i]
-		p.offers.append({type = t.id, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(t.id, 500))})
+		p.offers.append(_offer(t.id, rng))
 	p.offers.shuffle()
+
+
+func _offer(type: String, rng: RandomNumberGenerator) -> Dictionary:
+	return {type = type, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(type, 500)), leader_gun = EnemyArms.roll(rng, "")}
+
+
+## A perk's just been bought at home: anything that shows straight away.
+func perks_changed() -> void:
+	if current and current.perks.has("fourth_option") and current.offers.size() == 3:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var types := MapTypes.available()
+		current.offers.append(_offer(types[rng.randi() % types.size()].id, rng))
+
+
+## What insuring what you're wearing and carrying costs.
+func premium(player: Node) -> int:
+	return maxi(25, roundi(kit_value(player.character.equipment) * 0.1))
+
+
+## Pay for it as you leave, for what you're taking with you (if you can).
+func _pay_premium(player: Node) -> void:
+	current.insured = false
+	if not current.insure or not current.perks.has("insurance") or current.money < premium(player):
+		return
+	current.money -= premium(player)
+	current.insured = true
+
+
+## Every separate thing someone's wearing and carrying, as saved items (not what's in the
+## secure pouch: that's never lost).
+static func _loose_items(eq: Equipment) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for w: InvItem in eq.weapons.values():
+		out.append(SaveCodec.item_to(w))
+	for g: GearInstance in eq.worn.values():
+		var d := SaveCodec.item_to(InvItem.from_gear(g))
+		(d.gear as Dictionary).erase("grids")
+		out.append(d)
+		for gr: InvGrid in g.grids:
+			for e: Dictionary in gr.entries:
+				out.append(SaveCodec.item_to(e.item))
+	return out
+
+
+## The last claim's paid once the next mission's over, however it went.
+func _pay_claims() -> void:
+	current.deliveries.append_array(current.claims)
+	current.claims = []
 
 
 ## Drive somewhere in the truck (the cabin <-> the strip mall): what you wear and carry
@@ -184,6 +283,7 @@ func start_mission(offer: Dictionary, player: Node) -> void:
 	store_player(player)
 	mission = offer.duplicate()
 	mission.kit_value = kit_value(player.character.equipment)
+	_pay_premium(player)
 	current.in_mission = {type = offer.type, seed = offer.seed}
 	current.stats.missions += 1
 	save(current)
@@ -206,7 +306,7 @@ static func _kills(level: Node) -> int:
 
 ## What killing this hostile is worth.
 static func kill_xp(e: Node) -> int:
-	return roundi(float(RANK_XP.get(String(e.get("rank")), 20)) * (HEADSHOT_XP if e.get("killed_zone") == "head" else 1.0))
+	return roundi(float(RANK_XP.get(String(e.get("rank")), 20)) * (HEADSHOT_XP if e.get("killed_zone") == "head" else 1.0) * float(e.get("xp_mult")))
 
 
 static func _kills_xp(level: Node) -> int:
@@ -238,7 +338,10 @@ func mission_xp(player: Node) -> Dictionary:
 
 
 ## Bank the XP; returns the line for the notice (with the new level, if there is one).
-func _bank_xp(amount: int, how: String) -> String:
+func _bank_xp(earned: int, how: String) -> String:
+	var amount := roundi(earned * current.perks.xp_mult())
+	if amount != earned:
+		how += "  (x%.2f)" % current.perks.xp_mult()
 	if amount <= 0:
 		return ""
 	var ups := current.perks.gain(amount)
@@ -255,16 +358,35 @@ func extract(player: Node) -> void:
 		return
 	var level := player.get_parent()
 	var kills := _kills(level)
+	var pk := current.perks
+	var eq0: Equipment = player.character.equipment
 	var pay := int(mission.get("reward", 500)) + kills * PER_KILL
+	if pk.has("headhunter"):
+		for e in level.enemies:
+			if is_instance_valid(e) and e.dead and e.rank == "leader":
+				pay += LEADER_BONUS
+	if mission.get("double", false):
+		pay *= 2
+	if pk.has("sunday_best") and in_sunday_best(eq0):
+		pay = roundi(pay * 1.15)
+	var paid_out := not current.claims.is_empty()
+	_pay_claims()
+	current.insured = false
+	if pk.has("scar_tissue") and player.vitals.close_call:
+		pk.scars += 1
 	var xp := mission_xp(player)
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)
 	current.stats.extracts += 1
+	pk.extracts = current.stats.extracts
 	current.stats.kills += kills
 	current.money += pay
 	current.in_mission = {}
 	notice = "Extracted from the %s.\n%d kill%s, paid $%d. Everything you brought out is yours." % [
 		_type_name(String(mission.type)), kills, "" if kills == 1 else "s", pay]
 	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d" % [xp.kills, xp.clear, xp.out, xp.loot])
+	pk.streak += 1
+	if paid_out:
+		notice += "\nThe insurance paid out: look in your stash."
 	mission = {}
 	roll_offers(current)
 	save(current)
@@ -281,18 +403,35 @@ func mission_death(player: Node) -> void:
 	var level := player.get_parent()
 	current.stats.kills += _kills(level)
 	current.stats.deaths += 1
+	current.perks.streak = 0
 	current.in_mission = {}
+	_pay_claims()
 	var where := _type_name(String(mission.type))
 	if current.ironman:
 		current.dead = true
+		_leave_estate(current)
 		notice = "%s was killed in the %s.\nIronman: the character and everything they owned are gone." % [current.name, where]
 		delete(current.id)
 		mission.ironman_dead = true
 		return
+	var eq0: Equipment = player.character.equipment
+	if current.insured:
+		# Half of what you had on you, whichever half they can find.
+		current.insured = false
+		var lost := _loose_items(eq0)
+		lost.shuffle()
+		for i in ceili(lost.size() / 2.0):
+			current.claims.append(lost[i])
+	current.equipment = SaveCodec.equipment_to(eq0)       # (for the pouch, as it was when you died)
 	_lose_kit(current)
 	notice = "You were killed in the %s.\nEverything you carried is lost. Your stash is still here." % where
+	if not current.claims.is_empty():
+		notice += "\nYou were insured: half of it comes back after your next mission."
 	if current.perks.has("rainy_day_kit"):
-		current.equipment = SaveCodec.equipment_to(_rainy_day_kit())
+		var kit := SaveCodec.equipment_to(_rainy_day_kit())
+		if current.equipment.has("pouch"):
+			kit.pouch = current.equipment.pouch
+		current.equipment = kit
 		notice += "\nThe 1911 you keep for a rainy day is on your hip."
 	notice += _bank_xp(_kills_xp(level), " for your kills")
 	roll_offers(current)
@@ -316,6 +455,12 @@ func abandon_mission() -> void:
 	if not on_mission():
 		return
 	current.in_mission = {}
+	current.insured = false
+	current.perks.streak = 0
+	_pay_claims()
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl:
+		_keep_pouch(pl)
 	_lose_kit(current)
 	notice = "You left the %s without extracting.\nEverything you carried is lost." % _type_name(String(mission.type))
 	mission = {}
@@ -326,7 +471,23 @@ func abandon_mission() -> void:
 ## Everything worn and carried is gone; the character is left in plain clothes
 ## (empty pockets, no weapons). The stash is untouched.
 static func _lose_kit(p: Profile) -> void:
+	var pouch: Dictionary = p.equipment.get("pouch", {})       # nobody finds the secure pouch
 	p.equipment = SaveCodec.equipment_to(_plain_clothes())
+	if not pouch.is_empty():
+		p.equipment.pouch = pouch
+
+
+## Sunday Best: blazer, dress trousers, dress shoes, and no plate carrier.
+static func in_sunday_best(eq: Equipment) -> bool:
+	for want: Array in [["torso_outer", "blazer"], ["legs", "dress_pants"], ["feet", "dress_shoes"]]:
+		var g := eq.get_slot(want[0])
+		if g == null or g.item.id != want[1]:
+			return false
+	return not is_carrier(eq.get_slot("vest"))
+
+
+static func is_carrier(g: GearInstance) -> bool:
+	return g != null and g.item.id.begins_with("plate_carrier")
 
 
 static func _plain_clothes() -> Equipment:
@@ -350,6 +511,14 @@ static func _rainy_day_kit() -> Equipment:
 	return eq
 
 
+## What's in the secure pouch, into the save as it is now (it's safe whatever happens, so
+## it can't be left out of date and turn up twice).
+func _keep_pouch(player: Node) -> void:
+	var pouch: InvGrid = player.character.equipment.pouch
+	if pouch:
+		current.equipment.pouch = SaveCodec.grid_to(pouch)
+
+
 ## Copy what the player is wearing and carrying into the current character and save.
 func store_player(player: Node) -> void:
 	if current == null or player == null or not is_instance_valid(player):
@@ -359,6 +528,7 @@ func store_player(player: Node) -> void:
 	if on_mission():
 		# Your kit isn't saved mid-mission (you keep it by extracting), but what you've
 		# trained is: the save still has the kit you left with, and the stats move on.
+		_keep_pouch(player)
 		save(current)
 		return
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)

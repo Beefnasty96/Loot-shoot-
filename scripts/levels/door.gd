@@ -25,6 +25,7 @@ var is_open := false
 var label := "door"
 var health := -1.0             ## HP left against gunfire (set from the ballistic material).
 var broken := false
+var opened_by: Node               ## Whoever opened it last (Booby Trap: not you).
 signal broke(door: Door)
 
 ## HP against gunfire (sqrt(J) per hit) and the weight of the panel, by material.
@@ -122,6 +123,11 @@ func bullet_hit(info: Dictionary) -> void:
 	if broken or ballistic == "steel_door":
 		return
 	health -= sqrt(maxf(float(info.get("energy_in", 0.0)), 0.0))
+	# Master Key: a shotgun right up against a wood door has it down in two shells.
+	var a := info.get("ammo") as AmmoType
+	var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	if a and a.caliber == "12 gauge" and float(info.get("distance", 99.0)) < 3.0 and p and p.perks.has("master_key") and info.get("shooter") == p.get_rid():
+		health -= float(HP.get(ballistic, HP.hollow_door)) * 0.52 / maxf(1.0, a.pellets * 0.75)
 	if health <= 0.0:
 		break_apart(info.get("direction", Vector3.ZERO), 0.5)
 
@@ -191,6 +197,8 @@ func break_apart(dir: Vector3, force: float) -> void:
 	_panel.queue_free()
 	_settle = 8.0
 	broke.emit(self)
+	if is_inside_tree():
+		get_tree().call_group("player", "door_broke", self)
 
 
 func _add_piece(xf: Transform3D, size: Vector3, kg: float, vel: Vector3, rng: RandomNumberGenerator, spin: float) -> void:
@@ -303,6 +311,7 @@ func use(user: Node3D) -> void:
 	var easy: bool = "crouching" in user and user.crouching
 	var pk = user.get("perks")
 	toggle(user.global_position)
+	opened_by = user
 	if easy and pk is Perks and pk.has("slow_hands"):
 		return
 	_play_swing(is_open, -10.0 if easy else 0.0)

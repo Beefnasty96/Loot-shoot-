@@ -102,7 +102,7 @@ func charges() -> Array[BreachCharge]:
 		return out
 	for n in player.get_tree().get_nodes_in_group("breach_charge"):
 		var c := n as BreachCharge
-		if c and not c.gone and c.fuse <= 0.0 and c.placed_by == player:
+		if c and not c.gone and c.fuse <= 0.0 and not c.trap and c.placed_by == player:
 			out.append(c)
 	return out
 
@@ -131,13 +131,35 @@ func squeeze() -> int:
 	var cs := charges()
 	_squeeze = 1.0
 	_play("clacker_click")
-	for c in cs:
-		c.fire()
+	if player.perks.has("ripple_fire") and cs.size() > 1:
+		# One after the other, half a second apart, in the order you set them.
+		_ripple.assign(cs)
+		_ripple_t = 0.0
+	else:
+		for c in cs:
+			c.fire()
 	_fired_t = 0.0
 	return cs.size()
 
 
+const RIPPLE := 0.5
+var _ripple: Array[BreachCharge] = []
+var _ripple_t := 0.0
+
+
+func _ripple_step(delta: float) -> void:
+	if _ripple.is_empty():
+		return
+	_ripple_t -= delta
+	if _ripple_t <= 0.0:
+		_ripple_t = RIPPLE
+		var c: BreachCharge = _ripple.pop_front()
+		if is_instance_valid(c):
+			c.fire()
+
+
 func _process(delta: float) -> void:
+	_ripple_step(delta)
 	if not active:
 		return
 	if player.can_act() and Input.is_action_just_pressed("fire") and _fired_t < 0.0 and _draw >= 1.0:
@@ -145,9 +167,9 @@ func _process(delta: float) -> void:
 	_draw = minf(1.0, _draw + delta / 0.35)
 	if _fired_t >= 0.0:
 		_fired_t += delta
-		if _fired_t > 0.7:
+		if _fired_t > 0.7 and _ripple.is_empty():
 			_fired_t = -1.0
-			if not has_charges():
+			if not has_charges() and _ripple.is_empty():
 				player.put_away_clacker()
 	if _fired_t >= 0.0 and _fired_t < SQUEEZE_TIME:
 		_squeeze = 1.0

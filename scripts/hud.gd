@@ -18,6 +18,7 @@ var character_page: CharacterPage   ## Pause menu: your level and stats.
 var perk_page: PerkPage             ## From the Character page: the perk trees.
 var _xp_note: Label                 ## "+30 XP" as hostiles go down.
 var _xp_note_t := 0.0
+var _sense: Label                   ## What a perk tells you about what you're aiming at.
 var _ping: Label                    ## Nose for Loot: where a supply cache is.
 var _ping_t := 0.0
 var _ping_at: Node3D
@@ -126,6 +127,9 @@ func _ready() -> void:
 	_xp_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_xp_note.position += Vector2(0, 62)
 	_xp_note.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
+	_sense = _label("", 24)
+	_sense.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_sense.position += Vector2(70, 34)
 	_ping = _label("", 24)
 	_ping.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6))
 	_ping_audio = AudioStreamPlayer.new()
@@ -610,6 +614,8 @@ func _process(_delta: float) -> void:
 		_ammo_big.text = "M67 x%d" % n
 		_ammo_info.text = "Hold R2: pull pin\nLet go: throw (hold L2: underhand)"
 		_mag_check.text = "PIN OUT" if player.grenade.phase == GrenadeHand.Phase.READY else ""
+		if _mag_check.text != "" and player.perks.has("cook_off"):
+			_mag_check.text = "PIN OUT   %.1f s gone (they go at 4 to 5)" % player.grenade.burnt
 	elif player.active_weapon == "detonator":
 		_ammo_big.text = "CLACKER"
 		var n: int = player.detonator.charges().size()
@@ -676,10 +682,19 @@ func _process(_delta: float) -> void:
 	_load.add_theme_color_override("font_color", Color(0.9, 0.9, 0.86) if st == "" else (Color(1, 0.8, 0.3) if st == "HEAVY" else Color(1, 0.35, 0.3)))
 	var target := player.interact_target() if not inventory.is_open() and not dead else null
 	_prompt.text = target.prompt() if target and target.has_method("prompt") else ""
+	if not dead and not inventory.is_open():
+		if player.moves.drag:
+			_prompt.text = "A: let go of the body"
+		elif player.moves.shield:
+			_prompt.text = "A: shove him away"
+		elif target is Npc and (target as Npc).dead and player.perks.has("housekeeping"):
+			_prompt.text += "     hold A: drag"
+		elif _prompt.text == "":
+			_prompt.text = player.wall_prompt()
 	if _prompt.text == "" and not dead and not inventory.is_open():
 		if player.cover.active:
 			var peekable: bool = player.cover.low or player.cover.edge(-1) <= Cover.PEEK_REACH or player.cover.edge(1) <= Cover.PEEK_REACH
-			_prompt.text = ("L2  peek     " if peekable else "") + "L1  leave cover" + ("     R1  vault over" if not player.vault_hint.is_empty() and player.vault_hint.kind == "over" else "")
+			_prompt.text = ("L2  peek     " if peekable else "") + "L1  leave cover" + ("     L1 + stick  dash" if player.perks.has("cover_to_cover") else "") + ("     R2  blind fire" if player.moves.blind_from() != Vector3.INF else "") + ("     R1  vault over" if not player.vault_hint.is_empty() and player.vault_hint.kind == "over" else "")
 		else:
 			var parts: Array[String] = []
 			if not player.cover_hint.is_empty():
@@ -688,6 +703,14 @@ func _process(_delta: float) -> void:
 				parts.append("R1  " + ("vault over" if player.vault_hint.kind == "over" else "climb up"))
 			_prompt.text = "     ".join(parts)
 	_hits.text = "\n".join(_hit_lines) if Ballistics.debug_enabled else ""
+	_sense.visible = not open and not dead
+	_sense.text = player.senses.text
+	_sense.add_theme_color_override("font_color", player.senses.color)
+	if player.perks.has("old_school"):
+		# No HUD: only what you find out by doing something (a magazine check, no room...).
+		for c: Control in [_crosshair, _status, _hint, _ammo_big, _ammo_info, _hits, _load, _prompt, _objective, _xp_note, _ping, _sense, _body_root]:
+			c.visible = false
+		hit_cam.visible = false
 
 
 ## Restart (a fresh layout) and back to the menu go through the loading screen.

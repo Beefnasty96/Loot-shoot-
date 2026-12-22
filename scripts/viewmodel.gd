@@ -64,9 +64,9 @@ func _process(delta: float) -> void:
 	# Smoothly blend between poses.
 	# Aim speed from the gun's ergonomics (grips, sights, a heavy can on the front).
 	var st: Dictionary = firearm.stats if firearm else {}
-	var aim_rate := 6.0 * (0.6 + float(st.get("ergo", 60.0)) / 100.0 * 0.7) * float(st.get("ads", 1.0))
+	var aim_rate := 6.0 * (0.6 + float(st.get("ergo", 60.0)) / 100.0 * 0.7) * float(st.get("ads", 1.0)) * (1.25 if player.moves.funnel_t > 0.0 else 1.0)
 	_aim = move_toward(_aim, 1.0 if player.aiming else 0.0, delta * aim_rate)
-	_sprint = move_toward(_sprint, 1.0 if (player.sprinting and not player.aiming) else 0.0, delta * 5.0)
+	_sprint = move_toward(_sprint, 1.0 if (player.sprinting and not player.aiming and not _run_gun()) else 0.0, delta * 5.0)
 	var aim_k := smoothstep(0.0, 1.0, _aim)
 	var sprint_k := smoothstep(0.0, 1.0, _sprint)
 
@@ -138,6 +138,11 @@ func _process(delta: float) -> void:
 		_skel.set_bone_pose_position(_right_bone, _skel.get_bone_rest(_right_bone).origin + _skel.global_basis.inverse() * off)
 
 
+## Run and Gun: the gun comes up while you're firing on the run.
+func _run_gun() -> bool:
+	return player.perks.has("run_and_gun") and firearm != null and (Input.is_action_pressed("fire") or firearm._clock - firearm._last_shot < 0.5)
+
+
 ## Fire impulse; 1.0 is a 230gr ball round.
 func kick(strength: float) -> void:
 	_kick_vel += 7.0 * strength
@@ -145,7 +150,7 @@ func kick(strength: float) -> void:
 
 ## True when the gun is clear to shoot (not sprinting, not jammed against a wall).
 func can_fire() -> bool:
-	return _sprint < 0.3 and _wall < 0.5 and not (firearm and firearm.reloading)
+	return (_sprint < 0.3 or player.perks.has("run_and_gun")) and _wall < 0.5 and not (firearm and firearm.reloading)
 
 
 ## How far into the aimed pose the gun is (0 = hip, 1 = on the sights).

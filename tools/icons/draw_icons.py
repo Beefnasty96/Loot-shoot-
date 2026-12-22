@@ -103,6 +103,13 @@ for row in range(2):
         d.ellipse(S(cx - 4, cy - 4, cx + 4, cy + 4), fill=(240, 240, 240), outline=(150, 150, 160), width=SS)
 save(img, "painkillers")
 
+img, d = canvas(1, 1)   # a pint of blood, hung by its tab
+shaded_rect(d, (17, 12, 47, 50), (225, 220, 214, 255), r=6)
+d.rounded_rectangle(S(20, 20, 44, 47), radius=4 * SS, fill=(138, 14, 18))
+d.rectangle(S(24, 27, 40, 38), fill=(238, 235, 228)); d.rectangle(S(26, 30, 38, 31), fill=(120, 30, 30)); d.rectangle(S(26, 34, 34, 35), fill=(120, 30, 30))
+d.rectangle(S(29, 7, 35, 12), fill=(190, 188, 182)); d.rectangle(S(30, 50, 34, 57), fill=(150, 30, 30))
+save(img, "blood_bag")
+
 img, d = canvas(1, 2)   # water bottle
 d.rounded_rectangle(S(18, 30, 46, 120), radius=8 * SS, fill=(120, 170, 220, 210), outline=(40, 70, 110), width=2 * SS)
 d.rectangle(S(25, 16, 39, 30), fill=(120, 170, 220, 210), outline=(40, 70, 110), width=SS)

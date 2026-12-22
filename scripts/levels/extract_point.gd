@@ -73,10 +73,34 @@ func _process(_d: float) -> void:
 	var go := ready_to_go()
 	_beam.visible = go
 	_light.light_energy = 1.4 if go else 0.5
+	if _asking and is_instance_valid(_asking):
+		if Input.is_action_pressed("interact"):
+			_hold += _d
+			if _hold >= STAY_HOLD:
+				var p := _asking
+				_asking = null
+				p._med_note("%d more on the way. Double pay." % level.reinforce())
+		else:
+			var p := _asking
+			_asking = null
+			_leave(p)
+
+
+## Double Down: hold A to stay for reinforcements (a tap still extracts).
+const STAY_HOLD := 0.8
+var _asking: Player
+var _hold := 0.0
+
+
+func can_stay(p: Node) -> bool:
+	return ready_to_go() and p != null and p.perks.has("double_down") and not level.reinforced
 
 
 func prompt() -> String:
 	if ready_to_go():
+		var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+		if can_stay(p):
+			return "A: extract     hold A: stay for reinforcements, double pay"
 		return "A: extract (you keep everything you carry)"
 	return "Extraction: clear the area first (%d left)" % level.hostiles_left()
 
@@ -84,6 +108,14 @@ func prompt() -> String:
 func use(p: Player) -> void:
 	if not ready_to_go():
 		return
+	if can_stay(p) and Input.is_action_pressed("interact"):
+		_asking = p
+		_hold = 0.0
+		return
+	_leave(p)
+
+
+func _leave(p: Player) -> void:
 	var pr := get_node_or_null("/root/Profiles")
 	if pr:
 		pr.extract(p)

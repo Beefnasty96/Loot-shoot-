@@ -80,6 +80,7 @@ func reset() -> void:
 	broken.clear()
 	joints.clear()
 	lungs_hit.clear()
+	splinted.clear()
 	legs_paralysed = false
 	arms_paralysed = false
 	cardiac_t = -1.0
@@ -112,6 +113,32 @@ func _kill(why: String) -> void:
 	if not dead:
 		dead = true
 		cause = why
+
+
+## Back from the edge (Not Today): barely alive, whatever killed you stopped.
+func revive() -> void:
+	dead = false
+	cause = ""
+	_dead_time = 0.0
+	cardiac_t = -1.0
+	breath_t = -1.0
+	legs_paralysed = false
+	arms_paralysed = false
+	for z: String in ZONES:
+		if ZONES[z].lethal:
+			hp[z] = maxf(hp[z], ZONES[z].max * 0.12)
+	for w: Dictionary in wounds:
+		w.rate *= 0.0 if w.get("internal", false) else 0.4
+	blood_ml = maxf(blood_ml, blood_max * 0.72)
+
+
+## Limbs that need a splint.
+func breaks() -> Array[String]:
+	var out: Array[String] = []
+	for z in ["leg_l", "leg_r", "arm_l", "arm_r"]:
+		if broken.get(z, false) and not splinted.get(z, false):
+			out.append(z)
+	return out
 
 
 func set_body_mass(kg: float) -> void:
@@ -298,16 +325,21 @@ func breathing() -> float:
 func add_wound(w: Dictionary) -> void:
 	if dead:
 		w.rate *= DEAD_SEEP
+	w.born = clock
 	wounds.append(w)
 
 
-## Advance bleeding by `delta` seconds. Returns ml lost this step.
+var clock := 0.0                   ## Seconds this body has been bleeding, for how fresh a wound is.
+var arm_k := 1.0                   ## How much hurt arms count against your aim (One-Handed: half).
+var splinted := {}                 ## Limbs with a splint on (Field Splint).
 var bleed_k := 1.0                 ## How fast this body bleeds (the Pressure Dressing perk: 0.8).
 
 
+## Advance bleeding by `delta` seconds. Returns ml lost this step.
 func tick(delta: float) -> float:
 	var lost := 0.0
 	var seep := 1.0
+	clock += delta
 	if dead:
 		_dead_time += delta
 		seep = exp(-_dead_time / 25.0)
@@ -337,7 +369,7 @@ func tick(delta: float) -> float:
 ## 0..1 of a zone's health lost. A broken or paralysed limb counts as gone.
 func hurt(zone: String) -> float:
 	if broken.get(zone, false):
-		return 1.0
+		return 0.5 if splinted.get(zone, false) and hp.get(zone, 0.0) > 0.0 else 1.0
 	var base: float = 1.0 - hp.get(zone, 1.0) / ZONES[zone].max if ZONES.has(zone) else 0.0
 	if zone.begins_with("leg") and broken.get("foot" + zone.substr(3), false):
 		base = maxf(base, 0.6)    # a broken foot: a bad limp, no running
@@ -370,7 +402,8 @@ func mobility() -> float:
 		return 0.0
 	if broken.get("pelvis", false):
 		m *= 0.25
-	if broken.get("leg_l", false) or broken.get("leg_r", false):
+	var leg_bad: bool = (broken.get("leg_l", false) and not splinted.get("leg_l", false)) or (broken.get("leg_r", false) and not splinted.get("leg_r", false))
+	if leg_bad:
 		m *= 0.35      # hopping or crawling on a broken leg (femur, tibia, shattered knee or ankle)
 	elif broken.get("foot_l", false) and broken.get("foot_r", false):
 		m *= 0.5       # both feet broken: shuffling
@@ -381,7 +414,7 @@ func mobility() -> float:
 ## Aim steadiness 0..1 from arm wounds, pain and blood loss.
 func steadiness() -> float:
 	var arms := maxf(hurt("arm_l"), hurt("arm_r"))
-	var s := 1.0 - arms * 0.5 - shock() * 0.4 - hurt("head") * 0.3
+	var s := 1.0 - arms * 0.5 * arm_k - shock() * 0.4 - hurt("head") * 0.3
 	if arms_paralysed:
 		s = 0.0
 	return clampf(s * (0.6 + 0.4 * breathing()), 0.1, 1.0)
@@ -421,7 +454,7 @@ func external_bleed_rate() -> float:
 
 
 ## Medical treatment: stop light bleeds; `heavy_too` (tourniquet/chest seal) also stops arterial ones.
-func treat(heavy_too: bool) -> int:
+func treat(heavy_too: bool, started := -1.0) -> int:
 	var n := 0
 	for w: Dictionary in wounds:
 		if w.get("internal", false):
@@ -429,4 +462,6 @@ func treat(heavy_too: bool) -> int:
 		if w.rate > 0.0 and (heavy_too or not w.heavy):
 			w.rate = 0.0
 			n += 1
+			if started >= 0.0 and started - float(w.get("born", -99.0)) <= 5.0:
+				blood_ml = minf(blood_max, blood_ml + float(w.lost) * 0.5)     # Stitch in Time
 	return n

@@ -15,7 +15,9 @@ signal hurt(info: Dictionary)
 signal died(cause: String)
 signal treated(text: String)
 
-const MED_TIME := {ifak = 5.0, medkit = 4.0, painkillers = 1.5}
+const MED_TIME := {ifak = 5.0, medkit = 4.0, painkillers = 1.5, surgery = 15.0, splint = 6.0, blood_bag = 8.0}
+const PINT_ML := 473.0
+const DOWN_TIME := 3.5             ## Not Today: seconds flat on the floor (they think you're dead).
 
 var player: Player
 var damage := DamageModel.new()
@@ -28,6 +30,10 @@ var using := ""                   ## Item being used right now ("" = none).
 var use_left := 0.0
 var _use_item: InvItem
 var _use_grid: InvGrid
+var _use_clock := 0.0             ## How long you'd been bleeding when you started treating it.
+var cheated := false              ## Not Today, spent.
+var down_t := 0.0
+var close_call := false           ## Nearly died since you got here (Scar Tissue).
 
 
 func _ready() -> void:
@@ -47,13 +53,15 @@ func take_hit(info: Dictionary) -> void:
 		if not sp.is_empty():
 			sp.damage = float(sp.damage) * skin
 			sp.rate = float(sp.rate) * skin
+		if player.perks.has("spall_guard") and info.has("armor"):
+			info.armor.spall = {}
 		# Your plate stopped it: the blow (and maybe steel spall), no hole.
 		damage.plate_effects(info)
 		pain = clampf(pain + 0.2 + info.damage / 25.0, 0.0, 1.0)
 		flash = 0.6
 		_cancel_use()
 		hurt.emit(info)
-		if damage.dead:
+		if damage.dead and not _not_today(String(info.zone)):
 			_die("killed: %s" % damage.cause if damage.cause != "wound" else "killed (blunt trauma)")
 		return
 	var wound: Dictionary = info.wound if info.has("wound") else DamageModel.make_wound(info)
@@ -68,7 +76,7 @@ func take_hit(info: Dictionary) -> void:
 	flash = 1.0
 	_cancel_use()
 	hurt.emit(info)
-	if damage.dead:
+	if damage.dead and not _not_today(String(info.zone)):
 		_die(("killed: %s" % damage.cause) if damage.cause != "wound" else "killed (%s)" % String(info.zone).replace("_", " "))
 
 
@@ -81,7 +89,7 @@ func take_blast(kpa: float) -> void:
 		pain = clampf(pain + kpa / 200.0, 0.0, 1.0)
 		flash = clampf(kpa / 120.0, 0.3, 1.0)
 		_cancel_use()
-	if damage.dead:
+	if damage.dead and not _not_today("thorax"):
 		_die("killed: blast")
 
 
@@ -90,11 +98,17 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	painkiller_time = maxf(0.0, painkiller_time - delta)
-	damage.bleed_k = player.perks.pick("pressure_dressing", 0.8, 1.0)
+	damage.bleed_k = player.perks.pick("pressure_dressing", 0.8, 1.0) * player.perks.pick("glass_cannon", 1.25, 1.0)
+	damage.arm_k = player.perks.pick("one_handed", 0.5, 1.0)
+	down_t = maxf(0.0, down_t - delta)
+	if damage.blood_fraction() < 0.68 or damage.hp.thorax < DamageModel.ZONES.thorax.max * 0.2:
+		close_call = true
 	if not damage.wounds.is_empty():
 		var before := damage.blood_ml
 		damage.tick(delta)
 		_drips(delta, before - damage.blood_ml)
+		if damage.dead and damage.cause != "blood loss" and _not_today("thorax"):
+			return
 		if damage.dead:
 			_die("bled out" if damage.cause == "blood loss" else damage.cause)
 			return
@@ -139,7 +153,37 @@ func can_sprint() -> bool:
 
 ## Extra spread/sway from arm wounds, pain and blood loss (0 = steady).
 func shake() -> float:
+	if player.perks.has("nerves_of_steel"):
+		return 0.0
 	return clampf(1.0 - damage.steadiness() + felt_pain() * 0.3, 0.0, 1.0)
+
+
+## 0 (fine) .. 1 (at death's door): how beaten up you are.
+func battered() -> float:
+	var worst := 0.0
+	for z: String in DamageModel.ZONES:
+		worst = maxf(worst, damage.hurt(z))
+	return clampf(maxf(worst, (1.0 - damage.blood_fraction()) / 0.35), 0.0, 1.0)
+
+
+## Badly hurt, for the Adrenaline Junkie.
+func badly_hurt() -> bool:
+	return battered() >= 0.6
+
+
+## Not Today: once a mission, a hit that would have killed you leaves you on the floor
+## instead (not one to the head). They think you're dead for a few seconds.
+func _not_today(zone: String) -> bool:
+	if cheated or zone == "head" or not player.perks.has("not_today"):
+		return false
+	cheated = true
+	close_call = true
+	damage.revive()
+	down_t = DOWN_TIME
+	_cancel_use()
+	player.go_down()
+	treated.emit("NOT TODAY.")
+	return true
 
 
 func bleeding() -> String:
@@ -152,8 +196,22 @@ func bleeding() -> String:
 
 ## Pick the right thing for what's wrong and start using it. Returns what was started, or why not.
 func use_meds() -> String:
-	if dead or using != "":
+	if dead or using != "" or down_t > 0.0:
 		return ""
+	var pk := player.perks
+	_use_clock = damage.clock
+	if damage.external_bleed_rate() <= 0.05:
+		if damage.internal_bleed_rate() > 0.05 and pk.has("field_surgeon"):
+			var kit := _find("ifak")
+			if kit.is_empty():
+				return "You need an IFAK to operate"
+			return _begin_use("surgery", kit, "Operating. Hold still...")
+		if damage.blood_fraction() < 0.85:
+			var pint := _find("blood_bag")
+			if not pint.is_empty():
+				return _begin_use("blood_bag", pint, "Hanging the blood...")
+		if pk.has("field_splint") and not damage.breaks().is_empty():
+			return _begin_use("splint", {}, "Splinting the %s..." % damage.breaks()[0].replace("_l", "").replace("_r", ""))
 	var want: Array = []
 	if damage.is_bleeding_heavily(true):
 		want = ["ifak"]
@@ -161,7 +219,7 @@ func use_meds() -> String:
 		want = ["medkit", "ifak"]
 	elif _hp_missing() > 10.0:
 		want = ["medkit"]
-	if felt_pain() > 0.3 and painkiller_time <= 0.0:
+	if felt_pain() > 0.3 and painkiller_time <= 0.0 and not pk.has("adrenaline_junkie"):
 		want.append("painkillers")
 	if want.is_empty():
 		return "Bleeding inside - a dressing won't stop it" if damage.internal_bleed_rate() > 0.05 else "Nothing to treat"
@@ -174,6 +232,14 @@ func use_meds() -> String:
 			use_left = float(MED_TIME[id]) * player.perks.pick("pocket_medic", 0.75, 1.0)
 			return "Using %s..." % _use_item.def.short_name
 	return "No %s on you" % ("IFAK (arterial bleed!)" if want[0] == "ifak" else ItemDB.get_def(want[0]).short_name)
+
+
+func _begin_use(what: String, found: Dictionary, line: String) -> String:
+	_use_item = found.get("item")
+	_use_grid = found.get("grid")
+	using = what
+	use_left = float(MED_TIME[what]) * player.perks.pick("pocket_medic", 0.75, 1.0)
+	return line
 
 
 func _find(id: String) -> Dictionary:
@@ -194,14 +260,28 @@ func _hp_missing() -> float:
 func _finish_use() -> void:
 	var id := using
 	using = ""
+	if id == "splint":
+		for z in damage.breaks():
+			damage.splinted[z] = true
+		treated.emit("Splinted. It'll hold.")
+		return
 	if _use_grid == null or not _use_grid.remove(_use_item):
 		return
+	var started := _use_clock if player.perks.has("stitch_in_time") else -1.0
 	match id:
+		"surgery":
+			for w: Dictionary in damage.wounds:
+				if w.get("internal", false):
+					w.rate = 0.0
+			treated.emit("The bleeding inside has stopped")
+		"blood_bag":
+			damage.blood_ml = minf(damage.blood_max, damage.blood_ml + PINT_ML)
+			treated.emit("A pint of your own back")
 		"ifak":
-			var n := damage.treat(true)
+			var n := damage.treat(true, started)
 			treated.emit("IFAK: %d bleed%s stopped" % [n, "" if n == 1 else "s"])
 		"medkit":
-			var n := damage.treat(false)
+			var n := damage.treat(false, started)
 			_heal(15.0)
 			treated.emit("Bandaged %d bleed%s, +15 HP" % [n, "" if n == 1 else "s"])
 		"painkillers":

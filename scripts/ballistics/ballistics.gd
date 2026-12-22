@@ -55,6 +55,7 @@ class Bullet:
 	var split := false              ## Broke in two rather than fragmenting.
 	var mass_frac := 1.0            ## What's left of it after fragmenting.
 	var alive := true
+	var tracer := false             ## Burns whatever the load is (Last Call).
 	var time := 0.0
 	var distance := 0.0
 	var trail := PackedVector3Array()
@@ -339,6 +340,68 @@ func _interact(b: Bullet, hit: Dictionary) -> Dictionary:
 	return out
 
 
+## What a round fired from here would do to the first thing it meets (Wall Reader, Bank
+## Shot), by the same sums as the real thing but without the dice: {hit, person, dist,
+## point, normal, through (out the far side of the wall, every layer of it), bounce (the
+## chance it glances off), out (which way)}.
+func predict(origin: Vector3, dir: Vector3, ammo: AmmoType, velocity_factor: float, exclude: Array[RID]) -> Dictionary:
+	var out := {hit = false, person = false, dist = 0.0, point = origin, normal = Vector3.UP, through = false, bounce = 0.0, out = dir}
+	var b := Bullet.new()
+	b.ammo = ammo
+	b.exclude = exclude
+	b.shooter = exclude.back() if not exclude.is_empty() else RID()
+	var space := get_viewport().get_world_3d().direct_space_state
+	var speed := ammo.muzzle_ms() * velocity_factor
+	var v_ref := ammo.muzzle_ms()
+	var from := origin
+	for i in 6:
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * (60.0 if i == 0 else 0.45), RAY_MASK, exclude)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			out.through = i > 0          # nothing more to the wall: it's out
+			return out
+		if hit.collider is Hitbox:
+			out.person = i == 0
+			out.through = i > 0
+			out.hit = true
+			return out
+		var props := BallisticMaterials.get_props(BallisticMaterials.of(hit.collider))
+		if i == 0:
+			out.hit = true
+			out.dist = origin.distance_to(hit.position)
+			out.point = hit.position
+			out.normal = hit.normal
+			speed *= exp(-drag_k(ammo, speed) * float(out.dist))
+			var n: Vector3 = hit.normal
+			var incidence := rad_to_deg(asin(clampf(-dir.dot(n), 0.0, 1.0)))
+			var crit: float = props.ricochet * ammo.ricochet_factor
+			if crit > 0.0 and incidence < crit and not (props.hard and ammo.disintegrates_on_hard):
+				out.bounce = (1.0 - incidence / crit) * 1.3
+				var along := (dir - n * dir.dot(n)).normalized()
+				var up := deg_to_rad(incidence * 0.45)
+				out.out = (along * cos(up) + n * sin(up)).normalized()
+		if props.hard and ammo.disintegrates_on_hard:
+			return out
+		var thick := _thickness(hit.position, dir, hit.collider, b)
+		if thick < 0.0:
+			return out
+		var gel: float = props.gel_per_mm * (ammo.hard_barrier_factor if props.hard else 1.0)
+		var needed := thick * 1000.0 * gel
+		var p_ref := ammo.gel_unexpanded_in * 25.4
+		var capacity := p_ref * maxf(0.0, (speed - V_MIN) / (v_ref - V_MIN))
+		if ammo.yaws():
+			var r := _rifle_path(b, speed, needed, gel, false, props.hard)
+			capacity = r.capacity
+			p_ref = r.p_ref
+			if needed > 20.0:
+				b.yawed = true
+		if capacity <= needed:
+			return out
+		speed = V_MIN + (capacity - needed) / p_ref * (v_ref - V_MIN)
+		from = hit.position + dir * (thick + 0.002)
+	return out
+
+
 ## A rifle bullet's penetration through `needed` gel-mm, phase by phase. Speed is
 ## the state carried between phases; each phase has its own reference depth:
 ##  nose-first (gel_nose_in) -> yaw at the neck -> fragmenting (gel_frag_in) or
@@ -445,7 +508,7 @@ func _draw_tracers() -> void:
 	var eye := cam.global_position
 	var began := false
 	for b in bullets:
-		if not b.alive or not b.ammo.tracer or b.distance < TRACER_IGNITE or b.distance > b.ammo.tracer_range_m:
+		if not b.alive or not (b.ammo.tracer or b.tracer) or b.distance < TRACER_IGNITE or b.distance > _burn_m(b):
 			continue
 		# Walk back along the trail for the streak.
 		var pts: Array[Vector3] = [b.pos]
@@ -468,7 +531,7 @@ func _draw_tracers() -> void:
 		if not began:
 			_tracer_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			began = true
-		var burn := 1.0 - smoothstep(b.ammo.tracer_range_m * 0.85, b.ammo.tracer_range_m, b.distance)
+		var burn := 1.0 - smoothstep(_burn_m(b) * 0.85, _burn_m(b), b.distance)
 		var n := pts.size()
 		for i in range(n - 1):
 			var p0 := pts[i]
@@ -502,11 +565,16 @@ func _draw_tracers() -> void:
 		_tracer_mesh.surface_end()
 
 
+## How far this one burns.
+static func _burn_m(b: Bullet) -> float:
+	return b.ammo.tracer_range_m if b.ammo.tracer else 300.0
+
+
 ## How many tracer streaks are being drawn right now (for tests).
 func tracers_visible() -> int:
 	var n := 0
 	for b in bullets:
-		if b.alive and b.ammo.tracer and b.distance >= TRACER_IGNITE and b.distance <= b.ammo.tracer_range_m:
+		if b.alive and (b.ammo.tracer or b.tracer) and b.distance >= TRACER_IGNITE and b.distance <= _burn_m(b):
 			n += 1
 	return n
 

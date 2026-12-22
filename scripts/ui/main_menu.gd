@@ -32,6 +32,7 @@ var _preview: CharacterModel          ## the character being made, on the right
 ## Creator state: index into each option list.
 var _look := {skin = 2, hair_color = 1, hair = 2, beard = 0, eyes = 0, height = 1}
 var _ironman := false
+var _trust_fund := false
 var _name_edit: LineEdit
 var _rows := {}                       ## option key -> its button
 var _delete_armed := ""               ## character id whose Delete was pressed once
@@ -155,7 +156,7 @@ func _title(box: VBoxContainer, text: String, size := 56) -> void:
 	box.add_child(l)
 
 
-func _button(box: VBoxContainer, text: String, action: Callable) -> Button:
+func _button(box: Container, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(360, 64)
@@ -267,6 +268,7 @@ func _new_character() -> void:
 	_look = {skin = rng.randi() % Appearance.SKIN_TONES.size(), hair_color = rng.randi() % 6, hair = rng.randi_range(1, 2),
 		beard = rng.randi() % BEARDS.size(), eyes = rng.randi() % Appearance.EYES.size(), height = 1}
 	_ironman = false
+	_trust_fund = false
 	_name_edit.text = FIRST_NAMES[rng.randi() % FIRST_NAMES.size()]
 	_show("create")
 
@@ -306,6 +308,14 @@ func _page_create() -> Control:
 		_ironman = on
 		_update_create())
 	box.add_child(iron)
+	var fund := CheckButton.new()
+	fund.name = "TrustFund"
+	fund.text = "Trust Fund (quirk)"
+	fund.add_theme_font_size_override("font_size", 26)
+	fund.toggled.connect(func(on: bool):
+		_trust_fund = on
+		_update_create())
+	box.add_child(fund)
 	var note := Label.new()
 	note.name = "Note"
 	note.add_theme_font_size_override("font_size", 20)
@@ -313,8 +323,11 @@ func _page_create() -> Control:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD
 	note.custom_minimum_size = Vector2(560, 0)
 	box.add_child(note)
-	_button(box, "Create and play", func(): _create())
-	_button(box, "Back", func(): _show("characters"))
+	var last := HBoxContainer.new()
+	last.add_theme_constant_override("separation", 14)
+	box.add_child(last)
+	_button(last, "Create and play", func(): _create())
+	_button(last, "Back", func(): _show("characters")).custom_minimum_size.x = 186
 	return box.get_parent()
 
 
@@ -360,6 +373,11 @@ func _update_create() -> void:
 	if note:
 		note.text = ("Ironman: one life. If this character dies on a mission, the character and everything they own are deleted." if _ironman
 			else "Standard: if you die on a mission you lose what you were carrying. Your stash house is kept.")
+	if note and _trust_fund:
+		note.text += "\nTrust Fund: starts with $5,000 extra, earns 25% less XP forever."
+	var fund: CheckButton = _pages.create.find_child("TrustFund", true, false) if _pages.has("create") else null
+	if fund and fund.button_pressed != _trust_fund:
+		fund.set_pressed_no_signal(_trust_fund)
 	var iron: CheckButton = _pages.create.find_child("Ironman", true, false) if _pages.has("create") else null
 	if iron and iron.button_pressed != _ironman:
 		iron.set_pressed_no_signal(_ironman)
@@ -369,7 +387,7 @@ func _update_create() -> void:
 
 
 func _create() -> void:
-	var p := Profiles.create(_name_edit.text, _appearance(), _ironman)
+	var p := Profiles.create(_name_edit.text, _appearance(), _ironman, _trust_fund)
 	Profiles.play(p)
 
 

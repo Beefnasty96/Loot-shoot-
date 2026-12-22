@@ -56,6 +56,9 @@ var _audio: AudioStreamPlayer
 var _streams := {}
 var _rng := RandomNumberGenerator.new()
 var _bob := 0.0
+var _hold := -1.0             ## Knife Thrower: seconds R2 has been down.
+const THROW_HOLD := 0.3
+const LUNGE := 0.61            ## Long Arm: two feet more on a stab.
 
 
 func _ready() -> void:
@@ -172,16 +175,43 @@ func busy() -> bool:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	if player.can_act() and Input.is_action_just_pressed("fire"):
-		var want := Attack.STAB if Input.is_action_pressed("aim") else (Attack.SLASH_B if _next_back else Attack.SLASH_F)
-		if phase == Phase.IDLE:
-			_begin(want)
-		elif phase == Phase.RECOVER and _t > TIMING[attack][2] * 0.4:
-			_queued = want
+	# Knife Thrower: hold R2 and let go. A tap is still a slash.
+	if player.perks.has("knife_thrower"):
+		if player.can_act() and Input.is_action_just_pressed("fire") and not Input.is_action_pressed("aim"):
+			_hold = 0.0
+		if _hold >= 0.0:
+			if not player.can_act():
+				_hold = -1.0
+			elif Input.is_action_pressed("fire"):
+				_hold += delta
+			elif _hold >= THROW_HOLD:
+				_hold = -1.0
+				throw()
+				return
+			else:
+				_hold = -1.0
+				_swing(Attack.SLASH_B if _next_back else Attack.SLASH_F)
+	if player.can_act() and Input.is_action_just_pressed("fire") and _hold < 0.0:
+		_swing(Attack.STAB if Input.is_action_pressed("aim") else (Attack.SLASH_B if _next_back else Attack.SLASH_F))
 	_advance(delta)
 	_animate(delta)
 	for m in _blood_mats:
 		m.albedo_color.a = clampf(blood, 0.0, 1.0) * 0.9
+
+
+## Start a cut, or line it up if the last one's nearly done.
+func _swing(want: Attack) -> void:
+	if phase == Phase.IDLE:
+		_begin(want)
+	elif phase == Phase.RECOVER and _t > TIMING[attack][2] * 0.4:
+		_queued = want
+
+
+func throw() -> ThrownKnife:
+	var it := player.character.equipment.disarm("melee")
+	if it == null:
+		return null
+	return ThrownKnife.launch(player, it)
 
 
 func _physics_process(_delta: float) -> void:
@@ -190,6 +220,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _begin(a: Attack) -> void:
+	_size_up()
 	attack = a
 	phase = Phase.WINDUP
 	_t = 0.0
@@ -198,6 +229,8 @@ func _begin(a: Attack) -> void:
 	if a != Attack.STAB:
 		_next_back = not _next_back
 	player.sprinting = false
+	if a == Attack.STAB and player.perks.has("long_arm"):
+		player.velocity += -player.global_transform.basis.z * 3.0       # step into it
 	if player.get("stamina"):
 		player.stamina.spend(Stamina.SWING_COST)
 
@@ -254,7 +287,7 @@ func _sweep() -> void:
 	var from := player.fp_camera.global_position
 	var k := _strike_k()
 	var d := blade_dir(k)
-	var reach := blade.reach if attack == Attack.STAB else blade.reach * 0.92
+	var reach := blade.reach + player.perks.pick("long_arm", LUNGE, 0.0) if attack == Attack.STAB else blade.reach * 0.92
 	var rays: Array = []
 	if _prev_dir == Vector3.ZERO:
 		_prev_dir = blade_dir(0.0)
@@ -280,6 +313,7 @@ func _sweep() -> void:
 		player.skills.train("strength", 2.0)
 	last_hit = Melee.strike(hit, kind, blade, strength, travel if kind == "slash" else d, cut, _rng)
 	if last_hit.zone != "":
+		_from_behind(hit, travel if kind == "slash" else d)
 		if player.perks.has("follow_through"):
 			player.stamina.refund(Stamina.SWING_COST)
 		blood = minf(1.0, blood + (0.45 if kind == "stab" else 0.25))
@@ -289,6 +323,35 @@ func _sweep() -> void:
 		if phase == Phase.STRIKE:   # bounce off: cut the swing short
 			phase = Phase.RECOVER
 			_t = TIMING[attack][2] * 0.3
+
+
+## Lights Out, Buddy: someone who hasn't noticed you, from behind. One cut, no sound.
+func _from_behind(hit: Dictionary, dir: Vector3) -> void:
+	if not player.perks.has("lights_out_buddy") or not hit.collider is Hitbox:
+		return
+	var e := (hit.collider as Hitbox).receiver as Enemy
+	if e == null or e.dead or not _unaware.get(e, false):
+		return
+	e.damage._kill("throat cut")
+	e.die(dir * 12.0, hit.position, "")
+
+
+## Who had no idea you were there when the swing started (the cut itself tells them).
+var _unaware := {}
+
+
+func _size_up() -> void:
+	_unaware.clear()
+	if not player.perks.has("lights_out_buddy"):
+		return
+	for n in player.get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or e.dead or e.global_position.distance_to(player.global_position) > 3.0:
+			continue
+		var to := e.global_position - player.global_position
+		to.y = 0.0
+		var facing := -e.global_transform.basis.z
+		_unaware[e] = not e.can_see_target and e.awareness < 0.95 and not e.state in [Enemy.State.COMBAT, Enemy.State.COVER] and facing.dot(to.normalized()) > 0.2
 
 
 func _animate(delta: float) -> void:
@@ -316,7 +379,9 @@ func _animate(delta: float) -> void:
 		_bob += delta * speed * 2.4
 	var bob := Vector3(sin(_bob * 0.5) * 0.008, -absf(cos(_bob * 0.5)) * 0.007, 0.0) * clampf(speed / 3.2, 0.0, 1.5)
 	if phase == Phase.IDLE:
-		if player.aiming:
+		if _hold > THROW_HOLD * 0.6:
+			pose = _mix(pose, [24.0, 10.0, -0.1, Vector3(40.0, 0.0, -10.0)], 1.0)      # arm back, ready to throw
+		elif player.aiming:
 			pose = _mix(pose, [12.0, 6.0, 0.03, Vector3(-15.0, 0.0, 0.0)], 1.0)
 		elif player.sprinting:
 			pose = _mix(pose, [-10.0, -25.0, -0.05, Vector3(25.0, 0.0, 15.0)], 1.0)

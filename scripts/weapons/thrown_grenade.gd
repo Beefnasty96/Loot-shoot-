@@ -119,10 +119,31 @@ func _physics_process(delta: float) -> void:
 		explode()
 
 
+## Return to Sender: grabbed off the floor and slung straight back where you're looking.
+func prompt() -> String:
+	return "A: THROW IT BACK"
+
+
+func use(p: Player) -> void:
+	if gone:
+		return
+	var cam := p.fp_camera
+	var fwd := -cam.global_transform.basis.z
+	if thrower is PhysicsBody3D and is_instance_valid(thrower):
+		remove_collision_exception_with(thrower)
+	thrower = p
+	add_collision_exception_with(p)
+	global_position = cam.global_position + fwd * 0.4
+	linear_velocity = (fwd + Vector3.UP * 0.2).normalized() * GrenadeHand.OVERHAND
+	angular_velocity = Vector3(randf_range(-8, 8), randf_range(-4, 4), randf_range(-8, 8))
+	fuse = maxf(fuse, 1.1)              # enough to get there
+	p._med_note("Return to sender!")
+
+
 func explode() -> void:
 	if gone:
 		return
 	gone = true
 	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
-	Explosion.detonate(root, global_position + Vector3(0.0, RADIUS, 0.0), Vector3.UP, KG_EXPLOSIVE, null, FRAGMENTS, "frag_blast")
+	Explosion.detonate(root, global_position + Vector3(0.0, RADIUS, 0.0), Vector3.UP, KG_EXPLOSIVE, null, FRAGMENTS, "frag_blast", thrower if is_instance_valid(thrower) else null)
 	queue_free()

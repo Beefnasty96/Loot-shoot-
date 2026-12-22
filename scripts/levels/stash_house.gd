@@ -78,6 +78,7 @@ func _ready() -> void:
 	_range()
 	_forest()
 	floor_y = 0.0
+	_plaques()
 	batch_meshes()
 	batch_fixtures()
 
@@ -96,6 +97,8 @@ func _ready() -> void:
 		player.rotation.y = 0.0
 		pr0.arrival = ""
 	add_child(player)
+	add_to_group("home")
+	perks_changed()
 	var hud: Node = load("res://scripts/hud.gd").new()
 	hud.player = player
 	add_child(hud)
@@ -106,6 +109,66 @@ func _ready() -> void:
 	if pr and pr.notice != "":
 		_show_notice(pr.notice)
 		pr.notice = ""
+
+
+## Things perks put in the cabin (on arriving, and when a perk's bought here).
+func perks_changed() -> void:
+	var pr := get_node_or_null("/root/Profiles")
+	var prof: Profile = pr.current if pr else null
+	if prof == null:
+		return
+	# Parcels: insurance payouts, somebody's legacy.
+	var left: Array = []
+	for d: Dictionary in prof.deliveries:
+		var it := SaveCodec.item_from(d)
+		if it and not containers.any(func(c: LootContainer): return c.add(it)):
+			left.append(d)
+	prof.deliveries = left
+	# Blood Bank: a pint put by after each mission, if the last one's gone.
+	if prof.perks.has("blood_bank") and prof.perks.pint != int(prof.stats.missions):
+		var have: bool = containers.any(func(c: LootContainer): return c.grid.entries.any(func(e): return e.item.def.id == "blood_bag"))
+		for g: InvGrid in player.character.equipment.grids(true):
+			have = have or g.entries.any(func(e): return e.item.def.id == "blood_bag")
+		if not have:
+			containers[3].add(InvItem.create("blood_bag"))
+		prof.perks.pint = int(prof.stats.missions)
+	# Truck Bed.
+	if prof.perks.has("truck_bed") and truck_bed == null:
+		truck_bed = TruckBed.new()
+		add_child(truck_bed)
+		truck_bed.fill(prof)
+		truck_bed.global_position = truck.global_transform * Vector3(0, 0, Truck.LENGTH / 2.0 + 0.5)
+
+
+var truck_bed: TruckBed
+
+
+## Name on the Wall: the Ironman characters who didn't come back, over the basement stairs.
+func _plaques() -> void:
+	var pr := get_node_or_null("/root/Profiles")
+	if pr == null:
+		return
+	var list: Array = pr.estate().plaques
+	if list.is_empty():
+		return
+	var wood := flat("plaque_wood", Color(0.22, 0.13, 0.08), 0.5)
+	var brass := flat("plaque_brass", Color(0.9, 0.74, 0.38), 0.5, 0.1)
+	for i in mini(list.size(), 12):
+		var d: Dictionary = list[list.size() - 1 - i]          # the latest twelve
+		var at := Vector3(-0.35 + (i % 4) * 0.5, 1.85 - (i / 4) * 0.28, Z0 + LOG_T / 2.0 + 0.012)
+		box(Vector3(0.44, 0.22, 0.02), at, wood, "wood", 0.0, false)
+		box(Vector3(0.38, 0.16, 0.006), at + Vector3(0, 0, 0.012), brass, "wood", 0.0, false)
+		for line: Array in [["Plaque%d" % i, String(d.name).left(16), 64, 0.044],
+				["PlaqueInfo%d" % i, "Level %d\n%d mission%s, %d kill%s" % [int(d.level), int(d.missions), "" if int(d.missions) == 1 else "s", int(d.kills), "" if int(d.kills) == 1 else "s"], 40, -0.028]]:
+			var l := Label3D.new()
+			l.name = line[0]
+			l.text = line[1]
+			l.font_size = line[2]
+			l.outline_size = 0
+			l.pixel_size = 0.0007
+			l.modulate = Color(0.1, 0.06, 0.02)
+			l.position = at + Vector3(0, line[3], 0.017)
+			add_child(l)
 
 
 ## How the last mission went, across the top of the screen for a while.

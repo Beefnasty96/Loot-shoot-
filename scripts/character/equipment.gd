@@ -17,6 +17,7 @@ const WEAPON_SLOT_NAMES := {primary = "Primary", sidearm = "Holster", melee = "S
 
 var worn: Dictionary = {}     ## slot -> GearInstance
 var weapons: Dictionary = {}  ## weapon slot -> InvItem (a gun or a knife)
+var pouch: InvGrid              ## Secure Pouch (the perk): kept when you die. Null without it.
 
 
 ## Put a weapon in its slot; returns whatever was there.
@@ -70,6 +71,8 @@ func total_weight() -> float:
 		kg += g.item.weight_kg
 		for grid: InvGrid in g.grids:
 			kg += grid.content_weight()
+	if pouch:
+		kg += pouch.content_weight()
 	return kg
 
 
@@ -80,6 +83,8 @@ func grids(include_back := true) -> Array:
 		var g: GearInstance = worn.get(slot)
 		if g:
 			out.append_array(g.grids)
+	if pouch:
+		out.append(pouch)
 	return out
 
 

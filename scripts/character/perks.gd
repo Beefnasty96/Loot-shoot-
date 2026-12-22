@@ -5,6 +5,9 @@ extends RefCounted
 ## open once you own enough in that tree. Saved with the character (Profile.perks) and kept
 ## when a standard character dies. The perks themselves are listed in PerkDB.
 ##
+## Quirks are free, at most two, and can be dropped again (at the cabin). Ironman perks cost
+## two points and are only for Ironman characters.
+##
 ## XP comes from missions (Profiles.mission_xp): kills by rank, half again for a headshot,
 ## clearing the place, getting out, and a tenth of what the loot's worth.
 
@@ -14,10 +17,19 @@ const MAX_LEVEL := 50
 ## Points by tier, and how many perks you need in the tree before the tier opens.
 const COST := {1: 1, 2: 2, 3: 3, 4: 5}
 const NEEDS := {1: 0, 2: 3, 3: 6, 4: 10}
+const IRON_COST := 2
+const MAX_QUIRKS := 2
+const AFTER_DEATH := ["rainy_day_kit", "insurance"]        ## No use with one life.
 const POUND := 0.45359237
 
 var xp := 0
 var owned: Array[String] = []
+var ironman := false              ## Whose perks these are (Profile sets it).
+var sandbox := false              ## Test levels: Ironman perks for anyone.
+var extracts := 0                 ## How many times they've got out (Reputation).
+var scars := 0                    ## Scar Tissue: a scar and 1% more stamina each.
+var streak := 0                   ## Extractions in a row (War Stories).
+var pint := -1                    ## The mission count when the last pint of blood was put by.
 
 
 ## Total XP to reach a level: 100 for the first, 283, 520, 800 ... 35,355 for level 50.
@@ -53,11 +65,29 @@ func gain(amount: int) -> int:
 	return now - before
 
 
+## What a perk costs in points.
+static func cost(id: String) -> int:
+	var p := PerkDB.info(id)
+	if p.get("tree", "") == "ironman":
+		return IRON_COST
+	return int(COST.get(int(p.get("tier", 0)), 0))
+
+
 func points_spent() -> int:
 	var n := 0
 	for id in owned:
-		n += int(COST.get(int(PerkDB.info(id).get("tier", 0)), 0))
+		n += cost(id)
 	return n
+
+
+## What XP is multiplied by for this character.
+func xp_mult() -> float:
+	return pick("trust_fund", 0.75, 1.0) * pick("old_school", 1.3, 1.0) * (1.0 + (0.05 * mini(streak, 10) if has("war_stories") else 0.0))
+
+
+## Thugs have heard of you.
+func reputation() -> bool:
+	return extracts >= 10 and has("reputation")
 
 
 func points_left() -> int:
@@ -90,12 +120,20 @@ func why_not(id: String) -> String:
 		return "You have this one"
 	if not p.ready:
 		return "Coming soon"
+	if p.tree == "quirks":
+		if id == "trust_fund":
+			return "Only when you make a character"
+		return "Two quirks at most: drop one first" if count_in("quirks") >= MAX_QUIRKS else ""
+	if p.tree == "ironman" and not ironman and not sandbox:
+		return "Only for Ironman characters"
+	if ironman and id in AFTER_DEATH:
+		return "No use to an Ironman character: there's no coming back"
 	var need := int(NEEDS.get(int(p.tier), 0)) - count_in(p.tree)
 	if need > 0:
 		return "Needs %d more %s perk%s first" % [need, PerkDB.TREE_NAMES[p.tree], "" if need == 1 else "s"]
-	var cost := int(COST.get(int(p.tier), 0))
-	if points_left() < cost:
-		return "Costs %d point%s, you have %d" % [cost, "" if cost == 1 else "s", points_left()]
+	var c := cost(id)
+	if points_left() < c:
+		return "Costs %d point%s, you have %d" % [c, "" if c == 1 else "s", points_left()]
 	return ""
 
 
@@ -104,6 +142,14 @@ func buy(id: String) -> bool:
 		return false
 	owned.append(id)
 	apply_items()
+	return true
+
+
+## Drop a quirk (nothing else can be handed back, and a trust fund's spent).
+func drop(id: String) -> bool:
+	if not has(id) or PerkDB.info(id).tree != "quirks" or id == "trust_fund":
+		return false
+	owned.erase(id)
 	return true
 
 
@@ -116,12 +162,15 @@ func apply_items() -> void:
 # ---------------------------------------------------------------- saving
 
 func to_dict() -> Dictionary:
-	return {xp = xp, owned = owned.duplicate()}
+	return {xp = xp, owned = owned.duplicate(), scars = scars, streak = streak, pint = pint}
 
 
 static func from_dict(d: Dictionary) -> Perks:
 	var p := Perks.new()
 	p.xp = maxi(0, int(d.get("xp", 0)))
+	p.scars = maxi(0, int(d.get("scars", 0)))
+	p.streak = maxi(0, int(d.get("streak", 0)))
+	p.pint = int(d.get("pint", -1))
 	for id in d.get("owned", []):
 		if PerkDB.PERKS.has(String(id)) and not p.has(String(id)):
 			p.owned.append(String(id))

@@ -24,10 +24,10 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(28)
 	_panel.add_theme_stylebox_override("panel", style)
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.custom_minimum_size = Vector2(1000, 640)
-	_panel.position = Vector2(-500, -320)
 	add_child(_panel)
+	_panel.resized.connect(func():          # (how tall it is depends on the jobs and what perks add)
+		_panel.position = (get_viewport().get_visible_rect().size - _panel.size) / 2.0)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)
 	_panel.add_child(_body)
@@ -99,6 +99,7 @@ func _fill() -> void:
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
+	_panel.reset_size.call_deferred()
 	var pr := get_node_or_null("/root/Profiles")
 	var prof: Profile = pr.current if pr else null
 	_label("FIELD OPS", 46, Color(0.55, 0.9, 1.0))
@@ -118,6 +119,8 @@ func _fill() -> void:
 			var b := Button.new()
 			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
 			b.text = "%s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), int(o.seed), int(o.reward), pr.PER_KILL]
+			if player and player.perks.has("case_the_joint"):
+				b.text += "\n%s" % intel(o)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(900, 56)
 			b.add_theme_font_size_override("font_size", 24)
@@ -129,6 +132,23 @@ func _fill() -> void:
 		_label(warn, 20, Color(0.95, 0.7, 0.4))
 	else:
 		_label("Pick a character from the main menu to take missions.", 22)
+	if prof and player and prof.perks.has("insurance") and not prof.ironman:
+		var cost: int = pr.premium(player)
+		var ins := Button.new()
+		ins.name = "Insurance"
+		ins.text = "Insurance: %s   -   $%d a mission for what you have on you now" % ["ON" if prof.insure else "OFF", cost]
+		if prof.insure and prof.money < cost:
+			ins.text += "   (you can't afford it)"
+		ins.custom_minimum_size = Vector2(900, 52)
+		ins.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ins.add_theme_font_size_override("font_size", 24)
+		ins.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6) if prof.insure else Color(0.8, 0.85, 0.85))
+		ins.pressed.connect(func():
+			prof.insure = not prof.insure
+			pr.save(prof)
+			_fill()
+			(_body.find_child("Insurance", false, false) as Button).grab_focus.call_deferred())
+		_body.add_child(ins)
 	if player:
 		var pk: Perks = player.perks
 		var left := pk.points_left()
@@ -150,6 +170,14 @@ func _fill() -> void:
 	close_b.add_theme_font_size_override("font_size", 26)
 	close_b.pressed.connect(close)
 	_body.add_child(close_b)
+
+
+## Case the Joint: what the board says about a job.
+static func intel(o: Dictionary) -> String:
+	var range_of: Array = load("res://scripts/save/profiles.gd").HOSTILES.get(String(o.type), [4, 16])
+	var text := "      %d to %d hostiles" % [range_of[0], range_of[1]]
+	var gun := ItemDB.get_def(String(o.get("leader_gun", "")))
+	return text + ("   -   their leader carries: %s" % gun.display_name if gun else "")
 
 
 func _first_button() -> Button:

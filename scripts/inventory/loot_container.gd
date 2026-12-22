@@ -24,6 +24,11 @@ func use(p: Player) -> void:
 	p.get_tree().call_group("hud", "open_inventory", self)
 
 
+## The inventory was open on it and has closed.
+func closed_up() -> void:
+	pass
+
+
 func add(item: InvItem) -> bool:
 	if grid.merge_stacks(item) == 0:
 		return true

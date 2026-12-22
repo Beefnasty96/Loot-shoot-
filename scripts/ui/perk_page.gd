@@ -151,7 +151,10 @@ func show_tree(t: String) -> void:
 	if PerkDB.in_tree(t, 1).is_empty():
 		var all := PerkDB.in_tree(t)
 		for i in range(0, all.size(), 4):
-			columns.append(["", all.slice(i, i + 4)])
+			columns.append([PerkDB.TREE_NOTES[t] if i == 0 else " ", all.slice(i, i + 4)])
+		if t == "ironman":
+			columns[0][0] += "\n%d points each" % Perks.IRON_COST
+			columns[1][0] = " \n "
 	else:
 		for tier in [1, 2, 3, 4]:
 			var cost: int = Perks.COST[tier]
@@ -269,25 +272,33 @@ func _describe() -> void:
 	if perks.has(_current):
 		why = "Yours."
 		color = GREEN
+		if _droppable(_current):
+			why = "Yours. A drops it." if _armed != _current else "Press A again to drop it."
 	elif why == "":
-		var cost: int = Perks.COST[int(info.tier)]
+		var cost := Perks.cost(_current)
 		color = AMBER
 		if _on_mission():
 			why = "You can buy perks back at the cabin, not on a mission."
 		elif _armed == _current:
-			why = "Press A again to buy it for %d point%s. There's no taking it back." % [cost, "" if cost == 1 else "s"]
+			why = "Press A again to take it. You can drop it later." if cost == 0 else "Press A again to buy it for %d point%s. There's no taking it back." % [cost, "" if cost == 1 else "s"]
 		else:
-			why = "%d point%s" % [cost, "" if cost == 1 else "s"]
+			why = "Free" if cost == 0 else "%d point%s" % [cost, "" if cost == 1 else "s"]
 	else:
 		why += "."
 	_status.text = why
 	_status.add_theme_color_override("font_color", color)
 
 
+## A quirk can be dropped again, at home.
+func _droppable(id: String) -> bool:
+	return perks.has(id) and PerkDB.info(id).tree == "quirks" and id != "trust_fund" and not _on_mission()
+
+
 ## A on a perk: the first press asks, the second buys.
 func _press(id: String) -> void:
 	_current = id
-	if perks.why_not(id) != "" or _on_mission():
+	var drop := _droppable(id)
+	if not drop and (perks.why_not(id) != "" or _on_mission()):
 		_armed = ""
 		_describe()
 		return
@@ -296,11 +307,14 @@ func _press(id: String) -> void:
 		_describe()
 		return
 	_armed = ""
-	if perks.buy(id):
-		if _audio.stream:
+	if perks.drop(id) if drop else perks.buy(id):
+		if _audio.stream and not drop:
 			_audio.play()
+		player.perks_changed()
 		var pr := get_node_or_null("/root/Profiles")
 		if pr and pr.current:
+			pr.perks_changed()
+			get_tree().call_group("home", "perks_changed")
 			pr.store_player(player)
 		_refresh()
 

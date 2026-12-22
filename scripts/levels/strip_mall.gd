@@ -110,7 +110,7 @@ func save_shops() -> void:
 	if pr == null or counter == null:
 		return
 	pr.current.shops["pawn"] = {missions = int(pr.current.stats.missions), stock = SaveCodec.grid_to(counter.grid),
-		closed = counter.is_closed()}
+		closed = counter.is_closed(), held = _held_back}
 
 
 # ------------------------------------------------------------------ look
@@ -697,11 +697,38 @@ func _stock_counter() -> bool:
 	var missions: int = int(pr.current.stats.missions) if pr else 0
 	if not saved.is_empty() and int(saved.get("missions", -1)) == missions:
 		SaveCodec.grid_fill(counter.grid, saved.get("stock", {}))
+		if not bool(saved.get("held", false)):
+			_hold_back(pr, missions)
+		_held_back = _held_back or bool(saved.get("held", false))
 		return bool(saved.get("closed", false))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s/%d" % [pr.current.id if pr else "test", missions])
+	_hold_back(pr, missions)               # first, so there's room for it
 	roll_pawn_stock(counter.grid, rng)
 	return false
+
+
+var _held_back := false
+
+
+## Under the Counter: something good, kept for you (a new one after each mission).
+func _hold_back(pr: Node, missions: int) -> void:
+	if pr == null or not pr.current.perks.has("under_the_counter"):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s/%d/held" % [pr.current.id, missions])
+	var it := rare_item(rng)
+	it.set_meta("held", true)
+	_held_back = counter.grid.auto_place(it)
+
+
+## A gun or part the shop doesn't usually have.
+static func rare_item(rng: RandomNumberGenerator) -> InvItem:
+	var ids := _existing(["m14", "aug", "r700", "benelli_m4", "m14", "aug", "supp_762", "supp_556", "supp_45", "prism_4x", "scope_mildot"])
+	var it := InvItem.create(ids[rng.randi() % ids.size()])
+	if it.def.is_firearm():
+		_unload(it)
+	return it
 
 
 ## A pawn shop's stock: a few handguns and long guns (unloaded, an empty magazine in),
