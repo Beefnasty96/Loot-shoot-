@@ -747,13 +747,15 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 			items.append(InvItem.m9(AmmoDB.get_ammo("9_1_fmj124"), 0, false))
 		elif roll < 0.9:
 			items.append(InvItem.python(AmmoDB.get_ammo("357_2_jsp158"), 0))
-		else:
+		elif roll < 0.95:
 			items.append(InvItem.machine_pistol(fmj, 0, false))
+		else:
+			items.append(InvItem.glock18(AmmoDB.get_ammo("9_1_fmj124"), 0, false))
 	for i in rng.randi_range(2, 3):
 		var g := WeaponDB.loot_long_gun(rng)
 		_unload(g)
 		items.append(g)
-	var mags := _existing(["mag_1911", "mag_1911_8", "mag_stanag", "mag_mp5", "mag_akm", "mag_g30", "mag_g21", "mag_m9", "mag_m9_20", "mag_mac10", "mag_ump45", "mag_thompson", "mag_thompson_20", "mag_mp40", "mag_m14", "mag_m14_10", "mag_aug", "mag_aug_42", "clip_garand", "mag_stg44", "mag_saiga"])
+	var mags := _existing(["mag_1911", "mag_1911_8", "mag_stanag", "mag_mp5", "mag_akm", "mag_g30", "mag_g21", "mag_g17", "mag_g17_19", "mag_g17_33", "mag_m9", "mag_m9_20", "mag_mac10", "mag_ump45", "mag_thompson", "mag_thompson_20", "mag_mp40", "mag_m14", "mag_m14_10", "mag_aug", "mag_aug_42", "clip_garand", "mag_stg44", "mag_saiga"])
 	for i in rng.randi_range(3, 5):
 		items.append(InvItem.magazine(null, 0, mags[rng.randi() % mags.size()]))
 	items.append(InvItem.create("speedloader_357"))

@@ -192,6 +192,15 @@ static func _ensure() -> void:
 	mp5mag.scene_path = "res://assets/weapons/mp5/mp5_mag.glb"
 	# Glock 30: the 10-round double-stack .45, and the Glock 21's 13-rounder (same family,
 	# longer: it sticks out under the G30's short grip).
+	# Glock 9mm (the Glock 18): the flush 17-rounder, the same with a +2 extension, the 33-round stick.
+	for g in [["mag_g17", "Glock 17 magazine (17 rd)", "17rd", Vector2i(1, 1), 0.075, 17, 30, "Glock 9mm magazine, 17 rounds, flush with the grip."],
+			["mag_g17_19", "Glock 17 magazine +2 (19 rd)", "19rd", Vector2i(1, 1), 0.085, 19, 40, "Glock 9mm 17-round magazine with a +2 floor plate extension: 19 rounds, an inch out of the grip."],
+			["mag_g17_33", "Glock 33-round magazine", "33rd", Vector2i(1, 2), 0.13, 33, 60, "Glock's 9mm stick magazine: 33 rounds, about 3.7 in out of the grip. Made for the Glock 18."]]:
+		var gm := _add(g[0], g[1], g[2], C.MAGAZINE, g[3], g[4], 1, g[6], g[7])
+		gm.mag_capacity = g[5]
+		gm.caliber = "9x19mm"
+		gm.mag_family = "glock_9mm"
+		gm.scene_path = "res://assets/weapons/glock18/%s.glb" % g[0]
 	var g30mag := _add("mag_g30", "Glock 30 magazine (10 rd)", "10rd", C.MAGAZINE, Vector2i(1, 1), 0.07, 1, 30,
 		"Polymer-over-steel 10-round .45 ACP magazine for the Glock 30. Drop loose rounds on it to load.")
 	g30mag.mag_capacity = 10

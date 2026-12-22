@@ -92,6 +92,31 @@ const WEAPONS := {
 			magazine = {accepts = ["glock_45"], magazine = true},
 		},
 	},
+	"glock18": {
+		name = "Glock 18", kind = "pistol", slot = "sidearm", caliber = "9x19mm", action = "auto", modes = ["semi", "auto"], rpm = 1150,
+		barrel_in = 4.49, weight = 0.62, size = Vector2i(2, 1), ergo = 62, recoil = 0.75, moa = 3.5,
+		scene = "res://assets/weapons/glock18/glock18.glb", sound = "shot_9mm", value = 1800,
+		description = "The select-fire Glock 17: 9mm, 4.49 in barrel, polymer frame. The lever on the slide's left rear switches it from semi to full auto at about 1,150 rounds a minute: a 17-round magazine is gone in under a second and the muzzle climbs hard. Takes every Glock 9mm magazine: the flush 17, the 19 with its +2 extension and the 33-round stick. Polymer sights 6.5 in apart and a rail for a light. Hold Y for semi / auto.",
+		rig = {
+			anim = "pistol", travel = 0.05, cycle = 0.052, reload = 1.6, reload_empty = 2.1, mag_axis = Vector3(0.0, -0.927, 0.375),
+			mag_drop = 0.14, zero_m = 22.86, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.08,
+			recoil_k = 0.55, view_kick = 0.22, bloom = 0.4, sight_hold = 0.12, hip_spread = 1.7, auto_climb = 2.2,
+			# Which piece of the model's Magazine shows for which magazine.
+			mag_models = {mag_g17 = "Mag17", mag_g17_19 = "Mag19", mag_g17_33 = "Mag33"},
+			view = {
+				hip = Vector3(0.072, -0.058, -0.215), hip_rot = Vector3(2.0, 4.0, -3.0),
+				aim = Vector3(0.0, -0.0169, -0.40), sprint = Vector3(0.05, -0.15, -0.21), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.008, 0.04), kick_rot = 11.0,
+				arms = "res://assets/viewmodels/arms/arms_glock18.glb",
+			},
+			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.06, 0.045), right = Vector3(0.006, -0.08, 0.11), left = Vector3(-0.035, -0.095, 0.09)},
+		},
+		slots = {
+			# The frame's rail, under the dust cover.
+			tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0295, -0.082)},
+			magazine = {accepts = ["glock_9mm"], magazine = true},
+		},
+	},
 	"m9": {
 		name = "Beretta M9", kind = "pistol", slot = "sidearm", caliber = "9x19mm", action = "semi", modes = ["semi"], rpm = 0,
 		barrel_in = 4.92, weight = 0.95, size = Vector2i(2, 1), ergo = 60, recoil = 0.85, moa = 3.0,
@@ -822,7 +847,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
