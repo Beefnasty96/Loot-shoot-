@@ -18,7 +18,7 @@ extends RefCounted
 ## polyethylene most, steel least); a worn plate can fail even against what it's
 ## rated for, more likely the more worn it is.
 
-const RIFLE_CALIBERS := ["5.56 NATO", "7.62x39", ".308 Win", ".30-06"]
+const RIFLE_CALIBERS := ["5.56 NATO", "7.62x39", ".308 Win", ".30-06", "7.92x33 Kurz"]
 const ZONES := ["thorax", "stomach"]
 ## The plate's outline on the body (rig rest space, metres; +X their left, +Y up, +Z front):
 ## 9.5 x 12.5 in (SAPI medium), its top at the base of the throat.

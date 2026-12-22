@@ -451,6 +451,28 @@ const WEAPONS := {
 			magazine = {accepts = ["garand_clip"], magazine = true},
 		},
 	},
+	"stg44": {
+		name = "StG 44", kind = "rifle", slot = "primary", caliber = "7.92x33 Kurz", action = "auto", modes = ["semi", "auto"], rpm = 550,
+		barrel_in = 16.5, weight = 4.6, size = Vector2i(5, 2), ergo = 40, recoil = 0.9, moa = 3.5,
+		scene = "res://assets/weapons/stg44/stg44.glb", sound = "shot_762", value = 2800,
+		description = "The first assault rifle (1944): an intermediate 7.92x33 Kurz round, a stamped steel receiver, wood butt and pistol grip, a gas piston over the 16.5 in barrel and 30-round curved magazines. A slow, controllable 550 rounds a minute. The sights sit high (2.2 in over the bore): a tangent rear sight with a V notch and a hooded post. Heavy: 10.1 lb empty. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.072, cycle = 0.109, reload = 2.6, reload_empty = 3.1, mag_axis = Vector3(0.0, -0.985, -0.17),
+			mag_drop = 0.3, zero_m = 91.44, zero_ammo = "792k_1_pp43", casing = Vector2(0.0059, 0.033), flash = 0.15,
+			recoil_k = 0.45, view_kick = 0.13, bloom = 0.24, sight_hold = 0.06, hip_spread = 1.3, auto_climb = 0.8,
+			view = {
+				# The eye 10.6 in behind the notch, over the butt's comb (the high sight line).
+				hip = Vector3(0.12, -0.16, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.056, -0.33), sprint = Vector3(0.06, -0.17, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 5.0,
+				arms = "res://assets/viewmodels/arms/arms_stg44.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.08, 0.17), right = Vector3(0.018, -0.085, 0.21), left = Vector3(-0.03, -0.02, -0.08)},
+		},
+		slots = {
+			magazine = {accepts = ["stg44_792"], magazine = true},
+		},
+	},
 	"thompson": {
 		name = "Thompson M1A1", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 700,
 		barrel_in = 10.5, weight = 4.74, size = Vector2i(5, 2), ergo = 40, recoil = 1.0, moa = 5.0,
@@ -769,7 +791,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "garand_clip": ".30-06", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -997,6 +1019,13 @@ static func loot_machine_pistol(rng: RandomNumberGenerator) -> InvItem:
 static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 	var gun: InvItem
 	var roll := rng.randf()
+	if roll >= 0.64 and roll < 0.68:
+		# An StG 44 with whatever 7.92 Kurz turns up (as many draws as the AKM below, without its mount).
+		var kurz := AmmoDB.all_for("7.92x33 Kurz")
+		gun = InvItem.stg44(kurz[rng.randi() % kurz.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+		rng.randf()
+		rng.randf()
+		return gun
 	if roll >= 0.5 and roll < 0.68:
 		# An AKM, sometimes with a side mount and an optic on it.
 		var sevens := AmmoDB.all_for("7.62x39")

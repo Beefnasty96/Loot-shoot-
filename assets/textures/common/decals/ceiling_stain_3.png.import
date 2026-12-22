@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcb4d4fk558ob"
-path="res://.godot/imported/ceiling_stain_3.png-13330faa51c482be59eabc97f3bf6151.ctex"
+path.s3tc="res://.godot/imported/ceiling_stain_3.png-13330faa51c482be59eabc97f3bf6151.s3tc.ctex"
+path.etc2="res://.godot/imported/ceiling_stain_3.png-13330faa51c482be59eabc97f3bf6151.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/common/decals/ceiling_stain_3.png"
-dest_files=["res://.godot/imported/ceiling_stain_3.png-13330faa51c482be59eabc97f3bf6151.ctex"]
+dest_files=["res://.godot/imported/ceiling_stain_3.png-13330faa51c482be59eabc97f3bf6151.s3tc.ctex", "res://.godot/imported/ceiling_stain_3.png-13330faa51c482be59eabc97f3bf6151.etc2.ctex"]
 
 [params]
 

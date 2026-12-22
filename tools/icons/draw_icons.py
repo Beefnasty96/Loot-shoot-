@@ -242,6 +242,23 @@ for key, (bc, tip) in SEVENS.items():
             d.polygon(S(x - 1.8, top + 5, x + 1.8, top + 5, x, top + 1), fill=tip)
     save(img, "ammo_" + key)
 
+# ---------------------------------------------------------------- 7.92x33 Kurz (3 short bottlenecked cartridges)
+KURZ = {"792k_pp43": ((150, 110, 70), True), "792k_fmj_124": ((184, 115, 51), False), "792k_sp_125": ((184, 115, 51), False)}
+for key, (bc, steel) in KURZ.items():
+    img, d = canvas(1, 1)
+    case = (95, 100, 70) if steel else (205, 165, 70)          # wartime: lacquered steel
+    edge = (40, 42, 28) if steel else (90, 70, 20)
+    for i, x in enumerate((16, 32, 48)):
+        top = 12 + (i % 2) * 4
+        d.rectangle(S(x - 6, top + 22, x + 6, 58), fill=case, outline=edge, width=SS)
+        d.polygon(S(x - 6, top + 22, x + 6, top + 22, x + 3.5, top + 18, x - 3.5, top + 18), fill=case, outline=edge)
+        d.rectangle(S(x - 3.5, top + 13, x + 3.5, top + 18), fill=case)
+        d.rectangle(S(x - 6, 55, x + 6, 58), fill=tuple(int(c * 0.8) for c in case))
+        d.polygon(S(x - 3.5, top + 13, x + 3.5, top + 13, x + 2.8, top + 5, x, top, x - 2.8, top + 5), fill=bc, outline=(60, 40, 20))
+        if key.endswith("sp_125"):
+            d.polygon(S(x - 1.8, top + 4, x + 1.8, top + 4, x, top), fill=(150, 150, 155))
+    save(img, "ammo_" + key)
+
 # ---------------------------------------------------------------- .357 Magnum / .38 Special (3 rimmed straight cases)
 WHEELGUN = {"357_jhp": ((184, 115, 51), "hollow", 38), "357_jsp": ((184, 115, 51), "soft", 38), "357_fmj": ((184, 115, 51), "flat", 38),
             "38_lrn": ((120, 115, 110), "round", 32), "38_jhpp": ((160, 160, 165), "hollow_p", 32), "38_wc": ((120, 115, 110), "wad", 32)}
