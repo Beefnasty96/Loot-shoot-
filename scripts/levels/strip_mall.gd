@@ -753,7 +753,7 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 		var g := WeaponDB.loot_long_gun(rng)
 		_unload(g)
 		items.append(g)
-	var mags := _existing(["mag_1911", "mag_1911_8", "mag_stanag", "mag_mp5", "mag_akm", "mag_g30", "mag_g21", "mag_m9", "mag_m9_20", "mag_mac10", "mag_ump45", "mag_thompson", "mag_thompson_20", "mag_mp40", "mag_m14", "mag_m14_10", "mag_aug", "mag_aug_42", "clip_garand", "mag_stg44"])
+	var mags := _existing(["mag_1911", "mag_1911_8", "mag_stanag", "mag_mp5", "mag_akm", "mag_g30", "mag_g21", "mag_m9", "mag_m9_20", "mag_mac10", "mag_ump45", "mag_thompson", "mag_thompson_20", "mag_mp40", "mag_m14", "mag_m14_10", "mag_aug", "mag_aug_42", "clip_garand", "mag_stg44", "mag_saiga"])
 	for i in rng.randi_range(3, 5):
 		items.append(InvItem.magazine(null, 0, mags[rng.randi() % mags.size()]))
 	items.append(InvItem.create("speedloader_357"))
