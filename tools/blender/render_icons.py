@@ -548,6 +548,25 @@ def m14():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def ppsh():
+    """The PPSh-41 from the right side with its drum (5x2), the drum (2x2) and the 35-round
+    box (1x2), from ppsh_build.py's glbs."""
+    for glb, out, fp, view, drop in [("ppsh.glb", "ppsh41", (5, 2), (1, 0.0, 0.06), ("MagStick",)),
+                                     ("ppsh_drum.glb", "mag_ppsh_71", (2, 2), (1, 0.25, 0.1), ()),
+                                     ("ppsh_stick.glb", "mag_ppsh_35", (1, 2), (1, 0.1, 0.05), ())]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "ppsh", glb))
+        bpy.context.view_layer.update()
+        for o in [o for o in sc.objects if o.type == "MESH"]:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        for o in [o for o in sc.objects if o.type == "MESH" and o.name in drop]:
+            bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def thompson():
     """The Thompson from the right side (5x2) and its two magazines (1x2), from
     thompson_build.py's glbs."""
@@ -762,6 +781,8 @@ if __name__ == "__main__":
         mp40()
     elif len(sys.argv) > 2 and sys.argv[2] == "glock18":
         glock18()
+    elif len(sys.argv) > 2 and sys.argv[2] == "ppsh":
+        ppsh()
     elif len(sys.argv) > 2 and sys.argv[2] == "saiga":
         saiga()
     elif len(sys.argv) > 2 and sys.argv[2] == "stg44":

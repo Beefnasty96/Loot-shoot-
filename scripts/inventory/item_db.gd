@@ -131,6 +131,20 @@ static func _ensure() -> void:
 	m14mag10.caliber = ".308 Win"
 	m14mag10.mag_family = "m14_762"
 	m14mag10.scene_path = "res://assets/weapons/m14/m14_mag10.glb"
+	# PPSh-41: the 71-round drum (loaded a round at a time through its cover, slow) and the
+	# curved 35-round box, both 7.62x25 Tokarev. The drum first: enemies carry it.
+	var ppdrum := _add("mag_ppsh_71", "PPSh drum (71 rd)", "71rd", C.MAGAZINE, Vector2i(2, 2), 1.05, 1, 45,
+		"The PPSh-41's stamped steel drum: 71 rounds of 7.62x25 in a spiral, wound up by a key on its cover. Heavy and slow to fill.")
+	ppdrum.mag_capacity = 71
+	ppdrum.caliber = "7.62x25 Tokarev"
+	ppdrum.mag_family = "ppsh_762t"
+	ppdrum.scene_path = "res://assets/weapons/ppsh/ppsh_drum.glb"
+	var ppbox := _add("mag_ppsh_35", "PPSh box magazine (35 rd)", "35rd", C.MAGAZINE, Vector2i(1, 2), 0.32, 1, 25,
+		"Curved 35-round steel box for the PPSh-41 (from 1942): half the drum's rounds, a third of its weight, quicker to change.")
+	ppbox.mag_capacity = 35
+	ppbox.caliber = "7.62x25 Tokarev"
+	ppbox.mag_family = "ppsh_762t"
+	ppbox.scene_path = "res://assets/weapons/ppsh/ppsh_stick.glb"
 	# M1 Garand: the 8-round en-bloc clip (it goes into the gun with the rounds, and flies
 	# out empty after the last shot).
 	var gclip := _add("clip_garand", "M1 Garand en-bloc clip (8 rd)", "8rd", C.MAGAZINE, Vector2i(1, 1), 0.02, 1, 4,
@@ -251,13 +265,13 @@ static func _ensure() -> void:
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
 	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") + AmmoDB.all_for("7.92x33 Kurz") \
-			+ AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
+			+ AmmoDB.all_for("7.62x25 Tokarev") + AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_", "7.92x33 Kurz": "ammo_792k_"}.get(a.caliber, "ammo_")
+		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_", "7.92x33 Kurz": "ammo_792k_", "7.62x25 Tokarev": "ammo_762t_"}.get(a.caliber, "ammo_")
 		r.icon_path = ICONS % (prefix + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")

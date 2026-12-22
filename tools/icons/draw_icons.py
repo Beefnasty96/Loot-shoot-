@@ -259,6 +259,27 @@ for key, (bc, steel) in KURZ.items():
             d.polygon(S(x - 1.8, top + 4, x + 1.8, top + 4, x, top), fill=(150, 150, 155))
     save(img, "ammo_" + key)
 
+# ---------------------------------------------------------------- 7.62x25 Tokarev (3 bottlenecked pistol cartridges)
+TOKAREV = {"762t_pst": ((184, 115, 51), True), "762t_fmj_86": ((184, 115, 51), True), "762t_jhp_85": ((150, 150, 155), False)}
+for key, (bc, steel) in TOKAREV.items():
+    img, d = canvas(1, 1)
+    case = (95, 100, 70) if steel else (205, 165, 70)          # surplus: lacquered steel
+    edge = (40, 42, 28) if steel else (90, 70, 20)
+    for i, x in enumerate((16, 32, 48)):
+        top = 18 + (i % 2) * 4
+        d.rectangle(S(x - 5, top + 18, x + 5, 56), fill=case, outline=edge, width=SS)
+        d.polygon(S(x - 5, top + 18, x + 5, top + 18, x + 3.2, top + 15, x - 3.2, top + 15), fill=case, outline=edge)
+        d.rectangle(S(x - 3.2, top + 11, x + 3.2, top + 15), fill=case)
+        d.rectangle(S(x - 5, 53, x + 5, 56), fill=tuple(int(c * 0.8) for c in case))
+        if key.endswith("jhp_85"):
+            d.polygon(S(x - 3.2, top + 11, x - 2.8, top + 4, x + 2.8, top + 4, x + 3.2, top + 11), fill=bc, outline=(50, 50, 50))
+            d.ellipse(S(x - 1.6, top + 3, x + 1.6, top + 6), fill=(30, 30, 30))
+        else:
+            d.polygon(S(x - 3.2, top + 11, x + 3.2, top + 11, x + 2.6, top + 4, x, top, x - 2.6, top + 4), fill=bc, outline=(60, 40, 20))
+        if key.endswith("pst"):
+            d.rectangle(S(x - 3.2, top + 9, x + 3.2, top + 10.5), fill=(30, 30, 30))   # the black ring: steel core
+    save(img, "ammo_" + key)
+
 # ---------------------------------------------------------------- .357 Magnum / .38 Special (3 rimmed straight cases)
 WHEELGUN = {"357_jhp": ((184, 115, 51), "hollow", 38), "357_jsp": ((184, 115, 51), "soft", 38), "357_fmj": ((184, 115, 51), "flat", 38),
             "38_lrn": ((120, 115, 110), "round", 32), "38_jhpp": ((160, 160, 165), "hollow_p", 32), "38_wc": ((120, 115, 110), "wad", 32)}

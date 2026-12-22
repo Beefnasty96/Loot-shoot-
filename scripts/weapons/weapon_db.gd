@@ -598,6 +598,32 @@ const WEAPONS := {
 			magazine = {accepts = ["mp40_9mm"], magazine = true},
 		},
 	},
+	"ppsh41": {
+		name = "PPSh-41", kind = "smg", slot = "primary", caliber = "7.62x25 Tokarev", action = "auto", modes = ["semi", "auto"], rpm = 1000,
+		barrel_in = 10.6, weight = 3.63, size = Vector2i(5, 2), ergo = 46, recoil = 0.7, moa = 4.5,
+		scene = "res://assets/weapons/ppsh/ppsh.glb", sound = "shot_762t", value = 1700,
+		enemy_spares = "mag_ppsh_35",   # a hostile's drum is in the gun, the boxes in the pouches
+		description = "Shpagin's 1941 submachine gun: stamped steel, a birch stock, a slotted barrel jacket ending in a slanted compensator that holds the muzzle down. Fires the hot little 7.62x25 Tokarev from an open bolt at about 1,000 rounds a minute: the 71-round drum goes in four seconds. Takes the drum (slow to reload) and the curved 35-round box. A fire selector in front of the trigger (hold Y), a flip rear notch and a hooded post. 8 lb empty.",
+		rig = {
+			# open_bolt: the bolt rests back (cocked) and runs forward to fire.
+			anim = "rifle", open_bolt = true, travel = 0.08, cycle = 0.06, reload = 3.2, reload_empty = 3.8, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.3, zero_m = 91.44, zero_ammo = "762t_2_fmj86", casing = Vector2(0.0049, 0.025), flash = 0.12,
+			recoil_k = 0.4, view_kick = 0.1, bloom = 0.35, sight_hold = 0.08, hip_spread = 1.4, auto_climb = 1.1,
+			# Which piece of the model's Magazine shows for which magazine.
+			mag_models = {mag_ppsh_71 = "MagDrum", mag_ppsh_35 = "MagStick"},
+			view = {
+				# The eye 5.5 in behind the rear notch, on the stock's comb (the sight picture).
+				hip = Vector3(0.11, -0.13, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.031, -0.2884), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 4.5,
+				arms = "res://assets/viewmodels/arms/arms_ppsh.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.24), right = Vector3(0.018, -0.07, 0.26), left = Vector3(-0.03, -0.03, -0.05)},
+		},
+		slots = {
+			magazine = {accepts = ["ppsh_762t"], magazine = true},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -847,7 +873,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1099,6 +1125,18 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 		gun = InvItem.mp40(nines40[rng.randi() % nines40.size()], rng.randi_range(0, 32), rng.randf() < 0.5)
 		if rng.randf() < 0.3:
 			(gun.mods.stock as InvItem).set_meta("extended", false)
+		for i in 3:
+			rng.randf()
+		return gun
+	if roll >= 0.19 and roll < 0.21:
+		# A PPSh-41 (a third of the UMP's share): the drum, or now and then the 35-round box.
+		# Seven draws, like the Thompson below.
+		var toks := AmmoDB.all_for("7.62x25 Tokarev")
+		var load: AmmoType = toks[rng.randi() % toks.size()]
+		var left := rng.randi_range(0, 71)
+		var cocked := rng.randf() < 0.5
+		var box_mag := rng.randf() < 0.3
+		gun = InvItem.ppsh(load, mini(left, 35) if box_mag else left, cocked, "mag_ppsh_35" if box_mag else "mag_ppsh_71")
 		for i in 3:
 			rng.randf()
 		return gun

@@ -195,6 +195,15 @@ static func mp40(ammo: AmmoType, rounds_in_mag := 32, cocked := true) -> InvItem
 	return it
 
 
+## A PPSh-41 with a magazine in: the 71-round drum, or `mag_id` "mag_ppsh_35" (the box).
+## Open bolt: `cocked` = bolt back, ready to fire.
+static func ppsh(ammo: AmmoType, rounds_in_mag := 71, cocked := true, mag_id := "mag_ppsh_71") -> InvItem:
+	var it := create("ppsh41")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, mag_id)
+	it.wpn_chamber = ammo if cocked else null
+	return it
+
+
 ## A Thompson M1A1 with a 30-round stick in. Open bolt: `cocked` = bolt back, ready to fire.
 static func thompson(ammo: AmmoType, rounds_in_mag := 30, cocked := true) -> InvItem:
 	var it := create("thompson")

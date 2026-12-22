@@ -526,6 +526,14 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(null, 0, "mag_stg44"))
 	for a in AmmoDB.all_for("7.92x33 Kurz"):
 		crate.add(InvItem.rounds(a.id, 40))
+	# 7.62x25 Tokarev for the PPSh: a full drum of ball, two loaded boxes (ball and steel
+	# core), an empty box, and loose rounds of each load.
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("762t_2_fmj86"), 71, "mag_ppsh_71"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("762t_2_fmj86"), 35, "mag_ppsh_35"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("762t_1_pst"), 35, "mag_ppsh_35"))
+	crate.add(InvItem.magazine(null, 0, "mag_ppsh_35"))
+	for a in AmmoDB.all_for("7.62x25 Tokarev"):
+		crate.add(InvItem.rounds(a.id, 50))
 	# .30-06 for the Garand: loaded clips (four of M2 ball, one each of M72 match and M2 AP),
 	# two empty clips to fill, and loose rounds of each load.
 	for i in 4:
@@ -608,6 +616,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.garand(AmmoDB.get_ammo("3006_1_m2ball"), 7, true))
 	# An MP40, bolt back (cocked), stock out, a 32-round stick in.
 	bench.add(InvItem.mp40(AmmoDB.get_ammo("9_1_fmj124"), 32, true))
+	# A PPSh-41, bolt back (cocked), a full drum in.
+	bench.add(InvItem.ppsh(AmmoDB.get_ammo("762t_2_fmj86"), 71, true))
 	# A Thompson M1A1, bolt back (cocked), a 30-round stick in.
 	bench.add(InvItem.thompson(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.

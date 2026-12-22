@@ -401,6 +401,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Saiga-12K (12 gauge) | Primary slot. Semi only, AK action, 8-round box magazine, AK notch + post, polymer stock folding to the right side | `assets/weapons/saiga/saiga.glb` |
 | MP40 (9x19mm) | Primary slot. Full auto only (550 rpm), open bolt, 32-round stick, hooded post + flip notch, underfolding stock, bakelite frame and grip | `assets/weapons/mp40/mp40.glb` |
 | Thompson M1A1 (.45 ACP) | Primary slot. Semi / full auto (700 rpm), open bolt, 30-round stick (a 20-round one fits), hooded peep + post, wood stock / grip / forend | `assets/weapons/thompson/thompson.glb` |
+| PPSh-41 (7.62x25 Tokarev) | Primary slot. Semi / full auto (1,000 rpm), open bolt, 71-round drum or 35-round curved box, flip notch + hooded post, slotted barrel jacket with a slanted compensator, birch stock | `assets/weapons/ppsh/ppsh.glb` |
 | M14 (7.62x51 NATO) | Primary slot. Semi / full auto (700 rpm), 20+1, aperture + post, walnut stock, no rail | `assets/weapons/m14/m14.glb` |
 | Steyr AUG A1 (5.56 NATO) | Primary slot. Bullpup, semi / full auto (680 rpm), built-in 1.5x scope (ring reticle), own 30/42-round magazines, folding front grip | `assets/weapons/aug/aug.glb` |
 | Marlin 1894 Classic (.357 Magnum) | Primary slot. Lever action, 9 in the tube (.38 Special fits), semi-buckhorn + hooded brass bead, walnut | `assets/weapons/marlin/marlin.glb` |
@@ -444,7 +445,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Rails:** optics go straight on the top rail (red dot, holo, 4x). The **vertical foregrip** clamps on the bottom rail (steadier, a little less kick, and your left hand moves to it). A **light** goes on the right side rail up front. The **.45 can** screws onto the thread (about a quarter as loud, no flash).
 - **Magazines:** 25-round polymer mags (1x2, their own family). Reload with X (2.5 s; 3.2 s from empty, with the charge).
 - **At the range:** a UMP45 with ball on the gun bench (stock out, chamber empty: charge it), the can and the foregrip on it too. The supply crate has two loaded mags and two empties.
-- **Loot:** about 1 long gun in 10 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
+- **Loot:** about 1 long gun in 25 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
 - **The model:** ~3,800 tris, built by `tools/blender/ump45_build.py`. Traced from your side photo (the gun's left side) at 1.217 mm per pixel (690 mm overall with the stock out, HK's figure; the 200 mm barrel puts the bolt face over the magazine well), and checked by laying its silhouette over the photo. Angular: the chamfered receiver with its slots and ejection port, the front sight's ears and post, the top rail with HK's rear sight (the sloped block, its pivot boss, the aperture tab), the bottom and side rails, the magazine well, the trigger housing and guard, the raked grip, the left charging handle, the selector both sides, the skeleton stock (out, and folded along the right side), the raked 25-round magazine. Measurements go to `ump45_dims.json`, which its arms (`arms_build.py ... ump45`, and `ump45_vfg` with the left hand on the foregrip) are built from. Parts: `ump45_parts_build.py` (the can, the foregrip).
 
 **Marlin 1894 Classic (.357 Magnum lever action):** 18.63 in barrel, 36 in overall, 6.2 lb, 9 + 1.
@@ -471,6 +472,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** an M14 with ball on the gun bench (chamber empty: charge it); the supply crate has loaded and empty magazines.
 - **Loot:** about 1 long gun in 20 in mission caches. The pawn shop stocks its magazines. Enemies can carry it (it joins the rifle share).
 - **The model:** built by `tools/blender/m14_build.py`, traced from your side photo (the rifle's right side) at 2.12 mm per pixel (44.3 in overall): walnut stock with butt plate and sling loop, the tall handguard with its op-rod channel, the receiver with the ejection port and op-rod handle, aperture sight on its knob, gas cylinder, flash suppressor, round trigger guard.
+
+**PPSh-41 (7.62x25 Tokarev submachine gun):** 10.6 in barrel, 33.3 in overall, 8 lb empty, 71 + 1 with the drum (35 + 1 with the box).
+- **New cartridge, 7.62x25 Tokarev:** Soviet Pst (85 gr steel core, steel case, 1,650 fps), Type P ball (86 gr, 1,640 fps), 85 gr JHP. A hot, fast pistol round: the steel core goes through soft armour (IIIA), plates stop all three.
+- **Fires from an open bolt:** the bolt rests back, cocked, and runs forward to fire; it stays forward when the magazine runs dry (charge it after the reload). Hold Y for SEMI / AUTO, about 1,000 rpm: the drum empties in four and a half seconds. The compensator keeps the climb down, but it still climbs.
+- **Magazines:** the 71-round drum (2x2, 2.3 lb, slow to reload) or the curved 35-round box (1x2, 0.7 lb). Either goes in; the model shows whichever is in.
+- **Sights:** a flip rear notch on the receiver between two guards, a post in a round hood at the front of the jacket, 14.7 in apart. Aimed through at 1.5x, the eye 5.5 in behind the notch, the ringed receiver rear below it (your sight picture). No rails: no optics.
+- **Where:** on the range bench with a full drum, bolt back; a drum, boxes (ball, steel core, one empty) and every Tokarev load in the crate; about 1 long gun in 50 in loot (from the UMP45's share), now and then with a box in; magazines and Tokarev at the pawn shop; Tokarev in mission caches. Enemies can carry it (it joins the SMG share): the drum in the gun, spare boxes in their pouches.
+- **The model:** `tools/blender/ppsh_build.py`, traced from your side photo (2.58 mm per pixel, 33.2 in overall): the receiver with its ringed rear, port and handle slot, the slotted jacket and slanted compensator, the wooden stock and butt plate, the wire trigger guard with the selector inside, the bolt and its handle and safety, the drum (140 mm across, hung with its faces fore and aft so it shows edge-on from the side, the winding key on its front cover) and the box. The jacket has five big oval cooling slots a side, a row along the top and the oval compensator port; the butt has its sling slot.
 
 **Thompson M1A1 (.45 ACP submachine gun):** 10.5 in barrel, 32 in overall, 10.5 lb empty, 30 + 1 (a 20-round stick fits too).
 - **Fires from an open bolt:** the bolt rests back, cocked; pull the trigger and it runs forward and fires. It stays forward when the stick runs dry (charge it after the reload). Hold Y for SEMI / AUTO, about 700 rpm.
@@ -651,6 +660,9 @@ python3 tools/blender/render_icons.py . garand                        # (and stg
 python3 tools/blender/mp40_build.py assets/weapons/mp40              # MP40 (StockFolded / StockOut) + its 32-round magazine (+ mp40_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms mp40       # arms holding the MP40
 python3 tools/blender/render_icons.py . mp40                          # MP40, magazine and stock icons
+python3 tools/blender/ppsh_build.py .                                 # PPSh-41 + its 71-round drum and 35-round box (+ ppsh_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms ppsh       # arms holding the PPSh-41
+python3 tools/blender/render_icons.py . ppsh                          # PPSh-41, drum and box icons
 python3 tools/blender/thompson_build.py assets/weapons/thompson      # Thompson M1A1 + its 30- and 20-round magazines (+ thompson_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms thompson   # arms holding the Thompson
 python3 tools/blender/render_icons.py . thompson                      # Thompson and magazine icons
@@ -743,6 +755,7 @@ godot --headless --fixed-fps 60 -s tools/tests/stg44_test.gd   # StG 44: 7.92 Ku
 godot --headless --fixed-fps 60 -s tools/tests/saiga_test.gd   # Saiga-12K: 12 gauge semi, 8-round magazine, side-folding stock, notch/post at 1.5x both ways, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/mp40_test.gd  # MP40: 9mm, 9.9 in, 4 kg, open bolt, AUTO 550 rpm, 32-round stick, underfolding stock, notch/post aim at 1.5x both ways, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45, 10.5 in, 4.7 kg, open bolt, SEMI/AUTO 700 rpm, 30/20-round sticks, peep/post aim at 1.5x, loot, range, pawn shop, saves
+godot --headless --fixed-fps 60 -s tools/tests/ppsh_test.gd  # PPSh-41: 7.62 Tokarev (steel core vs IIIA), 10.6 in, 3.6 kg, open bolt, SEMI/AUTO 1,000 rpm, drum and box (each shows), notch/post at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves

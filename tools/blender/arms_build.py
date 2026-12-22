@@ -499,6 +499,8 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("garand", "garand_dims.json"))
     elif variant == "m14":            # the M14, left hand round the tall handguard (m14_build.py writes the hold)
         rig, arms = build_rifle_arms(("m14", "m14_dims.json"))
+    elif variant == "ppsh":           # the PPSh-41, right hand round the stock's wrist, left on the jacket (ppsh_build.py writes the hold)
+        rig, arms = build_rifle_arms(("ppsh", "ppsh_dims.json"))
     elif variant == "mp40":           # the MP40, left hand round the magazine housing (mp40_build.py writes the hold)
         rig, arms = build_rifle_arms(("mp40", "mp40_dims.json"))
     elif variant == "thompson":       # the Thompson, left hand round the forend (thompson_build.py writes the hold)
@@ -537,7 +539,7 @@ if __name__ == "__main__":
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
             "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
-            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "m14": "arms_m14", "garand": "arms_garand", "stg44": "arms_stg44", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
+            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "garand": "arms_garand", "stg44": "arms_stg44", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

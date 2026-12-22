@@ -237,6 +237,7 @@ static func _ensure() -> void:
 	_add_3006()
 	_add_762x39()
 	_add_792k()
+	_add_762x25()
 	_add_357()
 
 
@@ -404,6 +405,33 @@ static func _add_792k() -> void:
 		expanded_in = 0.55, expand_min_fps = 1700.0, gel_expanded_in = 16.0, gel_unexpanded_in = 22.0,
 		hard_barrier_factor = 1.3, ricochet_factor = 0.8,
 		notes = "Hunting load: mushrooms to about .55 in and stays in the target. Poor through steel."})
+
+
+static func _add_762x25() -> void:
+	var T := AmmoType.Construction
+	# 7.62x25mm Tokarev, the PPSh-41's (and the TT-33's) round: a light .30 bullet in a
+	# bottlenecked pistol case, very fast for a handgun round. Velocities from the PPSh's
+	# 10.5 in barrel, ~15 fps per inch either way (about 1,450 fps from a 4.6 in TT-33).
+	# 1. 57-N-134S "Pst": 85gr (5.5 g) FMJ over a mild steel core, ~1,650 fps (500 m/s).
+	#    The steel core goes through soft body armour (Armor.threat: 1 for it); plates stop it.
+	_add({id = "762t_1_pst", display_name = "Pst 85gr steel core", short_name = "Pst", caliber = "7.62x25 Tokarev",
+		construction = T.PENETRATOR, mass_grains = 85.0, muzzle_fps = 1650.0, reference_barrel_in = 10.5, fps_per_inch = 15.0,
+		dispersion_moa = 4.0, vel_sd_fps = 25.0, bc_g1 = 0.17, diameter_in = 0.309,
+		gel_unexpanded_in = 24.0, hard_barrier_factor = 0.6, ricochet_factor = 1.0,
+		notes = "Soviet steel-core ball, lacquered steel case. Fast and narrow: through soft body armour and a car door, a small wound."})
+	# 2. Type P (surplus, lead core): 86gr FMJ, ~1,640 fps. Stopped by IIIA.
+	_add({id = "762t_2_fmj86", display_name = "Type P 86gr ball", short_name = "FMJ 86", caliber = "7.62x25 Tokarev",
+		construction = T.FMJ, mass_grains = 86.0, muzzle_fps = 1640.0, reference_barrel_in = 10.5, fps_per_inch = 15.0,
+		dispersion_moa = 3.5, vel_sd_fps = 25.0, bc_g1 = 0.17, diameter_in = 0.309,
+		gel_unexpanded_in = 22.0, hard_barrier_factor = 0.9, ricochet_factor = 1.0,
+		notes = "Surplus lead-core ball. As fast as the steel core but soft armour stops it; deep, narrow, overpenetrates."})
+	# 3. 85gr JHP (commercial): ~1,700 fps, opens to ~.45 in, ~12 in deep.
+	_add({id = "762t_3_jhp85", display_name = "85gr JHP", short_name = "JHP 85", caliber = "7.62x25 Tokarev",
+		construction = T.JHP, mass_grains = 85.0, muzzle_fps = 1700.0, reference_barrel_in = 10.5, fps_per_inch = 15.0,
+		dispersion_moa = 3.0, vel_sd_fps = 20.0, bc_g1 = 0.15, diameter_in = 0.309,
+		expanded_in = 0.45, expand_min_fps = 1000.0, gel_expanded_in = 12.0, gel_unexpanded_in = 20.0,
+		clog_chance = 0.1, hard_barrier_factor = 1.25, ricochet_factor = 0.8,
+		notes = "Modern hollow point: opens fast at this speed and stays in the target. Poor through steel and glass."})
 
 
 static func _add_762x39() -> void:

@@ -87,7 +87,7 @@ func _process(_d: float) -> bool:
 				n += 1
 				if g.wpn_mag.mag_count > 0 and g.wpn_mag.mag_ammo.caliber != ".45 ACP":
 					n = -999
-		check(n > 20 and n < 65, "UMPs turn up as loot, loaded with .45 (%d of 400)" % n)
+		check(n > 8 and n < 45, "UMPs turn up as loot, loaded with .45 (%d of 400)" % n)
 		var bench_ump := false
 		var crate_mags := 0
 		for c in rs.get_children():
