@@ -435,7 +435,7 @@ func _mag8() -> InvItem:
 
 ## Supply crate (A to search) and a mirror (A for a new look) next to spawn.
 func _build_supply() -> void:
-	var crate := LootContainer.new("Supply crate", 14, 18)
+	var crate := LootContainer.new("Supply crate", 14, 26)
 	crate.position = Vector3(-2.6, 0.45, 17.2)
 	crate.set_meta("material", "wood_crate")
 	var mesh := MeshInstance3D.new()
@@ -512,6 +512,11 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 10, "mag_m14_10"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_m14"))
+	# Saiga-12K magazines: two of 00 buck, one of slugs, an empty.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("12_1_00buck"), 8, "mag_saiga"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("12_5_slug"), 8, "mag_saiga"))
+	crate.add(InvItem.magazine(null, 0, "mag_saiga"))
 	# 7.92 Kurz for the StG 44: two loaded magazines of wartime ball, one of each modern
 	# load, an empty, and loose rounds of each load.
 	for i in 2:
@@ -551,7 +556,7 @@ func _build_supply() -> void:
 		crate.add(InvItem.rounds(a.id, 20))
 		crate.add(InvItem.rounds(a.id, 20))
 	# Gun parts bench: attachments for the 1911, 8-round mags and a spare pistol.
-	var bench := LootContainer.new("Gun parts", 12, 18)
+	var bench := LootContainer.new("Gun parts", 12, 24)
 	bench.position = Vector3(-4.6, 0.45, 17.2)
 	bench.set_meta("material", "wood_crate")
 	var bm := MeshInstance3D.new()
@@ -584,6 +589,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	# A Benelli M4 with a full tube (7 00 buck), chamber empty: rack it to make it ready.
 	bench.add(InvItem.benelli(AmmoDB.get_ammo("12_1_00buck"), 7, false))
+	# A Saiga-12K, stock folded, 00 buck in the magazine (chamber empty: charge it).
+	bench.add(InvItem.saiga(AmmoDB.get_ammo("12_1_00buck"), 8, false, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
 	# An StG 44 with wartime ball in it (chamber empty: charge it).
 	bench.add(InvItem.stg44(AmmoDB.get_ammo("792k_1_pp43"), 30, false))

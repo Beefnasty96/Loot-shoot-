@@ -104,6 +104,13 @@ static func _ensure() -> void:
 	augmag42.caliber = "5.56 NATO"
 	augmag42.mag_family = "aug_556"
 	augmag42.scene_path = "res://assets/weapons/aug/aug_mag42.glb"
+	# Saiga-12K: the 8-round polymer box magazine for 12 gauge shells.
+	var smag := _add("mag_saiga", "Saiga-12 magazine (8 rd)", "8rd", C.MAGAZINE, Vector2i(1, 2), 0.32, 1, 45,
+		"Polymer 8-round box magazine for the Saiga-12: 2.75 in 12 gauge shells, double stack, rocks in like an AK magazine.")
+	smag.mag_capacity = 8
+	smag.caliber = "12 gauge"
+	smag.mag_family = "saiga_12"
+	smag.scene_path = "res://assets/weapons/saiga/saiga_mag.glb"
 	# StG 44: the 30-round curved steel magazine.
 	var stgmag := _add("mag_stg44", "StG 44 magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.29, 1, 40,
 		"Curved 30-round steel magazine for the StG 44, 7.92x33 Kurz, double column, ribs pressed down the sides.")

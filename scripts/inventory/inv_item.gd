@@ -221,6 +221,16 @@ static func benelli(ammo: AmmoType, shells_in_tube := 7, chamber := true) -> Inv
 	return it
 
 
+## A Saiga-12K with `shells_in_mag` in its 8-round magazine, the stock out unless `extended` is false.
+static func saiga(ammo: AmmoType, shells_in_mag := 8, chamber := true, extended := true) -> InvItem:
+	var it := create("saiga12k")
+	it.wpn_mag = magazine(ammo, shells_in_mag, "mag_saiga")
+	it.wpn_chamber = ammo if chamber else null
+	if it.mods.has("stock"):
+		(it.mods.stock as InvItem).set_meta("extended", extended)
+	return it
+
+
 ## A Remington 700 with `rounds` in its internal box and (optionally) one chambered.
 static func bolt_rifle(ammo: AmmoType, rounds := 4, chamber := true) -> InvItem:
 	var it := create("r700")

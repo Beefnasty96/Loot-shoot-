@@ -296,6 +296,29 @@ const WEAPONS := {
 			magazine = {accepts = ["tube_benelli"], magazine = true, required = true, default = "tube_benelli"},
 		},
 	},
+	"saiga12k": {
+		name = "Saiga-12K", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 16.9, weight = 3.15, size = Vector2i(4, 2), ergo = 40, recoil = 0.9, moa = 3.5,
+		scene = "res://assets/weapons/saiga/saiga.glb", sound = "shot_12ga", value = 2200,
+		description = "Russian 12 gauge semi-automatic on the Kalashnikov action: gas-operated, a 16.9 in barrel, 8-round box magazines that rock in like an AK's. AK sights (a notch on the trunnion, a post between ears on the handguard's rail). The polymer stock folds to the right side: open the gun (Y) and press Y on the stock. 7.9 lb empty.",
+		rig = {
+			anim = "rifle", travel = 0.115, cycle = 0.12, reload = 2.6, reload_empty = 3.3, mag_axis = Vector3(0.0, -0.93, -0.366),
+			mag_drop = 0.3, zero_m = 22.86, zero_ammo = "12_1_00buck", casing = Vector2(0.0105, 0.064), flash = 0.26,
+			recoil_k = 0.35, view_kick = 0.08, bloom = 0.6, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
+			view = {
+				# Stock folded: held out, the eye 15.7 in behind the notch.
+				hip = Vector3(0.10, -0.09, -0.36), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0485, -0.3847), sprint = Vector3(0.06, -0.12, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.007, 0.06), kick_rot = 7.0,
+				arms = "res://assets/viewmodels/arms/arms_saiga.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.08, -0.36), grip = Vector3(0.0, -0.08, 0.16), right = Vector3(0.018, -0.085, 0.175), left = Vector3(-0.03, -0.03, -0.09)},
+		},
+		slots = {
+			stock = {accepts = ["stock_saiga"], default = "stock_saiga"},
+			magazine = {accepts = ["saiga_12"], magazine = true},
+		},
+	},
 	"mp5a4": {
 		name = "HK MP5A4", kind = "smg", slot = "primary", caliber = "9x19mm", action = "auto", modes = ["semi", "burst", "auto"], rpm = 800,
 		barrel_in = 8.86, weight = 2.13, size = Vector2i(4, 2), ergo = 62, recoil = 0.55, moa = 3.5,
@@ -778,6 +801,14 @@ const PARTS := {
 			# Shouldered: the eye on the stock arms, 9.5 in behind the rear notch, 2 in behind the hinge plate.
 			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0291, -0.4292),
 			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.0}}},
+	# --- Saiga-12K: the side-folding stock is a piece of its own model (StockFolded / StockOut).
+	"stock_saiga": {name = "Saiga-12K folding stock", type = "stock_saiga", weight = 0.45, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 150,
+		description = "Polymer stock on a hinge at the back of the receiver. Folded along the right side the gun is 26 in; out (Y on it in the gun's parts) it's 35.7 in and on your shoulder: much less kick, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.35, ergo = -2, size_add = Vector2i(1, 0), view = {
+			# Shouldered: the eye on the comb, 11.4 in behind the notch.
+			hip = Vector3(0.10, -0.09, -0.30), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0485, -0.2747),
+			sprint = Vector3(0.06, -0.12, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.005, 0.045), kick_rot = 5.0}}},
 	"supp_ump45": {name = "UMP45 suppressor", type = "muzzle_ump", field = true, weight = 0.42, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
 		loudness = 0.25, recoil = -0.1, ergo = -6, length = 0.19, flash = false, sound = "shot_45_supp", on_mount = true,
 		scene = "res://assets/weapons/parts/supp_ump45.glb", value = 850,
@@ -791,7 +822,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1134,6 +1165,11 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			rng.randf()
 			return gun
 		var shells := AmmoDB.all_for("12 gauge")
+		if roll >= 0.87:
+			# A Saiga-12K (a share of the Benelli's): a magazine with up to 8, the stock out or folded.
+			gun = InvItem.saiga(shells[rng.randi() % shells.size()], rng.randi_range(0, 8), false, rng.randf() < 0.7)
+			rng.randf()
+			return gun
 		if roll >= 0.84:
 			# A Benelli M4 (about a quarter of the shotguns): up to 7 in the tube, now and then a red dot on the rail.
 			# It makes the same draws as the Mossberg below so the level's rng stays in step.

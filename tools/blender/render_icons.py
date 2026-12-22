@@ -513,6 +513,25 @@ def stg44():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def saiga():
+    """The Saiga-12K from the right side, stock folded (4x2), its magazine (1x2) and the
+    stock (out, 2x1), from saiga_build.py's glbs."""
+    for glb, out, fp, view, drop in [("saiga.glb", "saiga12k", (4, 2), (1, 0.0, 0.06), ["StockOut"]),
+                                     ("saiga_mag.glb", "mag_saiga", (1, 2), (1, 0.1, 0.05), []),
+                                     ("saiga.glb", "stock_saiga", (2, 1), (1, 0.2, 0.2), None)]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "saiga", glb))
+        for o in [o for o in sc.objects if o.type == "MESH" and (o.name in drop if drop is not None else o.name != "StockOut")]:
+            bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def m14():
     """The M14 from the right side (6x2) and its two magazines, from m14_build.py's glbs."""
     for glb, out, fp, view in [("m14.glb", "m14", (6, 2), (1, 0.0, 0.05)),
@@ -721,6 +740,8 @@ if __name__ == "__main__":
         thompson()
     elif len(sys.argv) > 2 and sys.argv[2] == "mp40":
         mp40()
+    elif len(sys.argv) > 2 and sys.argv[2] == "saiga":
+        saiga()
     elif len(sys.argv) > 2 and sys.argv[2] == "stg44":
         stg44()
     elif len(sys.argv) > 2 and sys.argv[2] == "garand":
