@@ -38,7 +38,7 @@ const PERKS := {
 	six_for_six = {tree = "marksman", tier = 2, name = "Six for Six", ready = true,
 		text = "Land all six from the Python and the next reload takes half the time."},
 	wall_reader = {tree = "marksman", tier = 3, name = "Wall Reader", ready = true,
-		text = "Aim at a wall or door and a small icon says if your loaded round will go through."},
+		text = "Aim at a wall or door and a note by the crosshair says if your loaded round will go through."},
 	bank_shot = {tree = "marksman", tier = 3, name = "Bank Shot", ready = true,
 		text = "Aim at a hard surface at a shallow angle and see where the ricochet will go."},
 	new_york_reload = {tree = "marksman", tier = 3, name = "New York Reload", ready = true,
