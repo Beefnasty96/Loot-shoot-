@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jbq7oayb0glw"
-path="res://.godot/imported/preview.png-6903b904ec463ef2022aa4ef69cc45b7.ctex"
+uid="uid://l4jvaciilefp"
+path="res://.godot/imported/stainless_matte.png-e9dcd000b8d4f0c084eed568cf391123.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/weapons/m1911/preview.png"
-dest_files=["res://.godot/imported/preview.png-6903b904ec463ef2022aa4ef69cc45b7.ctex"]
+source_file="res://assets/weapons/m1911_tac/textures/stainless_matte.png"
+dest_files=["res://.godot/imported/stainless_matte.png-e9dcd000b8d4f0c084eed568cf391123.ctex"]
 
 [params]
 

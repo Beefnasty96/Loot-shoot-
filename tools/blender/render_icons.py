@@ -295,10 +295,21 @@ def parts(table=None):
             mw = o.matrix_world.copy()
             o.parent = None
             o.matrix_world = mw
-        if pid == "grips_1911_rubber":   # one panel is enough for the icon
-            for o in [o for o in meshes if o.name.endswith("L") or "RidgeL" in o.name]:
-                bpy.data.objects.remove(o)
-            meshes = [o for o in sc.objects if o.type == "MESH"]
+        if pid.startswith("grips_1911"):   # one panel is enough for the icon: drop the left side's
+            for o in list(meshes):
+                if o.type == "MESH":
+                    bm = bmesh.new()
+                    bm.from_mesh(o.data)
+                    bmesh.ops.delete(bm, geom=[v for v in bm.verts if (o.matrix_world @ v.co).x < -0.001], context="VERTS")
+                    bm.to_mesh(o.data)
+                    bm.free()
+            meshes = [o for o in sc.objects if o.type == "MESH" and len(o.data.vertices)]
+        if pid.startswith("sights_1911"):   # the rear sight brought up next to the front one
+            for o in meshes:
+                for v in o.data.vertices:
+                    w = o.matrix_world @ v.co
+                    if w.y < 0.0:
+                        v.co = o.matrix_world.inverted() @ (w + Vector((0.0, 0.150, 0.0)))
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, pid + ".png"))
     if table:
         return
@@ -645,6 +656,25 @@ def glock18():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def m1911s():
+    """The three 1911s from the right side (2x1), and their own grips and sights."""
+    for wid in ("m1911", "m1911_ww1", "m1911_tac"):
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", wid, wid + ".glb"))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, (1, 0.0, 0.08), (2, 1), os.path.join(OUT, wid + ".png"))
+    parts({"grips_1911_walnut": ((1, 1), (1, 0.0, 0.1)), "grips_1911_ww1": ((1, 1), (1, 0.0, 0.1)),
+           "grips_1911_g10": ((1, 1), (1, 0.0, 0.1)), "grips_1911_rubber": ((1, 1), (1, 0.0, 0.1)),
+           "sights_1911_gi": ((1, 1), (0.6, -1.0, 0.5)), "sights_1911_novak": ((1, 1), (0.6, -1.0, 0.5)),
+           "sights_1911_night": ((1, 1), (0.6, -1.0, 0.5)), "rail_1911": ((1, 1), (1, 0.3, -0.4)),
+           "barrel_1911_threaded": ((2, 1), (1, 0.0, 0.15))})
+
+
 def m9():
     """The Beretta M9 from the right side (2x1) with its 15-round magazine, and both
     magazines on their own, from m9_build.py's glbs."""
@@ -779,6 +809,8 @@ if __name__ == "__main__":
         thompson()
     elif len(sys.argv) > 2 and sys.argv[2] == "mp40":
         mp40()
+    elif len(sys.argv) > 2 and sys.argv[2] == "m1911":
+        m1911s()
     elif len(sys.argv) > 2 and sys.argv[2] == "glock18":
         glock18()
     elif len(sys.argv) > 2 and sys.argv[2] == "scar":

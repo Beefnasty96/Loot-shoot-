@@ -6,16 +6,31 @@ extends RefCounted
 ## PerkMoves (things you do) and PerkSenses (things you see);
 ## owning, buying and points are in Perks. The design list is claude/perks.md.
 
-const TREES := ["marksman", "breacher", "ghost", "survivor", "scrapper", "scavenger", "quirks", "ironman"]
-const TREE_NAMES := {marksman = "Marksman", breacher = "Breacher", ghost = "Ghost", survivor = "Survivor",
+const TREES := ["basics", "marksman", "breacher", "ghost", "survivor", "scrapper", "scavenger", "quirks", "ironman"]
+const TREE_NAMES := {basics = "Basics", marksman = "Marksman", breacher = "Breacher", ghost = "Ghost", survivor = "Survivor",
 	scrapper = "Scrapper", scavenger = "Scavenger", quirks = "Quirks", ironman = "Ironman"}
 const TREE_NOTES := {
+	basics = "What a new character learns first: 1 point each",
 	marksman = "Guns and shooting", breacher = "Doors, bombs and bad manners", ghost = "Stealth and the dark",
 	survivor = "Staying alive", scrapper = "Movement and knives", scavenger = "Loot, money and the cabin",
 	quirks = "Free, with a catch: take up to two", ironman = "Only for Ironman characters"}
 
 ## tier: 1-3, 4 = the capstone; 0 = no tier (quirks, Ironman perks).
 const PERKS := {
+	# basics: things everyone had before; characters made since then have to learn them
+	# (Perks.fresh). Old characters, test levels and tests know them all already.
+	basic_sprint = {tree = "basics", tier = 1, name = "Sprint", ready = true,
+		text = "Run: press L3 while moving forward. It costs stamina. (Shoulder Check, Baseball Slide, Linebacker and Run and Gun need it.)"},
+	basic_crosshair = {tree = "basics", tier = 1, name = "Crosshair", ready = true,
+		text = "A crosshair in the middle of the screen when you're not aiming down the sights."},
+	basic_ammo = {tree = "basics", tier = 1, name = "Ammo Counter", ready = true,
+		text = "The round count, and what's in the chamber, the magazine and the next magazine. Without it, check: hold X."},
+	basic_stamina = {tree = "basics", tier = 1, name = "Stamina Meter", ready = true,
+		text = "The stamina bar beside the body diagram. Without it, listen to your breathing."},
+	basic_body = {tree = "basics", tier = 1, name = "Body Check", ready = true,
+		text = "The body diagram, bottom left: where you're hurt and how badly."},
+	basic_head_count = {tree = "basics", tier = 1, name = "Head Count", ready = true,
+		text = "The objective line counts the hostiles left in the building."},
 	# marksman
 	topped_off = {tree = "marksman", tier = 1, name = "Topped Off", ready = true,
 		text = "Reload with rounds still in the gun and it's 25% faster."},

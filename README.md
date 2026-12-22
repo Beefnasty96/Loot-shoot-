@@ -176,7 +176,9 @@ Missions pay XP. Every level, up to 50, gives one perk point. Level *n* takes 10
 
 Dying still pays for the kills. Missing in action pays nothing. A character saved before there was XP gets credit for their record: 20 a kill and 300 an extraction.
 
-**Perks:** 108 of them. Six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
+**Basics:** a new character starts without six things everyone used to have: **Sprint**, the hip **Crosshair**, the **Ammo Counter** (holding X to check the magazine still works), the **Stamina Meter**, the **Body Check** diagram and the **Head Count** on the objective line ("Clear the building" until then). They're on their own Basics tab, 1 point each, no tier rules: one a level early on. Shoulder Check, Baseball Slide, Linebacker and Run and Gun need Sprint first. Characters made before the Basics came in, test levels and tests know them all already (`Perks.fresh` is false for them).
+
+**Perks:** 114 of them. The six Basics, six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
 
 - **The perk screen:** pause > Character > Perks, or Perks on the laptop. L1 / R1 changes tree, A picks a perk and A again buys it. There are no refunds, and no buying on a mission.
 - **Test levels** give you all 50 points to try perks with. Nothing there is saved.
@@ -386,7 +388,9 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 
 | Weapon | Status | Preview |
 | --- | --- | --- |
-| M1911 (.45 ACP) | Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/preview.png` |
+| Colt Government Model (.45 ACP) | Holster (the starting gun). Fires all six loads; 7+1, reloads, slide lock, mag check | `assets/weapons/m1911/m1911.glb` |
+| M1911 (WWI) (.45 ACP) | Holster. Long trigger, lanyard loop, tiny sights, worn bluing; 7+1 | `assets/weapons/m1911_ww1/m1911_ww1.glb` |
+| 1911 Tactical (.45 ACP) | Holster. Rail, beavertail, ambi safety, Novak-style sights; 8+1 with an 8-round magazine | `assets/weapons/m1911_tac/m1911_tac.glb` |
 | Glock 30 Gen4 (.45 ACP) | Holster. 10+1 (13+1 with a Glock 21 magazine), slide lock, polymer sights, accessory rail, optic cut | `assets/weapons/glock30/glock30.glb` |
 | Beretta M9 (9mm) | Holster. 15+1 (20+1 with the extended magazine), slide lock, exposed hammer, three-dot sights | `assets/weapons/m9/m9.glb` |
 | Colt Python 6" (.357 Magnum) | Holster. 6-shot double-action revolver; also fires .38 Special. Speedloaders or loose rounds | `assets/weapons/python/python.glb` |
@@ -487,6 +491,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **Sights:** the Glock's polymer U notch with its white outline and the white-dot post, 6.5 in apart, at 1.5x. A rail for a light.
 - **Where:** on the range bench with a 17 and a 33-round stick beside it; now and then at the pawn shop (from the MAC-10's share), with its magazines; enemies can carry it.
 - **The model:** `tools/blender/glock18_build.py`, from the Glock 30 builder to Glock's G17/G18 figures, with the Gen3 frame's three finger grooves and the selector.
+
+**The 1911s (.45 ACP):** three guns built from one shape, traced from your photo of a stainless Colt Government Model (0.49 mm a pixel: 8.6 in overall, 5.4 in high). All have a 5 in barrel and take every 1911 magazine (7 and 8 rounds) and every 1911 part.
+- **Colt Government Model** (`m1911`, the starting gun): stainless, rosewood double-diamond grips, small black GI-style sights, a spur hammer, the short grip-safety tang, a lowered port and the relief cut behind the trigger. 37.5 oz.
+- **M1911 (WWI)** (`m1911_ww1`): worn blued steel, the long trigger, a flat mainspring housing with a lanyard loop, a wide spur hammer, fine rear serrations, a small port, tiny sights and walnut double-diamonds. No relief cut. $1,400.
+- **1911 Tactical** (`m1911_tac`): black, with a Picatinny rail on a longer dust cover (a light clamps straight on), a beavertail grip safety with a memory bump, a skeleton hammer, an ambidextrous extended safety, slanted front and rear serrations, Novak-style 3-dot sights, a flat trigger, G10 grips and a flared magwell. It comes with an 8-rounder on the range bench.
+- **Grips and sights are their own parts now:** each gun is built with its own (a node of its model), and the others' fit any 1911: rosewood, WWI walnut, G10 and the rubber wraparounds; GI, Novak-style and tritium sights. Every sight set's tops are 20.4 mm over the bore, so any of them lines up with the same eye. The 1911 hands (`arms_m1911.glb`) are laid on the new grip (17 degrees, 51 mm deep).
+- **Where:** all three on the range bench (with the WWI grips, G10 grips and Novak-style sights); the pawn shop's cases and stock (the WWI gun is the rare one); enemies can carry any of them.
+- **The model:** `tools/blender/m1911_family_build.py` (all three and the 1911 parts: grips, sights, night sights, rubber grips, rail adapter, threaded barrel). The old `m1911_build.py` keeps the shared helpers and the hold the other pistols' hands are laid out from.
 
 **M1 Garand (.30-06):** 24 in barrel, 43.6 in, 9.5 lb empty, semi only, 8 + 1.
 - **En-bloc clip:** the 8 rounds come in a spring-steel clip pushed down into the top of the open action; the bolt slams home on its own (no charging). After the 8th shot the empty clip flies out with its "ping" and the bolt stays open. X with a part-used clip in pulls the op rod back (you catch the chambered round in a pocket) and the clip latch pops the clip out into your pocket. Clips are 1x1 items: refill them like magazines.
@@ -609,15 +621,15 @@ Models are built by script with Blender's Python module, so they can be rebuilt 
 
 ```
 pip install bpy numpy pillow
-python3 tools/blender/m1911_textures.py assets/weapons/m1911/textures
-python3 tools/blender/m1911_build.py assets/weapons/m1911
-python3 tools/blender/render_preview.py assets/weapons/m1911/m1911.blend /tmp/renders
+python3 tools/blender/m1911_family_build.py .                         # the three 1911s and their grips, sights, rail adapter and threaded barrel
+python3 tools/blender/arms_build.py assets/viewmodels/arms m1911       # the hands on the 1911s
+python3 tools/blender/render_icons.py . m1911                          # their icons
 python3 tools/blender/arms_build.py assets/viewmodels/arms     # gloved first-person arms, rigged
 python3 tools/blender/body_build.py assets/characters/base/source/base_mesh.fbx assets/characters/base
 python3 tools/blender/gear_build.py assets/characters/base/body.blend assets/gear    # all gear (or add ids: ... assets/gear plate_carrier plate_carrier_lp)
 python3 tools/blender/render_icons.py . gear plate_carrier plate_carrier_lp            # gear icons (all of them with no ids)
 python3 tools/blender/render_gear.py assets/characters/base/body.blend assets/gear /tmp/fit.png tshirt,pants,boots
-python3 tools/blender/render_fp.py assets/viewmodels/arms/arms.blend assets/weapons/m1911/m1911.blend /tmp/fp
+python3 tools/blender/render_fp.py assets/viewmodels/arms/arms_m1911.blend assets/weapons/m1911/m1911.blend /tmp/fp
 python3 tools/blender/m4_import.py assets/weapons/m4a1/source/M4A1_New.blend assets/weapons/m4a1   # M4A1 from the source model
 python3 tools/blender/m16a2_import.py assets/weapons/m4a1/source/M4A1_New.blend assets/weapons/m16a2   # M16A2 from the same source model
 python3 tools/blender/arms_build.py assets/viewmodels/arms m16a2       # arms holding the M16A2
@@ -749,6 +761,8 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm 
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/m1911s_test.gd  # the three 1911s: one magazine family, their own grips and sights (and anyone else's), the Tactical's rail, the hands, sights in line, they fire
+godot --headless --fixed-fps 60 -s tools/tests/basics_perks_test.gd  # Basics: a new character learns sprint, crosshair, ammo counter, stamina, body and head count (1 point each); old ones keep them
 godot --headless --fixed-fps 60 -s tools/tests/glock18_test.gd  # Glock 18: 9mm, semi / auto ~1,150 rpm, the 17 / 19 / 33 magazines fit and show, notch/post at 1.5x, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/garand_test.gd  # M1 Garand: .30-06, 8 shots then the clip pings out and the bolt stays open, a clip in closes the bolt, a part-used clip pops out and you catch the round, aperture/post at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/stg44_test.gd   # StG 44: 7.92 Kurz, AUTO 550 rpm, 30-round magazine, notch/post at 1.5x, loot, range, pawn shop, saves
@@ -1128,7 +1142,7 @@ Hostiles come in ranks. Each rank rolls the same four stats you have (Strength, 
 
 Hostiles can spawn with any gun in the game. `Enemy.setup(rng, with, role)` takes `"knife"`, `"pistol"` (a sidearm), `"gun"` (anything, rolled by `EnemyArms.roll`) or a WeaponDB id for that exact gun. Every generated level and the shoot house now send `"gun"` (and the knife man a knife). A gun added to WeaponDB later shows up on hostiles without touching the AI.
 
-- **The roll:** by kind, then evenly among the guns of that kind: pistols 45% (1911, Glock 30, M9, Python, MAC-10), SMGs 20% (MP5, UMP45), shotguns 12%, rifles 23% (M4A1, M16A2, SCAR-L, AKM, and the Remington 700 at about a third of an even share, so the sniper is rare). The shares are `EnemyArms.KIND_SHARE` and `RARE`.
+- **The roll:** by kind, then evenly among the guns of that kind: pistols 45% (the three 1911s, Glock 30, Glock 18, M9, Python, MAC-10), SMGs 20% (MP5, UMP45), shotguns 12%, rifles 23% (M4A1, M16A2, SCAR-L, AKM, and the Remington 700 at about a third of an even share, so the sniper is rare). The shares are `EnemyArms.KIND_SHARE` and `RARE`.
 - **The gun:** built loaded (full magazine, one chambered; a tube, box magazine or cylinder full) with a random load for its calibre, now and then an optic on guns that take one. Spares in their pockets match the gun: one or two magazines, or loose rounds for tube guns and the revolver. Searching the body gets all of it, and the gun lies where it fell with the rounds still in it.
 - **How they handle it** (all read from the gun's own data, `EnemyArms.profile`):
   - **Pistols** fire aimed pairs, as before. The Python fires singles half a second apart.
@@ -1307,7 +1321,7 @@ Everything is data in `scripts/weapons/weapon_db.gd`:
 
 In the inventory, drop a magazine or part on a gun (in a grid or in your holster) to fit it; a magazine swaps with the one inside. Y on a gun opens it up: the slot tree with the totals (weight, ergonomics, recoil, barrel length and velocity, loudness). Required parts (barrel, grips, sights) can only be swapped, not left empty. A longer gun (with a suppressor) takes more squares.
 
-1911 parts so far (the range's "Gun parts" bench): a threaded 5.5 in barrel, a .45 suppressor, a dust-cover rail adapter, an M3-style weapon light, wraparound rubber grips, tritium night sights and 8-round magazines.
+1911 parts so far (the range's "Gun parts" bench): a threaded 5.5 in barrel, a .45 suppressor, a dust-cover rail adapter, an M3-style weapon light, wraparound rubber grips, rosewood, WWI walnut and G10 grips, GI, Novak-style and tritium night sights, and 8-round magazines.
 - **Suppressor:** shots are about 30% as loud. Enemies hear them at about a third of the distance, there's no muzzle flash, and recoil is 12% softer, but the gun is slower to handle.
 - **Light:** D-pad down turns it on; hold D-pad down for the bullet-path readout.
 
