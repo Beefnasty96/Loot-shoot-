@@ -1,6 +1,6 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|m9|python|akm|ump45|thompson|m14|aug|marlin|ump45_vfg]
+Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|glock18|m9|python|akm|ump45|thompson|m14|aug|marlin|ump45_vfg]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -511,6 +511,9 @@ if __name__ == "__main__":
     elif variant == "glock30":        # the Glock 30: the pistol hold on its 22 degree, 52 mm grip (glock30_build.py)
         pistol_grip(22.0, (-6.3, -32.3), 52.0, (0.0, 7.5, 1.0))
         rig, arms = build_arms()
+    elif variant == "glock18":        # the Glock 18: the pistol hold on its 22 degree, 49 mm grip (glock18_build.py)
+        pistol_grip(22.0, (-6.3, -32.3), 49.0, (0.0, 7.5, 1.0))
+        rig, arms = build_arms()
     elif variant == "m9":             # the Beretta M9: the pistol hold on its 14 degree, 56 mm grip (m9_build.py, traced from a photo)
         pistol_grip(14.3, (-26.7, -46.5), 56.0, (0.0, 1.5, -9.5))
         rig, arms = build_arms()
@@ -533,7 +536,7 @@ if __name__ == "__main__":
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
-            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
             "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "m14": "arms_m14", "garand": "arms_garand", "stg44": "arms_stg44", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)

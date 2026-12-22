@@ -612,6 +612,10 @@ func _build_supply() -> void:
 	bench.add(InvItem.thompson(AmmoDB.get_ammo("45_1_fmj230"), 30, true))
 	# A Glock 30, loaded, with a spare 10 and a 13-rounder.
 	bench.add(InvItem.glock30(AmmoDB.get_ammo("45_1_fmj230"), 10, true))
+	# A Glock 18 with the 19-round magazine, a 17 and a 33-round stick.
+	bench.add(InvItem.glock18(AmmoDB.get_ammo("9_1_fmj124"), 19, true))
+	bench.add(InvItem.magazine(AmmoDB.get_ammo("9_1_fmj124"), 17, "mag_g17"))
+	bench.add(InvItem.magazine(AmmoDB.get_ammo("9_1_fmj124"), 33, "mag_g17_33"))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 10, "mag_g30"))
 	bench.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 13, "mag_g21"))
 	# A Colt Python, six .357 in the cylinder.

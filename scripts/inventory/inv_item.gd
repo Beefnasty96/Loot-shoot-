@@ -59,6 +59,14 @@ static func pistol(ammo: AmmoType, rounds_in_mag := 7, chamber := true) -> InvIt
 	return it
 
 
+## A Glock 18 with a magazine in ("mag_g17" 17, "mag_g17_19" 19 or "mag_g17_33" 33).
+static func glock18(ammo: AmmoType, rounds_in_mag := 19, chamber := true, mag_id := "mag_g17_19") -> InvItem:
+	var it := create("glock18")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, mag_id)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A Glock 30 with a magazine in (its own 10-rounder, or "mag_g21": the 13-rounder).
 static func glock30(ammo: AmmoType, rounds_in_mag := 10, chamber := true, mag_id := "mag_g30") -> InvItem:
 	var it := create("glock30")

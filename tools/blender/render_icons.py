@@ -606,6 +606,26 @@ def glock30():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def glock18():
+    """The Glock 18 from the right side (2x1) with its 19-round magazine, and the three
+    magazines on their own, from glock18_build.py's glbs."""
+    for glb, out, fp, view, drop in [("glock18.glb", "glock18", (2, 1), (1, 0.0, 0.06), ("Mag17", "Mag33")),
+                                     ("mag_g17.glb", "mag_g17", (1, 1), (1, 0.1, 0.05), ()),
+                                     ("mag_g17_19.glb", "mag_g17_19", (1, 1), (1, 0.1, 0.05), ()),
+                                     ("mag_g17_33.glb", "mag_g17_33", (1, 2), (1, 0.1, 0.05), ())]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "glock18", glb))
+        for o in [o for o in sc.objects if o.type == "MESH" and o.name in drop]:
+            bpy.data.objects.remove(o)
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def m9():
     """The Beretta M9 from the right side (2x1) with its 15-round magazine, and both
     magazines on their own, from m9_build.py's glbs."""
@@ -740,6 +760,8 @@ if __name__ == "__main__":
         thompson()
     elif len(sys.argv) > 2 and sys.argv[2] == "mp40":
         mp40()
+    elif len(sys.argv) > 2 and sys.argv[2] == "glock18":
+        glock18()
     elif len(sys.argv) > 2 and sys.argv[2] == "saiga":
         saiga()
     elif len(sys.argv) > 2 and sys.argv[2] == "stg44":

@@ -395,6 +395,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | Mossberg 500 (12 gauge) | Primary slot. Pump action, 5+1 tube, five loads (buckshot pellets simulated one by one, slugs), bead sight, shell-by-shell loading | `assets/weapons/m500/m500.blend` |
 | Benelli M4 Super 90 (12 gauge) | Primary slot. Gas-operated semi-auto, the bolt cycles itself, 7+1 tube, ghost-ring rear sight and post, Picatinny rail for an optic, pistol grip, telescoping stock | `assets/weapons/benelli/benelli.glb` |
 | UMP45 (.45 ACP) | Primary slot. Semi / full auto (600 rpm), 25+1, aperture + post, side-folding stock, top / bottom / side rails | `assets/weapons/ump45/ump45.glb` |
+| Glock 18 (9x19mm) | Sidearm slot. Semi / auto (~1,150 rpm), selector lever on the slide's left rear, every Glock 9mm magazine (17, 19 with a +2 extension, the 33-round stick), polymer sights, rail | `assets/weapons/glock18/glock18.glb` |
 | M1 Garand (.30-06) | Primary slot. Semi only, 8-round en-bloc clip that pings out after the last shot, aperture rear sight between ears + post with ears, walnut stock | `assets/weapons/garand/garand.glb` |
 | StG 44 (7.92x33 Kurz) | Primary slot. Semi / auto (550 rpm), 30-round curved magazine, tangent V-notch rear sight + hooded post (a high sight line), wood butt and grip | `assets/weapons/stg44/stg44.glb` |
 | Saiga-12K (12 gauge) | Primary slot. Semi only, AK action, 8-round box magazine, AK notch + post, polymer stock folding to the right side | `assets/weapons/saiga/saiga.glb` |
@@ -478,6 +479,13 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a Thompson, bolt back, on the gun bench; the supply crate has loaded and empty sticks.
 - **Loot:** about 1 long gun in 25 in mission caches is a Thompson with .45. The pawn shop stocks its magazines. Enemies can carry it (it joins the SMG share).
 - **The model:** built by `tools/blender/thompson_build.py`, traced from your side photo (the gun's right side) at 0.8575 mm per pixel (32 in overall, 10.5 in barrel): wood stock with its butt plate and sling loop, raked wood pistol grip, straight wood forend with its side grooves and swivel, the black receiver with the cocking slot and ejection port, a round trigger guard.
+
+**Glock 18 (9x19mm machine pistol):** the select-fire Glock 17. 4.49 in barrel, 186 mm slide, 620 g empty.
+- **Auto:** hold Y to switch semi / auto (the lever on the slide's left rear). About 1,150 rounds a minute: 19 rounds go in about a second, and it climbs hard.
+- **Magazines:** every Glock 9mm magazine fits, and the model shows the one that's in: the flush 17 (1x1), the 19 with its +2 extension (1x1, as in your photos, the one it comes with) and the 33-round stick (1x2).
+- **Sights:** the Glock's polymer U notch with its white outline and the white-dot post, 6.5 in apart, at 1.5x. A rail for a light.
+- **Where:** on the range bench with a 17 and a 33-round stick beside it; now and then at the pawn shop (from the MAC-10's share), with its magazines; enemies can carry it.
+- **The model:** `tools/blender/glock18_build.py`, from the Glock 30 builder to Glock's G17/G18 figures, with the Gen3 frame's three finger grooves and the selector.
 
 **M1 Garand (.30-06):** 24 in barrel, 43.6 in, 9.5 lb empty, semi only, 8 + 1.
 - **En-bloc clip:** the 8 rounds come in a spring-steel clip pushed down into the top of the open action; the bolt slams home on its own (no charging). After the 8th shot the empty clip flies out with its "ping" and the bolt stays open. X with a part-used clip in pulls the op rod back (you catch the chambered round in a pocket) and the clip latch pops the clip out into your pocket. Clips are 1x1 items: refill them like magazines.
@@ -632,6 +640,9 @@ python3 tools/blender/ump45_build.py assets/weapons/ump45              # UMP45 +
 python3 tools/blender/ump45_parts_build.py .                           # UMP45 suppressor, vertical foregrip
 python3 tools/blender/arms_build.py assets/viewmodels/arms ump45      # arms holding the UMP45 (ump45_vfg: on the foregrip)
 python3 tools/blender/render_icons.py . ump45                          # UMP45, magazine, stock and part icons
+python3 tools/blender/glock18_build.py assets/weapons/glock18       # Glock 18 (Mag17 / Mag19 / Mag33) + the three magazines (+ glock18_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms glock18    # the pistol hold on the Glock 18
+python3 tools/blender/render_icons.py . glock18                       # Glock 18 and magazine icons
 python3 tools/blender/garand_build.py assets/weapons/garand          # M1 Garand + its clip (8 rounds) + the empty clip that flies out (+ garand_dims.json)
 python3 tools/blender/stg44_build.py assets/weapons/stg44            # StG 44 + its 30-round magazine (+ stg44_dims.json)
 python3 tools/blender/saiga_build.py assets/weapons/saiga            # Saiga-12K (StockOut / StockFolded) + its 8-round magazine (+ saiga_dims.json)
@@ -726,6 +737,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_test.gd        # MP5A4: 9 mm 
 godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: steel at 200-1,000 yd, an aimed R700 hit swings the 200 yd plate (ring delayed by sound travel), a held-over shot reaches 1,000 yd, clear lines of fire
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
+godot --headless --fixed-fps 60 -s tools/tests/glock18_test.gd  # Glock 18: 9mm, semi / auto ~1,150 rpm, the 17 / 19 / 33 magazines fit and show, notch/post at 1.5x, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/garand_test.gd  # M1 Garand: .30-06, 8 shots then the clip pings out and the bolt stays open, a clip in closes the bolt, a part-used clip pops out and you catch the round, aperture/post at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/stg44_test.gd   # StG 44: 7.92 Kurz, AUTO 550 rpm, 30-round magazine, notch/post at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/saiga_test.gd   # Saiga-12K: 12 gauge semi, 8-round magazine, side-folding stock, notch/post at 1.5x both ways, loot, range, pawn shop, saves
