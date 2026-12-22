@@ -160,7 +160,7 @@ var clips_ejected := 0                ## rig.enbloc: empty clips thrown out (the
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
-	for key in ["shot_45", "shot_357", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
+	for key in ["shot_45", "shot_357", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "shot_762t", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
 			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull",
 			"shot_308", "bolt_up", "bolt_back", "bolt_fwd", "bolt_down", "round_in", "scope_click", "garand_ping", "garand_clip_in"]:
 		var path := "res://assets/audio/%s.wav" % key

@@ -55,6 +55,9 @@ const THREAT_NAMES := ["handgun", "rifle", "steel-core rifle", "armour-piercing"
 
 ## The round's threat class (see the top).
 static func threat(a: AmmoType) -> int:
+	if a.caliber == "7.62x25 Tokarev":
+		# A handgun round, but the steel core (Pst) goes through soft armour; plates stop it.
+		return 1 if a.construction == AmmoType.Construction.PENETRATOR else 0
 	if not a.caliber in RIFLE_CALIBERS:
 		return 0
 	if a.construction == AmmoType.Construction.PENETRATOR:

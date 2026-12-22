@@ -70,8 +70,11 @@ static func build(id: String, rng: RandomNumberGenerator) -> Dictionary:
 	else:
 		var mag_id := mag_for(gun)
 		gun.wpn_mag = InvItem.magazine(ammo, ItemDB.get_def(mag_id).mag_capacity, mag_id)
+		# A gun can name a smaller magazine for the pockets (the PPSh's drum won't go in a
+		# pouch: the spares are its 35-round boxes).
+		var spare_id := String(w.get("enemy_spares", mag_id))
 		for i in n_spare:
-			spares.append(InvItem.magazine(ammo, ItemDB.get_def(mag_id).mag_capacity, mag_id))
+			spares.append(InvItem.magazine(ammo, ItemDB.get_def(spare_id).mag_capacity, spare_id))
 	if not revolver:
 		gun.wpn_chamber = ammo
 	_dress(gun, rng)

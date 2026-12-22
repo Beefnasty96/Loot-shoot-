@@ -261,6 +261,18 @@ crack = highpass(n, 3200) * env(len(n), 0.0002, 0.004) * 1.2
 save("shot_9mm_supp.wav", crack + pfft + thud + clack[:len(n)] * 0.85, 0.75)
 save("shot_9mm_supp_sub.wav", pfft * 0.8 + thud + clack[:len(n)] * 0.9, 0.6)
 
+
+# --- 7.62x25 Tokarev from the PPSh-41's 10.5 in barrel: a hot little round (85gr at
+#     ~1,650 fps), a hard, high crack with more blast than a 9mm, and the open bolt's
+#     heavy slam forward behind it (it rattles at 1,000 rounds a minute).
+n = noise(0.6)
+crack = highpass(n, 3300) * env(len(n), 0.0002, 0.0045) * 1.8
+blast = lowpass(n, 1300) * env(len(n), 0.0003, 0.024) * 2.6
+boom = lowpass(n, 260) * env(len(n), 0.001, 0.04) * 2.2
+tail = lowpass(noise(0.6), 1200) * env(len(n), 0.01, 0.14) * 0.55
+slam = np.roll(pad(mix(burst(0.025, 1500, 0.0002, 0.006), ring(1900, 0.06, 0.014, 0.45)), 0.6), int(SR * 0.012))
+save("shot_762t.wav", crack + blast + boom + tail + slam[:len(n)] * 0.7 + ring(140, 0.6, 0.03, 0.5), 0.92)
+
 # --- .308 Win from a 20 in barrel: a loud, sharp supersonic crack and a big, deep blast
 #     (much more powder than 5.56), a longer boom and a rolling tail outdoors.
 n = noise(1.4)
