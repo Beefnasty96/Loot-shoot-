@@ -120,6 +120,12 @@ func open(p: Node) -> void:
 	player = p
 	perks = p.perks
 	visible = true
+	# A new character with basics still to learn starts on the Basics tab.
+	if tree_id == "marksman" and perks != null:
+		for b: String in Perks.BASICS:
+			if not perks.has(b):
+				tree_id = "basics"
+				break
 	show_tree(tree_id)
 
 

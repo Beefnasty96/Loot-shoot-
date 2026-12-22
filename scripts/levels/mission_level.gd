@@ -464,7 +464,8 @@ func _process(delta: float) -> void:
 	var extra := ""
 	if _cleared and extract_point and is_instance_valid(player):
 		extra = "  (%d ft)" % roundi(player.global_position.distance_to(extract_point.global_position) * 3.28084)
-	_hud.objective_text = ("%s%s  -  %s" % [clear_text, extra, t]) if _cleared else ("Hostiles: %d    %s" % [left, t])
+	var counting: bool = not is_instance_valid(player) or player.perks.has("basic_head_count")     # Head Count (Basics)
+	_hud.objective_text = ("%s%s  -  %s" % [clear_text, extra, t]) if _cleared else (("Hostiles: %d    %s" % [left, t]) if counting else ("Clear the building    %s" % t))
 
 
 ## Navmesh for the AI, baked from the static level geometry at load (doors are on their own layer).

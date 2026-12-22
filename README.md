@@ -176,7 +176,9 @@ Missions pay XP. Every level, up to 50, gives one perk point. Level *n* takes 10
 
 Dying still pays for the kills. Missing in action pays nothing. A character saved before there was XP gets credit for their record: 20 a kill and 300 an extraction.
 
-**Perks:** 108 of them. Six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
+**Basics:** a new character starts without six things everyone used to have: **Sprint**, the hip **Crosshair**, the **Ammo Counter** (holding X to check the magazine still works), the **Stamina Meter**, the **Body Check** diagram and the **Head Count** on the objective line ("Clear the building" until then). They're on their own Basics tab, 1 point each, no tier rules: one a level early on. Shoulder Check, Baseball Slide, Linebacker and Run and Gun need Sprint first. Characters made before the Basics came in, test levels and tests know them all already (`Perks.fresh` is false for them).
+
+**Perks:** 114 of them. The six Basics, six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
 
 - **The perk screen:** pause > Character > Perks, or Perks on the laptop. L1 / R1 changes tree, A picks a perk and A again buys it. There are no refunds, and no buying on a mission.
 - **Test levels** give you all 50 points to try perks with. Nothing there is saved.
@@ -748,6 +750,7 @@ godot --headless --fixed-fps 60 -s tools/tests/long_range_test.gd # long range: 
 godot --headless --fixed-fps 60 -s tools/tests/r700_test.gd       # R700: .308 loads from 20 in, 4+1 box, no irons, 3.5-10x scope (zoom steps, mil-dot, eye relief), bolt cycle (case stays till you let go, hand to the knob, next round), loading + top-up to 4+1, last in fires first, save, loot
 godot --headless --fixed-fps 60 -s tools/tests/ump45_test.gd      # UMP45: .45 from 7.9 in, 2.3 kg, SEMI/AUTO 600 rpm, folding stock, aperture/post aim at 1.5x, reload + charge, holo, foregrip hands, side light, can, save, loot, range
 godot --headless --fixed-fps 60 -s tools/tests/m1911s_test.gd  # the three 1911s: one magazine family, their own grips and sights (and anyone else's), the Tactical's rail, the hands, sights in line, they fire
+godot --headless --fixed-fps 60 -s tools/tests/basics_perks_test.gd  # Basics: a new character learns sprint, crosshair, ammo counter, stamina, body and head count (1 point each); old ones keep them
 godot --headless --fixed-fps 60 -s tools/tests/glock18_test.gd  # Glock 18: 9mm, semi / auto ~1,150 rpm, the 17 / 19 / 33 magazines fit and show, notch/post at 1.5x, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/garand_test.gd  # M1 Garand: .30-06, 8 shots then the clip pings out and the bolt stays open, a clip in closes the bolt, a part-used clip pops out and you catch the round, aperture/post at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/stg44_test.gd   # StG 44: 7.92 Kurz, AUTO 550 rpm, 30-round magazine, notch/post at 1.5x, loot, range, pawn shop, saves
