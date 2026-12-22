@@ -236,6 +236,7 @@ static func _ensure() -> void:
 	_add_308()
 	_add_3006()
 	_add_762x39()
+	_add_792k()
 	_add_357()
 
 
@@ -375,6 +376,34 @@ static func _add_3006() -> void:
 		expanded_in = 0.68, expand_min_fps = 1700.0, gel_expanded_in = 23.0, gel_unexpanded_in = 30.0,
 		hard_barrier_factor = 1.2, ricochet_factor = 0.8,
 		notes = "Elk and bear load: a heavy bullet that opens wide and still goes deep."})
+
+
+static func _add_792k() -> void:
+	var T := AmmoType.Construction
+	# 7.92x33mm Kurz, the StG 44's "short" round: the 7.92 Mauser's bullet size in a 33 mm
+	# case. Velocities from the StG 44's 16.5 in barrel, ~20 fps per inch either way.
+	# 1. Pistolpatrone 43 m.E.: 124gr (8.1 g) FMJ with a mild steel core, 2,250 fps (685 m/s).
+	#    Lacquered steel case. Like the Soviet M43, it stays nose-first a long way in tissue.
+	_add({id = "792k_1_pp43", display_name = "PP43 m.E. 124gr ball", short_name = "PP43", caliber = "7.92x33 Kurz",
+		construction = T.FMJ, mass_grains = 124.0, muzzle_fps = 2250.0, reference_barrel_in = 16.5, fps_per_inch = 20.0,
+		dispersion_moa = 3.5, vel_sd_fps = 30.0, bc_g1 = 0.29, diameter_in = 0.323,
+		gel_unexpanded_in = 24.0, gel_nose_in = 80.0, hard_ref_in = 38.0,
+		yaw_neck_in = 8.0, tumble_wound_ratio = 1.9, hard_barrier_factor = 0.85, ricochet_factor = 1.0,
+		notes = "Wartime German ball, mild steel core, lacquered steel case. Goes deep and through a lot of cover, but stays nose-first for 8 in of tissue."})
+	# 2. Modern 124gr FMJ (PPU class): lead core, brass case, ~2,280 fps. Yaws sooner (~5.5 in).
+	_add({id = "792k_2_fmj124", display_name = "124gr FMJ", short_name = "FMJ 124", caliber = "7.92x33 Kurz",
+		construction = T.FMJ, mass_grains = 124.0, muzzle_fps = 2280.0, reference_barrel_in = 16.5, fps_per_inch = 20.0,
+		dispersion_moa = 3.0, vel_sd_fps = 25.0, bc_g1 = 0.28, diameter_in = 0.323,
+		gel_unexpanded_in = 22.0, gel_nose_in = 75.0, hard_ref_in = 34.0,
+		yaw_neck_in = 5.5, tumble_wound_ratio = 1.9, hard_barrier_factor = 1.0, ricochet_factor = 1.0,
+		notes = "Today's commercial ball: a lead core, so it yaws sooner than the wartime round and wounds bigger early. Less through steel."})
+	# 3. 125gr soft point (hunting): ~2,250 fps, expands to ~.55 in, ~16 in deep.
+	_add({id = "792k_3_sp125", display_name = "125gr soft point", short_name = "SP 125", caliber = "7.92x33 Kurz",
+		construction = T.JHP, mass_grains = 125.0, muzzle_fps = 2250.0, reference_barrel_in = 16.5, fps_per_inch = 20.0,
+		dispersion_moa = 2.5, vel_sd_fps = 20.0, bc_g1 = 0.27, diameter_in = 0.323,
+		expanded_in = 0.55, expand_min_fps = 1700.0, gel_expanded_in = 16.0, gel_unexpanded_in = 22.0,
+		hard_barrier_factor = 1.3, ricochet_factor = 0.8,
+		notes = "Hunting load: mushrooms to about .55 in and stays in the target. Poor through steel."})
 
 
 static func _add_762x39() -> void:

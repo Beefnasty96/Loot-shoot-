@@ -104,6 +104,13 @@ static func _ensure() -> void:
 	augmag42.caliber = "5.56 NATO"
 	augmag42.mag_family = "aug_556"
 	augmag42.scene_path = "res://assets/weapons/aug/aug_mag42.glb"
+	# StG 44: the 30-round curved steel magazine.
+	var stgmag := _add("mag_stg44", "StG 44 magazine (30 rd)", "30rd", C.MAGAZINE, Vector2i(1, 2), 0.29, 1, 40,
+		"Curved 30-round steel magazine for the StG 44, 7.92x33 Kurz, double column, ribs pressed down the sides.")
+	stgmag.mag_capacity = 30
+	stgmag.caliber = "7.92x33 Kurz"
+	stgmag.mag_family = "stg44_792"
+	stgmag.scene_path = "res://assets/weapons/stg44/stg44_mag.glb"
 	# M14: the 20-round steel box magazine, and a 10-round one.
 	var m14mag := _add("mag_m14", "M14 magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.5, 1, 20,
 		"Steel 20-round 7.62x51mm box magazine for the M14, double column, a rib down each side.")
@@ -227,14 +234,14 @@ static func _ensure() -> void:
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") \
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") + AmmoDB.all_for("7.92x33 Kurz") \
 			+ AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_"}.get(a.caliber, "ammo_")
+		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_", "7.92x33 Kurz": "ammo_792k_"}.get(a.caliber, "ammo_")
 		r.icon_path = ICONS % (prefix + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")

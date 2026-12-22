@@ -512,6 +512,15 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 10, "mag_m14_10"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_m14"))
+	# 7.92 Kurz for the StG 44: two loaded magazines of wartime ball, one of each modern
+	# load, an empty, and loose rounds of each load.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("792k_1_pp43"), 30, "mag_stg44"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("792k_2_fmj124"), 30, "mag_stg44"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("792k_3_sp125"), 30, "mag_stg44"))
+	crate.add(InvItem.magazine(null, 0, "mag_stg44"))
+	for a in AmmoDB.all_for("7.92x33 Kurz"):
+		crate.add(InvItem.rounds(a.id, 40))
 	# .30-06 for the Garand: loaded clips (four of M2 ball, one each of M72 match and M2 AP),
 	# two empty clips to fill, and loose rounds of each load.
 	for i in 4:
@@ -576,6 +585,8 @@ func _build_supply() -> void:
 	# A Benelli M4 with a full tube (7 00 buck), chamber empty: rack it to make it ready.
 	bench.add(InvItem.benelli(AmmoDB.get_ammo("12_1_00buck"), 7, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
+	# An StG 44 with wartime ball in it (chamber empty: charge it).
+	bench.add(InvItem.stg44(AmmoDB.get_ammo("792k_1_pp43"), 30, false))
 	# An AKM with PS in it (chamber empty: charge it).
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A UMP45 with ball in it, stock out (chamber empty: charge it).

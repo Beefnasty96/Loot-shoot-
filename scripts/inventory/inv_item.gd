@@ -169,6 +169,14 @@ static func garand(ammo: AmmoType, rounds_in_clip := 7, chamber := true) -> InvI
 	return it
 
 
+## An StG 44 with a 30-round magazine in.
+static func stg44(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem:
+	var it := create("stg44")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_stg44")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## An MP40 with a 32-round stick in, its stock out. Open bolt: `cocked` = bolt back, ready to fire.
 static func mp40(ammo: AmmoType, rounds_in_mag := 32, cocked := true) -> InvItem:
 	var it := create("mp40")
