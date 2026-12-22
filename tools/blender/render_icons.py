@@ -578,6 +578,23 @@ def m14():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def fal():
+    """The FN FAL from the right side (6x2), its magazine (1x2) and its flash hider (1x1),
+    from fal_build.py's glbs."""
+    for glb, out, fp, view in [("fal/fal.glb", "fal", (6, 2), (1, 0.0, 0.05)),
+                               ("fal/fal_mag.glb", "mag_fal", (1, 2), (1, 0.1, 0.05)),
+                               ("parts/fh_fal.glb", "fh_fal", (1, 1), (1, 0.6, 0.4))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def thompson():
     """The Thompson from the right side (5x2) and its two magazines (1x2), from
     thompson_build.py's glbs."""
@@ -813,6 +830,8 @@ if __name__ == "__main__":
         m1911s()
     elif len(sys.argv) > 2 and sys.argv[2] == "glock18":
         glock18()
+    elif len(sys.argv) > 2 and sys.argv[2] == "fal":
+        fal()
     elif len(sys.argv) > 2 and sys.argv[2] == "scar":
         scar()
     elif len(sys.argv) > 2 and sys.argv[2] == "saiga":

@@ -160,6 +160,14 @@ static func aug(ammo: AmmoType, rounds_in_mag := 30, chamber := true) -> InvItem
 	return it
 
 
+## An FN FAL with a 20-round magazine of `rounds` in and (optionally) one chambered.
+static func fal(ammo: AmmoType, rounds_in_mag := 20, chamber := true) -> InvItem:
+	var it := create("fal")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_fal")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## An M14 with a 20-round magazine in.
 static func m14(ammo: AmmoType, rounds_in_mag := 20, chamber := true) -> InvItem:
 	var it := create("m14")

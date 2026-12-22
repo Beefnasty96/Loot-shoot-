@@ -512,6 +512,10 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 10, "mag_m14_10"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_m14"))
+	# FAL: two loaded 20-round magazines of ball and an empty.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 20, "mag_fal"))
+	crate.add(InvItem.magazine(null, 0, "mag_fal"))
 	# Saiga-12K magazines: two of 00 buck, one of slugs, an empty.
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("12_1_00buck"), 8, "mag_saiga"))
@@ -607,6 +611,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.marlin(AmmoDB.get_ammo("357_2_jsp158"), 9, false))
 	# A Steyr AUG A1, loaded and chambered.
 	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
+	# An FN FAL, a magazine of ball in and one chambered.
+	bench.add(InvItem.fal(AmmoDB.get_ammo("308_1_m80"), 20, true))
 	# An M14 with ball in it (chamber empty: charge it).
 	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
 	# An FN SCAR-L, stock out, a STANAG in and one chambered.

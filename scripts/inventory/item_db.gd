@@ -131,6 +131,13 @@ static func _ensure() -> void:
 	m14mag10.caliber = ".308 Win"
 	m14mag10.mag_family = "m14_762"
 	m14mag10.scene_path = "res://assets/weapons/m14/m14_mag10.glb"
+	# FN FAL: the 20-round steel box magazine (metric pattern), its own family.
+	var falmag := _add("mag_fal", "FAL magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.25, 1, 25,
+		"Steel 20-round 7.62x51mm magazine for the FN FAL (metric pattern): straight, pressed side panels. M14 magazines don't fit.")
+	falmag.mag_capacity = 20
+	falmag.caliber = ".308 Win"
+	falmag.mag_family = "fal_762"
+	falmag.scene_path = "res://assets/weapons/fal/fal_mag.glb"
 	# M1 Garand: the 8-round en-bloc clip (it goes into the gun with the rounds, and flies
 	# out empty after the last shot).
 	var gclip := _add("clip_garand", "M1 Garand en-bloc clip (8 rd)", "8rd", C.MAGAZINE, Vector2i(1, 1), 0.02, 1, 4,

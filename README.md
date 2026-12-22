@@ -407,6 +407,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | MP40 (9x19mm) | Primary slot. Full auto only (550 rpm), open bolt, 32-round stick, hooded post + flip notch, underfolding stock, bakelite frame and grip | `assets/weapons/mp40/mp40.glb` |
 | Thompson M1A1 (.45 ACP) | Primary slot. Semi / full auto (700 rpm), open bolt, 30-round stick (a 20-round one fits), hooded peep + post, wood stock / grip / forend | `assets/weapons/thompson/thompson.glb` |
 | M14 (7.62x51 NATO) | Primary slot. Semi / full auto (700 rpm), 20+1, aperture + post, walnut stock, no rail | `assets/weapons/m14/m14.glb` |
+| FN FAL (7.62x51 NATO) | Primary slot. Semi / full auto (650 rpm), its own 20-round magazines, aperture between ears + post between ears, polymer stock and handguard, no rail | `assets/weapons/fal/fal.glb` |
 | Steyr AUG A1 (5.56 NATO) | Primary slot. Bullpup, semi / full auto (680 rpm), built-in 1.5x scope (ring reticle), own 30/42-round magazines, folding front grip | `assets/weapons/aug/aug.glb` |
 | Marlin 1894 Classic (.357 Magnum) | Primary slot. Lever action, 9 in the tube (.38 Special fits), semi-buckhorn + hooded brass bead, walnut | `assets/weapons/marlin/marlin.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
@@ -467,6 +468,13 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** an AUG on the gun bench; the supply crate has loaded 30s, a loaded 42 and an empty.
 - **Loot:** about 1 long gun in 25 in mission caches. The pawn shop stocks its magazines. Enemies can carry it (it joins the rifle share).
 - **The model:** "Steyr AUG A1 (Low-Poly)" by GoldbergR (CC BY 4.0, see CREDITS.md), converted by `tools/blender/aug_import.py`: turned to the game's axes, scaled to 790 mm and split into game parts. The 42-round magazine is the 30 stretched.
+
+**FN FAL (7.62x51mm NATO battle rifle):** 21 in barrel, 43.5 in overall, 9.4 lb empty, semi / auto at about 650 rounds a minute, 20 + 1.
+- **Magazines:** its own 20-round steel box (metric pattern, 1x2); M14 magazines don't fit it, and its don't fit the M14. Every .308 load works.
+- **Sights:** an aperture between two tall protective ears on the back of the receiver, a post between ears on the gas block, 22.3 in apart, as in your sight picture: the eye 3 in behind the aperture, so the front sight's ears fill about 0.7 of the hole. 1.5x.
+- **Flash hider:** the long slotted one is its own part (`fh_fal`): take it off and the muzzle is at the crown, with a bigger flash.
+- **Where:** on the range bench, two loaded magazines and an empty in the crate; in loot as half of the M14's share (about 1 long gun in 30); its magazines at the pawn shop; enemies can carry it.
+- **The model:** `tools/blender/fal_build.py`, traced from your right-side photo (1.81 mm a pixel, from FN's figures; the photo's short barrel run out to the standard 21 in). About 3,100 tris.
 
 **M14 (7.62x51mm NATO battle rifle):** 22 in barrel, 44.3 in overall, about 9 lb, 20 + 1.
 - **Ammo:** it fires the game's ".308 Win" loads, which are the 7.62x51 NATO ones (M80 ball, M61 AP, M118LR...), so the bolt gun and the M14 share ammo.
@@ -678,6 +686,9 @@ python3 tools/blender/render_icons.py . mp40                          # MP40, ma
 python3 tools/blender/thompson_build.py assets/weapons/thompson      # Thompson M1A1 + its 30- and 20-round magazines (+ thompson_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms thompson   # arms holding the Thompson
 python3 tools/blender/render_icons.py . thompson                      # Thompson and magazine icons
+python3 tools/blender/fal_build.py .                                   # FN FAL + its magazine + fh_fal.glb (+ fal_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms fal         # arms holding the FAL
+python3 tools/blender/render_icons.py . fal                            # FAL, magazine and flash hider icons
 python3 tools/blender/m14_build.py assets/weapons/m14                  # M14 + its 20- and 10-round magazines (+ m14_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms m14         # arms holding the M14
 python3 tools/blender/render_icons.py . m14                            # M14 and magazine icons
@@ -770,6 +781,7 @@ godot --headless --fixed-fps 60 -s tools/tests/scar_test.gd    # FN SCAR-L: 5.56
 godot --headless --fixed-fps 60 -s tools/tests/saiga_test.gd   # Saiga-12K: 12 gauge semi, 8-round magazine, side-folding stock, notch/post at 1.5x both ways, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/mp40_test.gd  # MP40: 9mm, 9.9 in, 4 kg, open bolt, AUTO 550 rpm, 32-round stick, underfolding stock, notch/post aim at 1.5x both ways, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/thompson_test.gd  # Thompson: .45, 10.5 in, 4.7 kg, open bolt, SEMI/AUTO 700 rpm, 30/20-round sticks, peep/post aim at 1.5x, loot, range, pawn shop, saves
+godot --headless --fixed-fps 60 -s tools/tests/fal_test.gd  # FN FAL: 7.62 NATO from 21 in, 4.25 kg, semi / auto ~650 rpm, its own 20-round magazines, flash hider on / off, aperture + post at 1.5x
 godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
@@ -1142,7 +1154,7 @@ Hostiles come in ranks. Each rank rolls the same four stats you have (Strength, 
 
 Hostiles can spawn with any gun in the game. `Enemy.setup(rng, with, role)` takes `"knife"`, `"pistol"` (a sidearm), `"gun"` (anything, rolled by `EnemyArms.roll`) or a WeaponDB id for that exact gun. Every generated level and the shoot house now send `"gun"` (and the knife man a knife). A gun added to WeaponDB later shows up on hostiles without touching the AI.
 
-- **The roll:** by kind, then evenly among the guns of that kind: pistols 45% (the three 1911s, Glock 30, Glock 18, M9, Python, MAC-10), SMGs 20% (MP5, UMP45), shotguns 12%, rifles 23% (M4A1, M16A2, SCAR-L, AKM, and the Remington 700 at about a third of an even share, so the sniper is rare). The shares are `EnemyArms.KIND_SHARE` and `RARE`.
+- **The roll:** by kind, then evenly among the guns of that kind: pistols 45% (the three 1911s, Glock 30, Glock 18, M9, Python, MAC-10), SMGs 20% (MP5, UMP45), shotguns 12%, rifles 23% (M4A1, M16A2, SCAR-L, AKM, M14, FN FAL, and the Remington 700 at about a third of an even share, so the sniper is rare). The shares are `EnemyArms.KIND_SHARE` and `RARE`.
 - **The gun:** built loaded (full magazine, one chambered; a tube, box magazine or cylinder full) with a random load for its calibre, now and then an optic on guns that take one. Spares in their pockets match the gun: one or two magazines, or loose rounds for tube guns and the revolver. Searching the body gets all of it, and the gun lies where it fell with the rounds still in it.
 - **How they handle it** (all read from the gun's own data, `EnemyArms.profile`):
   - **Pistols** fire aimed pairs, as before. The Python fires singles half a second apart.
