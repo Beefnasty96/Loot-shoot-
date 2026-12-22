@@ -99,6 +99,7 @@ func create(name: String, appearance: Appearance, ironman: bool, trust_fund := f
 	start_kit(eq)
 	p.equipment = SaveCodec.equipment_to(eq)
 	p.perks.ironman = ironman
+	p.perks.fresh = true          # a new character learns the basics (sprint, crosshair...) with points
 	if trust_fund:
 		p.perks.owned.append("trust_fund")
 		p.money += 5000

@@ -600,9 +600,16 @@ func _process(_delta: float) -> void:
 		view += " (%s shoulder)" % ("R" if player.shoulder > 0.0 else "L")
 	_status.text = "%s\n%s\nFPS %d" % [view, stance, Engine.get_frames_per_second()]
 	var dead: bool = player.vitals != null and player.vitals.dead
-	_crosshair.visible = not get_tree().paused and not player.aiming and not player.preview and not inventory.is_open() and not dead
-	_ammo_big.visible = not dead and not open
-	_ammo_info.visible = not dead and not open
+	var pk: Perks = player.perks
+	_crosshair.visible = not get_tree().paused and not player.aiming and not player.preview and not inventory.is_open() and not dead \
+		and pk.has("basic_crosshair")
+	# The ammo counter is a Basics perk; holding X to check the magazine always works.
+	_ammo_big.visible = not dead and not open and pk.has("basic_ammo")
+	_ammo_info.visible = not dead and not open and pk.has("basic_ammo")
+	for r: ColorRect in _body.values():
+		r.visible = pk.has("basic_body")
+	_body_text.visible = pk.has("basic_body")
+	_stamina_bg.visible = pk.has("basic_stamina")
 
 	var f := player.firearm
 	if player.active_weapon == "none":
