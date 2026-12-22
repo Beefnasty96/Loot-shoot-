@@ -173,7 +173,7 @@ func _layout() -> void:
 		_layout_mod_panel()
 	elif _shop():
 		_label("%s   -   you have $%d" % [container.title.to_upper(), _shop().money()], Vector2(COL_LOOT, TOP - 34), 26, Color(0.55, 0.9, 0.5))
-		_label("Take it to buy (price on the tag). Put yours in to sell: they pay %d%% of what it's worth." % roundi(ShopCounter.SELL_RATE * 100.0),
+		_label("Take it to buy (price on the tag). Put yours in to sell: they pay %d%% of what it's worth." % roundi(ShopCounter.sell_rate() * 100.0),
 			Vector2(COL_LOOT, TOP - 8), 14, Color(0.6, 0.62, 0.57))
 		_add_grid(container.grid, Vector2(COL_LOOT, TOP + 8), "")
 	elif container:
@@ -326,8 +326,9 @@ func _draw() -> void:
 	var status := Encumbrance.status(player.felt_weight())
 	var col := Color(0.85, 0.9, 0.8) if status == "" else (Color(1, 0.8, 0.3) if status == "HEAVY" else Color(1, 0.35, 0.3))
 	var str_k: float = player.skills.bonus("strength")     # your Strength raises both limits
+	var mule: float = player.free_kg()                      # and so does Pack Mule
 	var head := "INVENTORY      Load %s / %s comfortable, %s max   %s   Storage %d squares" % [
-		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG * str_k), Units.pounds(Encumbrance.OVERWEIGHT_KG * str_k), status, _equipment().storage_cells()]
+		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG * str_k + mule), Units.pounds(Encumbrance.OVERWEIGHT_KG * str_k + mule), status, _equipment().storage_cells()]
 	draw_string(_font, Vector2(COL_EQUIP, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
 	if at_bench:
 		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "WORKBENCH: any gun part can come off or go on here", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.9, 1.0))
@@ -675,7 +676,7 @@ func _bench_note(part: InvItem) -> void:
 func _did_work(part: InvItem) -> void:
 	var pr := get_node_or_null("/root/Profiles")
 	if part and not part.def.is_mag() and not at_bench and pr and pr.on_mission():
-		busy = FIELD_SWAP_TIME
+		busy = player.perks.pick("fast_hands", FIELD_SWAP_TIME * 0.5, FIELD_SWAP_TIME)
 
 
 ## Can `it` go in slot-type target `t`?

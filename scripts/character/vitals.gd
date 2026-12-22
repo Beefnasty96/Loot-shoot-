@@ -37,7 +37,16 @@ func _ready() -> void:
 func take_hit(info: Dictionary) -> void:
 	if dead:
 		return
+	# Thick Skin: splinters, shrapnel and a grenade's fragments do a quarter less.
+	var skin := player.perks.pick("thick_skin", 0.75, 1.0)
+	var is_frag: bool = info.get("ammo") is AmmoType and (info.ammo as AmmoType).caliber == "fragment"
+	if is_frag:
+		info.damage = float(info.damage) * skin
 	if info.get("result", "") == "plate":
+		var sp: Dictionary = info.get("armor", {}).get("spall", {})
+		if not sp.is_empty():
+			sp.damage = float(sp.damage) * skin
+			sp.rate = float(sp.rate) * skin
 		# Your plate stopped it: the blow (and maybe steel spall), no hole.
 		damage.plate_effects(info)
 		pain = clampf(pain + 0.2 + info.damage / 25.0, 0.0, 1.0)
@@ -48,6 +57,8 @@ func take_hit(info: Dictionary) -> void:
 			_die("killed: %s" % damage.cause if damage.cause != "wound" else "killed (blunt trauma)")
 		return
 	var wound: Dictionary = info.wound if info.has("wound") else DamageModel.make_wound(info)
+	if is_frag:
+		wound.rate = float(wound.rate) * skin
 	damage.add_wound(wound)
 	Ballistics.blood.hit(info, wound)
 	damage.apply_organs(info)
@@ -79,6 +90,7 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	painkiller_time = maxf(0.0, painkiller_time - delta)
+	damage.bleed_k = player.perks.pick("pressure_dressing", 0.8, 1.0)
 	if not damage.wounds.is_empty():
 		var before := damage.blood_ml
 		damage.tick(delta)
@@ -159,7 +171,7 @@ func use_meds() -> String:
 			_use_item = found.item
 			_use_grid = found.grid
 			using = id
-			use_left = MED_TIME[id]
+			use_left = float(MED_TIME[id]) * player.perks.pick("pocket_medic", 0.75, 1.0)
 			return "Using %s..." % _use_item.def.short_name
 	return "No %s on you" % ("IFAK (arterial bleed!)" if want[0] == "ifak" else ItemDB.get_def(want[0]).short_name)
 
@@ -193,8 +205,8 @@ func _finish_use() -> void:
 			_heal(15.0)
 			treated.emit("Bandaged %d bleed%s, +15 HP" % [n, "" if n == 1 else "s"])
 		"painkillers":
-			painkiller_time = 120.0
-			treated.emit("Painkillers: pain dulled for 2 min")
+			painkiller_time = player.perks.pick("dry_swallow", 180.0, 120.0)
+			treated.emit("Painkillers: pain dulled for %d min" % roundi(painkiller_time / 60.0))
 
 
 func _heal(amount: float) -> void:

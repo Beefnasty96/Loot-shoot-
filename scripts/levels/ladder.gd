@@ -90,8 +90,9 @@ func begin(body: Node3D, from_top: bool) -> Dictionary:
 	return {phase = "path", t = 0.0, pts = [at, start], dur = 0.25, then = "rungs"}
 
 
-## One physics step. `dir` +1 climbs, -1 goes down, 0 holds on. Returns false once off.
-func step(body: CharacterBody3D, st: Dictionary, dir: float, delta: float) -> bool:
+## One physics step. `dir` +1 climbs, -1 goes down, 0 holds on; `speed_k` times the
+## usual pace on the rungs (Fireman). Returns false once off.
+func step(body: CharacterBody3D, st: Dictionary, dir: float, delta: float, speed_k := 1.0) -> bool:
 	match st.phase:
 		"path":
 			st.t += delta / st.dur
@@ -112,7 +113,7 @@ func step(body: CharacterBody3D, st: Dictionary, dir: float, delta: float) -> bo
 			if dir < 0.0 and y <= bottom_y + 0.01:
 				st.phase = "off"
 				return false
-			var want := climb_point(clampf(y + dir * CLIMB_SPEED * delta, bottom_y, top_y))
+			var want := climb_point(clampf(y + dir * CLIMB_SPEED * speed_k * delta, bottom_y, top_y))
 			var to := want - body.global_position
 			body.velocity = Vector3(to.x * 10.0, to.y / delta, to.z * 10.0)
 			body.move_and_slide()

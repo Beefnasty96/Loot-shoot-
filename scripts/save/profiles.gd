@@ -25,6 +25,15 @@ const MENU_SCENE := "res://scenes/main_menu.tscn"
 ## Cash for clearing a place and extracting, and per kill.
 const REWARD := {suburban_house = 400, bank = 900, school = 700, theater = 800, mall = 1000}
 const PER_KILL := 60
+## XP (Perks). A kill by the hostile's rank, half again for a headshot; clearing the place
+## is worth its tier; getting out alive, plus a tenth of the value you brought out over
+## what you went in with. Dying still pays for the kills; missing in action pays nothing.
+const RANK_XP := {thug = 10, regular = 20, veteran = 35, leader = 60}
+const HEADSHOT_XP := 1.5
+const TIER := {suburban_house = 1, school = 2, theater = 2, bank = 3, mall = 4}
+const CLEAR_XP := 200
+const EXTRACT_XP := 100
+const LOOT_XP := 0.1
 
 
 func _ready() -> void:
@@ -125,6 +134,7 @@ func delete(id: String) -> void:
 ## in the middle of a mission, that mission counts as missing in action first.
 func play(p: Profile) -> void:
 	current = p
+	p.perks.apply_items()       # before anything they own is loaded
 	mission = {}
 	p.last_played = int(Time.get_unix_time_from_system())
 	if not p.in_mission.is_empty():
@@ -173,6 +183,7 @@ func start_mission(offer: Dictionary, player: Node) -> void:
 		return
 	store_player(player)
 	mission = offer.duplicate()
+	mission.kit_value = kit_value(player.character.equipment)
 	current.in_mission = {type = offer.type, seed = offer.seed}
 	current.stats.missions += 1
 	save(current)
@@ -193,6 +204,51 @@ static func _kills(level: Node) -> int:
 	return n
 
 
+## What killing this hostile is worth.
+static func kill_xp(e: Node) -> int:
+	return roundi(float(RANK_XP.get(String(e.get("rank")), 20)) * (HEADSHOT_XP if e.get("killed_zone") == "head" else 1.0))
+
+
+static func _kills_xp(level: Node) -> int:
+	var n := 0
+	if level and "enemies" in level:
+		for e in level.enemies:
+			if is_instance_valid(e) and e.dead:
+				n += kill_xp(e)
+	return n
+
+
+## What everything worn and carried is worth.
+static func kit_value(eq: Equipment) -> float:
+	var v := 0.0
+	for g: GearInstance in eq.worn.values():
+		v += ShopCounter.value_of(InvItem.from_gear(g))
+	for w: InvItem in eq.weapons.values():
+		v += ShopCounter.value_of(w)
+	return v
+
+
+## The XP for extracting right now: {kills, clear, out, loot, total}.
+func mission_xp(player: Node) -> Dictionary:
+	var out := {kills = _kills_xp(player.get_parent()), clear = CLEAR_XP * int(TIER.get(String(mission.get("type", "")), 1)), out = EXTRACT_XP}
+	var gained := kit_value(player.character.equipment) - float(mission.get("kit_value", 0.0))
+	out.loot = roundi(maxf(0.0, gained) * LOOT_XP)
+	out.total = int(out.kills) + int(out.clear) + int(out.out) + int(out.loot)
+	return out
+
+
+## Bank the XP; returns the line for the notice (with the new level, if there is one).
+func _bank_xp(amount: int, how: String) -> String:
+	if amount <= 0:
+		return ""
+	var ups := current.perks.gain(amount)
+	var text := "\n+%d XP%s" % [amount, how]
+	if ups > 0:
+		var left := current.perks.points_left()
+		text += "\nLEVEL %d!  %d perk point%s to spend (the laptop, or pause > Character)." % [current.perks.level(), left, "" if left == 1 else "s"]
+	return text
+
+
 ## Made it out: keep everything you're carrying, get paid, go home.
 func extract(player: Node) -> void:
 	if not on_mission():
@@ -200,6 +256,7 @@ func extract(player: Node) -> void:
 	var level := player.get_parent()
 	var kills := _kills(level)
 	var pay := int(mission.get("reward", 500)) + kills * PER_KILL
+	var xp := mission_xp(player)
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)
 	current.stats.extracts += 1
 	current.stats.kills += kills
@@ -207,6 +264,7 @@ func extract(player: Node) -> void:
 	current.in_mission = {}
 	notice = "Extracted from the %s.\n%d kill%s, paid $%d. Everything you brought out is yours." % [
 		_type_name(String(mission.type)), kills, "" if kills == 1 else "s", pay]
+	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d" % [xp.kills, xp.clear, xp.out, xp.loot])
 	mission = {}
 	roll_offers(current)
 	save(current)
@@ -233,6 +291,10 @@ func mission_death(player: Node) -> void:
 		return
 	_lose_kit(current)
 	notice = "You were killed in the %s.\nEverything you carried is lost. Your stash is still here." % where
+	if current.perks.has("rainy_day_kit"):
+		current.equipment = SaveCodec.equipment_to(_rainy_day_kit())
+		notice += "\nThe 1911 you keep for a rainy day is on your hip."
+	notice += _bank_xp(_kills_xp(level), " for your kills")
 	roll_offers(current)
 	save(current)
 
@@ -264,11 +326,28 @@ func abandon_mission() -> void:
 ## Everything worn and carried is gone; the character is left in plain clothes
 ## (empty pockets, no weapons). The stash is untouched.
 static func _lose_kit(p: Profile) -> void:
+	p.equipment = SaveCodec.equipment_to(_plain_clothes())
+
+
+static func _plain_clothes() -> Equipment:
 	var eq := Equipment.new()
 	eq.equip(GearInstance.create("tshirt", 3))
 	eq.equip(GearInstance.create("pants", 1))
 	eq.equip(GearInstance.create("boots", 0))
-	p.equipment = SaveCodec.equipment_to(eq)
+	return eq
+
+
+## The Rainy Day Kit perk: plain clothes, a loaded 1911 and a spare magazine. They're
+## marked as loaners, so dying isn't a way to make money at the pawn shop.
+static func _rainy_day_kit() -> Equipment:
+	var eq := _plain_clothes()
+	var gun := InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true)
+	var spare := InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 7)
+	for it: InvItem in [gun, gun.wpn_mag, spare]:
+		it.set_meta("loaner", true)
+	eq.arm(gun)
+	(eq.get_slot("legs").grids[0] as InvGrid).place(spare, Vector2i.ZERO)
+	return eq
 
 
 ## Copy what the player is wearing and carrying into the current character and save.

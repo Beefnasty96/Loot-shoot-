@@ -232,6 +232,34 @@ func _play_break(at: Vector3) -> void:
 	ap.play()
 
 
+## How far off a hostile hears you open or close a door: standing, and crouched (easing
+## it). With the Slow Hands perk a crouched one makes no sound at all.
+const HEARD := 7.0
+const HEARD_CROUCHED := 3.0
+static var _swing_sounds := {}
+var _audio: AudioStreamPlayer3D
+
+
+## The latch and hinges, louder or softer (dB).
+func _play_swing(opening: bool, db: float) -> void:
+	var key := "door_open" if opening else "door_close"
+	if not _swing_sounds.has(key):
+		var path := "res://assets/audio/%s.wav" % key
+		_swing_sounds[key] = load(path) if ResourceLoader.exists(path) else null
+	if _swing_sounds[key] == null or not is_inside_tree():
+		return
+	if _audio == null:
+		_audio = AudioStreamPlayer3D.new()
+		_audio.unit_size = 4.0
+		_audio.max_distance = 25.0
+		_audio.position = Vector3(0, 1.0, 0)
+		add_child(_audio)
+	_audio.stream = _swing_sounds[key]
+	_audio.volume_db = db
+	_audio.pitch_scale = randf_range(0.94, 1.06)
+	_audio.play()
+
+
 ## Open away from `from` (world position), or close.
 func toggle(from: Vector3) -> void:
 	if broken:
@@ -270,4 +298,12 @@ func prompt() -> String:
 
 
 func use(user: Node3D) -> void:
+	if broken:
+		return
+	var easy: bool = "crouching" in user and user.crouching
+	var pk = user.get("perks")
 	toggle(user.global_position)
+	if easy and pk is Perks and pk.has("slow_hands"):
+		return
+	_play_swing(is_open, -10.0 if easy else 0.0)
+	get_tree().call_group("enemy", "hear_noise", interact_point(), HEARD_CROUCHED if easy else HEARD)

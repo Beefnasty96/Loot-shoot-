@@ -263,6 +263,14 @@ func hostiles_left() -> int:
 	return left
 
 
+var _xp_shown := {}                  ## Hostiles whose XP has been shown.
+
+
+func _on_mission() -> bool:
+	var pr := get_node_or_null("/root/Profiles")
+	return pr != null and pr.on_mission()
+
+
 func _process(delta: float) -> void:
 	if _hud == null:
 		return
@@ -273,6 +281,11 @@ func _process(delta: float) -> void:
 	for e in enemies:
 		if is_instance_valid(e) and not e.dead and not e.incapacitated():
 			left += 1
+		elif is_instance_valid(e) and e.dead and not _xp_shown.has(e):
+			_xp_shown[e] = true
+			if _on_mission():
+				var head: bool = e.killed_zone == "head"
+				_hud.show_xp("+%d XP   %s%s" % [get_node("/root/Profiles").kill_xp(e), String(EnemyRank.info(e.rank).name), "   headshot" if head else ""])
 	if not _cleared:
 		_clock += delta
 	if left == 0 and not _cleared:

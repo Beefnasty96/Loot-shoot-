@@ -18,6 +18,7 @@ const WINDED_UNTIL := 0.3      ## Of max.
 var value := BASE_MAX
 var max_value := BASE_MAX
 var winded := false
+var winded_until := WINDED_UNTIL   ## Fraction of max that gets your breath back (Catch Your Breath: half that).
 var _since := 99.0
 
 
@@ -32,6 +33,14 @@ func spend(amount: float) -> bool:
 	return true
 
 
+## Give some back (Follow Through: a knife hit costs nothing). If that swing is what
+## winded you, you aren't.
+func refund(amount: float) -> void:
+	value = minf(max_value, value + amount)
+	if winded and value <= amount + 0.01:
+		winded = false
+
+
 func can_exert() -> bool:
 	return not winded and value > 0.0
 
@@ -43,7 +52,7 @@ func update(delta: float, sprinting: bool, moving: bool, regen_mult := 1.0) -> v
 		_since += delta
 		if _since >= REGEN_DELAY:
 			value = minf(max_value, value + REGEN * (0.6 if moving else 1.0) * regen_mult * delta)
-	if winded and value >= max_value * WINDED_UNTIL:
+	if winded and value >= max_value * winded_until:
 		winded = false
 
 

@@ -112,6 +112,7 @@ func _ready() -> void:
 func _show_notice(text: String) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 15
+	layer.add_to_group("notice")        # out of the way while a menu is up
 	add_child(layer)
 	var l := Label.new()
 	l.name = "Notice"

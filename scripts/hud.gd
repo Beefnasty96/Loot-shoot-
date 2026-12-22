@@ -14,7 +14,14 @@ var _pause_panel: PanelContainer
 var pause_buttons: Array[Button] = []
 var settings_panel: SettingsPanel
 var hit_log: HitLog                 ## Pause menu: every hit this round, x-rays replayed.
-var character_page: CharacterPage   ## Pause menu: your stats.
+var character_page: CharacterPage   ## Pause menu: your level and stats.
+var perk_page: PerkPage             ## From the Character page: the perk trees.
+var _xp_note: Label                 ## "+30 XP" as hostiles go down.
+var _xp_note_t := 0.0
+var _ping: Label                    ## Nose for Loot: where a supply cache is.
+var _ping_t := 0.0
+var _ping_at: Node3D
+var _ping_audio: AudioStreamPlayer
 var _stamina_bg: ColorRect          ## Stamina meter, bottom left under the body diagram.
 var _stamina_fill: ColorRect
 var _hit_lines: Array[String] = []
@@ -113,6 +120,19 @@ func _ready() -> void:
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_objective.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_objective.position += Vector2(0, 18)
+	_xp_note = _label("", 28)
+	_xp_note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_xp_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_xp_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_xp_note.position += Vector2(0, 62)
+	_xp_note.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
+	_ping = _label("", 24)
+	_ping.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6))
+	_ping_audio = AudioStreamPlayer.new()
+	_ping_audio.volume_db = -8.0
+	if ResourceLoader.exists("res://assets/audio/cache_ping.wav"):
+		_ping_audio.stream = load("res://assets/audio/cache_ping.wav")
+	add_child(_ping_audio)
 	_death = _label("", 44)
 	_death.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_death.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -341,6 +361,20 @@ func _build_pause_panel() -> void:
 	add_child(character_page)
 	character_page.resized.connect(func():
 		character_page.position = (get_viewport().get_visible_rect().size - character_page.size) / 2.0)
+	perk_page = PerkPage.new()
+	perk_page.visible = false
+	perk_page.closed.connect(func():
+		if get_tree().paused:
+			character_page.visible = true
+			character_page.open())
+	add_child(perk_page)
+	perk_page.resized.connect(func():
+		perk_page.position = (get_viewport().get_visible_rect().size - perk_page.size) / 2.0)
+	character_page.perks_pressed.connect(func():
+		character_page.visible = false
+		perk_page.open(player))
+	for page: Control in [_pause_panel, settings_panel, hit_log, character_page, perk_page]:
+		page.z_index = 10        # over the prompts and readouts
 
 
 func _open_character() -> void:
@@ -348,7 +382,6 @@ func _open_character() -> void:
 	_pause_panel.visible = false
 	character_page.visible = true
 	character_page.open()
-	pause_buttons[3].release_focus()
 
 
 func _open_hit_log() -> void:
@@ -375,7 +408,9 @@ func _set_paused(paused: bool) -> void:
 		hit_log.visible = false
 	if not paused and character_page:
 		character_page.visible = false
+		perk_page.visible = false
 	get_tree().paused = paused
+	get_tree().set_group("notice", "visible", not paused)
 	_pause_panel.visible = paused
 	if paused:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -429,6 +464,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hit_log.close()
 			get_viewport().set_input_as_handled()
 	elif get_tree().paused and character_page.visible:
+		if PadFocus.recover(event, get_viewport(), character_page.perks_button):
+			return
 		if event.is_action_pressed("ui_cancel"):
 			character_page.close()
 			get_viewport().set_input_as_handled()
@@ -493,6 +530,51 @@ func _on_impact(info: Dictionary) -> void:
 		_hit_lines.resize(6)
 
 
+## XP for a hostile, as they go down.
+func show_xp(text: String) -> void:
+	_xp_note.text = text if _xp_note_t <= 0.0 else _xp_note.text + "\n" + text
+	_xp_note_t = 2.5
+
+
+const PING_RANGE := 12.0          ## Nose for Loot: how near a cache has to be (m).
+
+
+## Nose for Loot: every few seconds, the nearest supply cache you haven't opened pings and
+## shows where it is, through walls, for a moment.
+func _loot_ping(delta: float) -> void:
+	_ping_t -= delta
+	if _ping_t <= 0.0:
+		_ping_t = 4.0
+		_ping_at = null
+		var level := player.get_parent()
+		if player.perks.has("nose_for_loot") and level and "caches" in level and not player.vitals.dead:
+			var best := PING_RANGE
+			for c in level.caches:
+				if is_instance_valid(c) and not c.searched:
+					var d: float = player.global_position.distance_to(c.global_position)
+					if d < best:
+						best = d
+						_ping_at = c
+			if _ping_at and _ping_audio.stream and not get_tree().paused:
+				_ping_audio.play()
+	_ping.visible = _ping_at != null and is_instance_valid(_ping_at) and _ping_t > 2.4 and not (inventory and inventory.is_open())
+	if not _ping.visible:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_ping.text = "SUPPLY CACHE  %d ft" % roundi(player.global_position.distance_to(_ping_at.global_position) * 3.28084)
+	_ping.modulate.a = clampf((_ping_t - 2.4) / 0.6, 0.0, 1.0)
+	var screen := get_viewport().get_visible_rect().size
+	var at := _ping_at.global_position + Vector3(0, 0.3, 0)
+	var spot := cam.unproject_position(at)
+	if cam.is_position_behind(at):
+		_ping.text += "  (behind you)"
+		spot = Vector2(screen.x / 2.0, screen.y - 330.0)
+	var half := _ping.size / 2.0
+	_ping.position = Vector2(clampf(spot.x - half.x, 40.0, screen.x - _ping.size.x - 40.0), clampf(spot.y - half.y, 120.0, screen.y - 200.0))
+
+
 func _process(_delta: float) -> void:
 	if touch and touch.visible != _touch_layout:
 		_apply_touch_layout(touch.visible)
@@ -500,7 +582,7 @@ func _process(_delta: float) -> void:
 		return
 	var open := inventory != null and inventory.is_open()
 	for c in get_children():
-		if c != inventory and c != _pause_panel and c != settings_panel and c != hit_log and c != character_page and c != hit_cam and c is CanvasItem:
+		if c != inventory and c != _pause_panel and c != settings_panel and c != hit_log and c != character_page and c != perk_page and c != hit_cam and c is CanvasItem:
 			(c as CanvasItem).visible = not open
 	if hit_cam and (open or (hit_log and hit_log.visible)):
 		hit_cam.visible = false     # it shows itself on the next hit
@@ -577,6 +659,9 @@ func _process(_delta: float) -> void:
 			lines.push_front(("BOLT" if f.rig.anim == "rifle" else "SLIDE") + " LOCKED - reload")
 		_ammo_info.text = "\n".join(lines)
 		_mag_check.text = f.notice if f.notice_time > 0.0 else (f.mag_check_text if f.mag_check_time > 0.0 else "")
+	_xp_note_t = maxf(0.0, _xp_note_t - _delta)
+	_xp_note.modulate.a = clampf(_xp_note_t / 0.5, 0.0, 1.0)
+	_loot_ping(_delta)
 	_update_body()
 	if player.med_notice_time > 0.0:
 		_mag_check.text = player.med_notice

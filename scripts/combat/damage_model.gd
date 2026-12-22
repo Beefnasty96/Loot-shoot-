@@ -302,6 +302,9 @@ func add_wound(w: Dictionary) -> void:
 
 
 ## Advance bleeding by `delta` seconds. Returns ml lost this step.
+var bleed_k := 1.0                 ## How fast this body bleeds (the Pressure Dressing perk: 0.8).
+
+
 func tick(delta: float) -> float:
 	var lost := 0.0
 	var seep := 1.0
@@ -319,7 +322,7 @@ func tick(delta: float) -> float:
 	for w: Dictionary in wounds:
 		if w.rate <= 0.001:
 			continue
-		var r: float = w.rate * seep
+		var r: float = w.rate * seep * bleed_k
 		var ml := minf(r * delta, blood_ml)
 		w.lost += ml
 		lost += ml

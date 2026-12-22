@@ -87,6 +87,12 @@ func _process(_d: float) -> bool:
 		P.mission = {type = "suburban_house", seed = 1, reward = 0}
 		inv._install(gun, gun, "upper_rail", InvItem.create("holo"))
 		check(is_equal_approx(inv.busy, 3.0), "on a mission an optic swap takes 3 s")
+		pl.perks.owned.append("fast_hands")
+		inv.busy = 0.0
+		inv._did_work(gun.mods.values()[0])
+		check(is_equal_approx(inv.busy, 1.5), "half that with the Fast Hands perk (%.1f s)" % inv.busy)
+		pl.perks.owned.clear()
+		inv.busy = 3.0
 		inv.close()
 		check(inv.is_open(), "you can't close the inventory mid-swap")
 		t0 = f

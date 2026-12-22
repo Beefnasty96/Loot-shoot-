@@ -79,6 +79,7 @@ var _grenade_grip: Node3D
 var vitals: Vitals
 var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
 var stamina := Stamina.new()
+var perks: Perks = Perks.new()        ## XP, level and the perks they own (the character's; in test levels, 50 points to try them with).
 var hitboxes: Array[Hitbox] = []
 var model: CharacterModel:     ## Same as `character` (Melee and others look for `model`).
 	get:
@@ -123,13 +124,16 @@ func _build() -> void:
 	character.layers = PLAYER_MODEL_LAYER
 	character.pose_mode = CharacterModel.PoseMode.PISTOL
 	var profile: Profile = get_node("/root/Profiles").current if has_node("/root/Profiles") else null
+	(profile.perks if profile else perks).apply_items()      # before their gear is loaded
 	if profile:
 		# Playing a saved character: their looks and everything they own on them.
 		character.appearance = profile.appearance
 		character.apply_appearance()
 		SaveCodec.equipment_from(profile.equipment, character.equipment)
 		skills = profile.skills      # trained here, saved with the character
+		perks = profile.perks
 	else:
+		perks.xp = Perks.xp_for(Perks.MAX_LEVEL)     # test levels: every point there is, to try perks out
 		_test_kit()
 	hitboxes = Npc.build_hitboxes(character, self)
 
@@ -267,6 +271,13 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- C4
 
 const PLACE_TIME := 0.8          ## Seconds holding A to stick a charge on (or take it off).
+
+
+## Your own time for that (Quick Stick: half).
+func place_time() -> float:
+	return perks.pick("quick_stick", PLACE_TIME * 0.5, PLACE_TIME)
+
+
 var _place_door: Door = null     ## The door A went down on (waiting to see: tap or hold).
 var _place_hold := 0.0
 
@@ -301,7 +312,7 @@ func charge_prompt(door: Door) -> String:
 func _c4_prompt(door: Door) -> String:
 	var mine := own_charge_on(door)
 	if _place_door == door and _place_hold > 0.15:
-		return "%s C4... %d%%" % ["Taking back" if mine else "Placing", roundi(clampf(_place_hold / PLACE_TIME, 0.0, 1.0) * 100.0)]
+		return "%s C4... %d%%" % ["Taking back" if mine else "Placing", roundi(clampf(_place_hold / place_time(), 0.0, 1.0) * 100.0)]
 	if mine:
 		return "hold A: take C4 back" if mine.fuse <= 0.0 else "hold A: take C4 back (%d s!)" % ceili(mine.left)
 	var c4 := _find_c4()
@@ -318,7 +329,7 @@ func _place_tick(delta: float) -> void:
 		return
 	if Input.is_action_pressed("interact"):
 		_place_hold += delta
-		if _place_hold >= PLACE_TIME:
+		if _place_hold >= place_time():
 			var d := _place_door
 			_place_door = null
 			var mine := own_charge_on(d)
@@ -394,7 +405,7 @@ func _try_vault() -> bool:
 	if crouching:
 		_set_crouch(false)
 	sprinting = false
-	stamina.spend(Stamina.VAULT_COST)
+	stamina.spend(perks.pick("hurdler", 0.5, 1.0) * Stamina.VAULT_COST)
 	skills.train("stamina", 2.0)
 	skills.train("agility", 3.0)
 	vault.start(v, Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult())
@@ -405,7 +416,12 @@ func _try_vault() -> bool:
 ## What your load feels like: the weight over your Strength bonus (the slow-down and
 ## overweight limits go by this).
 func felt_weight() -> float:
-	return skills.felt_kg(carried_weight())
+	return skills.felt_kg(maxf(0.0, carried_weight() - free_kg()))
+
+
+## Weight that doesn't count (Pack Mule: 10 lb).
+func free_kg() -> float:
+	return perks.pick("pack_mule", 10.0 * Perks.POUND, 0.0)
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -465,7 +481,7 @@ func take_blast(kpa: float, dir: Vector3) -> void:
 ## The shake and the ringing (also from blasts too far off to hurt: kpa can be small).
 func feel_blast(kpa: float) -> void:
 	blast_shake = maxf(blast_shake, clampf(kpa / 60.0, 0.15, 1.5))
-	var ring := clampf((kpa - 3.0) / 4.0, 0.0, 15.0)        # seconds: 16 kPa (3.5 m off a door charge) ~3 s, 60+ the full 15
+	var ring := perks.pick("foam_earplugs", 0.5, 1.0) * clampf((kpa - 3.0) / 4.0, 0.0, 15.0)        # seconds: 16 kPa (3.5 m off a door charge) ~3 s, 60+ the full 15
 	if ring > ears_ringing:
 		ears_ringing = ring
 		ears_ringing_max = ring
@@ -580,6 +596,9 @@ func switch_weapon(to := "") -> void:
 			to = avail[(i + 1) % avail.size()]
 	elif to != "none" and not (to in avail):
 		return
+	# Quick Draw: the sidearm comes out even in the middle of the long gun's reload.
+	if to == "pistol" and active_weapon == "rifle" and firearm and firearm.reloading and perks.has("quick_draw"):
+		firearm.stop_reload()
 	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()) or (grenade and grenade.busy()):
 		return
 	_set_weapon(to)
@@ -706,6 +725,7 @@ func touch_look(drag_deg: Vector2) -> void:
 # ---------------------------------------------------------------- per frame
 
 func _process(delta: float) -> void:
+	_night_eyes(delta)
 	# Right-stick look with a squared response curve for fine aiming.
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if look.length() > 0.0:
@@ -880,7 +900,79 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+	var before := velocity
 	move_and_slide()
+	if sprinting and perks.has("shoulder_check"):
+		_shoulder_check(before)
+
+
+const SHOULDER_COST := 20.0       ## Stamina to go through a door shoulder first.
+
+
+## Shoulder Check: sprint into a shut wood door and you go through it. Loud (heard about
+## 60 ft off), tiring, and it stings. Not at home or at the shops.
+func _shoulder_check(vel: Vector3) -> void:
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	if flat.length() < walk_speed * 1.2:
+		return
+	var level := get_parent()
+	if level and (level.has_method("stash_grids") or level.has_method("save_shops")):
+		return
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var c: Object = hit.get_collider()
+		if c == null or not c.has_meta("door"):
+			continue
+		var door := c.get_meta("door") as Door
+		if door == null or door.broken or door.is_open or door.ballistic == "steel_door" or flat.normalized().dot(-hit.get_normal()) < 0.6:
+			continue
+		stamina.spend(SHOULDER_COST)
+		door.break_apart(flat, 1.6)
+		velocity = Vector3(vel.x * 0.6, velocity.y, vel.z * 0.6)
+		blast_shake = maxf(blast_shake, 0.35)
+		vitals.pain = clampf(vitals.pain + 0.12, 0.0, 1.0)
+		Ballistics.gunshot.emit(global_position + Vector3(0, 1.2, 0), get_rid(), 0.4)
+		return
+
+
+var _dark_t := 0.0
+var _dark := 0.0                  ## 0 lit .. 1 in the dark (Night Eyes, smoothed).
+var _dark_goal := 0.0
+var _env: Environment
+var _env_base := 0.0
+
+
+## Night Eyes: when you're standing somewhere dark, the ambient light comes up (your eyes
+## getting used to it), and goes back down in the light.
+func _night_eyes(delta: float) -> void:
+	if not perks.has("night_eyes"):
+		return
+	_dark_t -= delta
+	if _dark_t <= 0.0:
+		_dark_t = 0.25
+		if _env == null:
+			_env = get_world_3d().environment
+			_env_base = _env.ambient_light_energy if _env else 0.0
+		_dark_goal = 1.0 - smoothstep(0.15, 0.55, LightFixture.level_at(self, global_position + Vector3(0, 1.4, 0)))
+	_dark = move_toward(_dark, _dark_goal, delta * 0.8)
+	if _env:
+		_env.ambient_light_energy = _env_base + 0.45 * _dark
+
+
+
+## Dressed for It: how far off enemies can make you out, by the light on you (1 = as usual).
+func hidden_mult(lit: float) -> float:
+	return 0.7 if lit < 0.5 and perks.has("dressed_for_it") and dark_clothes() else 1.0
+
+
+## Dark on top (the jacket, or the shirt without one) and dark trousers.
+func dark_clothes() -> bool:
+	var eq := character.equipment
+	var top: GearInstance = eq.get_slot("torso_outer") if eq.get_slot("torso_outer") else eq.get_slot("torso_inner")
+	var legs: GearInstance = eq.get_slot("legs")
+	if top == null or legs == null:
+		return false
+	return top.color().get_luminance() < 0.28 and legs.color().get_luminance() < 0.28
 
 
 ## Your bullets hitting someone (or a target) train Marksmanship; a shotgun's
@@ -895,6 +987,7 @@ func _exert(delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).length()
 	var running := sprinting and flat > walk_speed * 1.05
 	stamina.max_value = skills.stamina_max()
+	stamina.winded_until = perks.pick("catch_your_breath", 0.5, 1.0) * Stamina.WINDED_UNTIL
 	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult())
 	if vitals.dead or flat < 0.5:
 		return
@@ -921,11 +1014,13 @@ func _climb_step(input: Vector2, delta: float) -> void:
 	var dir := 0.0
 	if absf(input.y) > 0.3:
 		dir = -signf(input.y)
-	if vitals.dead or not ladder.step(self, _climb, dir, delta):
+	# Fireman: half as fast again going up, and sliding down.
+	var pace := (1.5 if dir > 0.0 else 3.0) if perks.has("fireman") else 1.0
+	if vitals.dead or not ladder.step(self, _climb, dir, delta, pace):
 		ladder = null
 		_climb = {}
 		velocity = Vector3.ZERO
-	character.climb_rate = dir * Ladder.CLIMB_SPEED if _climb.get("phase", "") == "rungs" else 0.0
+	character.climb_rate = dir * Ladder.CLIMB_SPEED * pace if _climb.get("phase", "") == "rungs" else 0.0
 
 
 # ---------------------------------------------------------------- state

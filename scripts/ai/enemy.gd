@@ -390,14 +390,15 @@ func _perceive(dt: float) -> void:
 		if "firearm" in target and target.firearm and "light_on" in target.firearm and target.firearm.light_on:
 			_target_lit += 0.8           # your weapon light gives you away
 	var seen := clampf(_target_lit, 0.0, 1.0)
-	var reach := VIEW_RANGE * lerpf(0.25, 1.0, seen)
+	var hide: float = target.hidden_mult(_target_lit) if target.has_method("hidden_mult") else 1.0     # dark clothes in the dark
+	var reach := VIEW_RANGE * lerpf(0.25, 1.0, seen) * hide
 	if dist < maxf(reach, 2.5) and (fwd.dot(to_t.normalized()) > cone or dist < 1.2):
 		for pt in _target_points():
 			if _clear(eye, pt):
 				can_see_target = true
 				break
 	if can_see_target:
-		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * float(EnemyRank.info(rank).notice)
+		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * hide * float(EnemyRank.info(rank).notice)
 		if "crouching" in target and target.crouching:
 			rate *= 0.6
 		if awareness > 0.3:
@@ -415,6 +416,8 @@ func _perceive(dt: float) -> void:
 			hear = 8.0
 		elif speed > 1.0:
 			hear = 3.5 if not ("crouching" in target and target.crouching) else 1.2
+		if "perks" in target and target.perks.has("soft_soles"):
+			hear *= 0.5
 		if dist < hear:
 			_notice(target.global_position, 0.45)
 		awareness = move_toward(awareness, 0.0, dt * (0.05 if state == State.SEARCH else 0.12))
@@ -426,6 +429,13 @@ func _notice(where: Vector3, amount: float) -> void:
 	if state in [State.IDLE, State.PATROL]:
 		_set_state(State.SUSPICIOUS)
 	_face(where)
+
+
+## A small noise (a door): only close by, and only enough to turn round and wonder.
+func hear_noise(where: Vector3, reach: float) -> void:
+	if dead or can_see_target or state == State.COMBAT or global_position.distance_to(where) > reach:
+		return
+	_notice(where, 0.3)
 
 
 func _on_gunshot(origin: Vector3, shooter: RID, loudness := 1.0) -> void:
@@ -935,6 +945,7 @@ func _open_doors(dir: Vector3) -> void:
 		n = n.get_parent()
 	if n and not (n as Door).is_open:
 		(n as Door).open_from(global_position)
+		(n as Door)._play_swing(true, -3.0)
 
 
 func _face(p: Vector3) -> void:
@@ -1142,7 +1153,7 @@ func _throw_step(delta: float) -> void:
 	if was < 0.55 and _throwing >= 0.55:
 		var found := _find_grenade()
 		if not found.is_empty():
-			(found.grid as InvGrid).remove(found.item)
+			GrenadeHand.take_one(found)
 			var root := get_tree().current_scene if get_tree().current_scene else get_parent()
 			ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
 			throws += 1

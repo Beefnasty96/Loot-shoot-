@@ -387,3 +387,32 @@ for k in range(9):
     w = np.sin(2 * np.pi * (f0 * tt - 1800 * tt * tt)) * env(len(tt), 0.01, 0.12) * rng.uniform(0.05, 0.15)
     whine[at:at + len(w)] += w[:max(0, len(n) - at)]
 save("frag_blast.wav", crack + blast + thump + rumble + whine, 0.99)
+
+# --- Doors: the latch and a short hinge creak opening; the panel meeting its frame and the
+#     latch snapping shut. A supply cache's ping, and a perk bought.
+latch = mix(burst(0.02, 1400, 0.0002, 0.006) * 1.0, ring(1250, 0.05, 0.015, 0.4), ring(2700, 0.04, 0.01, 0.2))
+tt = t(0.55)
+creak = np.zeros(len(tt))
+phase = 0.0
+for i in range(len(tt)):      # stick-slip: a rasp of little clicks whose pitch wanders
+    f0 = 55 + 28 * np.sin(2 * np.pi * 1.3 * tt[i]) + 9 * np.sin(2 * np.pi * 5.1 * tt[i])
+    phase += f0 / SR
+    creak[i] = np.exp(-(phase % 1.0) * 14.0)
+creak = (creak - np.mean(creak)) * np.sin(np.pi * np.clip(tt / 0.55, 0, 1)) ** 1.5
+creak = mix(highpass(creak, 500), creak * np.sin(2 * np.pi * 880 * tt) * 0.5) * 0.35
+swing = lowpass(noise(0.55), 350) * np.sin(np.pi * np.clip(tt / 0.55, 0, 1)) * 0.5
+opening = pad(latch, 0.75)
+body = creak[:len(tt)] + swing[:len(tt)]
+opening[int(SR * 0.08):int(SR * 0.08) + len(body)] += body
+save("door_open.wav", opening, 0.6)
+shut = mix(burst(0.05, 300, 0.0004, 0.03) * 1.6, ring(140, 0.2, 0.05, 0.9), ring(310, 0.12, 0.03, 0.4))
+closing = pad(np.concatenate([lowpass(noise(0.12), 400) * np.linspace(0, 0.25, int(SR * 0.12)), shut]), 0.5)
+closing[int(SR * 0.15):int(SR * 0.15) + len(latch)] += latch * 0.6
+save("door_close.wav", closing, 0.7)
+save("cache_ping.wav", pad(mix(ring(1320, 0.5, 0.14, 0.7), ring(1980, 0.5, 0.1, 0.35)) * np.clip(t(0.5) / 0.004, 0, 1), 0.55), 0.4)
+chime = np.zeros(int(SR * 0.9))
+for k, f0 in enumerate([523.25, 659.25, 783.99]):
+    at = int(SR * 0.09 * k)
+    note = mix(ring(f0, 0.6, 0.22, 0.6), ring(f0 * 2, 0.6, 0.12, 0.2)) * np.clip(t(0.6) / 0.004, 0, 1)
+    chime[at:at + len(note)] += note
+save("perk_buy.wav", chime, 0.45)

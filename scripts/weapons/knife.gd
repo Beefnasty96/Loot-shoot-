@@ -280,6 +280,8 @@ func _sweep() -> void:
 		player.skills.train("strength", 2.0)
 	last_hit = Melee.strike(hit, kind, blade, strength, travel if kind == "slash" else d, cut, _rng)
 	if last_hit.zone != "":
+		if player.perks.has("follow_through"):
+			player.stamina.refund(Stamina.SWING_COST)
 		blood = minf(1.0, blood + (0.45 if kind == "stab" else 0.25))
 		_play("knife_stab_flesh" if kind == "stab" else "knife_slash_flesh")
 	else:

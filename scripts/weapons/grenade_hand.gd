@@ -112,8 +112,17 @@ func count() -> int:
 	for g: InvGrid in player.character.equipment.grids(true):
 		for e: Dictionary in g.entries:
 			if (e.item as InvItem).def.id == "m67":
-				n += 1
+				n += (e.item as InvItem).count
 	return n
+
+
+## Take one out of a find() result (they stack two to a square with Grenade Pockets).
+static func take_one(found: Dictionary) -> void:
+	var it: InvItem = found.item
+	if it.count > 1:
+		it.count -= 1
+	else:
+		(found.grid as InvGrid).remove(it)
 
 
 func set_active(on: bool) -> void:
@@ -162,7 +171,7 @@ func _let_go(burnt := 0.0) -> ThrownGrenade:
 	var found := find()
 	if found.is_empty():
 		return null
-	(found.grid as InvGrid).remove(found.item)
+	take_one(found)
 	var cam: Camera3D = player.fp_camera
 	var fwd := -cam.global_basis.z
 	var right := cam.global_basis.x
@@ -184,7 +193,7 @@ func drop_live() -> void:
 	if phase == Phase.PIN or phase == Phase.READY or phase == Phase.THROW:
 		var found := find()
 		if not found.is_empty():
-			(found.grid as InvGrid).remove(found.item)
+			take_one(found)
 			var root := player.get_tree().current_scene if player.get_tree().current_scene else player.get_parent()
 			ThrownGrenade.throw_from(root, player.global_position + Vector3(0.2, 0.9, 0.0), Vector3(0.3, 0.0, 0.2), player)
 	phase = Phase.IDLE

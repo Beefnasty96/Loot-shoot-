@@ -73,7 +73,9 @@ func _process(_d: float) -> bool:
 		14:
 			var v: Dictionary = p.vault.probe()
 			check(v.get("kind", "") == "over", "knee wall 2.5 ft: vault over (%s)" % v.get("kind", "none"))
+			var st0: float = p.stamina.value
 			check(p._try_vault(), "R1 vaults")
+			check(absf(st0 - p.stamina.value - 15.0) < 0.01, "for 15 stamina")
 			check(not p.can_act(), "no shooting mid-vault")
 		70:
 			check(not p.vault.active, "done in about a second")
@@ -82,7 +84,10 @@ func _process(_d: float) -> bool:
 		74:
 			var v: Dictionary = p.vault.probe()
 			check(v.get("kind", "") == "up", "deep ledge 3.3 ft: climb up (%s)" % v.get("kind", "none"))
+			p.perks.owned.append("hurdler")
+			var st1: float = p.stamina.value
 			p._try_vault()
+			check(absf(st1 - p.stamina.value - 7.5) < 0.01, "half that with the Hurdler perk")
 		130:
 			check(not p.vault.active and absf(p.global_position.y - 1.0) < 0.1, "standing on the ledge (y %.2f)" % p.global_position.y)
 			_at(8)

@@ -113,8 +113,10 @@ func _set_hud(on: bool) -> void:
 
 ## The right stick (or mouse) moves your eye about the keyhole, within its limits.
 func look(yaw_deg: float, pitch_deg: float) -> void:
-	_yaw = clampf(_yaw + yaw_deg, -YAW_LIMIT, YAW_LIMIT)
-	_pitch = clampf(_pitch + pitch_deg, -PITCH_LIMIT, PITCH_LIMIT)
+	var yl: float = player.perks.pick("peephole_pro", 65.0, YAW_LIMIT)
+	var pl: float = player.perks.pick("peephole_pro", 32.0, PITCH_LIMIT)
+	_yaw = clampf(_yaw + yaw_deg, -yl, yl)
+	_pitch = clampf(_pitch + pitch_deg, -pl, pl)
 
 
 func _process(_delta: float) -> void:
