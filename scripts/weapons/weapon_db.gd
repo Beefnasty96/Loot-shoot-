@@ -475,6 +475,30 @@ const WEAPONS := {
 			magazine = {accepts = ["m14_762"], magazine = true},
 		},
 	},
+	"fal": {
+		name = "FN FAL", kind = "rifle", slot = "primary", caliber = ".308 Win", action = "auto", modes = ["semi", "auto"], rpm = 650,
+		barrel_in = 21.0, weight = 4.18, size = Vector2i(6, 2), ergo = 40, recoil = 1.05, moa = 2.0,   # 4.25 kg with its flash hider
+		scene = "res://assets/weapons/fal/fal.glb", sound = "shot_308", value = 2800,
+		description = "FN's 7.62x51mm NATO battle rifle, \"the right arm of the free world\": a 21 in barrel, gas operated with an adjustable regulator, a fixed polymer stock and handguard, 20-round steel box magazines of its own. An aperture between protective ears at the back, a post between ears up front, 22.3 in apart. Fires the same .308 loads as the M14. Semi / auto at about 650 rounds a minute: a handful on full auto. Hold Y for semi / auto. 9.4 lb.",
+		rig = {
+			anim = "rifle", travel = 0.1, cycle = 0.08, reload = 2.5, reload_empty = 3.0, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.3, zero_m = 91.44, zero_ammo = "308_1_m80", casing = Vector2(0.006, 0.0513), flash = 0.2,
+			recoil_k = 0.55, view_kick = 0.17, bloom = 0.3, sight_hold = 0.06, hip_spread = 1.4, auto_climb = 1.6,
+			view = {
+				# The eye 3.1 in behind the aperture (the sight picture: the front sight's ears fill 0.7 of the hole).
+				hip = Vector3(0.12, -0.14, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.046, -0.2927), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.05), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_fal.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.065, 0.17), right = Vector3(0.018, -0.07, 0.21), left = Vector3(-0.03, -0.03, -0.24)},
+		},
+		slots = {
+			# Its own thread: the flash hider is modelled from the shoulder.
+			muzzle = {accepts = ["muzzle_fal"], default = "fh_fal", at = Vector3(0.0, 0.0, -0.5184), bare_z = -0.5334},
+			magazine = {accepts = ["fal_762"], magazine = true},
+		},
+	},
 	"garand": {
 		name = "M1 Garand", kind = "rifle", slot = "primary", caliber = ".30-06", action = "semi", modes = ["semi"], rpm = 0,
 		barrel_in = 24.0, weight = 4.31, size = Vector2i(6, 2), ergo = 40, recoil = 1.0, moa = 2.2,
@@ -658,6 +682,9 @@ const PARTS := {
 	"fh_a2": {name = "A2 birdcage flash hider", type = "muzzle_556", weight = 0.06, scene = "", size = Vector2i(1, 1),
 		model_node = "flash_hider", value = 15,
 		description = "Slotted birdcage, closed at the bottom so it doesn't kick up dust prone. Cuts the flash, not the noise."},
+	"fh_fal": {name = "FAL flash hider", type = "muzzle_fal", weight = 0.07, flash_scale = 0.5, length = 0.072, on_mount = true,
+		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_fal.glb", value = 50,
+		description = "The FAL's long slotted flash hider. Without it the muzzle flash is bigger and the rifle two inches shorter."},
 	"fh_3prong": {name = "Three-prong flash hider", type = "muzzle_556", weight = 0.07, flash_scale = 0.35, length = 0.056, on_mount = true,
 		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_3prong.glb", value = 90,
 		description = "Open prongs break the muzzle flash up: much less flash than a birdcage, for night work. Rings a bit when it hits something."},
@@ -847,7 +874,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1135,6 +1162,13 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			gun.mods.handguard = InvItem.create("handguard_mp5_light")
 		if rng.randf() < 0.06:
 			gun.mods.muzzle = InvItem.create("supp_mp5")
+		return gun
+	if roll >= 0.975:
+		# An FN FAL (half the M14's share), the same draws as the M14 below.
+		var fals := AmmoDB.all_for(".308 Win")
+		gun = InvItem.fal(fals[rng.randi() % fals.size()], rng.randi_range(0, 20), rng.randf() < 0.5)
+		for i in 3:
+			rng.randf()
 		return gun
 	if roll >= 0.95:
 		# An M14, with 7.62 NATO ball or whatever .308 turns up.
