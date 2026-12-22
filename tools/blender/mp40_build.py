@@ -29,7 +29,7 @@ import sys
 import bpy  # noqa: F401  (first: it provides bmesh and mathutils)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from m500_build import S, bevel, box, cut, cyl, disk, join, material, prism_yz, reset  # noqa: E402
+from m500_build import S, apply, bevel, box, cut, cyl, disk, from_data, join, material, prism_yz, reset, ring_loft  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 from thompson_build import flat  # noqa: E402
 
@@ -59,6 +59,37 @@ def poly(pts):
     out = [P(x, y) for x, y in pts]
     area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(out, out[1:] + out[:1]))
     return out if area > 0 else out[::-1]
+
+
+def intersect(ob, other):
+    """Keep only the part of ob inside other (other is removed)."""
+    m = ob.modifiers.new("Keep", "BOOLEAN")
+    m.operation = "INTERSECT"
+    m.object = other
+    m.solver = "EXACT"
+    apply(ob)
+    bpy.data.objects.remove(other, do_unlink=True)
+
+
+def end_cap(name, r_tube, y0, y1, mat, n=32):
+    """The receiver's end cap: a short step up from the tube, then a domed back (rounded
+    edge, a slightly crowned face), turned like the real one."""
+    prof = [(y0, r_tube + 0.6), (y0 - 1.5, r_tube + 3.2), (y1 + 12.0, r_tube + 3.2), (y1 + 7.0, r_tube + 2.4),
+            (y1 + 3.5, r_tube + 0.2), (y1 + 1.4, r_tube - 4.5), (y1 + 0.4, r_tube - 10.0), (y1, 0.0)]
+    rings = []
+    for y, r in prof:
+        rr = max(r, 0.4)
+        rings.append([(rr * math.cos(2 * math.pi * i / n), y, rr * math.sin(2 * math.pi * i / n)) for i in range(n)])
+    return ring_loft(name, rings, mat)
+
+
+def x_section_prism(name, sec, y0, y1, mat):
+    """An (x, z) cross-section extruded along Y from y0 to y1."""
+    n = len(sec)
+    vs = [(x, y0, z) for x, z in sec] + [(x, y1, z) for x, z in sec]
+    faces = [list(range(n)), list(range(n, 2 * n))[::-1]]
+    faces += [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)]
+    return from_data(name, vs, faces, mat)
 
 
 def tube_y(name, r, y0, y1, mat, z=0.0, x=0.0, verts=20):
@@ -140,7 +171,7 @@ def build():
     tube = tube_y("Tube", TUBE_R, Py(583.0), Py(1440.0), steel, verts=22)
     bands = [tube_y("BandFront", TUBE_R + 1.2, Py(563.0), Py(583.0), steel, verts=22),
              tube_y("BandMid", TUBE_R + 0.8, Py(640.0), Py(660.0), steel, verts=22),
-             tube_y("EndCap", TUBE_R + 2.0, Py(1333.0), Py(1440.0), steel, verts=22)]
+             end_cap("EndCap", TUBE_R, Py(1333.0), Py(1447.0), steel)]
     cut(tube, box("BoltSlot", -TUBE_R - 4.0, -TUBE_R + 9.0, Py(1147.0), Py(907.0), Pz(352.0), Pz(335.0), steel))
     cut(tube, box("SafetyNotch", -TUBE_R - 4.0, -TUBE_R + 8.0, Py(1162.0), Py(1140.0), Pz(352.0), Pz(322.0), steel))
     cut(tube, box("Port", TUBE_R - 9.0, TUBE_R + 4.0, Py(760.0), Py(676.0), Pz(352.0), Pz(316.0), steel))
@@ -165,10 +196,10 @@ def build():
     knob.location = (-16.0 * S, Py(800.0) * S, Pz(420.0) * S)
     lower = prism_yz("Bakelite", poly([(846, 358), (1438, 356), (1444, 400), (1440, 482), (1350, 488), (1213, 491), (1100, 493),
                                        (870, 484), (848, 474)]), -18.0, 18.0, bake)
-    bevel(lower, 2.0, 1)
+    bevel(lower, 4.0, 2)
     # The raised panel on its side with the screws.
     panel = prism_yz("Panel", poly([(875, 362), (1430, 362), (1430, 410), (900, 410)]), -19.2, 19.2, bake)
-    bevel(panel, 0.8, 1)
+    bevel(panel, 1.6, 2)
     screws = []
     for sx in (-1, 1):
         for xs, ys in ((900, 425), (1352, 404)):
@@ -178,9 +209,18 @@ def build():
             screws.append(sc)
     # The black hinge plate behind the frame, round at the back, with the sling slot and
     # the big knurled pivot knob each side.
-    hplate = prism_yz("HingePlate", poly([(1436, 300), (1470, 302), (1500, 330), (1520, 385), (1520, 461), (1500, 482),
-                                          (1450, 488), (1436, 482)]), -16.5, 16.5, black)
-    bevel(hplate, 1.5, 1)
+    # The stock hinge block behind the frame: a narrow rounded rib on top (what you see
+    # behind the end cap when you aim), flaring out at the pivot to carry the stock, rounded
+    # underneath; the side outline from the photo.
+    sec = []
+    for x, z in [(0.0, 26.0), (2.6, 25.2), (4.4, 22.8), (5.2, 18.5), (5.2, -11.0), (8.0, -16.0), (13.0, -20.5), (15.5, -24.0),
+                 (15.5, -55.0), (14.0, -60.0), (10.0, -63.0), (0.0, -64.0)]:
+        sec.append((x, z))
+    sec = sec + [(-x, z) for x, z in reversed(sec[1:-1])]
+    hplate = x_section_prism("HingePlate", sec[::-1], Py(1430.0), Py(1526.0), black)
+    intersect(hplate, prism_yz("HingeSide", poly([(1430, 300), (1470, 302), (1500, 330), (1514, 360), (1520, 392), (1520, 461),
+                                                   (1512, 476), (1500, 482), (1450, 488), (1430, 484)]), -30.0, 30.0, black))
+    bevel(hplate, 1.6, 2)
     cut(hplate, prism_yz("SlingSlot", poly([(1474, 340), (1482, 336), (1510, 384), (1502, 390)]), -20.0, 20.0, black))
     pv = P(1477.0, 440.0)
     pivots = []
@@ -227,7 +267,7 @@ def build():
                      (1548, 695), (1530, 705), (1500, 715), (1475, 723), (1460, 718), (1455, 705), (1440, 680), (1420, 649),
                      (1400, 620), (1380, 591), (1360, 564), (1350, 535)])
     gb = prism_yz("GripBody", grip_pts, -15.0, 15.0, bake)
-    bevel(gb, 2.2, 1)
+    bevel(gb, 4.0, 2)
     for k in range(9):                      # the moulded grooves across the side panels
         t = 0.12 + k * 0.09
         a = (1395 + 70 * t, 560 + 150 * t)
