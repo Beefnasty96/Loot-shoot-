@@ -259,6 +259,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var moving := _move_input().length() > 0.2
 		if view == View.THIRD and not moving:
 			shoulder = -shoulder  # L3 while standing still in third person swaps shoulders
+		elif not perks.has("basic_sprint"):
+			sprinting = false           # not learned yet (Basics)
 		else:
 			sprinting = not sprinting
 			if sprinting and crouching:
