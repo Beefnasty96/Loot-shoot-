@@ -166,6 +166,8 @@ static func build_hitboxes(model: CharacterModel, receiver: Node) -> Array[Hitbo
 
 
 var _xray := false
+var xp_mult := 1.0                ## What this kill's XP is multiplied by (quirks).
+var killed_zone := ""             ## Where the hit that killed them outright landed ("" = bled out, a blast...).
 
 
 func _process(delta: float) -> void:
@@ -274,6 +276,7 @@ func take_hit(info: Dictionary) -> void:
 		return
 	damage.apply(info.zone, info.damage)
 	if damage.dead:
+		killed_zone = String(info.zone)
 		die(dir * push, info.position, info.bone)
 		return
 	# Flinch: the struck part reacts by its own mass (an arm jerks more than a chest).

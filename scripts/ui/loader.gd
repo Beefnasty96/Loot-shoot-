@@ -25,6 +25,8 @@ const TIPS := [
 	"Every school, bank, theater, mall and house is new each time it loads.",
 	"Restart from the pause menu for a fresh layout.",
 	"Enemies hear gunshots and come to look.",
+	"Enemies hear doors too. Crouch to open one quietly.",
+	"Every level gives you a perk point. Spend them at the laptop or on the Character page.",
 	"L1 at a wall or a counter takes cover; L2 peeks round or over it.",
 ]
 

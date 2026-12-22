@@ -28,6 +28,7 @@ var face := Vector3.UP             ## The surface it's on, pointing out (toward 
 var on_door: Door                  ## The door it's stuck to (null: loose).
 var frags := 0                     ## Steel fragments its case bursts into (0: a bare charge).
 var sound := "c4_blast"
+var by: Node                       ## Whose it was (their perks shape it), or null.
 var effects: Array[Dictionary] = []  ## What it did to people (for tests): {who, kpa, blocked, dist}.
 
 var _t := 0.0
@@ -42,13 +43,17 @@ static var _steel_frag: AmmoType
 
 
 ## Set off a charge of `charge_kg` of C4 at `at` (world), on a surface facing `face_dir`.
-static func detonate(parent: Node, at: Vector3, face_dir: Vector3, charge_kg: float, door: Door = null, frag_count := 0, bang := "c4_blast") -> Explosion:
+static func detonate(parent: Node, at: Vector3, face_dir: Vector3, charge_kg: float, door: Door = null, frag_count := 0, bang := "c4_blast", owner_node: Node = null) -> Explosion:
 	var e := Explosion.new()
 	e.frags = frag_count
 	e.sound = bang
 	e.kg = charge_kg
 	e.face = face_dir.normalized() if face_dir.length() > 0.01 else Vector3.UP
 	e.on_door = door
+	e.by = owner_node
+	if e._perk("boom_stick"):          # a quarter more bang, a quarter more steel
+		e.kg *= 1.25
+		e.frags = roundi(e.frags * 1.25)
 	parent.add_child(e)
 	e.global_position = at
 	e._go()
@@ -116,6 +121,10 @@ static func cap_bit() -> AmmoType:
 	return _cap_bit
 
 
+func _perk(id: String) -> bool:
+	return by != null and is_instance_valid(by) and by.get("perks") is Perks and by.perks.has(id)
+
+
 func _go() -> void:
 	_rng.randomize()
 	var tnt := kg * RE_C4
@@ -142,7 +151,10 @@ func _go() -> void:
 		if dist > 40.0:
 			continue
 		var blocked := _blocked(space, pos + face * 0.03, chest, skip, body)
-		var kpa := overpressure_kpa(dist, tnt) * (BEHIND_WALL if blocked else 1.0)
+		var kpa := overpressure_kpa(dist, tnt) * (BEHIND_WALL if blocked else 1.0) * (1.25 if _perk("boom_stick") else 1.0)
+		# Shaped Charge: most of it goes the other way.
+		if on_door and _perk("shaped_charge") and (chest - pos).dot(face) > 0.0:
+			kpa *= 0.35
 		var away := (chest - pos).normalized()
 		effects.append({who = body, kpa = kpa, blocked = blocked, dist = dist})
 		if kpa >= 2.0 or body.is_in_group("player"):
@@ -150,10 +162,14 @@ func _go() -> void:
 				body.feel_blast(kpa)          # not hurt, but the bang and the ringing
 			else:
 				body.take_blast(kpa, away)
+				if _perk("shock_and_awe") and "stunned" in body:
+					body.stunned *= 1.5
 
 	# The door it's on, then other doors near enough.
 	if on_door:
 		on_door.blast(pos - face * 0.5, 4.0, true)
+		if _perk("dynamic_entry"):
+			_dynamic_entry(people)
 	for d in get_tree().get_nodes_in_group("door").duplicate():
 		var door := d as Door
 		if door == null or door == on_door or door.broken:
@@ -199,11 +215,12 @@ func _go() -> void:
 
 	# Splinters into the room beyond the door (and a few back), bits of the cap every way.
 	if wood_door:
-		for i in 26:
+		var shaped := _perk("shaped_charge")
+		for i in (44 if shaped else 26):
 			var p := door_xf * Vector3(_rng.randf_range(-0.4, 0.4) * door_dims.x, _rng.randf_range(-0.15, 0.25) * door_dims.y, 0.0)
-			var dir := _cone(-face, deg_to_rad(55.0))
+			var dir := _cone(-face, deg_to_rad(42.0 if shaped else 55.0))
 			Ballistics.fire(p - face * 0.04, dir, splinter(), RID(), _rng.randf_range(0.45, 1.25), skip, 0.0, false)
-		for i in 5:
+		for i in (0 if shaped else 5):
 			var dir := _cone(face, deg_to_rad(60.0))
 			Ballistics.fire(pos + face * 0.05, dir, splinter(), RID(), _rng.randf_range(0.3, 0.7), skip, 0.0, false)
 	for i in 8:
@@ -216,6 +233,22 @@ func _go() -> void:
 		_burst(pos, space, skip, people)
 	Ballistics.gunshot.emit(pos, RID(), 6.0)          # heard a long way off
 	_effects(pos, space, skip)
+
+
+## Dynamic Entry: everyone who can see the doorway from the room beyond it freezes.
+func _dynamic_entry(people: Array[Node]) -> void:
+	var space := get_world_3d().direct_space_state
+	var mid := on_door.global_position + Vector3(0.0, 1.3, 0.0) - face * 0.4
+	for n in people:
+		var e := n as Enemy
+		if e == null or e.dead or (e.global_position - on_door.global_position).dot(face) > 0.0:
+			continue
+		var eye := e.global_position + Vector3(0.0, 1.5, 0.0)
+		if eye.distance_to(mid) > 11.0:
+			continue
+		if not e.has_meta("froze") and space.intersect_ray(PhysicsRayQueryParameters3D.create(mid, eye, 1)).is_empty():
+			e.set_meta("froze", true)        # once: the next door doesn't surprise them
+			e.freeze_up(2.0)
 
 
 ## The case's fragments: each person in sight gets their statistical share, as real

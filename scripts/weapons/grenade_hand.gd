@@ -23,6 +23,8 @@ var view: Node3D
 var active := false
 var phase := Phase.IDLE
 var after := "pistol"
+var burnt := 0.0                               ## Cook-Off: seconds of fuse gone while you hold it.
+var cook_until := 4.5
 
 var _pivot: Node3D
 var _tp_pivot: Node3D
@@ -112,8 +114,17 @@ func count() -> int:
 	for g: InvGrid in player.character.equipment.grids(true):
 		for e: Dictionary in g.entries:
 			if (e.item as InvItem).def.id == "m67":
-				n += 1
+				n += (e.item as InvItem).count
 	return n
+
+
+## Take one out of a find() result (they stack two to a square with Grenade Pockets).
+static func take_one(found: Dictionary) -> void:
+	var it: InvItem = found.item
+	if it.count > 1:
+		it.count -= 1
+	else:
+		(found.grid as InvGrid).remove(it)
 
 
 func set_active(on: bool) -> void:
@@ -138,6 +149,8 @@ func pull_pin() -> void:
 		return
 	phase = Phase.PIN
 	_t = 0.0
+	burnt = 0.0
+	cook_until = randf_range(4.0, 5.0)
 	_release = false
 	_play("grenade_pin")
 
@@ -158,11 +171,11 @@ func _start_throw() -> void:
 
 
 ## Out of your hand: spend the item, launch it.
-func _let_go(burnt := 0.0) -> ThrownGrenade:
+func _let_go(cooked := 0.0) -> ThrownGrenade:
 	var found := find()
 	if found.is_empty():
 		return null
-	(found.grid as InvGrid).remove(found.item)
+	take_one(found)
 	var cam: Camera3D = player.fp_camera
 	var fwd := -cam.global_basis.z
 	var right := cam.global_basis.x
@@ -176,7 +189,10 @@ func _let_go(burnt := 0.0) -> ThrownGrenade:
 		vel = (fwd + Vector3.UP * 0.2).normalized() * OVERHAND
 	vel += player.velocity
 	var root := player.get_tree().current_scene if player.get_tree().current_scene else player.get_parent()
-	return ThrownGrenade.throw_from(root, at, vel, player, burnt)
+	var g := ThrownGrenade.throw_from(root, at, vel, player)
+	if cooked > 0.0:
+		g.fuse = maxf(0.05, cook_until - cooked)
+	return g
 
 
 ## Dead (or knocked out of it) with the pin out: it drops at your feet, live.
@@ -184,7 +200,7 @@ func drop_live() -> void:
 	if phase == Phase.PIN or phase == Phase.READY or phase == Phase.THROW:
 		var found := find()
 		if not found.is_empty():
-			(found.grid as InvGrid).remove(found.item)
+			take_one(found)
 			var root := player.get_tree().current_scene if player.get_tree().current_scene else player.get_parent()
 			ThrownGrenade.throw_from(root, player.global_position + Vector3(0.2, 0.9, 0.0), Vector3(0.3, 0.0, 0.2), player)
 	phase = Phase.IDLE
@@ -200,6 +216,16 @@ func _process(delta: float) -> void:
 		elif phase != Phase.IDLE and not Input.is_action_pressed("fire") and not _release and phase != Phase.THROW:
 			release(Input.is_action_pressed("aim"))
 	_t += delta
+	# Cook-Off: the spoon goes with the pin, so it burns in your hand.
+	if phase in [Phase.READY, Phase.THROW] and player.perks.has("cook_off"):
+		burnt += delta
+		if burnt >= cook_until:
+			drop_live()
+			for n in player.get_tree().get_nodes_in_group("grenade"):
+				if n.get("thrower") == player and n.global_position.distance_to(player.global_position) < 1.5:
+					n.fuse = 0.0
+			player.put_away_grenade()
+			return
 	match phase:
 		Phase.PIN:
 			if _t >= PIN_TIME:
@@ -210,7 +236,7 @@ func _process(delta: float) -> void:
 					_start_throw()
 		Phase.THROW:
 			if _t >= THROW_TIME:
-				_let_go()
+				_let_go(burnt)
 				phase = Phase.IDLE
 				if _pin:
 					_pin.visible = true

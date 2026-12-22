@@ -30,8 +30,12 @@ static func item_to(it: InvItem) -> Dictionary:
 		d.cond = snappedf(it.condition, 0.001)
 	if bool(it.get_meta("extended", false)):        # a folding stock, pulled out
 		d.ext = true
-	if int(it.get_meta("timer", 0)) > 0:             # a C4 charge's timer setting
+	if int(it.get_meta("timer", 0)) != 0:             # a C4 charge's timer setting
 		d.timer = int(it.get_meta("timer", 0))
+	if bool(it.get_meta("held", false)):            # Under the Counter: kept back for you
+		d.held = true
+	if bool(it.get_meta("loaner", false)):          # from the Rainy Day Kit: no resale value
+		d.loan = true
 	if not it.mods.is_empty():
 		var m := {}
 		for slot: String in it.mods:
@@ -67,8 +71,12 @@ static func item_from(d: Dictionary) -> InvItem:
 		it.condition = clampf(float(d.get("cond", 1.0)), 0.0, 1.0)
 	if d.get("ext", false):
 		it.set_meta("extended", true)
-	if int(d.get("timer", 0)) > 0:
+	if int(d.get("timer", 0)) != 0:
 		it.set_meta("timer", int(d.timer))
+	if d.get("held", false):
+		it.set_meta("held", true)
+	if d.get("loan", false):
+		it.set_meta("loaner", true)
 	var mods: Dictionary = d.get("mods", {})
 	for slot: String in mods:
 		var m := item_from(mods[slot])
@@ -135,7 +143,10 @@ static func equipment_to(eq: Equipment) -> Dictionary:
 	var weapons := {}
 	for slot: String in eq.weapons:
 		weapons[slot] = item_to(eq.weapons[slot])
-	return {worn = worn, weapons = weapons}
+	var d := {worn = worn, weapons = weapons}
+	if eq.pouch:
+		d.pouch = grid_to(eq.pouch)
+	return d
 
 
 ## Dress and arm `eq` from saved data (it should start empty).
@@ -150,6 +161,8 @@ static func equipment_from(d: Dictionary, eq: Equipment) -> void:
 		var it := item_from(weapons[slot])
 		if it:
 			eq.arm(it)
+	if d.has("pouch"):
+		eq.pouch = grid_from(d.pouch)
 
 
 # ------------------------------------------------------------------ looks

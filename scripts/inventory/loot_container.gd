@@ -5,6 +5,7 @@ extends StaticBody3D
 
 @export var title := "Container"
 var grid: InvGrid
+var searched := false             ## You've had it open (Nose for Loot stops pinging it).
 
 
 func _init(name_text := "Container", w := 8, h := 8) -> void:
@@ -19,7 +20,13 @@ func prompt() -> String:
 
 
 func use(p: Player) -> void:
+	searched = true
 	p.get_tree().call_group("hud", "open_inventory", self)
+
+
+## The inventory was open on it and has closed.
+func closed_up() -> void:
+	pass
 
 
 func add(item: InvItem) -> bool:

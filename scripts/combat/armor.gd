@@ -108,7 +108,9 @@ static func plate_hit(hb: Hitbox, p: Vector3, dir: Vector3) -> Dictionary:
 	var it: InvItem = plates[side]
 	if it == null:
 		return {}
-	return {item = it, side = side}
+	# Good Posture: your plates wear slower.
+	var pk = hb.receiver.get("perks")
+	return {item = it, side = side, wear = 0.8 if pk is Perks and pk.has("good_posture") else 1.0}
 
 
 ## What the plate does to the round: {stopped, worn_out (failed from wear), speed_factor,
@@ -134,7 +136,7 @@ static func resolve(hit: Dictionary, a: AmmoType, speed_ms: float, energy_j: flo
 	if rated and before < float(m.fail_below):
 		worn_out = rng.randf() < (float(m.fail_below) - before) / float(m.fail_below)
 	var stopped := rated and not worn_out
-	it.condition = maxf(0.0, before - float(m.wear) * pow(maxf(energy_j, 1.0) / 1700.0, 0.7))
+	it.condition = maxf(0.0, before - float(m.wear) * float(hit.get("wear", 1.0)) * pow(maxf(energy_j, 1.0) / 1700.0, 0.7))
 	var out := {
 		stopped = stopped, worn_out = worn_out, level = pl.level, material = pl.material, name = pl.name,
 		side = hit.side, cond_before = before, cond_after = it.condition, threat = th, hard = m.hard, fx = m.fx,

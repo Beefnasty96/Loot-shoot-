@@ -10,6 +10,7 @@ signal closed
 var player: Player
 var _panel: PanelContainer
 var _body: VBoxContainer
+var perk_page: PerkPage           ## The perk trees, over the laptop.
 
 
 func _ready() -> void:
@@ -23,13 +24,24 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(28)
 	_panel.add_theme_stylebox_override("panel", style)
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.custom_minimum_size = Vector2(1000, 640)
-	_panel.position = Vector2(-500, -320)
 	add_child(_panel)
+	_panel.resized.connect(func():          # (how tall it is depends on the jobs and what perks add)
+		_panel.position = (get_viewport().get_visible_rect().size - _panel.size) / 2.0)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)
 	_panel.add_child(_body)
+	perk_page = PerkPage.new()
+	perk_page.visible = false
+	add_child(perk_page)
+	perk_page.resized.connect(func():
+		perk_page.position = (get_viewport().get_visible_rect().size - perk_page.size) / 2.0)
+	perk_page.closed.connect(func():
+		_panel.visible = true
+		_fill()
+		var b := _body.find_child("Perks", false, false) as Button
+		if b:
+			b.grab_focus.call_deferred())
 	visible = false
 
 
@@ -41,6 +53,7 @@ func open(p: Player) -> void:
 	player = p
 	_fill()
 	visible = true
+	get_tree().set_group("notice", "visible", false)
 	p.ui_locked = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var first := _first_button()
@@ -52,6 +65,9 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	perk_page.visible = false
+	_panel.visible = true
+	get_tree().set_group("notice", "visible", true)
 	if player:
 		player.ui_locked = false
 	var f := get_viewport().gui_get_focus_owner()
@@ -61,7 +77,7 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or perk_page.visible:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		close()
@@ -83,11 +99,12 @@ func _fill() -> void:
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
+	_panel.reset_size.call_deferred()
 	var pr := get_node_or_null("/root/Profiles")
 	var prof: Profile = pr.current if pr else null
 	_label("FIELD OPS", 46, Color(0.55, 0.9, 1.0))
 	if prof:
-		_label("%s%s" % [prof.name, "   -   IRONMAN" if prof.ironman else ""], 30)
+		_label("%s   -   LEVEL %d%s" % [prof.name, prof.perks.level(), "   -   IRONMAN" if prof.ironman else ""], 30)
 		_label("Missions %d    Extracted %d    Deaths %d    Kills %d    Cash $%d" % [prof.stats.missions, prof.stats.extracts,
 			prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
 	else:
@@ -102,6 +119,8 @@ func _fill() -> void:
 			var b := Button.new()
 			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
 			b.text = "%s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), int(o.seed), int(o.reward), pr.PER_KILL]
+			if player and player.perks.has("case_the_joint"):
+				b.text += "\n%s" % intel(o)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(900, 56)
 			b.add_theme_font_size_override("font_size", 24)
@@ -113,6 +132,37 @@ func _fill() -> void:
 		_label(warn, 20, Color(0.95, 0.7, 0.4))
 	else:
 		_label("Pick a character from the main menu to take missions.", 22)
+	if prof and player and prof.perks.has("insurance") and not prof.ironman:
+		var cost: int = pr.premium(player)
+		var ins := Button.new()
+		ins.name = "Insurance"
+		ins.text = "Insurance: %s   -   $%d a mission for what you have on you now" % ["ON" if prof.insure else "OFF", cost]
+		if prof.insure and prof.money < cost:
+			ins.text += "   (you can't afford it)"
+		ins.custom_minimum_size = Vector2(900, 52)
+		ins.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ins.add_theme_font_size_override("font_size", 24)
+		ins.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6) if prof.insure else Color(0.8, 0.85, 0.85))
+		ins.pressed.connect(func():
+			prof.insure = not prof.insure
+			pr.save(prof)
+			_fill()
+			(_body.find_child("Insurance", false, false) as Button).grab_focus.call_deferred())
+		_body.add_child(ins)
+	if player:
+		var pk: Perks = player.perks
+		var left := pk.points_left()
+		var perks_b := Button.new()
+		perks_b.name = "Perks"
+		perks_b.text = "Perks" if left == 0 else "Perks   -   %d point%s to spend" % [left, "" if left == 1 else "s"]
+		perks_b.custom_minimum_size = Vector2(240, 60)
+		perks_b.add_theme_font_size_override("font_size", 26)
+		if left > 0:
+			perks_b.add_theme_color_override("font_color", Color(1.0, 0.8, 0.35))
+		perks_b.pressed.connect(func():
+			_panel.visible = false
+			perk_page.open(player))
+		_body.add_child(perks_b)
 	var close_b := Button.new()
 	close_b.name = "Close"
 	close_b.text = "Close"
@@ -120,6 +170,14 @@ func _fill() -> void:
 	close_b.add_theme_font_size_override("font_size", 26)
 	close_b.pressed.connect(close)
 	_body.add_child(close_b)
+
+
+## Case the Joint: what the board says about a job.
+static func intel(o: Dictionary) -> String:
+	var range_of: Array = load("res://scripts/save/profiles.gd").HOSTILES.get(String(o.type), [4, 16])
+	var text := "      %d to %d hostiles" % [range_of[0], range_of[1]]
+	var gun := ItemDB.get_def(String(o.get("leader_gun", "")))
+	return text + ("   -   their leader carries: %s" % gun.display_name if gun else "")
 
 
 func _first_button() -> Button:

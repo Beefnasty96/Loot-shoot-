@@ -75,6 +75,17 @@ var _prof := {}                    ## How they handle the gun (EnemyArms.profile
 var _flinch := 0.0
 var stunned := 0.0                 ## Seconds still dazed by a blast: no shooting or swinging.
 
+# Things perks (and what they lead to) do to them.
+var held := false                  ## Someone's got them by the collar (PerkMoves).
+var knocked_t := 0.0               ## Seconds left flat on their back.
+var frozen_t := 0.0                ## Seconds left rooted to the spot (Dynamic Entry).
+var fleeing_t := 0.0               ## Seconds left of running for it.
+var _flee_to := Vector3.INF
+var panicked := false              ## Spooked: they aim worse (Urban Legend).
+var _lured := false                ## Off to see what that noise was (Penny Toss).
+var _found := {}                   ## Bodies they've come across.
+var _body_t := 0.0
+
 # Grenades. They run from any live one they see land near (or hear clunk close by), to a
 # spot out of its line of sight, and they throw their own - sparingly: only at someone
 # who's gone to ground (unseen 3+ s at 7-22 m), with no friend near the spot, a clear
@@ -274,6 +285,11 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if dead:
 		return
+	knocked_t = maxf(0.0, knocked_t - delta)
+	frozen_t = maxf(0.0, frozen_t - delta)
+	fleeing_t = maxf(0.0, fleeing_t - delta)
+	if held:
+		return                           # where they go isn't up to them
 	if target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group("player") as Node3D
 	_state_t += delta
@@ -304,6 +320,11 @@ func _process(delta: float) -> void:
 		return
 	if _flash and _flash.light_energy > 0.0:
 		_flash.light_energy = maxf(0.0, _flash.light_energy - delta * 40.0)
+	# Knocked flat, then back up (unless they're hurt too badly to).
+	if knocked_t > 0.0:
+		model.sit = move_toward(model.sit, 1.0, delta * 6.0)
+	elif model.sit > 0.0 and _sit_target <= 0.0:
+		model.sit = move_toward(model.sit, 0.0, delta * 1.4)
 	# Gun up when alert, low ready when relaxed.
 	var alert := state in [State.COMBAT, State.COVER, State.SEARCH, State.INVESTIGATE]
 	var want := _aim_pitch if alert else -0.55
@@ -369,7 +390,7 @@ func _target_points() -> Array[Vector3]:
 
 
 func _target_dead() -> bool:
-	return target == null or ("vitals" in target and target.vitals and target.vitals.dead)
+	return target == null or ("vitals" in target and target.vitals and (target.vitals.dead or target.vitals.down_t > 0.0))
 
 
 func _perceive(dt: float) -> void:
@@ -390,14 +411,15 @@ func _perceive(dt: float) -> void:
 		if "firearm" in target and target.firearm and "light_on" in target.firearm and target.firearm.light_on:
 			_target_lit += 0.8           # your weapon light gives you away
 	var seen := clampf(_target_lit, 0.0, 1.0)
-	var reach := VIEW_RANGE * lerpf(0.25, 1.0, seen)
+	var hide: float = target.hidden_mult(_target_lit) if target.has_method("hidden_mult") else 1.0     # dark clothes in the dark
+	var reach := VIEW_RANGE * lerpf(0.25, 1.0, seen) * hide
 	if dist < maxf(reach, 2.5) and (fwd.dot(to_t.normalized()) > cone or dist < 1.2):
 		for pt in _target_points():
 			if _clear(eye, pt):
 				can_see_target = true
 				break
 	if can_see_target:
-		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * float(EnemyRank.info(rank).notice)
+		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * hide * float(EnemyRank.info(rank).notice)
 		if "crouching" in target and target.crouching:
 			rate *= 0.6
 		if awareness > 0.3:
@@ -406,6 +428,10 @@ func _perceive(dt: float) -> void:
 		awareness = minf(1.0, awareness + rate * dt)
 		last_known = target.global_position
 		if awareness >= 1.0 and was < 1.0:
+			if target.has_method("spotted_by"):
+				target.spotted_by(self)
+			if rank == "thug" and "perks" in target and target.perks.reputation() and _rng.randf() < 0.4:
+				run_away()                  # they've heard about you
 			_react = _rng.randf_range(0.25, 0.6) * (1.6 - damage.steadiness() * 0.6) * float(EnemyRank.info(rank).react)
 	else:
 		# Footsteps.
@@ -415,9 +441,129 @@ func _perceive(dt: float) -> void:
 			hear = 8.0
 		elif speed > 1.0:
 			hear = 3.5 if not ("crouching" in target and target.crouching) else 1.2
+		if "perks" in target and target.perks.has("soft_soles"):
+			hear *= 0.5
 		if dist < hear:
 			_notice(target.global_position, 0.45)
-		awareness = move_toward(awareness, 0.0, dt * (0.05 if state == State.SEARCH else 0.12))
+		awareness = move_toward(awareness, 0.0, dt * (0.05 if state == State.SEARCH else 0.12) * (2.0 if _forgetful() else 1.0))
+		_look_for_bodies(dt)
+
+
+## Smoke Break: they give up on you twice as fast.
+func _forgetful() -> bool:
+	return target != null and "perks" in target and target.perks.has("smoke_break")
+
+
+## A dead friend in view: they go and look, and then they hunt for whoever did it. If it's
+## the work of someone nobody's seen (Urban Legend), everyone near loses their nerve.
+func _look_for_bodies(dt: float) -> void:
+	_body_t -= dt
+	if _body_t > 0.0 or state in [State.COMBAT, State.COVER]:
+		return
+	_body_t = 0.5
+	var eye := _eye_pos()
+	var fwd := -global_transform.basis.z
+	for n in get_tree().get_nodes_in_group("npc"):
+		var b := n as Npc
+		if b == null or not b.dead or _found.has(b):
+			continue
+		var at := b.model.centre_world() + Vector3(0, 0.15, 0)
+		var to := at - eye
+		if to.length() > 12.0 or fwd.dot(to.normalized()) < VIEW_COS_RELAXED or not _clear(eye, at):
+			continue
+		_found[b] = true
+		last_known = b.global_position
+		awareness = maxf(awareness, 0.6)
+		_lured = false
+		_set_state(State.INVESTIGATE)
+		if target != null and "perks" in target and target.perks.has("urban_legend") and not target.spotted:
+			for m in get_tree().get_nodes_in_group("enemy"):
+				if m is Enemy and not m.dead and m.global_position.distance_to(global_position) < 15.0:
+					m.panic()
+		return
+
+
+## Lost their nerve: they shoot worse from now on, and one in three makes a run for it.
+func panic() -> void:
+	if panicked or rank == "leader":
+		return
+	panicked = true
+	if _rng.randf() < 0.35:
+		run_away()
+
+
+## Drop everything and get as far from the player as the place allows.
+func run_away() -> void:
+	if dead or weapon == "" or fleeing_t > 0.0:
+		return
+	fleeing_t = 14.0
+	_flee_to = Vector3.INF
+	var from: Vector3 = target.global_position if target else global_position
+	var level := get_parent()
+	if level and "rooms" in level:
+		var best := 0.0
+		for r: Vector3 in level.rooms.values():
+			var d := r.distance_to(from) - r.distance_to(global_position) * 0.4
+			if d > best:
+				best = d
+				_flee_to = r
+	if _flee_to == Vector3.INF:
+		_flee_to = _flee_point(from)
+
+
+## Something clinked over there (Penny Toss): go and see.
+func lure(where: Vector3, reach: float) -> void:
+	if dead or held or can_see_target or state in [State.COMBAT, State.COVER] or global_position.distance_to(where) > reach:
+		return
+	last_known = where
+	awareness = maxf(awareness, 0.5)
+	_lured = true
+	_face(where)
+	if state == State.INVESTIGATE:
+		_go(where)
+	else:
+		_set_state(State.INVESTIGATE)
+
+
+## Flat on their back for a couple of seconds, no use to anyone.
+func knock_down(dir: Vector3) -> void:
+	if dead:
+		return
+	knocked_t = 2.5
+	stunned = maxf(stunned, 3.2)
+	awareness = 1.0
+	_flinch = 0.6
+	_stagger += global_transform.basis.inverse() * dir * 1.6
+	model.react("thorax", dir, 1.2)
+
+
+## Rooted to the spot (Dynamic Entry).
+func freeze_up(seconds: float) -> void:
+	frozen_t = maxf(frozen_t, seconds)
+	stunned = maxf(stunned, seconds)
+
+
+func prompt() -> String:
+	return "A: grab him" if not dead else super.prompt()
+
+
+func use(p: Player) -> void:
+	if dead:
+		super.use(p)
+	else:
+		p.moves.grab(self)
+
+
+## A new gun in their hands (the one the mission board said the leader carries).
+func rearm(id: String, rng: RandomNumberGenerator) -> void:
+	if WeaponDB.weapon(id).is_empty():
+		return
+	if gun and is_instance_valid(gun):
+		gun.queue_free()
+	if weapon_item:
+		model.equipment.disarm(weapon_item.def.weapon_slot)
+	weapon = "gun"
+	_arm_gun(rng, id)
 
 
 func _notice(where: Vector3, amount: float) -> void:
@@ -426,6 +572,13 @@ func _notice(where: Vector3, amount: float) -> void:
 	if state in [State.IDLE, State.PATROL]:
 		_set_state(State.SUSPICIOUS)
 	_face(where)
+
+
+## A small noise (a door): only close by, and only enough to turn round and wonder.
+func hear_noise(where: Vector3, reach: float) -> void:
+	if dead or can_see_target or state == State.COMBAT or global_position.distance_to(where) > reach:
+		return
+	_notice(where, 0.3)
 
 
 func _on_gunshot(origin: Vector3, shooter: RID, loudness := 1.0) -> void:
@@ -534,6 +687,8 @@ func _decide() -> void:
 				_set_state(State.COMBAT)
 			elif _arrived(last_known, 1.2) or _state_t > 15.0:
 				_set_state(State.SEARCH)
+				if _lured:
+					_search_points.clear()      # nothing there: a look round, and back to it
 		State.COMBAT:
 			if not can_see_target and _state_t > 0.5:
 				if awareness < 0.6:
@@ -546,7 +701,8 @@ func _decide() -> void:
 		State.SEARCH:
 			if awareness >= 1.0:
 				_set_state(State.COMBAT)
-			elif _search_points.is_empty() or _state_t > 30.0:
+			elif (_search_points.is_empty() and (not _lured or _state_t > 3.0)) or _state_t > (15.0 if _forgetful() else 30.0):
+				_lured = false
 				awareness = 0.3
 				_go(post)
 				_set_state(State.PATROL if patrol.size() > 0 else State.IDLE)
@@ -562,8 +718,10 @@ func _act(delta: float) -> void:
 	if _throwing >= 0.0:
 		_throw_step(delta)
 		return
-	if _dodge_active():
+	if _dodge_active() or frozen_t > 0.0:
 		return                           # running, not shooting
+	if fleeing_t > 0.0 and target and global_position.distance_to(target.global_position) > 3.0:
+		return                           # running for it: they only shoot if cornered
 	if state == State.COMBAT or state == State.COVER:
 		_maybe_throw()
 	if state != State.COMBAT and state != State.COVER:
@@ -623,6 +781,8 @@ func aim_error_deg() -> float:
 	if _burst == 0:
 		e *= 1.4
 	if _suppressed > 0.0:
+		e *= 1.6
+	if panicked:
 		e *= 1.6
 	return e
 
@@ -794,9 +954,14 @@ func _move(delta: float) -> void:
 		speed = RUN
 		if _arrived(_dodge_to, 0.6):
 			moving = false
-	elif _throwing >= 0.0:
+	elif _throwing >= 0.0 or frozen_t > 0.0:
 		st = -1
 		moving = false
+	elif fleeing_t > 0.0 and _flee_to != Vector3.INF:
+		st = -1
+		_go(_flee_to, 0.6)
+		speed = RUN
+		moving = not _arrived(_flee_to, 1.0)
 	match st:
 		State.IDLE, State.SUSPICIOUS:
 			moving = false
@@ -886,6 +1051,8 @@ func _sneaking() -> bool:
 func _wants_crouch() -> bool:
 	if downed() or dead:
 		return false
+	if fleeing_t > 0.0:
+		return _flee_to != Vector3.INF and _arrived(_flee_to, 1.0)      # cowering in the far corner
 	if state == State.COVER:
 		return _cover_point != Vector3.INF and _arrived(_cover_point, 0.8)
 	return _sneaking()
@@ -935,6 +1102,8 @@ func _open_doors(dir: Vector3) -> void:
 		n = n.get_parent()
 	if n and not (n as Door).is_open:
 		(n as Door).open_from(global_position)
+		(n as Door).opened_by = self
+		(n as Door)._play_swing(true, -3.0)
 
 
 func _face(p: Vector3) -> void:
@@ -1142,7 +1311,7 @@ func _throw_step(delta: float) -> void:
 	if was < 0.55 and _throwing >= 0.55:
 		var found := _find_grenade()
 		if not found.is_empty():
-			(found.grid as InvGrid).remove(found.item)
+			GrenadeHand.take_one(found)
 			var root := get_tree().current_scene if get_tree().current_scene else get_parent()
 			ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
 			throws += 1
@@ -1167,7 +1336,10 @@ func _play_swish() -> void:
 
 func die(impulse := Vector3.ZERO, at := Vector3.ZERO, bone := "") -> void:
 	super.die(impulse, at, bone)
+	held = false
 	_drop_weapon()
+	if is_inside_tree():
+		get_tree().call_group("player", "on_kill", self)
 
 
 ## The weapon falls out of their hand and lands on the floor nearby, where it can be picked up

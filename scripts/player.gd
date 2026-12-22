@@ -79,6 +79,10 @@ var _grenade_grip: Node3D
 var vitals: Vitals
 var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
 var stamina := Stamina.new()
+var perks: Perks = Perks.new()        ## XP, level and the perks they own (the character's; in test levels, 50 points to try them with).
+var moves: PerkMoves                  ## The perks you do: sliding, dashing, dragging, holding someone...
+var senses: PerkSenses                ## The perks that show you things.
+var spotted := false                  ## Someone has properly seen you here (Urban Legend).
 var hitboxes: Array[Hitbox] = []
 var model: CharacterModel:     ## Same as `character` (Melee and others look for `model`).
 	get:
@@ -96,6 +100,12 @@ var _climb := {}
 
 func _ready() -> void:
 	add_to_group("player")
+	moves = PerkMoves.new()
+	moves.player = self
+	add_child(moves)
+	senses = PerkSenses.new()
+	senses.player = self
+	add_child(senses)
 	cover = Cover.new(self)
 	vault = Vault.new(self)
 	_build()
@@ -123,15 +133,21 @@ func _build() -> void:
 	character.layers = PLAYER_MODEL_LAYER
 	character.pose_mode = CharacterModel.PoseMode.PISTOL
 	var profile: Profile = get_node("/root/Profiles").current if has_node("/root/Profiles") else null
+	(profile.perks if profile else perks).apply_items()      # before their gear is loaded
 	if profile:
 		# Playing a saved character: their looks and everything they own on them.
 		character.appearance = profile.appearance
 		character.apply_appearance()
 		SaveCodec.equipment_from(profile.equipment, character.equipment)
 		skills = profile.skills      # trained here, saved with the character
+		perks = profile.perks
 	else:
+		perks.sandbox = true
+		perks.xp = Perks.xp_for(Perks.MAX_LEVEL)     # test levels: every point there is, to try perks out
 		_test_kit()
+	_perk_gear()
 	hitboxes = Npc.build_hitboxes(character, self)
+	character.set_scars(perks.scars)
 
 	head = Node3D.new()
 	head.position.y = EYE_STAND
@@ -230,6 +246,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			velocity.y = JUMP_SPEED * clampf(vitals.speed_factor(), 0.6, 1.0)
 			skills.train("stamina", 1.5)
 			skills.train("agility", 1.0)
+	elif event.is_action_pressed("cover") and moves.try_dash():
+		pass            # Cover to Cover: straight to the next spot
 	elif cover.active and (event.is_action_pressed("cover") or event.is_action_pressed("crouch") or event.is_action_pressed("sprint")):
 		cover.leave()   # L1, B or sprint gets you out of cover
 	elif event.is_action_pressed("cover") and not vitals.dead and ladder == null and not vault.active:
@@ -247,14 +265,24 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_crouch(false)
 	elif event.is_action_pressed("swap_shoulder"):
 		shoulder = -shoulder
+	elif event.is_action_pressed("crouch") and moves.start_slide():
+		pass
 	elif event.is_action_pressed("crouch") and Settings.toggle_crouch:
 		_set_crouch(not crouching)
 	elif event.is_action_pressed("use_meds"):
 		_med_note(vitals.use_meds())
 	elif event.is_action_pressed("toggle_light"):
 		_light_hold = 0.0
+	elif event.is_action_pressed("interact") and moves.let_go():
+		pass            # out of your hands: the body, or the man in front of you
 	elif event.is_action_pressed("interact") and ladder == null and not vault.active:
 		var target := interact_target()
+		if moves.press_on(target):
+			return
+		if target == null and perks.has("mouse_hole") and _wall_spot().size() > 0:
+			_place_wall = _wall_spot()
+			_place_hold = 0.0
+			return
 		if target is Door and (not _find_c4().is_empty() or own_charge_on(target as Door) != null):
 			# With C4 on you (or yours on it) A at a door waits: a tap opens/closes it on
 			# release, a hold places a charge (or takes yours back).
@@ -267,8 +295,18 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- C4
 
 const PLACE_TIME := 0.8          ## Seconds holding A to stick a charge on (or take it off).
+
+
+## Your own time for that (Quick Stick: half).
+func place_time() -> float:
+	return perks.pick("quick_stick", PLACE_TIME * 0.5, PLACE_TIME)
+
+
 var _place_door: Door = null     ## The door A went down on (waiting to see: tap or hold).
 var _place_hold := 0.0
+var _place_wall := {}            ## The bit of wall A went down on (Mouse Hole).
+var _wall_hint := {}
+var _wall_hint_t := 0.0
 
 
 ## A C4 charge in your gear: {item, grid}, or {} if none.
@@ -301,7 +339,7 @@ func charge_prompt(door: Door) -> String:
 func _c4_prompt(door: Door) -> String:
 	var mine := own_charge_on(door)
 	if _place_door == door and _place_hold > 0.15:
-		return "%s C4... %d%%" % ["Taking back" if mine else "Placing", roundi(clampf(_place_hold / PLACE_TIME, 0.0, 1.0) * 100.0)]
+		return "%s C4... %d%%" % ["Taking back" if mine else "Placing", roundi(clampf(_place_hold / place_time(), 0.0, 1.0) * 100.0)]
 	if mine:
 		return "hold A: take C4 back" if mine.fuse <= 0.0 else "hold A: take C4 back (%d s!)" % ceili(mine.left)
 	var c4 := _find_c4()
@@ -310,7 +348,78 @@ func _c4_prompt(door: Door) -> String:
 	return ""
 
 
+## Mouse Hole: the bit of inside wall in front of you a charge could go through, if you've
+## C4 on you or a charge of yours on it ({} = no).
+func _wall_spot() -> Dictionary:
+	if not perks.has("mouse_hole") or vitals.dead or cover.active:
+		return {}
+	var mine := wall_charge()
+	if mine:
+		return {charge = mine}
+	if _find_c4().is_empty():
+		return {}
+	return WallHole.find(self)
+
+
+## Your charge on a wall, within reach.
+func wall_charge() -> BreachCharge:
+	for n in get_tree().get_nodes_in_group("breach_charge"):
+		var c := n as BreachCharge
+		if c and not c.gone and c.placed_by == self and not c.wall.is_empty() and c.global_position.distance_to(global_position + Vector3(0, 1.1, 0)) < 1.6:
+			return c
+	return null
+
+
+## The prompt for that ("" = nothing).
+func wall_prompt() -> String:
+	if not perks.has("mouse_hole"):
+		return ""
+	if not _place_wall.is_empty() and _place_hold > 0.15:
+		return "%s C4... %d%%" % ["Taking back" if _place_wall.has("charge") else "Placing", roundi(clampf(_place_hold / place_time(), 0.0, 1.0) * 100.0)]
+	_wall_hint_t -= get_process_delta_time()
+	if _wall_hint_t <= 0.0:
+		_wall_hint_t = 0.25
+		_wall_hint = _wall_spot()
+	if _wall_hint.is_empty():
+		return ""
+	return "hold A: take C4 back" if _wall_hint.has("charge") else "hold A: C4 on the wall"
+
+
+func _place_wall_tick(delta: float) -> void:
+	if _place_wall.is_empty():
+		return
+	if not can_act() or not Input.is_action_pressed("interact"):
+		_place_wall = {}
+		return
+	_place_hold += delta
+	if _place_hold < place_time():
+		return
+	var w := _place_wall
+	_place_wall = {}
+	_wall_hint_t = 0.0
+	if w.has("charge"):
+		take_charge_back(w.charge)
+		return
+	place_wall_charge(w)
+
+
+func place_wall_charge(w: Dictionary) -> BreachCharge:
+	var found := _find_c4()
+	if found.is_empty():
+		return null
+	var it: InvItem = found.item
+	(found.grid as InvGrid).remove(it)
+	var c := BreachCharge.place_on_wall(w, get_parent(), it, self)
+	_med_note("C4 set: %s" % BreachCharge.mode_text(int(it.get_meta("timer", 0))))
+	if c.fuse <= 0.0 and not c.trap:
+		if active_weapon != "detonator":
+			detonator.after = active_weapon
+		_set_weapon("detonator")
+	return c
+
+
 func _place_tick(delta: float) -> void:
+	_place_wall_tick(delta)
 	if _place_door == null:
 		return
 	if not is_instance_valid(_place_door) or _place_door.broken or not can_act():
@@ -318,7 +427,7 @@ func _place_tick(delta: float) -> void:
 		return
 	if Input.is_action_pressed("interact"):
 		_place_hold += delta
-		if _place_hold >= PLACE_TIME:
+		if _place_hold >= place_time():
 			var d := _place_door
 			_place_door = null
 			var mine := own_charge_on(d)
@@ -345,11 +454,22 @@ func place_charge(door: Door) -> BreachCharge:
 		character.equipment.store(it)
 		return null
 	_med_note("C4 set: %s" % BreachCharge.mode_text(int(it.get_meta("timer", 0))))
-	if c.fuse <= 0.0:
+	if c.fuse <= 0.0 and not c.trap:
 		if active_weapon != "detonator":
 			detonator.after = active_weapon
 		_set_weapon("detonator")
 	return c
+
+
+## A perk's just been bought or dropped: whatever shows on you straight away.
+func perks_changed() -> void:
+	_perk_gear()
+
+
+## The Secure Pouch.
+func _perk_gear() -> void:
+	if perks.has("secure_pouch") and character.equipment.pouch == null:
+		character.equipment.pouch = InvGrid.new(1, 2, "Secure pouch")
 
 
 ## Take your charge back off its door (into your gear; not if you've no room).
@@ -394,7 +514,7 @@ func _try_vault() -> bool:
 	if crouching:
 		_set_crouch(false)
 	sprinting = false
-	stamina.spend(Stamina.VAULT_COST)
+	stamina.spend(perks.pick("hurdler", 0.5, 1.0) * Stamina.VAULT_COST)
 	skills.train("stamina", 2.0)
 	skills.train("agility", 3.0)
 	vault.start(v, Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult())
@@ -405,7 +525,12 @@ func _try_vault() -> bool:
 ## What your load feels like: the weight over your Strength bonus (the slow-down and
 ## overweight limits go by this).
 func felt_weight() -> float:
-	return skills.felt_kg(carried_weight())
+	return skills.felt_kg(maxf(0.0, carried_weight() - free_kg())) * perks.pick("minimalist", 1.25, 1.0)
+
+
+## Weight that doesn't count (Pack Mule: 10 lb).
+func free_kg() -> float:
+	return perks.pick("pack_mule", 10.0 * Perks.POUND, 0.0)
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -432,7 +557,7 @@ func _on_weapon_changed(slot: String) -> void:
 
 ## Free to shoot/swing: not in a menu, not treating yourself, not dead.
 func can_act() -> bool:
-	if keyhole and keyhole.active:
+	if (keyhole and keyhole.active) or moves.busy() or (vitals and vitals.down_t > 0.0):
 		return false
 	return not ui_locked and vitals != null and vitals.using == "" and not vitals.dead and ladder == null and not (vault and vault.active)
 
@@ -441,15 +566,50 @@ func hitbox_rids() -> Array[RID]:
 	var out: Array[RID] = []
 	for hb in hitboxes:
 		out.append(hb.get_rid())
+	if moves and moves.shield and is_instance_valid(moves.shield):
+		for hb: Hitbox in moves.shield._hitboxes:       # you don't shoot the man you're holding
+			out.append(hb.get_rid())
 	return out
 
 
 ## Hit by a bullet or a blade (hitboxes on your body report here).
 func take_hit(info: Dictionary) -> void:
 	vitals.take_hit(info)
+	if info.get("result", "") == "plate" and perks.has("shake_it_off"):
+		return
 	# The hit jolts your view.
 	var k := clampf(info.damage / 25.0, 0.3, 1.5)
 	_turn(randf_range(-2.0, 2.0) * k, randf_range(1.0, 3.0) * k)
+
+
+## Flat on the floor for a few seconds (Not Today).
+func go_down() -> void:
+	sprinting = false
+	aiming = false
+	moves.let_go()
+	if cover.active:
+		cover.leave()
+	_set_crouch(true)
+	velocity = Vector3.ZERO
+	blast_shake = 1.2
+
+
+## An enemy died (Enemy.die).
+func on_kill(e: Node) -> void:
+	# Adrenaline Junkie, Loud and Proud: what this one's worth.
+	e.xp_mult = perks.pick("loud_and_proud", 1.25, 1.0) * (2.0 if perks.has("adrenaline_junkie") and vitals.badly_hurt() else 1.0)
+	moves.on_kill(e)
+
+
+## Someone's got a proper look at you.
+func spotted_by(_e: Node) -> void:
+	spotted = true
+
+
+## A door just broke (Fatal Funnel).
+func door_broke(d: Node3D) -> void:
+	if perks.has("fatal_funnel") and d.global_position.distance_to(global_position) < 12.0:
+		moves.funnel_t = 3.0
 
 
 ## Caught in a blast (Explosion): kpa = peak overpressure here, dir = away from it.
@@ -465,7 +625,7 @@ func take_blast(kpa: float, dir: Vector3) -> void:
 ## The shake and the ringing (also from blasts too far off to hurt: kpa can be small).
 func feel_blast(kpa: float) -> void:
 	blast_shake = maxf(blast_shake, clampf(kpa / 60.0, 0.15, 1.5))
-	var ring := clampf((kpa - 3.0) / 4.0, 0.0, 15.0)        # seconds: 16 kPa (3.5 m off a door charge) ~3 s, 60+ the full 15
+	var ring := perks.pick("foam_earplugs", 0.5, 1.0) * perks.pick("boom_stick", 2.0, 1.0) * clampf((kpa - 3.0) / 4.0, 0.0, 15.0)        # seconds: 16 kPa (3.5 m off a door charge) ~3 s, 60+ the full 15
 	if ring > ears_ringing:
 		ears_ringing = ring
 		ears_ringing_max = ring
@@ -580,6 +740,9 @@ func switch_weapon(to := "") -> void:
 			to = avail[(i + 1) % avail.size()]
 	elif to != "none" and not (to in avail):
 		return
+	# Quick Draw: the sidearm comes out even in the middle of the long gun's reload.
+	if to == "pistol" and active_weapon == "rifle" and firearm and firearm.reloading and perks.has("quick_draw"):
+		firearm.stop_reload()
 	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()) or (grenade and grenade.busy()):
 		return
 	_set_weapon(to)
@@ -619,6 +782,9 @@ func _set_weapon(to: String) -> void:
 ## Nearest thing you can use with A (container or mirror), within reach in front of you,
 ## on your floor.
 func interact_target() -> Node3D:
+	var special := moves.special_target()
+	if special:
+		return special
 	var eye := fp_camera.global_position
 	var look := -fp_camera.global_transform.basis.z
 	# What's right under the crosshair wins. A body can only be searched this way, so one
@@ -675,7 +841,7 @@ func _same_floor(node: Node3D) -> bool:
 
 
 func _move_input() -> Vector2:
-	if ui_locked or (keyhole and keyhole.active):
+	if ui_locked or (keyhole and keyhole.active) or (vitals and (vitals.down_t > 0.0 or vitals.using == "surgery")):
 		return Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
@@ -706,11 +872,12 @@ func touch_look(drag_deg: Vector2) -> void:
 # ---------------------------------------------------------------- per frame
 
 func _process(delta: float) -> void:
+	_night_eyes(delta)
 	# Right-stick look with a squared response curve for fine aiming.
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if look.length() > 0.0:
 		look = look.normalized() * pow(look.length(), 2.0)
-		var speed := look_speed_deg * look_scale()
+		var speed := look_speed_deg * look_scale() / Engine.time_scale      # (The Zone slows them, not your eye)
 		var inv := -1.0 if Settings.invert_look_y else 1.0
 		_turn(-look.x * speed * delta, -look.y * speed * delta * inv)
 
@@ -779,7 +946,7 @@ func _process(delta: float) -> void:
 			cover_hint = cover.probe() if free else {}
 			vault_hint = vault.probe() if free and Encumbrance.can_sprint(felt_weight()) and vitals.can_sprint() and stamina.can_exert() else {}
 	# Crouch: tap B to toggle, or hold it (Settings.toggle_crouch).
-	if not Settings.toggle_crouch and not cover.active:
+	if not Settings.toggle_crouch and not cover.active and moves.slide_t <= 0.0 and vitals.down_t <= 0.0:
 		var want := Input.is_action_pressed("crouch") and not ui_locked and not sprinting
 		if want != crouching:
 			_set_crouch(want)
@@ -840,6 +1007,8 @@ func _physics_process(delta: float) -> void:
 	if vault.active:
 		vault.step(delta)
 		return
+	if moves.step(delta):
+		return
 	var input := _move_input()
 	if ladder:
 		if cover.active:
@@ -868,7 +1037,7 @@ func _physics_process(delta: float) -> void:
 		speed = sprint_speed
 	elif aiming:
 		speed = walk_speed * 0.6
-	speed *= Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult()
+	speed *= Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult() * moves.speed_mult()
 	if vitals.using != "":
 		speed *= 0.5
 	if vitals.dead:
@@ -880,7 +1049,95 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
+	var before := velocity
 	move_and_slide()
+	if sprinting:
+		moves.tackle(before)
+		if perks.has("shoulder_check"):
+			_shoulder_check(before)
+
+
+const SHOULDER_COST := 20.0       ## Stamina to go through a door shoulder first.
+
+
+## Shoulder Check: sprint into a shut wood door and you go through it. Loud (heard about
+## 60 ft off), tiring, and it stings. Not at home or at the shops.
+func _shoulder_check(vel: Vector3) -> void:
+	var flat := Vector3(vel.x, 0.0, vel.z)
+	if flat.length() < walk_speed * 1.2:
+		return
+	var level := get_parent()
+	if level and (level.has_method("stash_grids") or level.has_method("save_shops")):
+		return
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var c: Object = hit.get_collider()
+		if c == null or not c.has_meta("door"):
+			continue
+		var door := c.get_meta("door") as Door
+		if door == null or door.broken or door.is_open or door.ballistic == "steel_door" or flat.normalized().dot(-hit.get_normal()) < 0.6:
+			continue
+		stamina.spend(SHOULDER_COST)
+		door.break_apart(flat, 1.6)
+		velocity = Vector3(vel.x * 0.6, velocity.y, vel.z * 0.6)
+		blast_shake = maxf(blast_shake, 0.35)
+		vitals.pain = clampf(vitals.pain + 0.12, 0.0, 1.0)
+		Ballistics.gunshot.emit(global_position + Vector3(0, 1.2, 0), get_rid(), 0.4)
+		return
+
+
+var _dark_t := 0.0
+var _dark := 0.0                  ## 0 lit .. 1 in the dark (Night Eyes, smoothed).
+var _dark_goal := 0.0
+var _env: Environment
+var _env_base := 0.0
+var _env_exposure := 1.0
+var _glare := 0.0
+var _glare_goal := 0.0
+
+
+## Night Eyes: when you're standing somewhere dark, the ambient light comes up (your eyes
+## getting used to it), and goes back down in the light.
+func _night_eyes(delta: float) -> void:
+	var owl := perks.has("night_owl")
+	if not owl and not perks.has("night_eyes"):
+		if _env:                         # (a quirk just dropped: eyes back to normal)
+			_env.ambient_light_energy = _env_base
+			_env.tonemap_exposure = _env_exposure
+			_env = null
+		return
+	_dark_t -= delta
+	if _dark_t <= 0.0:
+		_dark_t = 0.25
+		if _env == null:
+			_env = get_world_3d().environment
+			_env_base = _env.ambient_light_energy if _env else 0.0
+			_env_exposure = _env.tonemap_exposure if _env else 1.0
+		var lit := LightFixture.level_at(self, global_position + Vector3(0, 1.4, 0))
+		_dark_goal = 1.0 - smoothstep(0.15, 0.55, lit)
+		_glare_goal = smoothstep(0.6, 1.0, lit) if owl else 0.0
+	_dark = move_toward(_dark, _dark_goal, delta * 0.8)
+	if _env:
+		_env.ambient_light_energy = _env_base + (0.7 if owl else 0.45) * _dark
+		if owl:                          # Night Owl: anywhere bright is washed out
+			_glare = move_toward(_glare, _glare_goal, delta * 0.6)
+			_env.tonemap_exposure = _env_exposure * (1.0 + 1.6 * _glare)
+
+
+
+## Dressed for It: how far off enemies can make you out, by the light on you (1 = as usual).
+func hidden_mult(lit: float) -> float:
+	return 0.7 if lit < 0.5 and perks.has("dressed_for_it") and dark_clothes() else 1.0
+
+
+## Dark on top (the jacket, or the shirt without one) and dark trousers.
+func dark_clothes() -> bool:
+	var eq := character.equipment
+	var top: GearInstance = eq.get_slot("torso_outer") if eq.get_slot("torso_outer") else eq.get_slot("torso_inner")
+	var legs: GearInstance = eq.get_slot("legs")
+	if top == null or legs == null:
+		return false
+	return top.color().get_luminance() < 0.28 and legs.color().get_luminance() < 0.28
 
 
 ## Your bullets hitting someone (or a target) train Marksmanship; a shotgun's
@@ -888,14 +1145,18 @@ func _physics_process(delta: float) -> void:
 func _on_impact(info: Dictionary) -> void:
 	if info.get("shooter") == get_rid() and String(info.get("zone", "")) != "" and not vitals.dead:
 		skills.train("marksmanship", 2.0 / maxf(1.0, float((info.ammo as AmmoType).pellets)))
+		if firearm and firearm.revolver:
+			firearm._rv_hits[info.get("bullet", 0)] = true          # Six for Six
 
 
 ## Stamina and training from moving about.
 func _exert(delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).length()
 	var running := sprinting and flat > walk_speed * 1.05
-	stamina.max_value = skills.stamina_max()
+	stamina.max_value = skills.stamina_max() * (1.0 + 0.01 * perks.scars)
+	stamina.winded_until = perks.pick("catch_your_breath", 0.5, 1.0) * Stamina.WINDED_UNTIL
 	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult())
+	moves.second_wind()
 	if vitals.dead or flat < 0.5:
 		return
 	skills.train("agility", (1.0 if running else 0.35) * delta)
@@ -921,11 +1182,13 @@ func _climb_step(input: Vector2, delta: float) -> void:
 	var dir := 0.0
 	if absf(input.y) > 0.3:
 		dir = -signf(input.y)
-	if vitals.dead or not ladder.step(self, _climb, dir, delta):
+	# Fireman: half as fast again going up, and sliding down.
+	var pace := (1.5 if dir > 0.0 else 3.0) if perks.has("fireman") else 1.0
+	if vitals.dead or not ladder.step(self, _climb, dir, delta, pace):
 		ladder = null
 		_climb = {}
 		velocity = Vector3.ZERO
-	character.climb_rate = dir * Ladder.CLIMB_SPEED if _climb.get("phase", "") == "rungs" else 0.0
+	character.climb_rate = dir * Ladder.CLIMB_SPEED * pace if _climb.get("phase", "") == "rungs" else 0.0
 
 
 # ---------------------------------------------------------------- state

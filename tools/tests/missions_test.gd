@@ -14,6 +14,8 @@ var p: Profile
 var state := "start"
 var wait := 0
 var n_enemies := 0
+var kill_xp := 0
+var xp0 := 0
 
 
 func check(cond: bool, what: String) -> void:
@@ -97,6 +99,12 @@ func _process(_d: float) -> bool:
 				lv.player.character.equipment.get_slot("legs").grids[1].place(InvItem.create("painkillers"), Vector2i.ZERO)
 				P.store_player(lv.player)
 				check(_equipment(P.load_profile(p.id)).get_slot("legs").grids[1].item_at(Vector2i.ZERO) == null, "nothing is saved mid-mission")
+				# One goes to a headshot; it's worth half again.
+				var P2 = root.get_node("/root/Profiles")
+				for e in lv.enemies:
+					kill_xp += P2.kill_xp(e)
+				lv.enemies[0].killed_zone = "head"
+				kill_xp += P2.kill_xp(lv.enemies[0]) - roundi(float(P2.RANK_XP[lv.enemies[0].rank]))
 				for e in lv.enemies:
 					e.die()
 				wait = f + 10
@@ -116,16 +124,36 @@ func _process(_d: float) -> bool:
 				var saved: Profile = P.load_profile(p.id)
 				check(saved.stats.extracts == 1 and saved.stats.kills == n_enemies, "record: 1 extraction, %d kills" % n_enemies)
 				check(saved.money == 400 + n_enemies * P.PER_KILL, "paid $%d" % saved.money)
+				# Painkillers are the only loot: a tenth of their worth.
+				var loot: int = roundi(ItemDB.get_def("painkillers").value * 0.1)
+				check(saved.perks.xp == kill_xp + 200 + 100 + loot, "XP: kills %d + cleared 200 + out 100 + loot %d = %d" % [kill_xp, loot, saved.perks.xp])
+				check(saved.perks.level() >= 1 and saved.perks.points_left() == saved.perks.level(), "level %d, and a point for each" % saved.perks.level())
 				check(saved.in_mission.is_empty(), "back home: not out any more")
 				check(_equipment(saved).get_slot("legs").grids[1].item_at(Vector2i.ZERO) != null, "the painkillers you found came home with you")
 				check(saved.offers.size() == 3 and saved.offers.all(func(o): return o.seed != 1234), "a new set of jobs")
 				var note = lv.find_child("Notice", true, false)
-				check(note != null and note.text.contains("Extracted"), "home: '%s'" % (note.text.replace("\n", " ") if note else ""))
+				check(note != null and note.text.contains("Extracted") and note.text.contains("XP:") and note.text.contains("LEVEL"), "home: '%s'" % (note.text.replace("\n", " ") if note else ""))
+				# Spend a point at the laptop on the Rainy Day Kit.
+				lv.laptop_screen.open(lv.player)
+				var pb: Button = lv.laptop_screen.find_child("Perks", true, false)
+				check(pb != null and pb.text.contains("point"), "the laptop has the perks: '%s'" % (pb.text if pb else ""))
+				pb.pressed.emit()
+				var pg = lv.laptop_screen.perk_page
+				pg.show_tree("scavenger")
+				pg.buttons.rainy_day_kit.pressed.emit()
+				pg.buttons.rainy_day_kit.pressed.emit()
+				check(P.load_profile(p.id).perks.owned == ["rainy_day_kit"], "a perk bought is saved at once")
+				pg.close()
+				check(lv.laptop_screen._panel.visible and lv.laptop_screen.is_open(), "and back to the laptop")
+				lv.laptop_screen.close()
 				_launch({type = "suburban_house", seed = 4321, reward = 400})
 				state = "mission2"
 		"mission2":
 			if _ready_scene("suburban_house.gd"):
 				var lv = _scene()
+				xp0 = p.perks.xp
+				lv.enemies[0].die()
+				kill_xp = root.get_node("/root/Profiles").kill_xp(lv.enemies[0])
 				lv.player.vitals._die("test")
 				wait = f + 5
 				state = "dead2"
@@ -135,8 +163,10 @@ func _process(_d: float) -> bool:
 				var saved: Profile = P.load_profile(p.id)
 				var eq := _equipment(saved)
 				check(saved.stats.deaths == 1 and saved.in_mission.is_empty(), "the death is saved the moment it happens")
-				check(eq.weapons.is_empty() and eq.worn.has("torso_inner") and eq.get_slot("legs").grids[1].item_at(Vector2i.ZERO) == null,
+				check(eq.get_weapon("primary") == null and eq.get_weapon("melee") == null and eq.worn.has("torso_inner") and eq.get_slot("legs").grids[1].item_at(Vector2i.ZERO) == null,
 					"standard character: weapons and loot gone, plain clothes left")
+				check(eq.get_weapon("sidearm") != null and eq.get_weapon("sidearm").wpn_mag.mag_count == 7, "but the Rainy Day Kit's 1911 is waiting")
+				check(saved.perks.xp == xp0 + kill_xp and saved.perks.has("rainy_day_kit"), "the kill's XP counts (+%d), and perks survive" % kill_xp)
 				check(lv._hud._death.text.contains("Everything you carried is lost"), "death screen says so")
 				var ev := InputEventAction.new()
 				ev.action = "interact"
@@ -146,7 +176,7 @@ func _process(_d: float) -> bool:
 		"home3":
 			if _ready_scene("stash_house.gd"):
 				var lv = _scene()
-				check(lv.player.character.equipment.weapons.is_empty(), "home in plain clothes, unarmed")
+				check(lv.player.character.equipment.weapons.size() == 1 and lv.player.available_weapons() == ["pistol"], "home in plain clothes with just the 1911")
 				var note = lv.find_child("Notice", true, false)
 				check(note != null and note.text.contains("killed"), "home: '%s'" % (note.text.replace("\n", " ") if note else ""))
 				# Ironman

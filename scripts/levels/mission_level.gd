@@ -76,6 +76,8 @@ func _ready() -> void:
 		await _safe_start()
 	if spawn_enemies:
 		_place_caches()
+		if is_instance_valid(player):
+			_perk_extras(pr if on_mission else null)
 	if on_mission and is_instance_valid(player):
 		# Where you came in is where you leave from.
 		extract_point = ExtractPoint.new()
@@ -186,6 +188,173 @@ func _spawn_enemies() -> void:
 
 
 var caches: Array[LootContainer] = []     ## Supply caches the hostiles are sitting on.
+var breaker: BreakerPanel          ## Fuse Box.
+var jackpot: LootContainer         ## Jackpot.
+var truck_bed: TruckBed            ## Truck Bed.
+var reinforced := false            ## Double Down: the second wave's been called.
+
+
+## What the player's perks put in the building.
+func _perk_extras(pr: Node) -> void:
+	var pk: Perks = player.perks
+	var rng := RandomNumberGenerator.new()
+	rng.seed = layout_seed * 104729 + 7
+	if pk.has("headhunter"):
+		for e in enemies:
+			if is_instance_valid(e) and e.rank == "leader":
+				e.model.equipment.store(InvItem.create("cash"))
+				var good := ["supp_45", "supp_556", "supp_762", "prism_4x", "scope_mildot", "holo", "rds_micro"]
+				e.model.equipment.store(InvItem.create(good[rng.randi() % good.size()]))
+	if pk.has("jackpot"):
+		_place_jackpot(rng)
+	if pk.has("fuse_box"):
+		_place_breaker(rng)
+	if pk.has("truck_bed"):
+		truck_bed = TruckBed.new()
+		add_child(truck_bed)
+		truck_bed.park_near(player, pr)
+
+
+## The one crate worth coming for, in a room of its own.
+func _place_jackpot(rng: RandomNumberGenerator) -> void:
+	var spots: Array = rooms.values()
+	if spots.is_empty():
+		return
+	# Clear of the furniture, with room to stand in front of it.
+	var at := Vector3.INF
+	var yaw := 0.0
+	for k in 40:
+		at = spots[rng.randi() % spots.size()] + Vector3(rng.randf_range(-0.9, 0.9), 0.0, rng.randf_range(-0.9, 0.9)) * minf(1.0, k / 12.0)
+		yaw = rng.randf() * TAU
+		if _clear_box(Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, 0.3, 0)), Vector3(1.0, 0.36, 0.55)) \
+				and _clear_box(Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * Vector3(0, 0.8, 0.55)), Vector3(0.5, 1.3, 0.5)):
+			break
+	jackpot = LootContainer.new("Weapons crate", 10, 6)
+	jackpot.name = "Jackpot"
+	add_child(jackpot)
+	jackpot.global_position = at
+	jackpot.rotation.y = yaw
+	for p: Array in [[Vector3(0.9, 0.34, 0.45), 0.17, Color(0.16, 0.2, 0.28)], [Vector3(0.92, 0.05, 0.47), 0.36, Color(0.12, 0.14, 0.19)], [Vector3(0.1, 0.1, 0.02), 0.28, Color(0.75, 0.6, 0.25)]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[0]
+		mi.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = p[2]
+		m.roughness = 0.6
+		mi.material_override = m
+		mi.position = Vector3(0, p[1], 0.235 if (p[0] as Vector3).z < 0.1 else 0.0)
+		jackpot.add_child(mi)
+	if rng.randf() < 0.35:
+		jackpot.add(Armor.plate("plate_iv"))
+		jackpot.add(Armor.plate("plate_iv"))
+		jackpot.add(InvItem.create("ifak"))
+		return
+	var ammo := func(cal: String) -> AmmoType:
+		var l := AmmoDB.all_for(cal)
+		return l[rng.randi() % l.size()]
+	var gun: InvItem
+	var mag := ""
+	match rng.randi() % 4:
+		0:
+			gun = InvItem.m14(ammo.call(".308 Win"))
+			mag = "mag_m14"
+		1:
+			gun = InvItem.aug(ammo.call("5.56 NATO"))
+			mag = "mag_aug"
+		2:
+			gun = InvItem.rifle(ammo.call("5.56 NATO"))
+			mag = "mag_stanag"
+			gun.mods.upper_rail = InvItem.create(["prism_4x", "holo"][rng.randi() % 2])
+			gun.mods.muzzle = InvItem.create("supp_556")
+		3:
+			gun = InvItem.benelli(ammo.call("12 gauge"))
+	jackpot.add(gun)
+	var load: AmmoType = gun.wpn_chamber
+	for i in 2:
+		if mag != "":
+			jackpot.add(InvItem.magazine(load, 99, mag))
+		else:
+			jackpot.add(InvItem.rounds(load.id, 20))
+
+
+## Nothing solid in a box?
+func _clear_box(xf: Transform3D, size: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	q.shape = b
+	q.collision_mask = 1 | 2 | 32
+	q.transform = xf
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## A breaker panel on a flat bit of wall in one of the rooms.
+func _place_breaker(rng: RandomNumberGenerator) -> void:
+	var space := get_world_3d().direct_space_state
+	var spots: Array = rooms.values()
+	for k in 60:
+		if spots.is_empty():
+			return
+		var from: Vector3 = spots[rng.randi() % spots.size()] + Vector3(0, 1.45, 0)
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, (rng.randi() % 4) * PI / 2.0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 9.0, 1))
+		if hit.is_empty() or (hit.normal as Vector3).dot(-dir) < 0.99 or not String((hit.collider as Object).get_meta("material", "")) in WallHole.KINDS:
+			continue
+		var side := dir.cross(Vector3.UP)
+		var flat := true
+		for o: Vector2 in [Vector2(-0.3, -0.4), Vector2(0.3, -0.4), Vector2(-0.3, 0.4), Vector2(0.3, 0.4), Vector2(0.0, -1.0)]:
+			var q := from + side * o.x + Vector3.UP * o.y
+			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + dir * 9.5, 1))
+			if h.is_empty() or absf(((h.position as Vector3) - (hit.position as Vector3)).dot(dir)) > 0.02:
+				flat = false
+		var stand := (hit.position as Vector3) - dir * 0.55
+		if not flat or not _clear_box(Transform3D(Basis(), Vector3(stand.x, from.y - 0.6, stand.z)), Vector3(0.5, 1.3, 0.5)):
+			continue
+		breaker = BreakerPanel.new()
+		breaker.level = self
+		add_child(breaker)
+		breaker.global_position = hit.position
+		breaker.rotation.y = atan2(-dir.x, -dir.z)
+		return
+
+
+## The main's off: every light in the place.
+func kill_lights() -> void:
+	for f: LightFixture in find_children("*", "LightFixture", true, false):
+		f.power_off()
+	for l: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+		if l.is_in_group(Settings.LOD_GROUP) and is_indoor_point(l.global_position):
+			l.visible = false
+	for e in enemies:
+		if is_instance_valid(e) and not e.dead and e.state in [Enemy.State.IDLE, Enemy.State.PATROL]:
+			e._set_state(Enemy.State.SUSPICIOUS)
+
+
+## Double Down: more of them, coming for you, for double the money.
+func reinforce() -> int:
+	if reinforced or not _cleared:
+		return 0
+	reinforced = true
+	_cleared = false
+	var pr := get_node_or_null("/root/Profiles")
+	if pr and pr.on_mission():
+		pr.mission.double = true
+	var spots: Array = rooms.values()
+	spots.sort_custom(func(a: Vector3, b: Vector3): return a.distance_to(player.global_position) > b.distance_to(player.global_position))
+	var n := clampi(ceili(enemies.size() * 0.6), 3, 10)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = layout_seed * 31 + 5
+	for i in n:
+		var at: Vector3 = spots[i % maxi(1, spots.size())] if not spots.is_empty() else player.global_position + Vector3(12, 0, 0)
+		at += Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5)) * float(i / maxi(1, spots.size()))
+		var e := add_enemy(at, player.global_position, "gun", "pusher", [], rng)
+		e.target = player
+		e.awareness = 0.7
+		e.last_known = player.global_position
+		e._set_state(Enemy.State.INVESTIGATE)
+	clear_text = "CLEAR - that's everyone. Get out"
+	return n
 
 ## One or two supply caches (a hard case on the floor) where some of the hostiles
 ## start: a long gun now and then, gun parts, ammunition, a med kit. Same layout,
@@ -263,6 +432,14 @@ func hostiles_left() -> int:
 	return left
 
 
+var _xp_shown := {}                  ## Hostiles whose XP has been shown.
+
+
+func _on_mission() -> bool:
+	var pr := get_node_or_null("/root/Profiles")
+	return pr != null and pr.on_mission()
+
+
 func _process(delta: float) -> void:
 	if _hud == null:
 		return
@@ -273,6 +450,11 @@ func _process(delta: float) -> void:
 	for e in enemies:
 		if is_instance_valid(e) and not e.dead and not e.incapacitated():
 			left += 1
+		elif is_instance_valid(e) and e.dead and not _xp_shown.has(e):
+			_xp_shown[e] = true
+			if _on_mission():
+				var head: bool = e.killed_zone == "head"
+				_hud.show_xp("+%d XP   %s%s" % [get_node("/root/Profiles").kill_xp(e), String(EnemyRank.info(e.rank).name), "   headshot" if head else ""])
 	if not _cleared:
 		_clock += delta
 	if left == 0 and not _cleared:
@@ -349,3 +531,7 @@ func _crown_leaders() -> void:
 	for i in mini(leaders, pool.size()):
 		var e: Enemy = pool.pop_at(lrng.randi() % pool.size())
 		e.promote("leader", lrng)
+		# The gun the mission board said (Case the Joint shows it there).
+		var pr := get_node_or_null("/root/Profiles")
+		if i == 0 and pr and pr.on_mission() and String(pr.mission.get("leader_gun", "")) != "":
+			e.rearm(String(pr.mission.leader_gun), lrng)

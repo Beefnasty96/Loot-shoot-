@@ -91,6 +91,26 @@ func shoot_out() -> void:
 		_flicker(l, target, alive == 0)
 
 
+## The power's gone (the breaker): dark, without the sparks.
+func power_off() -> void:
+	if dead:
+		return
+	dead = true
+	if _dark == null:
+		_dark = StandardMaterial3D.new()
+		_dark.albedo_color = Color(0.22, 0.23, 0.24)
+		_dark.roughness = 0.4
+	lamp.material_override = _dark
+	if mm and mm_index >= 0:
+		var xf := mm.get_instance_transform(mm_index)
+		mm.set_instance_transform(mm_index, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), xf.origin))
+		lamp.visible = true
+	for l in lights:
+		if is_instance_valid(l):
+			l.set_meta("alive", 0)
+			l.visible = false
+
+
 ## A couple of stutters, then settle at the new level (or out).
 func _flicker(l: Light3D, target: float, off: bool) -> void:
 	if not is_inside_tree():

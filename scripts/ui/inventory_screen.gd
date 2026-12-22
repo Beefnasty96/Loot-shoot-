@@ -55,6 +55,7 @@ var _press_target := -1
 var _message := ""
 var _message_time := 0.0
 var _repeat := {}
+var _busy_text := "Working on the gun..."
 var _icons := {}
 var _font: Font
 
@@ -94,6 +95,8 @@ func close() -> void:
 		_flash("No room to put that back. Find it a spot first.")
 		return
 	visible = false
+	if container:
+		container.closed_up()
 	if source == null:
 		_sync_ground()
 	container = null
@@ -173,7 +176,7 @@ func _layout() -> void:
 		_layout_mod_panel()
 	elif _shop():
 		_label("%s   -   you have $%d" % [container.title.to_upper(), _shop().money()], Vector2(COL_LOOT, TOP - 34), 26, Color(0.55, 0.9, 0.5))
-		_label("Take it to buy (price on the tag). Put yours in to sell: they pay %d%% of what it's worth." % roundi(ShopCounter.SELL_RATE * 100.0),
+		_label("Take it to buy (price on the tag). Put yours in to sell: they pay %d%% of what it's worth." % roundi(ShopCounter.sell_rate() * 100.0),
 			Vector2(COL_LOOT, TOP - 8), 14, Color(0.6, 0.62, 0.57))
 		_add_grid(container.grid, Vector2(COL_LOOT, TOP + 8), "")
 	elif container:
@@ -285,6 +288,12 @@ func _layout_storage(eq: Equipment, x0: float, x1: float, y0: float) -> float:
 			x += w + 12
 			row_h = maxf(row_h, h + 16)
 		y += row_h + 26
+	if eq.pouch:
+		any = true
+		_label("SECURE POUCH", Vector2(x0, y), 18, Color(0.8, 0.82, 0.75))
+		_label("kept if you die", Vector2(x0 + eq.pouch.size.x * CELL + 14, y + 40), 14, Color(0.6, 0.62, 0.57))
+		_add_grid(eq.pouch, Vector2(x0, y + 24), "")
+		y += 24 + eq.pouch.size.y * CELL + 26
 	return y if any else -1.0
 
 
@@ -326,12 +335,13 @@ func _draw() -> void:
 	var status := Encumbrance.status(player.felt_weight())
 	var col := Color(0.85, 0.9, 0.8) if status == "" else (Color(1, 0.8, 0.3) if status == "HEAVY" else Color(1, 0.35, 0.3))
 	var str_k: float = player.skills.bonus("strength")     # your Strength raises both limits
+	var mule: float = player.free_kg()                      # and so does Pack Mule
 	var head := "INVENTORY      Load %s / %s comfortable, %s max   %s   Storage %d squares" % [
-		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG * str_k), Units.pounds(Encumbrance.OVERWEIGHT_KG * str_k), status, _equipment().storage_cells()]
+		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG * str_k + mule), Units.pounds(Encumbrance.OVERWEIGHT_KG * str_k + mule), status, _equipment().storage_cells()]
 	draw_string(_font, Vector2(COL_EQUIP, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
 	if at_bench:
 		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "WORKBENCH: any gun part can come off or go on here", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.9, 1.0))
-	elif _rules_on():
+	elif _rules_on() and not _bench_here():
 		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "Field: optics, sights, lights and suppressors only (barrels, stocks, handguards... at a workbench)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.62, 0.57))
 	for l in _labels:
 		draw_string(_font, l.pos, l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.size, l.color)
@@ -374,7 +384,7 @@ func _draw() -> void:
 			var r := Rect2(o + Vector2(e.pos) * CELL, Vector2(it.footprint()) * CELL)
 			_draw_item_in(it, r, false)
 			if tags:          # the shop's price tag
-				var txt := "$%d" % _shop().buy_price(it)
+				var txt := ("FOR YOU  $%d" if it.get_meta("held", false) else "$%d") % _shop().buy_price(it)
 				var w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8
 				var tr := Rect2(r.end - Vector2(w + 2, 20), Vector2(w, 18))
 				draw_rect(tr, Color(0.95, 0.88, 0.45, 0.92))
@@ -465,8 +475,10 @@ func _process(delta: float) -> void:
 		_message_time -= delta
 	if busy > 0.0:
 		busy = maxf(0.0, busy - delta)
-		_message = "Working on the gun... %.1f s" % busy if busy > 0.0 else "Done."
+		_message = "%s %.1f s" % [_busy_text, busy] if busy > 0.0 else "Done."
 		_message_time = 1.0
+		if busy <= 0.0:
+			_busy_text = "Working on the gun..."
 	# Held-direction repeat for the cursor.
 	for dir_action in ["ui_left", "ui_right", "ui_up", "ui_down"]:
 		if Input.is_action_pressed(dir_action):
@@ -540,9 +552,11 @@ func _input(event: InputEvent) -> void:
 			elif it and it.def.is_firearm():
 				_mod_gun = it
 				_relayout()
+			elif it and it.def.is_plate() and player.perks.has("plate_doctor"):
+				_fix_plate(it)
 			elif it and it.def.id == "c4_charge":
 				# Y on a C4 charge: its setting - clacker, or a 5 / 10 / 20 s timer.
-				var ts: Array = BreachCharge.TIMERS
+				var ts: Array = BreachCharge.settings(player.perks)
 				var i := ts.find(int(it.get_meta("timer", 0)))
 				it.set_meta("timer", ts[(i + 1) % ts.size()])
 				_flash("C4 set to %s." % BreachCharge.mode_text(int(it.get_meta("timer", 0))))
@@ -664,7 +678,49 @@ func _rules_on() -> bool:
 ## May you take this part on or off here? (Anything at a workbench; rail parts,
 ## suppressors and magazines anywhere.)
 func _can_work_on(part: InvItem) -> bool:
-	return part == null or not _rules_on() or at_bench or WeaponDB.field_swappable(part)
+	return part == null or not _rules_on() or _bench_here() or WeaponDB.field_swappable(part)
+
+
+## At a workbench, or as good as (Field Armorer).
+func _bench_here() -> bool:
+	return at_bench or player.perks.has("field_armorer")
+
+
+## Why a quirk won't have this on your gun or on you ("" = it's fine).
+func _quirk_refuses(it: InvItem) -> String:
+	if it == null:
+		return ""
+	var pk := player.perks
+	if it.def.is_part():
+		var p := WeaponDB.part(it.def.part_id)
+		if pk.has("cowboy") and (p.get("type", "") == "optic" or p.get("optic", false)):
+			return "A cowboy doesn't need an optic."
+		if pk.has("loud_and_proud") and float(p.get("loudness", 1.0)) < 1.0:
+			return "Loud and proud: no suppressors."
+	if it.gear and pk.has("sunday_best") and load("res://scripts/save/profiles.gd").is_carrier(it.gear):
+		return "Not over a suit like yours (Sunday Best): no plate carriers."
+	return ""
+
+
+## Plate Doctor: a new face on a worn plate, for a quarter of what the damage is worth.
+func _fix_plate(it: InvItem) -> void:
+	if not _bench_here():
+		_flash("Plates get fixed at a workbench.")
+		return
+	if it.condition >= 0.999:
+		_flash("Nothing wrong with this one.")
+		return
+	var price := maxi(5, roundi(float(it.def.value) * 0.25 * (1.0 - it.condition)))
+	var pr := get_node_or_null("/root/Profiles")
+	if pr and pr.current:
+		if int(pr.current.money) < price:
+			_flash("The materials cost $%d. You have $%d." % [price, pr.current.money])
+			return
+		pr.current.money -= price
+	it.condition = 1.0
+	busy = 3.0
+	_busy_text = "Fixing the plate ($%d)..." % price
+	_changed()
 
 
 func _bench_note(part: InvItem) -> void:
@@ -675,7 +731,7 @@ func _bench_note(part: InvItem) -> void:
 func _did_work(part: InvItem) -> void:
 	var pr := get_node_or_null("/root/Profiles")
 	if part and not part.def.is_mag() and not at_bench and pr and pr.on_mission():
-		busy = FIELD_SWAP_TIME
+		busy = player.perks.pick("fast_hands", FIELD_SWAP_TIME * 0.5, FIELD_SWAP_TIME)
 
 
 ## Can `it` go in slot-type target `t`?
@@ -686,7 +742,7 @@ func _fits_slot(t: Dictionary, it: InvItem) -> bool:
 		"wslot":
 			return it.def.is_weapon() and it.def.weapon_slot == t.slot
 		"mod":
-			return WeaponDB.accepts(t.owner, t.slot, it) and it != t.gun and _can_work_on(it) and _can_work_on(t.owner.mods.get(t.slot))
+			return WeaponDB.accepts(t.owner, t.slot, it) and it != t.gun and _quirk_refuses(it) == "" and _can_work_on(it) and _can_work_on(t.owner.mods.get(t.slot))
 	return false
 
 
@@ -730,6 +786,8 @@ func _grid_holding(it: InvItem) -> InvGrid:
 
 ## First slot anywhere in the gun's tree that takes `part` (empty ones first; a magazine swaps).
 func _slot_for(gun: InvItem, part: InvItem) -> Dictionary:
+	if _quirk_refuses(part) != "":
+		return {}
 	var owners: Array = [gun]
 	for e: Dictionary in WeaponDB.walk(gun):
 		owners.append(e.item)
@@ -758,7 +816,7 @@ func _slot_for_any(gun: InvItem, part: InvItem) -> bool:
 
 ## It fits, but only by taking off something that needs a workbench.
 func _needs_bench_to_swap(gun: InvItem, part: InvItem) -> bool:
-	return _rules_on() and not at_bench and _slot_for_any(gun, part)
+	return _rules_on() and not _bench_here() and _slot_for_any(gun, part)
 
 
 ## A gun's parts changed: rebuild the model if it's one of the guns you carry.
@@ -841,7 +899,9 @@ func _drop_any() -> void:
 		var w := (t.eq as Equipment).get_weapon(t.slot)
 		var where := _slot_for(w, _held) if w else {}
 		if where.is_empty():
-			if w and _needs_bench_to_swap(w, _held):
+			if w and _quirk_refuses(_held) != "":
+				_flash(_quirk_refuses(_held))
+			elif w and _needs_bench_to_swap(w, _held):
 				_bench_note(_held)
 			else:
 				_flash("That doesn't fit this weapon.")
@@ -856,7 +916,9 @@ func _drop_any() -> void:
 		return
 	if t.kind == "wslot" or t.kind == "mod":
 		if not _fits_slot(t, _held):
-			if t.kind == "mod" and WeaponDB.accepts(t.owner, t.slot, _held):
+			if _quirk_refuses(_held) != "":
+				_flash(_quirk_refuses(_held))
+			elif t.kind == "mod" and WeaponDB.accepts(t.owner, t.slot, _held):
 				_bench_note(_held if not _can_work_on(_held) else t.owner.mods.get(t.slot))
 			else:
 				_flash("That doesn't go there.")
@@ -881,6 +943,9 @@ func _drop_any() -> void:
 			_flash("That doesn't go there.")
 			return
 		var eq: Equipment = t.eq
+		if eq == _equipment() and _quirk_refuses(_held) != "":
+			_flash(_quirk_refuses(_held))
+			return
 		var old: GearInstance = eq.get_slot(t.slot)
 		eq.equip(_held.gear)
 		_held = InvItem.from_gear(old) if old else null
@@ -1114,7 +1179,7 @@ func _quick_move() -> void:
 				_relayout()
 				_changed()
 				return
-		elif _equipment().get_slot(t.slot) == null:
+		elif _equipment().get_slot(t.slot) == null and _quirk_refuses(it) == "":
 			_equipment().equip(g)  # take it off the body and put it straight on
 			ok = true
 		else:
@@ -1147,7 +1212,7 @@ func _quick_move() -> void:
 	var ok := false
 	if not from_player:
 		# Wearables go straight on if that slot is free.
-		if it.def.is_gear() and _equipment().get_slot(GearDB.get_item(it.def.gear_id).slot) == null:
+		if it.def.is_gear() and _equipment().get_slot(GearDB.get_item(it.def.gear_id).slot) == null and _quirk_refuses(it) == "":
 			_equipment().equip(it.gear)
 			_relayout()
 			ok = true

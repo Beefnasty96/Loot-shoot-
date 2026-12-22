@@ -62,6 +62,25 @@ func pay(amount: int) -> void:
 
 # ------------------------------------------------------------------ prices
 
+## The perks of whoever's trading (null outside the game).
+static func _perks() -> Perks:
+	var tree := Engine.get_main_loop() as SceneTree
+	var p := tree.get_first_node_in_group("player") if tree else null
+	return p.perks if p else null
+
+
+## What the shop asks over what a thing's worth (Haggler: less).
+static func markup() -> float:
+	var pk := _perks()
+	return 1.15 if pk and pk.has("haggler") else BUY_MARKUP
+
+
+## The share of its worth the shop pays you (Silver Tongue: more).
+static func sell_rate() -> float:
+	var pk := _perks()
+	return 0.5 if pk and pk.has("silver_tongue") else SELL_RATE
+
+
 ## What a round of this load is worth.
 static func round_value(ammo_id: String) -> float:
 	var d := ItemDB.get_def(ammo_id)
@@ -72,7 +91,7 @@ static func round_value(ammo_id: String) -> float:
 ## magazine in it and the rounds in that, the round in the chamber, a shotgun's
 ## shells, and whatever's packed in it (a backpack's contents).
 static func value_of(it: InvItem) -> float:
-	if it == null:
+	if it == null or bool(it.get_meta("loaner", false)):
 		return 0.0
 	var v := float(it.def.value) * (it.count if it.def.max_stack > 1 else 1)
 	for m: InvItem in it.mods.values():
@@ -96,12 +115,12 @@ static func value_of(it: InvItem) -> float:
 
 ## What the shop asks for an item (n of a stack: -1 = all of it).
 func buy_price(it: InvItem, n := -1) -> int:
-	return ceili(_value_n(it, n) * BUY_MARKUP)
+	return ceili(_value_n(it, n) * markup())
 
 
 ## What the shop pays for an item (n of a stack: -1 = all of it).
 func sell_price(it: InvItem, n := -1) -> int:
-	var rate := 1.0 if it.def.id == "cash" else SELL_RATE
+	var rate := 1.0 if it.def.id == "cash" else sell_rate()
 	return floori(_value_n(it, n) * rate)
 
 
