@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ibx3ts7lwlin"
-path="res://.godot/imported/steel_blued.png-b3d70578af337e30d93760bb0cc7b393.ctex"
+uid="uid://b6wbogs83ngpf"
+path="res://.godot/imported/m1911_tac_grip_g10.png-ed0ccc34686bc8cdc7f113c1daccbf13.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "db53eed9879fa0e3b0151934579f8134"
 }
 
 [deps]
 
-source_file="res://assets/weapons/m1911/textures/steel_blued.png"
-dest_files=["res://.godot/imported/steel_blued.png-b3d70578af337e30d93760bb0cc7b393.ctex"]
+source_file="res://assets/weapons/m1911_tac/m1911_tac_grip_g10.png"
+dest_files=["res://.godot/imported/m1911_tac_grip_g10.png-ed0ccc34686bc8cdc7f113c1daccbf13.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

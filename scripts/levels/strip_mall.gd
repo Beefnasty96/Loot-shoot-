@@ -517,7 +517,7 @@ func _counters(x0: float, x1: float) -> void:
 		var sx := x0 + 0.1 + cw * (k + 0.5) / segs
 		_piece("jewelry_case", cw / segs - 0.02, case_d, Vector2(sx, COUNTER_Z - case_d / 2.0), 180.0)
 	# Handguns in the cases: the real models, lying on the velvet.
-	var pistols := ["m1911", "glock30", "m9", "mac10", "python", "m9"]
+	var pistols := ["m1911", "glock30", "m9", "m1911_ww1", "mac10", "python", "m1911_tac"]
 	for i in pistols.size():
 		# On its side on the velvet, muzzle along the case, alternating ways.
 		var yaw := Basis(Vector3.UP, PI / 2.0 if i % 2 == 0 else -PI / 2.0)
@@ -740,7 +740,8 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	for i in rng.randi_range(2, 3):
 		var roll := rng.randf()
 		if roll < 0.35:
-			items.append(InvItem.pistol(fmj, 0, false))
+			var which := rng.randf()
+			items.append(InvItem.pistol(fmj, 0, false, "m1911" if which < 0.6 else ("m1911_tac" if which < 0.85 else "m1911_ww1")))
 		elif roll < 0.6:
 			items.append(InvItem.glock30(fmj, 0, false))
 		elif roll < 0.8:

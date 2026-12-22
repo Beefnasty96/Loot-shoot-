@@ -582,6 +582,11 @@ func _build_supply() -> void:
 	for i in 3:
 		bench.add(_mag8())
 	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
+	# The WWI M1911 and the railed 1911 Tactical (an 8-rounder in it), and the 1911 grips and sights to swap.
+	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true, "m1911_ww1"))
+	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 8, true, "m1911_tac", "mag_1911_8"))
+	for id in ["grips_1911_ww1", "grips_1911_g10", "sights_1911_novak"]:
+		bench.add(InvItem.create(id))
 	bench.add(InvItem.rifle(AmmoDB.get_ammo("556_2_m855"), 30, false))
 	# An M16A2 with M855 in (chamber empty: charge it).
 	bench.add(InvItem.m16(AmmoDB.get_ammo("556_2_m855"), 30, false))
