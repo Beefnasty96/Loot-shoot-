@@ -208,6 +208,23 @@ for key, (bc, tip, hollow) in THREES.items():
             d.ellipse(S(x - 1, top - 0.5, x + 1, top + 1.5), fill=(40, 30, 20))
     save(img, "ammo_" + key)
 
+# ---------------------------------------------------------------- .30-06 (2 long bottlenecked cartridges, longer than .308)
+THIRTIES = {"3006_m2": ((184, 115, 51), None, False), "3006_m2_ap": ((184, 115, 51), (25, 25, 25), False),
+            "3006_m72": ((190, 120, 55), None, False), "3006_sp_150": ((184, 115, 51), (150, 150, 155), False),
+            "3006_sp_180": ((175, 108, 48), (150, 150, 155), False)}
+for key, (bc, tip, hollow) in THIRTIES.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((21, 43)):
+        top = 1 + i * 3
+        d.rectangle(S(x - 6.5, top + 23, x + 6.5, 62), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)      # case body
+        d.polygon(S(x - 6.5, top + 23, x + 6.5, top + 23, x + 4, top + 18.5, x - 4, top + 18.5), fill=(205, 165, 70), outline=(90, 70, 20))
+        d.rectangle(S(x - 4, top + 13, x + 4, top + 18.5), fill=(205, 165, 70))                            # neck
+        d.rectangle(S(x - 6.5, 58.5, x + 6.5, 62), fill=(170, 130, 50))
+        d.polygon(S(x - 4, top + 13, x + 4, top + 13, x + 3, top + 5, x, top, x - 3, top + 5), fill=bc, outline=(60, 40, 20))
+        if tip:
+            d.polygon(S(x - 2.4, top + 4.5, x + 2.4, top + 4.5, x, top), fill=tip)
+    save(img, "ammo_" + key)
+
 # ---------------------------------------------------------------- 7.62x39 (3 tapered, lacquered steel cases)
 SEVENS = {"762_ps": ((150, 110, 70), None), "762_m67": ((184, 115, 51), None), "762_ap": ((150, 110, 70), (25, 25, 25)),
           "762_us": ((150, 110, 70), (30, 120, 60)), "762_sp": ((184, 115, 51), (150, 150, 155))}

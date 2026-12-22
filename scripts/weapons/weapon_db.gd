@@ -427,6 +427,30 @@ const WEAPONS := {
 			magazine = {accepts = ["m14_762"], magazine = true},
 		},
 	},
+	"garand": {
+		name = "M1 Garand", kind = "rifle", slot = "primary", caliber = ".30-06", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 24.0, weight = 4.31, size = Vector2i(6, 2), ergo = 40, recoil = 1.0, moa = 2.2,
+		scene = "res://assets/weapons/garand/garand.glb", sound = "shot_308", value = 2400,
+		description = ".30-06 semi-automatic service rifle of WWII and Korea: walnut stock, 24 in barrel, gas operated. Feeds from an 8-round en-bloc clip pushed down into the top of the action: the bolt slams home on its own, and after the 8th shot the empty clip flies out with its \"ping\" and the bolt stays open for the next. X with a part-used clip in pops it out (you catch the round from the chamber). Aperture rear sight between protective ears, a post with ears in front, 27.5 in apart. 9.5 lb empty.",
+		rig = {
+			# enbloc: the clip ejects after the last round (rig.clip_scene flies out) and loads from the top.
+			anim = "rifle", enbloc = true, clip_scene = "res://assets/weapons/garand/garand_clip_empty.glb",
+			travel = 0.095, cycle = 0.09, reload = 3.2, reload_empty = 2.2, mag_axis = Vector3(0.0, 1.0, 0.0),
+			mag_drop = 0.14, zero_m = 91.44, zero_ammo = "3006_1_m2ball", casing = Vector2(0.006, 0.0633), flash = 0.22,
+			recoil_k = 0.55, view_kick = 0.18, bloom = 0.32, sight_hold = 0.06, hip_spread = 1.4, auto_climb = 1.0,
+			view = {
+				# The eye 3.5 in behind the aperture.
+				hip = Vector3(0.12, -0.145, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.031, -0.2326), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.04, 0.04, -0.06), reload_rot = Vector3(4.0, 14.0, -30.0), kick_pos = Vector3(0.0, 0.005, 0.05), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_garand.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.07, 0.21), right = Vector3(0.018, -0.07, 0.25), left = Vector3(-0.03, -0.03, -0.22)},
+		},
+		slots = {
+			magazine = {accepts = ["garand_clip"], magazine = true},
+		},
+	},
 	"thompson": {
 		name = "Thompson M1A1", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 700,
 		barrel_in = 10.5, weight = 4.74, size = Vector2i(5, 2), ergo = 40, recoil = 1.0, moa = 5.0,
@@ -745,7 +769,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "garand_clip": ".30-06", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1069,6 +1093,15 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			# A Marlin 1894 (.357 or .38 in the tube). The same draws as the Mossberg below.
 			var mags := AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special")
 			gun = InvItem.marlin(mags[rng.randi() % mags.size()], rng.randi_range(0, 9), rng.randf() < 0.5)
+			rng.randf()
+			return gun
+		if roll >= 0.8 and roll < 0.84:
+			# An M1 Garand: a clip in with up to 7 left and one chambered, or shot dry (clip
+			# gone, bolt open). The same draws as the Mossberg below.
+			var thirties := AmmoDB.all_for(".30-06")
+			var load: AmmoType = thirties[rng.randi() % thirties.size()]
+			var left := rng.randi_range(0, 7)
+			gun = InvItem.garand(load, left, true) if rng.randf() >= 0.2 else InvItem.garand(load, 0, false)
 			rng.randf()
 			return gun
 		var shells := AmmoDB.all_for("12 gauge")

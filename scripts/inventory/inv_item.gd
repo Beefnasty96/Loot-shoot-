@@ -159,6 +159,16 @@ static func m14(ammo: AmmoType, rounds_in_mag := 20, chamber := true) -> InvItem
 	return it
 
 
+## An M1 Garand. `rounds_in_clip` left in the en-bloc clip and one in the chamber if
+## `chamber`; shot dry (0 left, nothing chambered) the clip is gone and the bolt is open.
+static func garand(ammo: AmmoType, rounds_in_clip := 7, chamber := true) -> InvItem:
+	var it := create("garand")
+	if rounds_in_clip > 0 or chamber:
+		it.wpn_mag = magazine(ammo, rounds_in_clip, "clip_garand")
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## An MP40 with a 32-round stick in, its stock out. Open bolt: `cocked` = bolt back, ready to fire.
 static func mp40(ammo: AmmoType, rounds_in_mag := 32, cocked := true) -> InvItem:
 	var it := create("mp40")

@@ -512,6 +512,16 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 10, "mag_m14_10"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_m14"))
+	# .30-06 for the Garand: loaded clips (four of M2 ball, one each of M72 match and M2 AP),
+	# two empty clips to fill, and loose rounds of each load.
+	for i in 4:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("3006_1_m2ball"), 8, "clip_garand"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("3006_3_m72"), 8, "clip_garand"))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("3006_2_m2ap"), 8, "clip_garand"))
+	for i in 2:
+		crate.add(InvItem.magazine(null, 0, "clip_garand"))
+	for a in AmmoDB.all_for(".30-06"):
+		crate.add(InvItem.rounds(a.id, 24))
 	# .357 Magnum and .38 Special for the Python: 50 loose of each load, and three
 	# speedloaders (two loaded with magnum JHP, one empty to fill).
 	for a in AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
@@ -576,6 +586,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M14 with ball in it (chamber empty: charge it).
 	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
+	# An M1 Garand, a clip in (seven left) and one chambered.
+	bench.add(InvItem.garand(AmmoDB.get_ammo("3006_1_m2ball"), 7, true))
 	# An MP40, bolt back (cocked), stock out, a 32-round stick in.
 	bench.add(InvItem.mp40(AmmoDB.get_ammo("9_1_fmj124"), 32, true))
 	# A Thompson M1A1, bolt back (cocked), a 30-round stick in.

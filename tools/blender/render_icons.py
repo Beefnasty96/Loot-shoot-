@@ -483,6 +483,21 @@ def aug():
     frame_and_render(sc, keep, (1, 0.0, 0.1), (2, 1), os.path.join(OUT, "scope_aug.png"))
 
 
+def garand():
+    """The M1 Garand from the right side (6x2), a loaded en-bloc clip (1x1), from garand_build.py's glbs."""
+    for glb, out, fp, view in [("garand.glb", "garand", (6, 2), (1, 0.0, 0.05)),
+                               ("garand_clip.glb", "clip_garand", (1, 1), (1, 0.35, 0.3))]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "garand", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def m14():
     """The M14 from the right side (6x2) and its two magazines, from m14_build.py's glbs."""
     for glb, out, fp, view in [("m14.glb", "m14", (6, 2), (1, 0.0, 0.05)),
@@ -691,6 +706,8 @@ if __name__ == "__main__":
         thompson()
     elif len(sys.argv) > 2 and sys.argv[2] == "mp40":
         mp40()
+    elif len(sys.argv) > 2 and sys.argv[2] == "garand":
+        garand()
     elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
         glock30()
         parts(GLOCKPARTS)

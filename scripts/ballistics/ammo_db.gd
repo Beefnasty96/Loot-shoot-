@@ -234,6 +234,7 @@ static func _ensure() -> void:
 		disintegrates_on_hard = true, hard_barrier_factor = 1.0, ricochet_factor = 0.0,
 		notes = "Breaks into powder on steel and masonry: no ricochets in close quarters, no hard-cover penetration."})
 	_add_308()
+	_add_3006()
 	_add_762x39()
 	_add_357()
 
@@ -327,6 +328,53 @@ static func _add_308() -> void:
 		yaw_neck_in = 7.0, frag_min_fps = 0.0, tumble_wound_ratio = 1.7,
 		hard_barrier_factor = 0.45, ricochet_factor = 0.85,
 		notes = "Armour-piercing, black tip: a hardened steel core punches through steel plate, cars and masonry."})
+
+
+static func _add_3006() -> void:
+	var T := AmmoType.Construction
+	# .30-06 Springfield (the M1 Garand's round). Velocities from a 24" barrel (the
+	# Garand's), ~25 fps per inch. The same .308 in bullets as the .308 Win, a longer case
+	# (63.3 mm) and a little more powder: heavier bullets at the same speed.
+	# 1. M2 ball: 152gr flat-base FMJ, ~2,805 fps / 24", G1 ~.39. A thick jacket: yaws
+	#    at ~7 in and breaks up less than M80.
+	_add({id = "3006_1_m2ball", display_name = "M2 152gr ball", short_name = "M2", caliber = ".30-06",
+		construction = T.FMJ, mass_grains = 152.0, muzzle_fps = 2805.0, reference_barrel_in = 24.0, fps_per_inch = 25.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0, split_min_fps = 2400.0,
+		bc_g1 = 0.39, diameter_in = 0.308, gel_unexpanded_in = 26.0, gel_nose_in = 115.0, hard_ref_in = 48.0,
+		yaw_neck_in = 7.0, frag_min_fps = 2700.0, gel_frag_in = 12.0, frag_wound_ratio = 2.0, tumble_wound_ratio = 1.8,
+		frag_retained = 0.75, hard_barrier_factor = 0.95, ricochet_factor = 1.0,
+		notes = "WWII and Korea US ball, the Garand's issue load. Goes deep and through most cover. About 2.5 MOA."})
+	# 2. M2 AP: 165.7gr with a hardened steel core, ~2,740 fps / 24", black tip. Made to
+	#    hole 0.42 in of armour plate at 100 yd.
+	_add({id = "3006_2_m2ap", display_name = "M2 166gr AP", short_name = "M2 AP", caliber = ".30-06",
+		construction = T.PENETRATOR, mass_grains = 165.7, muzzle_fps = 2740.0, reference_barrel_in = 24.0, fps_per_inch = 25.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0, split_min_fps = 0.0,
+		bc_g1 = 0.41, diameter_in = 0.308, gel_unexpanded_in = 30.0, gel_nose_in = 125.0, hard_ref_in = 75.0,
+		yaw_neck_in = 7.5, frag_min_fps = 0.0, tumble_wound_ratio = 1.7,
+		hard_barrier_factor = 0.4, ricochet_factor = 0.85,
+		notes = "Armour-piercing, black tip: a hardened steel core punches through steel plate, cars and masonry."})
+	# 3. M72 match: 173gr FMJ boat-tail, ~2,640 fps / 24", G1 ~.48. The National Match load.
+	_add({id = "3006_3_m72", display_name = "M72 173gr match", short_name = "M72", caliber = ".30-06",
+		construction = T.FMJ, mass_grains = 173.0, muzzle_fps = 2640.0, reference_barrel_in = 24.0, fps_per_inch = 24.0,
+		dispersion_moa = 1.3, vel_sd_fps = 12.0, split_min_fps = 2400.0,
+		bc_g1 = 0.48, diameter_in = 0.308, gel_unexpanded_in = 27.0, gel_nose_in = 118.0, hard_ref_in = 47.0,
+		yaw_neck_in = 6.5, frag_min_fps = 2700.0, gel_frag_in = 12.0, frag_wound_ratio = 2.0, tumble_wound_ratio = 1.8,
+		frag_retained = 0.75, hard_barrier_factor = 1.0, ricochet_factor = 0.95,
+		notes = "Match ball for the Garand: heavier and slipperier than M2, about 1.3 MOA, less wind drift far out."})
+	# 4. 150gr soft point (hunting): ~2,910 fps / 24", G1 ~.31. Expands to ~.62 in.
+	_add({id = "3006_4_sp150", display_name = "150gr soft point", short_name = "SP 150", caliber = ".30-06",
+		construction = T.JHP, mass_grains = 150.0, muzzle_fps = 2910.0, reference_barrel_in = 24.0, fps_per_inch = 25.0,
+		dispersion_moa = 1.8, vel_sd_fps = 20.0, bc_g1 = 0.314, diameter_in = 0.308,
+		expanded_in = 0.62, expand_min_fps = 1800.0, gel_expanded_in = 19.0, gel_unexpanded_in = 28.0,
+		hard_barrier_factor = 1.3, ricochet_factor = 0.8,
+		notes = "Deer load: fast and flat, mushrooms to about .6 in and stays in the target. Poor through steel."})
+	# 5. 180gr soft point: ~2,700 fps / 24", G1 ~.38. Expands to ~.68 in, goes deeper.
+	_add({id = "3006_5_sp180", display_name = "180gr soft point", short_name = "SP 180", caliber = ".30-06",
+		construction = T.JHP, mass_grains = 180.0, muzzle_fps = 2700.0, reference_barrel_in = 24.0, fps_per_inch = 24.0,
+		dispersion_moa = 1.8, vel_sd_fps = 20.0, bc_g1 = 0.38, diameter_in = 0.308,
+		expanded_in = 0.68, expand_min_fps = 1700.0, gel_expanded_in = 23.0, gel_unexpanded_in = 30.0,
+		hard_barrier_factor = 1.2, ricochet_factor = 0.8,
+		notes = "Elk and bear load: a heavy bullet that opens wide and still goes deep."})
 
 
 static func _add_762x39() -> void:

@@ -117,6 +117,14 @@ static func _ensure() -> void:
 	m14mag10.caliber = ".308 Win"
 	m14mag10.mag_family = "m14_762"
 	m14mag10.scene_path = "res://assets/weapons/m14/m14_mag10.glb"
+	# M1 Garand: the 8-round en-bloc clip (it goes into the gun with the rounds, and flies
+	# out empty after the last shot).
+	var gclip := _add("clip_garand", "M1 Garand en-bloc clip (8 rd)", "8rd", C.MAGAZINE, Vector2i(1, 1), 0.02, 1, 4,
+		"Spring-steel en-bloc clip for the M1 Garand: 8 rounds of .30-06 held in two staggered columns. Push it down into the open action and the bolt slams home; it pings out empty after the 8th shot.")
+	gclip.mag_capacity = 8
+	gclip.caliber = ".30-06"
+	gclip.mag_family = "garand_clip"
+	gclip.scene_path = "res://assets/weapons/garand/garand_clip.glb"
 	# The Mossberg 500's tube: part of the gun (it can't come off), 5 shells, any mix of loads.
 	var tube := _add("tube_m500", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")
@@ -219,14 +227,14 @@ static func _ensure() -> void:
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for("7.62x39") \
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") \
 			+ AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", "7.62x39": "ammo_762_"}.get(a.caliber, "ammo_")
+		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_"}.get(a.caliber, "ammo_")
 		r.icon_path = ICONS % (prefix + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")
