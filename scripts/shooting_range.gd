@@ -435,7 +435,7 @@ func _mag8() -> InvItem:
 
 ## Supply crate (A to search) and a mirror (A for a new look) next to spawn.
 func _build_supply() -> void:
-	var crate := LootContainer.new("Supply crate", 14, 18)
+	var crate := LootContainer.new("Supply crate", 14, 26)
 	crate.position = Vector3(-2.6, 0.45, 17.2)
 	crate.set_meta("material", "wood_crate")
 	var mesh := MeshInstance3D.new()
@@ -556,7 +556,7 @@ func _build_supply() -> void:
 		crate.add(InvItem.rounds(a.id, 20))
 		crate.add(InvItem.rounds(a.id, 20))
 	# Gun parts bench: attachments for the 1911, 8-round mags and a spare pistol.
-	var bench := LootContainer.new("Gun parts", 12, 18)
+	var bench := LootContainer.new("Gun parts", 12, 24)
 	bench.position = Vector3(-4.6, 0.45, 17.2)
 	bench.set_meta("material", "wood_crate")
 	var bm := MeshInstance3D.new()
