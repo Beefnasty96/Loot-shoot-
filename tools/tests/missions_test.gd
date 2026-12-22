@@ -84,7 +84,7 @@ func _process(_d: float) -> bool:
 				lv.laptop_screen.open(lv.player)
 				check(lv.laptop_screen.find_children("Mission_*", "Button", true, false).size() == 3, "laptop shows them")
 				lv.laptop_screen.close()
-				_launch({type = "suburban_house", seed = 1234, reward = 400})
+				_launch({type = "suburban_house", seed = 1234, reward = 400, bonus = ""})
 				var saved: Profile = P.load_profile(p.id)
 				check(saved.in_mission.get("seed", 0) == 1234 and saved.stats.missions == 1, "the save knows you're out (closing the game now is MIA)")
 				state = "mission1"
@@ -146,7 +146,7 @@ func _process(_d: float) -> bool:
 				pg.close()
 				check(lv.laptop_screen._panel.visible and lv.laptop_screen.is_open(), "and back to the laptop")
 				lv.laptop_screen.close()
-				_launch({type = "suburban_house", seed = 4321, reward = 400})
+				_launch({type = "suburban_house", seed = 4321, reward = 400, bonus = ""})
 				state = "mission2"
 		"mission2":
 			if _ready_scene("suburban_house.gd"):
@@ -185,7 +185,7 @@ func _process(_d: float) -> bool:
 				state = "iron_home"
 		"iron_home":
 			if _ready_scene("stash_house.gd") and P.current == p:
-				_launch({type = "suburban_house", seed = 777, reward = 400})
+				_launch({type = "suburban_house", seed = 777, reward = 400, bonus = ""})
 				state = "iron_mission"
 		"iron_mission":
 			if _ready_scene("suburban_house.gd"):
