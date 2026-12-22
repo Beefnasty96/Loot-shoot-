@@ -416,3 +416,9 @@ for k, f0 in enumerate([523.25, 659.25, 783.99]):
     note = mix(ring(f0, 0.6, 0.22, 0.6), ring(f0 * 2, 0.6, 0.12, 0.2)) * np.clip(t(0.6) / 0.004, 0, 1)
     chime[at:at + len(note)] += note
 save("perk_buy.wav", chime, 0.45)
+
+# --- M1 Garand: the en-bloc clip's "ping" as the empty clip flies out after the 8th shot
+#     (a sprung steel strip ringing), and the clip pushed down into the well (a clack).
+ping = mix(ring(2480, 0.6, 0.16, 0.7), ring(3950, 0.45, 0.10, 0.45), ring(6100, 0.3, 0.05, 0.25), burst(0.01, 3000, 0.0001, 0.003))
+save("garand_ping.wav", pad(ping, 0.65), 0.6)
+save("garand_clip_in.wav", pad(mix(burst(0.03, 900, 0.0003, 0.015) * 1.2, ring(1400, 0.08, 0.025, 0.4), ring(620, 0.1, 0.03, 0.4)), 0.2), 0.7)

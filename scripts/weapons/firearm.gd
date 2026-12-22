@@ -154,19 +154,23 @@ var _rv_speed := {}                  ## the speedloader being used ({item, grid}
 var _crane := 0.0                    ## 0 shut .. 1 swung out
 var _cyl_angle := 0.0                ## degrees the cylinder has turned (shown), and where it's going
 var _cyl_target := 0.0
+var _ping: AudioStreamPlayer
+var clips_ejected := 0                ## rig.enbloc: empty clips thrown out (the M1 Garand's "ping")
 
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
 	for key in ["shot_45", "shot_357", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
 			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull",
-			"shot_308", "bolt_up", "bolt_back", "bolt_fwd", "bolt_down", "round_in", "scope_click"]:
+			"shot_308", "bolt_up", "bolt_back", "bolt_fwd", "bolt_down", "round_in", "scope_click", "garand_ping", "garand_clip_in"]:
 		var path := "res://assets/audio/%s.wav" % key
 		if ResourceLoader.exists(path):
 			_streams[key] = load(path)
 	_audio = AudioStreamPlayer.new()
 	_audio.max_polyphony = 6
 	add_child(_audio)
+	_ping = AudioStreamPlayer.new()          # its own player: it rings over the last shot
+	add_child(_ping)
 	_flash_tex = _make_flash_texture()
 
 
@@ -588,6 +592,8 @@ func _try_fire(now: float, auto := false) -> bool:
 	else:
 		chambered = null
 		slide_locked = true
+		if rig.get("enbloc", false) and has_mag:
+			_eject_clip()
 	_cycle = 0.0
 	_flash_time = 0.06 if pump_gun else 0.045
 	if not pump_gun:
@@ -1146,7 +1152,9 @@ func _start_reload() -> void:
 		_notify("No loaded magazines in your rig or pockets.")
 		return
 	var incoming: InvItem = best.item
-	if has_mag and mag_count >= incoming.mag_count and mag_ammo == incoming.mag_ammo and chambered != null:
+	var enbloc: bool = rig.get("enbloc", false)
+	var have := mag_count + (1 if enbloc and chambered != null else 0)
+	if has_mag and have >= incoming.mag_count and mag_ammo == incoming.mag_ammo and chambered != null:
 		return  # nothing better to swap to
 	_incoming = best
 	reloading = true
@@ -1156,6 +1164,16 @@ func _start_reload() -> void:
 	_reload_len = (float(rig.reload_empty) if _reload_empty and not player.perks.has("mag_juggler") else float(rig.reload)) / _reload_k()
 	if not _reload_empty:
 		_reload_len *= player.perks.pick("topped_off", 0.75, 1.0)
+	if enbloc:
+		# An en-bloc clip: pull the op rod back (the round in the chamber flies out: you
+		# catch it), press the clip latch (a part-used clip pops out), thumb a full one in
+		# and the bolt slams home on its first round. Quicker into an empty, locked-open gun.
+		_reload_len = (float(rig.reload) if has_mag else float(rig.reload_empty)) / _reload_k()
+		if chambered != null:
+			_pocket_rounds([chambered])
+			chambered = null
+		_reload_empty = true
+		slide_locked = true
 	player.sprinting = false
 	if player.get("skills"):
 		player.skills.train("marksmanship", 0.8)
@@ -1195,7 +1213,8 @@ func _update_reload(delta: float) -> void:
 	var p := reload_progress
 	if _reload_stage == 0 and p >= 0.15:
 		_reload_stage = 1
-		_play("mag_out_rifle" if rig.anim == "rifle" and _streams.has("mag_out_rifle") else "mag_out")
+		if not (rig.get("enbloc", false) and not has_mag):      # (an empty Garand has nothing to take out)
+			_play("mag_out_rifle" if rig.anim == "rifle" and _streams.has("mag_out_rifle") else "mag_out")
 	if _reload_stage == 1 and p >= 0.32:
 		_reload_stage = 2
 		_outgoing = mag_item
@@ -1232,7 +1251,10 @@ func _update_reload(delta: float) -> void:
 					_notify("No room for the empty magazine: dropped it.")
 		_outgoing = null
 		_incoming = {}
-		_play("mag_in_rifle" if rig.anim == "rifle" and _streams.has("mag_in_rifle") else "mag_in")
+		if rig.get("enbloc", false) and _streams.has("garand_clip_in"):
+			_play("garand_clip_in")
+		else:
+			_play("mag_in_rifle" if rig.anim == "rifle" and _streams.has("mag_in_rifle") else "mag_in")
 		changed.emit()
 	if _reload_stage == 3 and _reload_empty and p >= 0.78:
 		_reload_stage = 4
@@ -1698,6 +1720,46 @@ func _eject_casing(hull := false, drop := false) -> void:
 		var b: Node = ref.get_ref()
 		if b:
 			_casings.erase(b)
+			b.queue_free())
+
+
+## M1 Garand (rig.enbloc): after the last round the follower throws the empty en-bloc
+## clip up out of the action with its "ping"; the bolt stays open for the next clip.
+func _eject_clip() -> void:
+	mag_item = null
+	clips_ejected += 1
+	if _streams.has("garand_ping"):
+		_ping.stream = _streams["garand_ping"]
+		_ping.pitch_scale = randf_range(0.97, 1.03)
+		_ping.play()
+	var port := _active_part().get("port") as Node3D
+	var scene_path := String(rig.get("clip_scene", ""))
+	if port == null or scene_path == "" or not ResourceLoader.exists(scene_path):
+		return
+	var body := RigidBody3D.new()
+	body.collision_layer = 8
+	body.collision_mask = 1
+	body.mass = 0.02
+	body.continuous_cd = true
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.024, 0.057, 0.059)
+	cs.shape = shape
+	body.add_child(cs)
+	var model: Node3D = (load(scene_path) as PackedScene).instantiate()
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(model)
+	var host: Node = get_tree().current_scene if get_tree().current_scene else get_tree().root
+	host.add_child(body)
+	var cam_basis := player.fp_camera.global_transform.basis
+	body.global_transform = Transform3D(cam_basis, port.global_position + cam_basis.y * 0.02)
+	body.linear_velocity = cam_basis.y * randf_range(3.0, 3.8) + cam_basis.x * randf_range(0.5, 1.1) + cam_basis.z * 0.3 + player.velocity
+	body.angular_velocity = Vector3(randf_range(-14, 14), randf_range(-14, 14), randf_range(-14, 14))
+	var ref: WeakRef = weakref(body)
+	get_tree().create_timer(20.0).timeout.connect(func():
+		var b: Node = ref.get_ref()
+		if b:
 			b.queue_free())
 
 
