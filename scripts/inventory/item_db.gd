@@ -145,6 +145,13 @@ static func _ensure() -> void:
 	ppbox.caliber = "7.62x25 Tokarev"
 	ppbox.mag_family = "ppsh_762t"
 	ppbox.scene_path = "res://assets/weapons/ppsh/ppsh_stick.glb"
+	# FN FAL: the 20-round steel box magazine (metric pattern), its own family.
+	var falmag := _add("mag_fal", "FAL magazine (20 rd)", "20rd", C.MAGAZINE, Vector2i(1, 2), 0.25, 1, 25,
+		"Steel 20-round 7.62x51mm magazine for the FN FAL (metric pattern): straight, pressed side panels. M14 magazines don't fit.")
+	falmag.mag_capacity = 20
+	falmag.caliber = ".308 Win"
+	falmag.mag_family = "fal_762"
+	falmag.scene_path = "res://assets/weapons/fal/fal_mag.glb"
 	# M1 Garand: the 8-round en-bloc clip (it goes into the gun with the rounds, and flies
 	# out empty after the last shot).
 	var gclip := _add("clip_garand", "M1 Garand en-bloc clip (8 rd)", "8rd", C.MAGAZINE, Vector2i(1, 1), 0.02, 1, 4,
@@ -252,7 +259,7 @@ static func _ensure() -> void:
 	# InvItem.weight() adds everything mounted on it.
 	for wid: String in WeaponDB.WEAPONS:
 		var w: Dictionary = WeaponDB.WEAPONS[wid]
-		var d := _add(wid, w.name, w.name.split(" ")[-1] if w.name.length() > 8 else w.name, C.WEAPON, w.size, w.weight, 1, w.get("value", 100), w.get("description", ""))
+		var d := _add(wid, w.name, w.get("short", w.name.split(" ")[-1] if w.name.length() > 8 else w.name), C.WEAPON, w.size, w.weight, 1, w.get("value", 100), w.get("description", ""))
 		d.weapon_id = wid
 		d.weapon_slot = w.slot
 		d.weapon_kind = w.kind

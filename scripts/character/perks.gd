@@ -30,6 +30,12 @@ var extracts := 0                 ## How many times they've got out (Reputation)
 var scars := 0                    ## Scar Tissue: a scar and 1% more stamina each.
 var streak := 0                   ## Extractions in a row (War Stories).
 var pint := -1                    ## The mission count when the last pint of blood was put by.
+## Made after the Basics perks came in: they have to learn sprinting, the crosshair, the ammo
+## counter and the rest. Older characters (and test levels, and tests) know them already.
+var fresh := false
+const BASICS := ["basic_sprint", "basic_crosshair", "basic_ammo", "basic_stamina", "basic_body", "basic_head_count"]
+## Perks that are no use without sprinting.
+const NEEDS_SPRINT := ["shoulder_check", "baseball_slide", "linebacker", "run_and_gun"]
 
 
 ## Total XP to reach a level: 100 for the first, 283, 520, 800 ... 35,355 for level 50.
@@ -95,12 +101,12 @@ func points_left() -> int:
 
 
 func has(id: String) -> bool:
-	return id in owned
+	return id in owned or (not fresh and id in BASICS)
 
 
 ## `with` if they have the perk, otherwise `without`.
 func pick(id: String, with: float, without: float) -> float:
-	return with if id in owned else without
+	return with if has(id) else without
 
 
 func count_in(tree: String) -> int:
@@ -126,6 +132,8 @@ func why_not(id: String) -> String:
 		return "Two quirks at most: drop one first" if count_in("quirks") >= MAX_QUIRKS else ""
 	if p.tree == "ironman" and not ironman and not sandbox:
 		return "Only for Ironman characters"
+	if id in NEEDS_SPRINT and not has("basic_sprint"):
+		return "Learn Sprint (Basics) first"
 	if ironman and id in AFTER_DEATH:
 		return "No use to an Ironman character: there's no coming back"
 	var need := int(NEEDS.get(int(p.tier), 0)) - count_in(p.tree)
@@ -162,7 +170,7 @@ func apply_items() -> void:
 # ---------------------------------------------------------------- saving
 
 func to_dict() -> Dictionary:
-	return {xp = xp, owned = owned.duplicate(), scars = scars, streak = streak, pint = pint}
+	return {xp = xp, owned = owned.duplicate(), scars = scars, streak = streak, pint = pint, fresh = fresh}
 
 
 static func from_dict(d: Dictionary) -> Perks:
@@ -171,6 +179,7 @@ static func from_dict(d: Dictionary) -> Perks:
 	p.scars = maxi(0, int(d.get("scars", 0)))
 	p.streak = maxi(0, int(d.get("streak", 0)))
 	p.pint = int(d.get("pint", -1))
+	p.fresh = bool(d.get("fresh", false))        # older saves: they know the basics
 	for id in d.get("owned", []):
 		if PerkDB.PERKS.has(String(id)) and not p.has(String(id)):
 			p.owned.append(String(id))

@@ -512,6 +512,10 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 10, "mag_m14_10"))
 	for i in 2:
 		crate.add(InvItem.magazine(null, 0, "mag_m14"))
+	# FAL: two loaded 20-round magazines of ball and an empty.
+	for i in 2:
+		crate.add(InvItem.magazine(AmmoDB.get_ammo("308_1_m80"), 20, "mag_fal"))
+	crate.add(InvItem.magazine(null, 0, "mag_fal"))
 	# Saiga-12K magazines: two of 00 buck, one of slugs, an empty.
 	for i in 2:
 		crate.add(InvItem.magazine(AmmoDB.get_ammo("12_1_00buck"), 8, "mag_saiga"))
@@ -590,6 +594,11 @@ func _build_supply() -> void:
 	for i in 3:
 		bench.add(_mag8())
 	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
+	# The WWI M1911 and the railed 1911 Tactical (an 8-rounder in it), and the 1911 grips and sights to swap.
+	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true, "m1911_ww1"))
+	bench.add(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 8, true, "m1911_tac", "mag_1911_8"))
+	for id in ["grips_1911_ww1", "grips_1911_g10", "sights_1911_novak"]:
+		bench.add(InvItem.create(id))
 	bench.add(InvItem.rifle(AmmoDB.get_ammo("556_2_m855"), 30, false))
 	# An M16A2 with M855 in (chamber empty: charge it).
 	bench.add(InvItem.m16(AmmoDB.get_ammo("556_2_m855"), 30, false))
@@ -610,8 +619,12 @@ func _build_supply() -> void:
 	bench.add(InvItem.marlin(AmmoDB.get_ammo("357_2_jsp158"), 9, false))
 	# A Steyr AUG A1, loaded and chambered.
 	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
+	# An FN FAL, a magazine of ball in and one chambered.
+	bench.add(InvItem.fal(AmmoDB.get_ammo("308_1_m80"), 20, true))
 	# An M14 with ball in it (chamber empty: charge it).
 	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
+	# An FN SCAR-L, stock out, a STANAG in and one chambered.
+	bench.add(InvItem.scar(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M1 Garand, a clip in (seven left) and one chambered.
 	bench.add(InvItem.garand(AmmoDB.get_ammo("3006_1_m2ball"), 7, true))
 	# An MP40, bolt back (cocked), stock out, a 32-round stick in.
