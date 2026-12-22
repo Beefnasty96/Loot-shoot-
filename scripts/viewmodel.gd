@@ -27,6 +27,7 @@ var _last_pitch := 0.0
 var _bob_t := 0.0
 var _kick := 0.0         ## Recoil impulse, decays quickly.
 var _kick_vel := 0.0
+var _peeps: Array[Node] = []        ## Rear peep apertures (the SCAR's): you look straight through them on the sights.
 var _skel: Skeleton3D             ## The arms' skeleton (the left arm rides the pump).
 var _left_bone := -1
 var _right_bone := -1                ## (the right arm works a bolt)
@@ -38,6 +39,7 @@ func _ready() -> void:
 	add_child(weapon)
 	add_child(arms)
 	_prepare(self)
+	_peeps = weapon.find_children("Peep", "", true, false)
 	position = pose.hip
 	var sk := arms.find_children("*", "Skeleton3D", true, false)
 	if not sk.is_empty():
@@ -69,6 +71,10 @@ func _process(delta: float) -> void:
 	_sprint = move_toward(_sprint, 1.0 if (player.sprinting and not player.aiming and not _run_gun()) else 0.0, delta * 5.0)
 	var aim_k := smoothstep(0.0, 1.0, _aim)
 	var sprint_k := smoothstep(0.0, 1.0, _sprint)
+	# A peep a few inches from your eye is out of focus: on the sights you see straight
+	# through it to the front sight (as in the user's SCAR sight picture).
+	for pp in _peeps:
+		(pp as Node3D).visible = aim_k < 0.85
 
 	# Look sway: the gun lags behind camera turns, then settles.
 	var yaw := player.rotation.y
