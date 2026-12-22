@@ -609,6 +609,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.aug(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M14 with ball in it (chamber empty: charge it).
 	bench.add(InvItem.m14(AmmoDB.get_ammo("308_1_m80"), 20, false))
+	# An FN SCAR-L, stock out, a STANAG in and one chambered.
+	bench.add(InvItem.scar(AmmoDB.get_ammo("556_1_m193"), 30, true))
 	# An M1 Garand, a clip in (seven left) and one chambered.
 	bench.add(InvItem.garand(AmmoDB.get_ammo("3006_1_m2ball"), 7, true))
 	# An MP40, bolt back (cocked), stock out, a 32-round stick in.

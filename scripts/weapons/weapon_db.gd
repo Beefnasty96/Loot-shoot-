@@ -240,6 +240,36 @@ const WEAPONS := {
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
 	},
+	"scar_l": {
+		name = "FN SCAR-L", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 600,
+		barrel_in = 16.0, weight = 2.75, size = Vector2i(4, 2), ergo = 50, recoil = 0.85, moa = 1.3,   # 3.27 kg with its stock and flash hider
+		scene = "res://assets/weapons/scar/scar.glb", sound = "shot_556", value = 3200,
+		description = "FN's modular 5.56 rifle: a 16 in barrel in an aluminium upper with a Picatinny rail its whole length (and rails on the sides and bottom up front), a polymer lower that takes any STANAG magazine, the charging handle on the left, folding sights (an aperture at the back, a hooded post in front: both fold flat for an optic). Semi / auto at about 600 rounds a minute. The stock folds to the right: open the gun (Y) and press Y on it. 7.2 lb.",
+		rig = {
+			anim = "rifle", travel = 0.095, cycle = 0.07, reload = 2.4, reload_empty = 2.9, mag_axis = Vector3(0.0, -0.99, -0.12),
+			mag_drop = 0.26, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.15,
+			recoil_k = 0.4, view_kick = 0.11, bloom = 0.22, sight_hold = 0.06, hip_spread = 1.2, auto_climb = 0.8,
+			view = {
+				# Stock folded: held out, the eye 12 in behind the peep.
+				hip = Vector3(0.11, -0.13, -0.36), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.086, -0.4741), sprint = Vector3(0.06, -0.16, -0.33), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_scar.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.075, 0.155), right = Vector3(0.018, -0.08, 0.195), left = Vector3(-0.03, -0.03, -0.14)},
+		},
+		slots = {
+			stock = {accepts = ["stock_scar"], default = "stock_scar"},
+			# The rail on top of the upper: an optic over the receiver (the folding irons lie
+			# down when one goes on).
+			upper_rail = {accepts = ["optic"], at = Vector3(0.0, 0.0481, 0.06)},
+			# The bottom rail up front: a light.
+			tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0292, -0.175)},
+			# 1/2-28 thread; devices are modelled from the thread shoulder.
+			muzzle = {accepts = ["muzzle_556"], default = "fh_scar", at = Vector3(0.0, 0.0, -0.3934), bare_z = -0.4064},
+			magazine = {accepts = ["stanag"], magazine = true},
+		},
+	},
 	"m16a2": {
 		name = "M16A2 rifle", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "burst"], rpm = 800,
 		barrel_in = 20.0, weight = 3.4, size = Vector2i(6, 2), ergo = 44, recoil = 0.9, moa = 1.2,   # rifle-length gas and a heavier gun: softer than the M4
@@ -717,6 +747,9 @@ const PARTS := {
 	"fh_a2": {name = "A2 birdcage flash hider", type = "muzzle_556", weight = 0.06, scene = "", size = Vector2i(1, 1),
 		model_node = "flash_hider", value = 15,
 		description = "Slotted birdcage, closed at the bottom so it doesn't kick up dust prone. Cuts the flash, not the noise."},
+	"fh_scar": {name = "SCAR flash hider", type = "muzzle_556", weight = 0.07, flash_scale = 0.6, length = 0.042, on_mount = true,
+		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_scar.glb", value = 60,
+		description = "The SCAR's own: a closed tube with six long slots. Less flash than a birdcage, and it fits any 1/2-28 barrel."},
 	"fh_3prong": {name = "Three-prong flash hider", type = "muzzle_556", weight = 0.07, flash_scale = 0.35, length = 0.056, on_mount = true,
 		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_3prong.glb", value = 90,
 		description = "Open prongs break the muzzle flash up: much less flash than a birdcage, for night work. Rings a bit when it hits something."},
@@ -885,6 +918,14 @@ const PARTS := {
 			# Shouldered: the eye on the stock arms, 9.5 in behind the rear notch, 2 in behind the hinge plate.
 			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0291, -0.4292),
 			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.0}}},
+	# --- FN SCAR-L: the side-folding stock is a piece of its own model (StockFolded / StockOut).
+	"stock_scar": {name = "SCAR folding stock", type = "stock_scar", weight = 0.45, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 250,
+		description = "Polymer stock with a cheek piece, on a hinge at the back of the upper. Folded along the right side the rifle is 26 in; out (Y on it in the gun's parts) it's 36.4 in and on your shoulder: much less kick, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.35, ergo = -2, size_add = Vector2i(1, 0), view = {
+			# Shouldered: the eye on the comb, 6 in behind the peep (the sight picture).
+			hip = Vector3(0.12, -0.15, -0.30), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.086, -0.3191),
+			sprint = Vector3(0.06, -0.16, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0}}},
 	# --- Saiga-12K: the side-folding stock is a piece of its own model (StockFolded / StockOut).
 	"stock_saiga": {name = "Saiga-12K folding stock", type = "stock_saiga", weight = 0.45, scene = "", model_node = "StockFolded",
 		size = Vector2i(2, 1), value = 150,
@@ -1227,6 +1268,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 				rng.randi()
 			rng.randf()
 			return gun
+		if roll >= 0.34:
+			# An FN SCAR-L (a share of the M4's), stock out; the same draws as the M4 below.
+			gun = InvItem.scar(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+			if rng.randf() < 0.35:
+				gun.mods.upper_rail = InvItem.create(["rds_micro", "holo", "prism_4x"][rng.randi() % 3])
+			if rng.randf() < 0.3:
+				gun.mods.tactical = InvItem.create("light_m3")
+			return gun
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:
 			gun.mods.erase("upper_rail")
@@ -1430,6 +1479,14 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 			var bp := part((e.item as InvItem).def.part_id)
 			if bp.get("optic", false) and bp.has("model_node"):
 				out.optic = root.find_child(String(bp.model_node), true, false)
+	# Folding iron sights on the gun's own model (the SCAR's): the rear folds forward, the
+	# front back, flat on the rail while an optic is up.
+	for leaf_node in root.find_children("SightLeaf*", "", true, false):
+		var lf := leaf_node as Node3D
+		if not lf.has_meta("rest_x"):
+			lf.set_meta("rest_x", lf.rotation.x)
+		var fold := -PI * 0.5 if String(lf.name).ends_with("Rear") else PI * 0.5
+		lf.rotation.x = float(lf.get_meta("rest_x")) + (fold if out.optic else 0.0)
 	# A flip-up rear sight lies folded flat (backwards) while an optic is up.
 	var leaf := root.find_child("Part_buis_rear", true, false)
 	if leaf:

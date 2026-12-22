@@ -230,6 +230,16 @@ static func benelli(ammo: AmmoType, shells_in_tube := 7, chamber := true) -> Inv
 	return it
 
 
+## An FN SCAR-L with a STANAG of `rounds` in, the stock out unless `extended` is false.
+static func scar(ammo: AmmoType, rounds_in_mag := 30, chamber := true, extended := true) -> InvItem:
+	var it := create("scar_l")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_stanag")
+	it.wpn_chamber = ammo if chamber else null
+	if it.mods.has("stock"):
+		(it.mods.stock as InvItem).set_meta("extended", extended)
+	return it
+
+
 ## A Saiga-12K with `shells_in_mag` in its 8-round magazine, the stock out unless `extended` is false.
 static func saiga(ammo: AmmoType, shells_in_mag := 8, chamber := true, extended := true) -> InvItem:
 	var it := create("saiga12k")
