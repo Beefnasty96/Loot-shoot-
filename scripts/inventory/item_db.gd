@@ -245,7 +245,7 @@ static func _ensure() -> void:
 	# InvItem.weight() adds everything mounted on it.
 	for wid: String in WeaponDB.WEAPONS:
 		var w: Dictionary = WeaponDB.WEAPONS[wid]
-		var d := _add(wid, w.name, w.name.split(" ")[-1] if w.name.length() > 8 else w.name, C.WEAPON, w.size, w.weight, 1, w.get("value", 100), w.get("description", ""))
+		var d := _add(wid, w.name, w.get("short", w.name.split(" ")[-1] if w.name.length() > 8 else w.name), C.WEAPON, w.size, w.weight, 1, w.get("value", 100), w.get("description", ""))
 		d.weapon_id = wid
 		d.weapon_slot = w.slot
 		d.weapon_kind = w.kind

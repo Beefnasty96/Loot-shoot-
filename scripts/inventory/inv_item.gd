@@ -51,10 +51,11 @@ static func magazine(ammo: AmmoType, rounds: int, mag_id := "mag_1911") -> InvIt
 	return it
 
 
-## A 1911 with a magazine of `rounds` and (optionally) one in the chamber.
-static func pistol(ammo: AmmoType, rounds_in_mag := 7, chamber := true) -> InvItem:
-	var it := create("m1911")
-	it.wpn_mag = magazine(ammo, rounds_in_mag)
+## A 1911 with a magazine of `rounds` and (optionally) one in the chamber: the stainless
+## Government Model, or `id` "m1911_ww1" / "m1911_tac" (with `mag_id` "mag_1911_8", 8 rounds).
+static func pistol(ammo: AmmoType, rounds_in_mag := 7, chamber := true, id := "m1911", mag_id := "mag_1911") -> InvItem:
+	var it := create(id)
+	it.wpn_mag = magazine(ammo, rounds_in_mag, mag_id)
 	it.wpn_chamber = ammo if chamber else null
 	return it
 
@@ -234,6 +235,16 @@ static func benelli(ammo: AmmoType, shells_in_tube := 7, chamber := true) -> Inv
 	for i in mini(shells_in_tube, it.wpn_mag.def.mag_capacity):
 		it.wpn_mag.tube_push(ammo)
 	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
+## An FN SCAR-L with a STANAG of `rounds` in, the stock out unless `extended` is false.
+static func scar(ammo: AmmoType, rounds_in_mag := 30, chamber := true, extended := true) -> InvItem:
+	var it := create("scar_l")
+	it.wpn_mag = magazine(ammo, rounds_in_mag, "mag_stanag")
+	it.wpn_chamber = ammo if chamber else null
+	if it.mods.has("stock"):
+		(it.mods.stock as InvItem).set_meta("extended", extended)
 	return it
 
 

@@ -10,7 +10,7 @@ extends RefCounted
 ## gun can take 7- and 8-round mags and a rifle later takes any STANAG mag.
 ##
 ## Weapon fields:
-##   name, kind (pistol/rifle/smg/shotgun/knife), slot (primary/sidearm/melee),
+##   name, short (its label on a grid square; default: the name's last word), kind (pistol/rifle/smg/shotgun/knife), slot (primary/sidearm/melee),
 ##   caliber, action (semi/auto/bolt/pump), modes, rpm, barrel_in (inches; the
 ##   ammo data is measured from a 5 in pistol barrel), weight (kg, bare), size
 ##   (grid squares), ergo (0-100: aim speed, sway), recoil (1.0 = a 1911 with ball),
@@ -34,7 +34,8 @@ extends RefCounted
 ##   model_mesh_only (hide only the model node's own mesh when off: parts ride on it),
 ##   flash_scale (muzzle flash size: a brake makes it bigger, a
 ##   three-prong smaller), model_node (the part is this node of the gun's own model: it's
-##   hidden when the part comes off), blocks (slots on the same owner it covers: the
+##   hidden when the part comes off; a part with a scene too uses its scene only on a gun
+##   whose model hasn't got that node: the 1911s' grips and sights), blocks (slots on the same owner it covers: the
 ##   carry handle sits over the rear sight's spot on the rail), fold (a folding stock: the
 ##   values that replace the part's own while it's pulled out - item meta "extended" -
 ##   including model_node, and view: first-person poses over the rig's), view (poses).
@@ -51,15 +52,61 @@ extends RefCounted
 
 const WEAPONS := {
 	"m1911": {
-		name = "M1911A1", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "semi", modes = ["semi"], rpm = 0,
-		barrel_in = 5.0, weight = 0.98, size = Vector2i(2, 1), ergo = 60, recoil = 1.0, moa = 3.0,
+		# weight: the frame and slide; the barrel, grips and sights are parts (1.06 kg in all, 37.5 oz).
+		name = "Colt Government Model", short = "Government", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 5.0, weight = 0.85, size = Vector2i(2, 1), ergo = 60, recoil = 1.0, moa = 3.0,
 		scene = "res://assets/weapons/m1911/m1911.glb", sound = "shot_45", value = 600,
-		description = "Government model .45. Drop parts or a magazine on it, or Y to open it up.",
+		description = "The stainless Government Model .45: 5 in barrel, 7 + 1, small fixed sights 6.5 in apart, rosewood double-diamond grips. Drop parts or a magazine on it, or Y to open it up.",
+		rig = {
+			# The grip runs at 17 degrees; every 1911 sight set's tops are 20.4 mm over the bore.
+			mag_axis = Vector3(0.0, -0.955, 0.296),
+			view = {aim = Vector3(0.0, -0.0204, -0.40), arms = "res://assets/viewmodels/arms/arms_m1911.glb"},
+			tp = {grip = Vector3(0.0, -0.064, 0.045)},
+		},
 		slots = {
 			barrel = {accepts = ["barrel_1911"], required = true, default = "barrel_1911_gi", parent = "Slide"},
 			grips = {accepts = ["grips_1911"], required = true, default = "grips_1911_walnut"},
 			sights = {accepts = ["sights_1911"], required = true, default = "sights_1911_gi", parent = "Slide"},
 			mount = {accepts = ["mount_1911"]},
+			magazine = {accepts = ["mag_1911"], magazine = true},
+		},
+	},
+	"m1911_ww1": {
+		name = "M1911 (WWI)", short = "M1911", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 5.0, weight = 0.89, size = Vector2i(2, 1), ergo = 56, recoil = 1.0, moa = 3.2,
+		scene = "res://assets/weapons/m1911_ww1/m1911_ww1.glb", sound = "shot_45", value = 1400,
+		description = "A First World War M1911, its bluing worn thin: the long trigger, a flat mainspring housing with a lanyard loop, tiny sights, fine rear serrations and walnut double-diamond grips. 5 in barrel, 7 + 1; every 1911 part and magazine fits. Drop parts or a magazine on it, or Y to open it up.",
+		rig = {
+			# The grip runs at 17 degrees; every 1911 sight set's tops are 20.4 mm over the bore.
+			mag_axis = Vector3(0.0, -0.955, 0.296),
+			view = {aim = Vector3(0.0, -0.0204, -0.40), arms = "res://assets/viewmodels/arms/arms_m1911.glb"},
+			tp = {grip = Vector3(0.0, -0.064, 0.045)},
+		},
+		slots = {
+			barrel = {accepts = ["barrel_1911"], required = true, default = "barrel_1911_gi", parent = "Slide"},
+			grips = {accepts = ["grips_1911"], required = true, default = "grips_1911_ww1"},
+			sights = {accepts = ["sights_1911"], required = true, default = "sights_1911_gi", parent = "Slide"},
+			mount = {accepts = ["mount_1911"]},
+			magazine = {accepts = ["mag_1911"], magazine = true},
+		},
+	},
+	"m1911_tac": {
+		name = "1911 Tactical", short = "1911 Tac", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 5.0, weight = 0.96, size = Vector2i(2, 1), ergo = 64, recoil = 0.92, moa = 2.5,
+		scene = "res://assets/weapons/m1911_tac/m1911_tac.glb", sound = "shot_45", value = 1100,
+		description = "A modern railed 1911 in black: a Picatinny rail on the dust cover for a light, a beavertail grip safety with a memory bump, an ambidextrous safety, Novak-style 3-dot sights, flat trigger, G10 grips and a flared magwell. 5 in barrel; takes every 1911 magazine and part. Drop parts or a magazine on it, or Y to open it up.",
+		rig = {
+			# The grip runs at 17 degrees; every 1911 sight set's tops are 20.4 mm over the bore.
+			mag_axis = Vector3(0.0, -0.955, 0.296),
+			view = {aim = Vector3(0.0, -0.0204, -0.40), arms = "res://assets/viewmodels/arms/arms_m1911.glb"},
+			tp = {grip = Vector3(0.0, -0.064, 0.045)},
+		},
+		slots = {
+			barrel = {accepts = ["barrel_1911"], required = true, default = "barrel_1911_gi", parent = "Slide"},
+			grips = {accepts = ["grips_1911"], required = true, default = "grips_1911_g10"},
+			sights = {accepts = ["sights_1911"], required = true, default = "sights_1911_novak", parent = "Slide"},
+			# Its own rail, under the dust cover: a light clamps straight on.
+			tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0276, -0.072)},
 			magazine = {accepts = ["mag_1911"], magazine = true},
 		},
 	},
@@ -190,6 +237,36 @@ const WEAPONS := {
 			# 1/2-28 thread on the barrel; devices are modelled from the thread shoulder.
 			# bare_z: where the muzzle is with nothing on (the end of the barrel).
 			muzzle = {accepts = ["muzzle_556"], default = "fh_a2", at = Vector3(0.0, 0.0, -0.3703), bare_z = -0.386},
+			magazine = {accepts = ["stanag"], magazine = true},
+		},
+	},
+	"scar_l": {
+		name = "FN SCAR-L", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "auto"], rpm = 600,
+		barrel_in = 16.0, weight = 2.75, size = Vector2i(4, 2), ergo = 50, recoil = 0.85, moa = 1.3,   # 3.27 kg with its stock and flash hider
+		scene = "res://assets/weapons/scar/scar.glb", sound = "shot_556", value = 3200,
+		description = "FN's modular 5.56 rifle: a 16 in barrel in an aluminium upper with a Picatinny rail its whole length (and rails on the sides and bottom up front), a polymer lower that takes any STANAG magazine, the charging handle on the left, folding sights (an aperture at the back, a hooded post in front: both fold flat for an optic). Semi / auto at about 600 rounds a minute. The stock folds to the right: open the gun (Y) and press Y on it. 7.2 lb.",
+		rig = {
+			anim = "rifle", travel = 0.095, cycle = 0.07, reload = 2.4, reload_empty = 2.9, mag_axis = Vector3(0.0, -0.99, -0.12),
+			mag_drop = 0.26, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.15,
+			recoil_k = 0.4, view_kick = 0.11, bloom = 0.22, sight_hold = 0.06, hip_spread = 1.2, auto_climb = 0.8,
+			view = {
+				# Stock folded: held out, the eye 12 in behind the peep.
+				hip = Vector3(0.11, -0.13, -0.36), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.086, -0.4741), sprint = Vector3(0.06, -0.16, -0.33), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_scar.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.075, 0.155), right = Vector3(0.018, -0.08, 0.195), left = Vector3(-0.03, -0.03, -0.14)},
+		},
+		slots = {
+			stock = {accepts = ["stock_scar"], default = "stock_scar"},
+			# The rail on top of the upper: an optic over the receiver (the folding irons lie
+			# down when one goes on).
+			upper_rail = {accepts = ["optic"], at = Vector3(0.0, 0.0481, 0.06)},
+			# The bottom rail up front: a light.
+			tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0292, -0.175)},
+			# 1/2-28 thread; devices are modelled from the thread shoulder.
+			muzzle = {accepts = ["muzzle_556"], default = "fh_scar", at = Vector3(0.0, 0.0, -0.3934), bare_z = -0.4064},
 			magazine = {accepts = ["stanag"], magazine = true},
 		},
 	},
@@ -636,21 +713,33 @@ const PARTS := {
 	"barrel_1911_threaded": {name = "1911 threaded barrel, 5.5 in", type = "barrel_1911", weight = 0.17, barrel_in = 5.5, size = Vector2i(2, 1),
 		scene = "res://assets/weapons/parts/barrel_1911_threaded.glb", value = 220,
 		description = "Stainless, 0.578-28 thread. Takes a suppressor.",
-		slots = {muzzle = {accepts = ["muzzle_45"], at = Vector3(0.0, 0.0, -0.141), parent = "Slide"}}},
+		slots = {muzzle = {accepts = ["muzzle_45"], at = Vector3(0.0, 0.0, -0.144), parent = "Slide"}}},
 	# --- muzzle devices
 	"supp_45": {name = ".45 suppressor", type = "muzzle_45", field = true, weight = 0.28, size = Vector2i(2, 1), size_add = Vector2i(1, 0),
 		loudness = 0.3, recoil = -0.12, ergo = -10, length = 0.188, flash = false, sound = "shot_45_supp", on_mount = true,
 		scene = "res://assets/weapons/parts/supp_45.glb", value = 700,
 		description = "Subsonic .45 is quiet through a can: about 30% as loud, no flash. Heavy on the front."},
-	# --- grips
-	"grips_1911_walnut": {name = "1911 rosewood grips", type = "grips_1911", weight = 0.05, scene = "", size = Vector2i(1, 1),
-		description = "Double-diamond checkered rosewood, the stock grips."},
+	# --- grips. Each 1911 is built with its own (model_node: that node of the gun's model); on
+	#     another 1911 the part's own model goes on instead.
+	"grips_1911_walnut": {name = "1911 rosewood grips", type = "grips_1911", weight = 0.05, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/grips_1911_walnut.glb", model_node = "GripsRosewood", value = 30,
+		description = "Double-diamond checkered rosewood, the Government Model's stock grips."},
+	"grips_1911_ww1": {name = "1911 walnut grips (WWI)", type = "grips_1911", weight = 0.05, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/grips_1911_ww1.glb", model_node = "GripsWalnut", value = 60,
+		description = "Coarse double-diamond checkered walnut, as issued in 1918."},
+	"grips_1911_g10": {name = "1911 G10 grips", type = "grips_1911", weight = 0.04, ergo = 2, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/grips_1911_g10.glb", model_node = "GripsG10", value = 50,
+		description = "Thin black G10 with an aggressive texture: they don't slip in a wet hand."},
 	"grips_1911_rubber": {name = "1911 wraparound rubber grips", type = "grips_1911", weight = 0.06, ergo = 6, recoil = -0.06, size = Vector2i(1, 1),
 		scene = "res://assets/weapons/parts/grips_1911_rubber.glb", value = 40,
 		description = "Finger grooves, soaks up some kick."},
-	# --- sights
-	"sights_1911_gi": {name = "1911 GI sights", type = "sights_1911", weight = 0.01, scene = "", size = Vector2i(1, 1),
+	# --- sights (every set's tops 20.4 mm over the bore: the same eye on any 1911)
+	"sights_1911_gi": {name = "1911 GI sights", type = "sights_1911", weight = 0.01, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/sights_1911_gi.glb", model_node = "SightsGI", value = 15,
 		description = "Small fixed blade and notch."},
+	"sights_1911_novak": {name = "1911 Novak-style sights", type = "sights_1911", weight = 0.012, ergo = 3, ads = 1.1, size = Vector2i(1, 1),
+		scene = "res://assets/weapons/parts/sights_1911_novak.glb", model_node = "SightsNovak", value = 70,
+		description = "A low, snag-free rear with a wide notch, and three white dots. Quicker to find."},
 	"sights_1911_night": {name = "1911 tritium night sights", type = "sights_1911", weight = 0.012, ergo = 4, ads = 1.15, glow = true, size = Vector2i(1, 1),
 		scene = "res://assets/weapons/parts/sights_1911_night.glb", value = 120,
 		description = "Three glowing dots. Faster to line up, readable in the dark."},
@@ -658,7 +747,7 @@ const PARTS := {
 	"rail_1911": {name = "1911 dust-cover rail adapter", type = "mount_1911", weight = 0.09, ergo = -2, size = Vector2i(1, 1),
 		scene = "res://assets/weapons/parts/rail_1911.glb", value = 45,
 		description = "Clamps under the frame. Adds a rail for a light.",
-		slots = {tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.036, -0.065)}}},
+		slots = {tactical = {accepts = ["tactical_rail"], at = Vector3(0.0, -0.0328, -0.061)}}},
 	# --- M4 furniture. The stock parts are pieces of the M4's own model (model_node);
 	#     the others are their own models, built in gun space (handguards) or from
 	#     the thread shoulder (muzzle devices).
@@ -685,6 +774,9 @@ const PARTS := {
 	"fh_fal": {name = "FAL flash hider", type = "muzzle_fal", weight = 0.07, flash_scale = 0.5, length = 0.072, on_mount = true,
 		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_fal.glb", value = 50,
 		description = "The FAL's long slotted flash hider. Without it the muzzle flash is bigger and the rifle two inches shorter."},
+	"fh_scar": {name = "SCAR flash hider", type = "muzzle_556", weight = 0.07, flash_scale = 0.6, length = 0.042, on_mount = true,
+		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_scar.glb", value = 60,
+		description = "The SCAR's own: a closed tube with six long slots. Less flash than a birdcage, and it fits any 1/2-28 barrel."},
 	"fh_3prong": {name = "Three-prong flash hider", type = "muzzle_556", weight = 0.07, flash_scale = 0.35, length = 0.056, on_mount = true,
 		size = Vector2i(1, 1), scene = "res://assets/weapons/parts/fh_3prong.glb", value = 90,
 		description = "Open prongs break the muzzle flash up: much less flash than a birdcage, for night work. Rings a bit when it hits something."},
@@ -853,6 +945,14 @@ const PARTS := {
 			# Shouldered: the eye on the stock arms, 9.5 in behind the rear notch, 2 in behind the hinge plate.
 			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0291, -0.4292),
 			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.0}}},
+	# --- FN SCAR-L: the side-folding stock is a piece of its own model (StockFolded / StockOut).
+	"stock_scar": {name = "SCAR folding stock", type = "stock_scar", weight = 0.45, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 250,
+		description = "Polymer stock with a cheek piece, on a hinge at the back of the upper. Folded along the right side the rifle is 26 in; out (Y on it in the gun's parts) it's 36.4 in and on your shoulder: much less kick, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.35, ergo = -2, size_add = Vector2i(1, 0), view = {
+			# Shouldered: the eye on the comb, 6 in behind the peep (the sight picture).
+			hip = Vector3(0.12, -0.15, -0.30), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.086, -0.3191),
+			sprint = Vector3(0.06, -0.16, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0}}},
 	# --- Saiga-12K: the side-folding stock is a piece of its own model (StockFolded / StockOut).
 	"stock_saiga": {name = "Saiga-12K folding stock", type = "stock_saiga", weight = 0.45, scene = "", model_node = "StockFolded",
 		size = Vector2i(2, 1), value = 150,
@@ -1065,6 +1165,7 @@ const LOOT_PARTS := [
 	["grips_1911_walnut", 6], ["light_m3", 8], ["saddle_m500", 8], ["sights_1911_gi", 5], ["rail_1911", 6],
 	["rds_micro", 5], ["holo", 4], ["brake_556", 5], ["handguard_m4_mlok", 5], ["stock_m500_pg", 4],
 	["barrel_m500_20", 4], ["sights_1911_night", 4], ["forend_m500_light", 3], ["barrel_1911_threaded", 3],
+	["grips_1911_ww1", 3], ["grips_1911_g10", 4], ["sights_1911_novak", 4],
 	["prism_4x", 2], ["supp_556", 1], ["supp_45", 2], ["scope_mildot", 1],
 	["claw_mp5", 5], ["stock_mp5_a3", 4], ["handguard_mp5_light", 3], ["supp_mp5", 2],
 	["strap_mac10", 5], ["rail_mac10", 4], ["supp_mac10", 1],
@@ -1200,6 +1301,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			if rng.randf() < 0.35:
 				rng.randi()
 			rng.randf()
+			return gun
+		if roll >= 0.34:
+			# An FN SCAR-L (a share of the M4's), stock out; the same draws as the M4 below.
+			gun = InvItem.scar(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
+			if rng.randf() < 0.35:
+				gun.mods.upper_rail = InvItem.create(["rds_micro", "holo", "prism_4x"][rng.randi() % 3])
+			if rng.randf() < 0.3:
+				gun.mods.tactical = InvItem.create("light_m3")
 			return gun
 		gun = InvItem.rifle(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
 		if rng.randf() < 0.35:
@@ -1404,6 +1513,14 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 			var bp := part((e.item as InvItem).def.part_id)
 			if bp.get("optic", false) and bp.has("model_node"):
 				out.optic = root.find_child(String(bp.model_node), true, false)
+	# Folding iron sights on the gun's own model (the SCAR's): the rear folds forward, the
+	# front back, flat on the rail while an optic is up.
+	for leaf_node in root.find_children("SightLeaf*", "", true, false):
+		var lf := leaf_node as Node3D
+		if not lf.has_meta("rest_x"):
+			lf.set_meta("rest_x", lf.rotation.x)
+		var fold := -PI * 0.5 if String(lf.name).ends_with("Rear") else PI * 0.5
+		lf.rotation.x = float(lf.get_meta("rest_x")) + (fold if out.optic else 0.0)
 	# A flip-up rear sight lies folded flat (backwards) while an optic is up.
 	var leaf := root.find_child("Part_buis_rear", true, false)
 	if leaf:
@@ -1428,6 +1545,8 @@ static func _attach(gun: InvItem, owner: InvItem, root: Node3D, model: Node3D, b
 				parent_node = pn
 		var at: Vector3 = base + (s.get("at", Vector3.ZERO) as Vector3)
 		var scene_path: String = p.get("scene", "")
+		if p.get("model_node", null) is String and root.find_child(String(p.model_node), true, false) != null:
+			scene_path = ""         # this gun was built with it: the model's own node shows instead
 		if scene_path != "" and ResourceLoader.exists(scene_path):
 			var inst: Node3D = (load(scene_path) as PackedScene).instantiate()
 			inst.name = "Part_" + it.def.part_id

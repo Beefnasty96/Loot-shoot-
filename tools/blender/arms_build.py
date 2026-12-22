@@ -493,6 +493,8 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("aug", "aug_dims.json"))
     elif variant == "saiga":          # the Saiga-12K, left hand on the polymer handguard (saiga_build.py writes the hold)
         rig, arms = build_rifle_arms(("saiga", "saiga_dims.json"))
+    elif variant == "scar":           # the FN SCAR-L, left hand under the front of the upper (scar_build.py writes the hold)
+        rig, arms = build_rifle_arms(("scar", "scar_dims.json"))
     elif variant == "stg44":          # the StG 44, left hand round the gas housing (stg44_build.py writes the hold)
         rig, arms = build_rifle_arms(("stg44", "stg44_dims.json"))
     elif variant == "garand":         # the M1 Garand, left hand under the rear handguard (garand_build.py writes the hold)
@@ -510,6 +512,11 @@ if __name__ == "__main__":
             _d = json.load(fh)
         rig, arms = build_rifle_arms(("ump45", "ump45_dims.json"), {"vfg": {
             "y": _d["vfg_y_m"] * 1000.0, "z_top": _d["bottom_rail_bot_m"] * 1000.0 - 9.0, "len": 110.0, "r": 14.0, "rake": 6.0}})
+    elif variant == "m1911":          # the 1911s: the pistol hold on their 17 degree, 51 mm grip (m1911_family_build.py, traced from a photo)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", "m1911", "m1911_dims.json")) as fh:
+            _d = json.load(fh)
+        pistol_grip(_d["grip_angle_deg"], tuple(_d["front_top_mm"]), 51.0, (0.0, 3.4, -1.2))
+        rig, arms = build_arms()
     elif variant == "glock30":        # the Glock 30: the pistol hold on its 22 degree, 52 mm grip (glock30_build.py)
         pistol_grip(22.0, (-6.3, -32.3), 52.0, (0.0, 7.5, 1.0))
         rig, arms = build_arms()
@@ -538,8 +545,8 @@ if __name__ == "__main__":
     tris = sum(len(p.vertices) - 2 for p in arms.data.polygons)
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
-            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
-            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "stg44": "arms_stg44", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
+            "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "m1911": "arms_m1911", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
+            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()
