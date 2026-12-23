@@ -529,6 +529,8 @@ func _counters(x0: float, x1: float) -> void:
 	counter.keeper_title = "the pawnbroker"
 	counter.position = Vector3(ccx + cw * 0.12, floor_y + 0.98, COUNTER_Z - 0.3)
 	add_child(counter)
+	# Look anywhere along the counter top (or at the pawnbroker) to trade.
+	Interact.zone(counter, Vector3(cw, 0.5, case_d + 0.1), Vector3(-cw * 0.12, -0.05, 0.0))
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(0.45, 0.3, 0.4)
@@ -565,6 +567,7 @@ func _spawn_pawnbroker(at: Vector3) -> void:
 	add_child(pawnbroker)
 	pawnbroker.randomize_person(prng)
 	counter.keeper = pawnbroker
+	pawnbroker.set_meta("interact_as", counter)      # look at him to trade
 
 
 func _ball_fixture(pos: Vector3) -> void:

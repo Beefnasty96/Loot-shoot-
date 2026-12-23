@@ -4,8 +4,21 @@ extends Node3D
 ## swapped (barrels, handguards, stocks, forends, muzzle devices...); away from one
 ## only rail parts, suppressors and magazines can (InventoryScreen.at_bench).
 
+## The bench it belongs to (its model is a separate piece): the A zone covers it.
+var bench: Node3D
+
+
 func _ready() -> void:
 	add_to_group("interactable")
+	if bench:
+		var b := CabinKit.bounds(String(bench.name)).grow(0.03)
+		Interact.zone(bench, b.size, b.get_center(), self)
+	else:
+		Interact.zone(self, Vector3(1.2, 1.0, 0.7), Vector3(0, 0.5, 0))
+
+
+func interact_point() -> Vector3:
+	return global_position + Vector3(0, 0.9, 0)     # the bench top
 
 
 func prompt() -> String:

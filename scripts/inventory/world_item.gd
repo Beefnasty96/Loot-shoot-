@@ -40,6 +40,7 @@ func _ready() -> void:
 		var long_gun := item.def.weapon_kind in ["rifle", "shotgun"]
 		m.position.y = 0.022 if long_gun else (0.013 if item.def.is_mag() else 0.015)   # the stock is the widest part
 		_ring(0.45 if long_gun else 0.22)
+		Interact.zone(self, Vector3(0.9 if long_gun else 0.4, 0.12, 0.4), Vector3(0, 0.05, 0))   # look at it to pick it up
 		return
 	_sprite = Sprite3D.new()
 	_sprite.axis = Vector3.AXIS_Y          # lies flat on the floor
@@ -52,6 +53,7 @@ func _ready() -> void:
 		_sprite.pixel_size = CELL_M / 64.0
 	add_child(_sprite)
 	_ring()
+	Interact.zone(self, Vector3(0.35, 0.12, 0.35), Vector3(0, 0.05, 0))
 
 
 ## A faint marker so small items are easy to spot.

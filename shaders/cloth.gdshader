@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;  // clothes are open shells: show their inside at the cuffs and collars
+render_mode cull_disabled, specular_disabled, diffuse_lambert;  // (no half-vector: LevelKit.matte) clothes are open shells: show their inside at the cuffs and collars
 // detail: R = shading/seams (x main colour), G = secondary mask (x accent colour),
 //   B = trim mask (x trim colour: brass, steel...), only on items with a trim colour
 // Patterns (GearDB.PATTERNS) are drawn in the cloth's rest-pose position, which

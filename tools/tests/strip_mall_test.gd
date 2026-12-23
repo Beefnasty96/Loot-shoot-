@@ -79,7 +79,8 @@ func _static_checks() -> void:
 	# A at the counter from the customer side.
 	p.global_position = Vector3(sm.counter.global_position.x, 0.2, sm.COUNTER_Z + 0.5)
 	p.look_at(Vector3(sm.counter.global_position.x, p.global_position.y, sm.COUNTER_Z - 2.0))
-	check(p.interact_target() == sm.counter, "A at the register reaches the counter")
+	p.look_toward(Vector3(sm.counter.global_position.x, 0.9, sm.COUNTER_Z))      # the counter top
+	check(p.interact_target() == sm.counter, "A at the register reaches the counter (%s)" % [p.interact_target()])
 	hud = sm._hud
 	inv = hud.inventory
 	sm.counter.use(p)
