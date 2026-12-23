@@ -7,6 +7,7 @@ render_mode cull_disabled, specular_disabled, diffuse_lambert;  // (no half-vect
 // So the camo, plaid or stripes stay put on the cloth however the body moves.
 //   0 solid   1 woodland camo   2 multi-terrain camo   3 plaid   4 stripes   5 heather
 //   6 pinstripe (down the body, along the sleeves)   7 serape (bands down from the shoulders)
+//   8 printed silk (mirrored scrolls)
 
 uniform sampler2D detail : filter_linear_mipmap, hint_default_white;
 uniform vec3 main_color : source_color = vec3(0.5);
@@ -99,6 +100,16 @@ vec3 pattern_color(vec3 p) {
 		c = mix(c, pat2, step(0.7, k) * step(k, 0.9));
 		c = mix(c, pat1, step(0.76, k) * step(k, 0.84));
 		return c;
+	} else if (pattern == 8) {  // printed silk: gilt scrolls, mirrored down the middle
+		vec2 q = vec2(abs(p.x) * 1.15, p.z + abs(p.y) * 0.25) * 25.0;
+		for (int i = 0; i < 3; i++) {
+			q += 0.62 * sin(q.yx * 1.35 + vec2(1.3, 2.1) * float(i + 1));
+		}
+		float s = sin(q.x) * cos(q.y);
+		float px = max(fwidth(s), 0.02);
+		vec3 c = mix(main_color, pat2, smoothstep(0.62 - px, 0.62 + px, abs(s)));
+		c = mix(c, pat1, 1.0 - smoothstep(0.1, 0.1 + px, abs(abs(s) - 0.42)));
+		return mix(c, pat1, smoothstep(0.86 - px, 0.86 + px, abs(s)));
 	}
 	return main_color;
 }

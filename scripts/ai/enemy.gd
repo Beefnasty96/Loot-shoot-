@@ -163,6 +163,7 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	role = as_role
 	outfit_style = faction if Faction.themed(faction) else "hostile"
 	randomize_person(rng)
+	Faction.groom(model, faction, rng)
 	_hostile_rids = hitbox_rids()
 	# Their stats and armour come from generators of their own, seeded from the level's
 	# without drawing from it, so generated layouts don't change.
@@ -229,10 +230,10 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 	_take_rank(r, rng)
 	var info := EnemyRank.info(rank)
 	if rank == "leader" and Faction.themed(faction):
-		Faction.dress(model.equipment, faction, rng, true)       # dressed for the part
+		Faction.dress(model.equipment, faction, rng, true, outfit_team)       # dressed for the part
 	if rng.randf() < float(info.armor):
 		var plate := EnemyRank.plate(rank, rng)
-		Faction.armour(model.equipment, faction, rng, plate, plate if rng.randf() < 0.8 else "random")
+		Faction.armour(model.equipment, faction, rng, plate, plate if rng.randf() < 0.8 else "random", rank == "leader")
 	if rank == "leader":
 		# Leaders sometimes carry a C4 charge or two (lootable; they don't use them).
 		var crng := RandomNumberGenerator.new()
@@ -261,6 +262,8 @@ func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
 	gun_id = with if not WeaponDB.weapon(with).is_empty() else Faction.roll_gun(faction, grng, rank == "leader", "pistol" if with == "pistol" else "")
 	var load_out := EnemyArms.build(gun_id, grng, faction)
 	weapon_item = load_out.item
+	if rank == "leader" and String(Faction.info(faction).get("finish", "")) != "":
+		weapon_item.set_meta("finish", String(Faction.info(faction).finish))     # gold-plated
 	_prof = EnemyArms.profile(weapon_item)
 	_stats = WeaponDB.stats(weapon_item)
 	model.equipment.arm(weapon_item)

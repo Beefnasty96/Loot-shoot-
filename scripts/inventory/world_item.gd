@@ -76,7 +76,7 @@ func _ring(radius := 0.0) -> void:
 
 
 func prompt() -> String:
-	var n := item.def.display_name
+	var n := item.full_name()
 	if item.def.max_stack > 1:
 		n += " (%d)" % item.count
 	return "A: pick up " + n

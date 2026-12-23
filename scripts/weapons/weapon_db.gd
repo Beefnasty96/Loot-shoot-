@@ -1019,6 +1019,16 @@ const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500"
 ##   sight_hold: extra spread aimed (degrees); auto_climb: muzzle climb kept in auto
 ##   view: first-person poses (gun-model origin relative to the camera) and arms model
 ##   tp: third-person hold: model offset from the head, and hand markers (gun space)
+## Special finishes a gun can have (InvItem meta "finish"). The model's metal parts are
+## repainted: materials whose names contain one of `on` (and none of `off`). value: what it
+## adds to the gun's worth.
+const FINISHES := {
+	gold = {name = "Gold-plated", value = 3500, color = Color(1.0, 0.72, 0.22), metallic = 0.35, roughness = 0.28,
+		on = ["steel", "stainless", "slide", "finish", "receiver", "chrome", "screwhead", "trigger", "blued", "alu"],
+		off = ["inside", "bore", "carrier", "bolt", "stanag", "magazine", "rollmark"]},
+}
+static var _finished := {}       ## finish + material -> the repainted one
+
 const RIG_DEFAULTS := {
 	anim = "pistol", travel = 0.032, cycle = 0.075, reload = 1.7, reload_empty = 2.2, mag_axis = Vector3(0.0, -0.951, 0.309),
 	mag_drop = 0.14, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.09,
@@ -1565,7 +1575,34 @@ static func assemble(gun: InvItem, root: Node3D, layer := 1) -> Dictionary:
 		var pivot := leaf.find_child("Leaf", true, false) as Node3D
 		if pivot:
 			pivot.rotation.x = -PI * 0.5 if out.optic else 0.0
+	_apply_finish(gun, root)
 	return out
+
+
+## Repaint a gun's metal in its special finish.
+static func _apply_finish(gun: InvItem, root: Node3D) -> void:
+	if not FINISHES.has(gun.finish()):
+		return
+	var fin: Dictionary = FINISHES[gun.finish()]
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
+			if m == null:
+				continue
+			var n := m.resource_name.to_lower()
+			if not fin.on.any(func(w): return n.contains(w)) or fin.off.any(func(w): return n.contains(w)):
+				continue
+			var key := "%s/%d" % [gun.finish(), m.get_instance_id()]
+			if not _finished.has(key):
+				var g := m.duplicate() as BaseMaterial3D
+				# (A textured one keeps its engraving, and its steel grey, under the gold: brighter to match.)
+				g.albedo_color = fin.color if m.albedo_texture == null else Color(fin.color.r * 1.7, fin.color.g * 1.7, fin.color.b * 1.7)
+				g.metallic = fin.metallic
+				g.roughness = fin.roughness
+				_finished[key] = g
+			mi.set_surface_override_material(s, _finished[key])
 
 
 static func _attach(gun: InvItem, owner: InvItem, root: Node3D, model: Node3D, base: Vector3, layer: int, out: Dictionary) -> void:

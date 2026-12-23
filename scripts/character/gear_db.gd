@@ -21,6 +21,7 @@ const COLOR_NAMES := {
 	# the factions'
 	"saddle": Color(0.45, 0.27, 0.14), "rust": Color(0.42, 0.25, 0.17), "iron": Color(0.36, 0.36, 0.38), "ink": Color(0.07, 0.075, 0.1),
 	"lacquer_red": Color(0.42, 0.05, 0.05), "lacquer_black": Color(0.06, 0.055, 0.06), "dust": Color(0.6, 0.5, 0.36), "mustard": Color(0.7, 0.5, 0.12),
+	"scarlet": Color(0.6, 0.07, 0.08), "gold": Color(0.86, 0.62, 0.14), "steel": Color(0.6, 0.61, 0.64),
 }
 
 ## Patterns, drawn by the cloth shader (shaders/cloth.gdshader): a palette entry can
@@ -46,6 +47,10 @@ const PATTERNS := {
 	"serape_red": {name = "Red serape", kind = 7, base = Color(0.5, 0.1, 0.08), c = [Color(0.8, 0.72, 0.52), Color(0.12, 0.2, 0.3), Color(0.75, 0.5, 0.12)]},
 	"serape_brown": {name = "Brown serape", kind = 7, base = Color(0.36, 0.25, 0.16), c = [Color(0.78, 0.7, 0.55), Color(0.2, 0.15, 0.1), Color(0.7, 0.62, 0.45)]},
 	"serape_green": {name = "Green serape", kind = 7, base = Color(0.24, 0.29, 0.17), c = [Color(0.8, 0.75, 0.6), Color(0.14, 0.12, 0.1), Color(0.55, 0.5, 0.35)]},
+	"silk_gold": {name = "Black and gold silk", kind = 8, base = Color(0.05, 0.05, 0.055), c = [Color(0.85, 0.62, 0.18), Color(0.2, 0.13, 0.04), Color(0, 0, 0)]},
+	"silk_red": {name = "Red and gold silk", kind = 8, base = Color(0.42, 0.04, 0.07), c = [Color(0.88, 0.66, 0.22), Color(0.14, 0.02, 0.03), Color(0, 0, 0)]},
+	"silk_white": {name = "White and gold silk", kind = 8, base = Color(0.85, 0.83, 0.78), c = [Color(0.72, 0.5, 0.12), Color(0.12, 0.16, 0.3), Color(0, 0, 0)]},
+	"silk_teal": {name = "Teal and gold silk", kind = 8, base = Color(0.05, 0.3, 0.32), c = [Color(0.85, 0.68, 0.25), Color(0.03, 0.12, 0.16), Color(0, 0, 0)]},
 	"heather_navy": {name = "Heather navy", kind = 5, base = Color(0.16, 0.2, 0.33), c = [Color(0.45, 0.5, 0.6), Color(0, 0, 0), Color(0, 0, 0)]},
 }
 
@@ -110,6 +115,24 @@ const GRIDS := {
 	utility_sash = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1)],
 	ninja_sword = [Vector2i(3, 2)],
 	lacquered_cuirass = [Vector2i(2, 3), Vector2i(2, 3)],
+	football_pants = [Vector2i(1, 1), Vector2i(1, 1)],
+	hand_warmer = [Vector2i(2, 2), Vector2i(1, 2), Vector2i(1, 2)],
+	shoulder_pads = [Vector2i(2, 3), Vector2i(2, 3)],
+	varsity_jacket = [Vector2i(1, 2), Vector2i(1, 2)],
+	team_duffel = [Vector2i(5, 4), Vector2i(2, 1)],
+	sailor_vest = [Vector2i(1, 1), Vector2i(1, 1)],
+	sea_coat = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 1)],
+	breeches = [Vector2i(1, 1), Vector2i(1, 1)],
+	pirate_sash = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1), Vector2i(1, 1)],
+	cutlass_baldric = [Vector2i(1, 1), Vector2i(1, 1)],
+	treasure_chest = [Vector2i(4, 3), Vector2i(2, 1)],
+	boarding_cuirass = [Vector2i(2, 3), Vector2i(2, 3)],
+	silk_shirt = [Vector2i(1, 1)],
+	assault_carrier = [Vector2i(2, 3), Vector2i(2, 3), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 1)],
+	concealed_vest = [Vector2i(2, 3), Vector2i(2, 3)],
+	thigh_rig = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 1)],
+	trophy_belt = [Vector2i(1, 2), Vector2i(1, 1)],
+	money_bag = [Vector2i(5, 4), Vector2i(2, 1)],
 }
 const GRID_NAMES := {
 	pants = ["Front L", "Front R", "Back L", "Back R", "Cargo L", "Cargo R"],
@@ -170,6 +193,24 @@ const GRID_NAMES := {
 	utility_sash = ["Pouch", "Pouch", "Pouch", "Fold"],
 	ninja_sword = ["Bundle"],
 	lacquered_cuirass = ["Front plate", "Back plate"],
+	football_pants = ["Girdle", "Girdle"],
+	hand_warmer = ["Muff", "Side L", "Side R"],
+	shoulder_pads = ["Front plate", "Back plate"],
+	varsity_jacket = ["Hand L", "Hand R"],
+	team_duffel = ["Main", "End pocket"],
+	sailor_vest = ["Hand L", "Hand R"],
+	sea_coat = ["Hand L", "Hand R", "Inside", "Chest"],
+	breeches = ["Hip L", "Hip R"],
+	pirate_sash = ["Fold", "Fold", "Belt", "Belt"],
+	cutlass_baldric = ["Strap", "Strap"],
+	treasure_chest = ["Chest", "Till"],
+	boarding_cuirass = ["Front plate", "Back plate"],
+	silk_shirt = ["Chest"],
+	assault_carrier = ["Front plate", "Back plate", "Mag", "Mag", "Mag", "Mag", "Admin"],
+	concealed_vest = ["Front plate", "Back plate"],
+	thigh_rig = ["Mag", "Mag", "Holster", "Dump"],
+	trophy_belt = ["Holster", "Pouch"],
+	money_bag = ["Main", "End pocket"],
 }
 ## Footprint when stored (folded / packed), and the short name on its tile.
 const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
@@ -195,7 +236,14 @@ const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vecto
 	duster = Vector2i(3, 4), poncho = Vector2i(3, 3), chaps = Vector2i(2, 3), gun_belt = Vector2i(3, 2), bandolier = Vector2i(2, 2),
 	neckerchief = Vector2i(1, 1), spurred_boots = Vector2i(2, 3), saddlebags = Vector2i(4, 3), iron_breastplate = Vector2i(3, 3),
 	ninja_hood = Vector2i(2, 2), ninja_mask = Vector2i(1, 1), war_mask = Vector2i(2, 2), ninja_jacket = Vector2i(2, 3), ninja_pants = Vector2i(2, 3),
-	tabi = Vector2i(2, 2), arm_wraps = Vector2i(1, 1), utility_sash = Vector2i(3, 1), ninja_sword = Vector2i(2, 5), lacquered_cuirass = Vector2i(3, 3)}
+	tabi = Vector2i(2, 2), arm_wraps = Vector2i(1, 1), utility_sash = Vector2i(3, 1), ninja_sword = Vector2i(2, 5), lacquered_cuirass = Vector2i(3, 3),
+	football_helmet = Vector2i(2, 2), football_jersey = Vector2i(2, 2), football_pants = Vector2i(2, 3), cleats = Vector2i(2, 2), receiver_gloves = Vector2i(1, 1),
+	eye_black = Vector2i(1, 1), hand_warmer = Vector2i(2, 2), shoulder_pads = Vector2i(3, 3), varsity_jacket = Vector2i(3, 3), team_duffel = Vector2i(5, 3),
+	tricorn = Vector2i(3, 2), captain_hat = Vector2i(3, 2), head_scarf = Vector2i(1, 1), eyepatch = Vector2i(1, 1), pirate_shirt = Vector2i(2, 2),
+	sailor_vest = Vector2i(2, 2), sea_coat = Vector2i(3, 4), breeches = Vector2i(2, 2), bucket_boots = Vector2i(2, 3), buckle_shoes = Vector2i(2, 2),
+	pirate_sash = Vector2i(2, 2), cutlass_baldric = Vector2i(2, 3), parrot = Vector2i(1, 2), treasure_chest = Vector2i(4, 3), boarding_cuirass = Vector2i(3, 3),
+	skull_balaclava = Vector2i(1, 1), aviators = Vector2i(1, 1), silk_shirt = Vector2i(2, 2), gold_chain = Vector2i(1, 1), comms_headset = Vector2i(2, 2),
+	assault_carrier = Vector2i(3, 4), concealed_vest = Vector2i(2, 3), thigh_rig = Vector2i(3, 2), trophy_belt = Vector2i(2, 1), ostrich_boots = Vector2i(2, 2), money_bag = Vector2i(5, 3)}
 const SHORTS := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
 	beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack", plate_carrier = "Carrier", plate_carrier_lp = "LP carrier",
 	longsleeve = "Long tee", tank_top = "Tank", flannel = "Flannel", buttonup = "Shirt", combat_shirt = "Combat shirt",
@@ -216,7 +264,14 @@ const SHORTS := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots =
 	duster = "Duster", poncho = "Poncho", chaps = "Chaps", gun_belt = "Gun belt", bandolier = "Bandolier",
 	neckerchief = "Neckerchief", spurred_boots = "Spurs", saddlebags = "Saddlebags", iron_breastplate = "Boiler plate",
 	ninja_hood = "Hood", ninja_mask = "Cloth mask", war_mask = "War mask", ninja_jacket = "Ninja jacket", ninja_pants = "Ninja pants",
-	tabi = "Tabi", arm_wraps = "Arm wraps", utility_sash = "Sash", ninja_sword = "Sword", lacquered_cuirass = "Cuirass"}
+	tabi = "Tabi", arm_wraps = "Arm wraps", utility_sash = "Sash", ninja_sword = "Sword", lacquered_cuirass = "Cuirass",
+	football_helmet = "Helmet", football_jersey = "Jersey", football_pants = "Pants", cleats = "Cleats", receiver_gloves = "Gloves",
+	eye_black = "Eye black", hand_warmer = "Hand warmer", shoulder_pads = "Shoulder pads", varsity_jacket = "Varsity jkt", team_duffel = "Team bag",
+	tricorn = "Tricorn", captain_hat = "Captain's hat", head_scarf = "Scarf", eyepatch = "Patch", pirate_shirt = "Sea shirt",
+	sailor_vest = "Sea vest", sea_coat = "Sea coat", breeches = "Breeches", bucket_boots = "Sea boots", buckle_shoes = "Buckles",
+	pirate_sash = "Pirate sash", cutlass_baldric = "Cutlass", parrot = "Parrot", treasure_chest = "Chest", boarding_cuirass = "Cuirass",
+	skull_balaclava = "Skull", aviators = "Aviators", silk_shirt = "Silk shirt", gold_chain = "Chain", comms_headset = "Headset",
+	assault_carrier = "Aslt carrier", concealed_vest = "Slim vest", thigh_rig = "Thigh rig", trophy_belt = "Buckle belt", ostrich_boots = "Ostrich", money_bag = "Money bag"}
 ## Pockets that take only one kind of thing (by grid index).
 const GRID_ACCEPTS := {
 	plate_carrier = {0: "plate", 1: "plate"},
@@ -224,6 +279,10 @@ const GRID_ACCEPTS := {
 	bulletproof_vest = {0: "plate", 1: "plate"},
 	iron_breastplate = {0: "plate", 1: "plate"},
 	lacquered_cuirass = {0: "plate", 1: "plate"},
+	shoulder_pads = {0: "plate", 1: "plate"},
+	boarding_cuirass = {0: "plate", 1: "plate"},
+	assault_carrier = {0: "plate", 1: "plate"},
+	concealed_vest = {0: "plate", 1: "plate"},
 }
 
 
@@ -409,10 +468,10 @@ static func _ensure() -> void:
 		_items[id].grid_layout = layout
 
 
-## What the factions wear (Faction): gangsters, cowboys and ninjas. Models come from
-## tools/blender/faction_gear_build.py. Each has its own armour, which takes the same
-## plates as a plate carrier (the leaves, iron and lacquer are for show: the plates do
-## the stopping).
+## What the factions wear (Faction). Models come from tools/blender/faction_gear_build.py
+## (gangsters, cowboys, ninjas) and faction_gear_more.py (football players, pirates,
+## cartel). Each has its own armour, which takes the same plates as a plate carrier (the
+## leaves, iron, lacquer and plastic are for show: the plates do the stopping).
 static func _add_faction_gear() -> void:
 	const BRASS := Color(0.8, 0.6, 0.25)
 	const STEEL := Color(0.62, 0.63, 0.66)
@@ -421,6 +480,7 @@ static func _add_faction_gear() -> void:
 	const HORN := Color(0.1, 0.08, 0.07)
 	var body3 := ["torso", "upper_arms", "forearms"]
 	var legs3 := ["hips", "thighs", "shins"]
+	const TEAM := ["scarlet", "royal", "black", "forest", "purple", "navy"]       # (Faction.TEAMS of them)
 	# id, name, slot, attach bone ("" = skinned), hides, kg, litres, palette, accent, trim, trim metal, roughness, description
 	for g: Array in [
 		# --- gangsters
@@ -492,12 +552,102 @@ static func _add_faction_gear() -> void:
 			"A straight blade in a lacquered scabbard, worn across the back with a bundle tied under it. The bundle opens; the sword's rusted in."],
 		["lacquered_cuirass", "Lacquered cuirass", "vest", "", [], 3.2, 0.0, ["lacquer_black", "lacquer_red", "navy"], Color(0.5, 0.09, 0.08), GOLD, 0.8, 0.5,
 			"Bands of lacquered steel laced with silk cord, a gilt crest on the chest. It takes 10 x 12 in plates behind the steel, front and back, and it only protects with plates in."],
+		# --- football players (colours: one per team, in the same order on everything; their second colours are below)
+		["football_helmet", "Football helmet", "head", "Head", [], 1.9, 0.0, TEAM, Color(0.9, 0.9, 0.88), Color(0.72, 0.73, 0.75), 0.1, 0.4,
+			"A hard shell with a stripe and a cage. Made to stop a linebacker, not a bullet."],
+		["football_jersey", "Football jersey", "torso_outer", "", ["torso"], 0.9, 0.0, TEAM, Color(0.9, 0.9, 0.88), Color(0, 0, 0, 0), 0.0, 0.85,
+			"Mesh over shoulder pads, a number on the chest and back."],
+		["football_pants", "Football pants", "legs", "", legs3, 0.9, 0.0, ["white", "gold", "charcoal", "gold", "white", "light_grey"], Color(0.6, 0.07, 0.08), Color(0.9, 0.9, 0.88), 0.0, 0.8,
+			"Tight to the knee, thigh and knee pads inside, team socks."],
+		["cleats", "Cleats", "feet", "", ["feet"], 0.8, 0.0, ["white", "black", "black", "white", "white", "black"], Color(0.6, 0.07, 0.08), STEEL, 0.6, 0.6,
+			"Studs for grass. Loud on tile."],
+		["receiver_gloves", "Receiver gloves", "hands", "", ["hands"], 0.12, 0.0, TEAM, Color(0.9, 0.9, 0.88), Color(0, 0, 0, 0), 0.0, 0.6,
+			"Palms so sticky you could catch a grenade."],
+		["eye_black", "Eye black", "face", "", [], 0.01, 0.0, ["black"], Color(0.05, 0.05, 0.05), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Two smears of grease paint. It keeps the glare down and the menace up."],
+		["hand_warmer", "Hand warmer", "belt", "", [], 0.4, 2.0, TEAM, Color(0.12, 0.12, 0.13), Color(0.9, 0.9, 0.88), 0.0, 0.95,
+			"A quarterback's muff, worn at the waist, with a play sheet tucked in the strap. It holds magazines as well as hands."],
+		["shoulder_pads", "Shoulder pads", "vest", "", [], 2.4, 0.0, ["white", "light_grey", "steel", "cream", "white", "light_grey"], Color(0.6, 0.07, 0.08), Color(0.12, 0.12, 0.13), 0.0, 0.45,
+			"Hard plastic worn over the jersey, laced down the front. It takes 10 x 12 in plates behind the chest and back pads, and it only protects with plates in."],
+		["varsity_jacket", "Varsity jacket", "torso_outer", "", body3, 1.4, 2.0, TEAM, Color(0.85, 0.8, 0.68), Color(0.9, 0.88, 0.8), 0.0, 0.9,
+			"Wool body, leather sleeves, striped cuffs and a big letter."],
+		["team_duffel", "Team bag", "back", "UpperChest", [], 1.0, 40.0, TEAM, Color(0.34, 0.16, 0.08), Color(0.9, 0.9, 0.88), 0.0, 0.85,
+			"The equipment bag, with the game ball strapped on top."],
+		# --- pirates
+		["tricorn", "Tricorn hat", "head", "Head", [], 0.25, 0.0, ["black", "brown", "charcoal", "navy"], Color(0.85, 0.8, 0.68), Color(0.72, 0.6, 0.35), 0.4, 0.95,
+			"Brim pinned up on three sides, salt-stained braid round the edge."],
+		["captain_hat", "Captain's hat", "head", "Head", [], 0.35, 0.0, ["black", "burgundy", "navy"], Color(0.88, 0.87, 0.82), GOLD, 0.7, 0.9,
+			"Bigger, with gold braid, a white plume and the skull and crossbones."],
+		["head_scarf", "Head scarf", "head", "", [], 0.05, 0.0, ["scarlet", "navy", "black", "mustard", "cream"], Color(0.86, 0.84, 0.78), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Spotted cotton tied tight and knotted behind."],
+		["eyepatch", "Eyepatch", "face", "", [], 0.02, 0.0, ["black", "brown"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 0.7,
+			"Black leather over the right eye. You can see fine: it's for show."],
+		["pirate_shirt", "Sea shirt", "torso_inner", "", ["upper_arms", "forearms"], 0.35, 0.0, ["cream", "white", "stripe_red", "stripe_navy", "sand"], Color(0.8, 0.76, 0.66), Color(0.5, 0.4, 0.26), 0.0, 0.95,
+			"Full sleeves, ruffles at the wrist, laced at the throat and never done up."],
+		["sailor_vest", "Sea waistcoat", "torso_outer", "", [], 0.5, 0.5, ["navy", "scarlet", "brown", "black", "forest"], Color(0.72, 0.6, 0.38), BRASS, 0.8, 0.9,
+			"Short, open, two rows of brass buttons."],
+		["sea_coat", "Sea captain's coat", "torso_outer", "", ["upper_arms", "forearms"], 2.3, 3.0, ["navy", "burgundy", "black", "brown", "forest", "charcoal"], Color(0.72, 0.65, 0.5), GOLD, 0.75, 0.88,
+			"A long frock coat worn open: gold braid, brass buttons and cuffs you could keep a ham in."],
+		["breeches", "Canvas breeches", "legs", "", ["hips", "thighs"], 0.6, 0.5, ["tan", "brown", "black", "cream", "stripe_red", "charcoal"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Baggy, patched, and in rags below the knee."],
+		["bucket_boots", "Sea boots", "feet", "", ["feet"], 1.9, 0.0, ["brown", "black", "saddle"], Color(0.5, 0.34, 0.2), BRASS, 0.8, 0.75,
+			"Tall leather boots with the tops turned down and a brass buckle over the foot."],
+		["buckle_shoes", "Buckle shoes", "feet", "", ["feet"], 0.8, 0.0, ["black", "brown"], Color(0.85, 0.83, 0.76), BRASS, 0.8, 0.5,
+			"Square brass buckles and long white stockings."],
+		["pirate_sash", "Pirate's sash", "belt", "", [], 0.9, 2.0, ["scarlet", "mustard", "navy", "lacquer_red", "forest"], Color(0.3, 0.18, 0.1), BRASS, 0.8, 0.95,
+			"Wound twice round and knotted at the hip, a broad belt over it and two flintlocks stuck through (they're seized solid)."],
+		["cutlass_baldric", "Cutlass and baldric", "accessory", "", [], 1.3, 0.5, ["saddle", "black", "brown"], Color(0.09, 0.08, 0.08), BRASS, 0.8, 0.7,
+			"A broad shoulder belt with a cutlass hanging at the left hip. The blade's rusted into the scabbard."],
+		["parrot", "Parrot", "accessory", "UpperChest", [], 0.4, 0.0, ["scarlet", "green", "royal", "yellow"], Color(0.12, 0.28, 0.6), Color(0.92, 0.88, 0.72), 0.0, 0.9,
+			"Sits on your left shoulder. It has seen some things and won't discuss them."],
+		["treasure_chest", "Treasure chest", "back", "UpperChest", [], 3.5, 20.0, ["brown", "saddle", "black"], Color(0.86, 0.64, 0.2), Color(0.33, 0.32, 0.31), 0.6, 0.8,
+			"Oak and iron, roped to your back, so full of brass it won't shut. Sometimes there's something better underneath."],
+		["boarding_cuirass", "Boarding cuirass", "vest", "", [], 3.2, 0.0, ["steel", "iron", "rust"], Color(0.3, 0.18, 0.1), GOLD, 0.7, 0.6,
+			"A keeled steel breast and back with gilt edges, off somebody else's ship. It takes 10 x 12 in plates behind the steel, and it only protects with plates in."],
+		# --- the cartel
+		["skull_balaclava", "Skull balaclava", "face", "", [], 0.1, 0.0, ["black", "charcoal", "olive"], Color(0.85, 0.83, 0.76), Color(0, 0, 0, 0), 0.0, 1.0,
+			"A tight knit mask with a grinning jaw printed on it."],
+		["aviators", "Gold aviators", "face", "Head", [], 0.03, 0.0, ["smoke", "brown", "amber"], Color(0.1, 0.1, 0.1), GOLD, 0.8, 0.3,
+			"Teardrop lenses in a gold frame."],
+		["silk_shirt", "Printed silk shirt", "torso_inner", "", [], 0.2, 0.2, ["silk_gold", "silk_red", "silk_white", "silk_teal"], Color(0.75, 0.53, 0.14), GOLD, 0.7, 0.6,
+			"Short sleeves, a camp collar, gilt scrolls all over and most of the buttons undone."],
+		["gold_chain", "Gold chains", "accessory", "", [], 0.35, 0.0, ["gold"], Color(0.1, 0.1, 0.1), GOLD, 0.85, 0.3,
+			"Two heavy chains and a medallion. Plated, sadly."],
+		["comms_headset", "Radio headset", "accessory", "Head", [], 0.35, 0.0, ["black", "coyote", "olive"], Color(0.2, 0.2, 0.21), Color(0, 0, 0, 0), 0.0, 0.7,
+			"Ear cups, a boom microphone and a cable down to the collar. It's not tuned to anyone you know."],
+		["assault_carrier", "Assault carrier", "vest", "", [], 2.2, 8.0, ["black", "coyote", "olive", "multicam"], Color(0.13, 0.13, 0.14), Color(0.16, 0.16, 0.17), 0.4, 0.95,
+			"A plate carrier with everything on it: four rifle magazine pouches, a radio, shoulder pads, side pouches and a flap. Front and back pockets take 10 x 12 in plates. Protects only with plates in."],
+		["concealed_vest", "Concealed vest", "vest", "", [], 0.4, 0.0, ["black", "white", "tan"], Color(0.2, 0.2, 0.21), Color(0, 0, 0, 0), 0.0, 0.95,
+			"A thin carrier that goes under your shirt. Pockets front and back for 10 x 12 in plates, and nobody knows you're wearing it. Protects only with plates in."],
+		["thigh_rig", "Thigh rig", "belt", "", [], 1.2, 3.0, ["black", "coyote", "olive", "multicam"], Color(0.13, 0.13, 0.14), Color(0.25, 0.25, 0.26), 0.4, 0.95,
+			"A padded belt with a holster strapped to the right thigh and magazines on the left."],
+		["trophy_belt", "Trophy buckle belt", "belt", "", [], 0.6, 0.8, ["saddle", "black", "brown"], Color(0.72, 0.6, 0.4), GOLD, 0.8, 0.7,
+			"Tooled leather and a gold buckle the size of a saucer. A small holster at the back."],
+		["ostrich_boots", "Ostrich boots", "feet", "", ["feet"], 1.4, 0.0, ["tan", "black", "saddle", "burgundy"], Color(0.2, 0.13, 0.08), GOLD, 0.8, 0.6,
+			"Quill-bumped leather, pointed toes, gold tips."],
+		["money_bag", "Duffel of cash", "back", "UpperChest", [], 1.2, 40.0, ["black", "olive", "coyote"], Color(0.5, 0.6, 0.42), Color(0.85, 0.78, 0.55), 0.0, 0.9,
+			"The zip's gone and there are banknotes all over the top. Mostly newspaper underneath. Mostly."],
 	]:
 		var it := _add(g[0], g[1], g[2], GearItem.Kind.SKINNED if g[3] == "" else GearItem.Kind.RIGID, g[4], g[5], g[6], g[7], g[8], g[12])
 		it.attach_bone = g[3]
 		it.trim = g[9]
 		it.trim_metal = g[10]
 		it.roughness = g[11]
+	# Each team's second colour (on the trousers, shoes and pads it's the first one, over a plain colour).
+	var second: Array[Color] = []
+	for n: String in ["white", "gold", "orange", "gold", "white", "light_grey"]:
+		second.append(COLOR_NAMES[n])
+	var first: Array[Color] = []
+	for n: String in ["scarlet", "royal", "orange", "forest", "purple", "navy"]:
+		first.append(COLOR_NAMES[n])
+	for id: String in ["football_helmet", "football_jersey", "receiver_gloves"]:
+		_items[id].accents = second
+	for id: String in ["football_pants", "cleats", "shoulder_pads"]:
+		_items[id].accents = first
+	for id: String in ["hand_warmer", "varsity_jacket", "team_duffel"]:       # (the same second colour for every team)
+		_items[id].accents = [_items[id].accent] as Array[Color]
+	_items["football_jersey"].numbered = true
+	_items["shoulder_pads"].numbered = true
 
 
 static func _add(id: String, name: String, slot: String, kind: GearItem.Kind, hides: Array, kg: float, litres: float,
