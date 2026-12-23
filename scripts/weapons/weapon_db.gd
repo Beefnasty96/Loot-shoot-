@@ -349,6 +349,52 @@ const WEAPONS := {
 			magazine = {accepts = ["tube_m500"], magazine = true, required = true, default = "tube_m500"},
 		},
 	},
+	"m1897": {
+		name = "Winchester 1897 Trench", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "pump", modes = ["pump"], rpm = 0,
+		barrel_in = 20.0, weight = 3.63, size = Vector2i(6, 2), ergo = 44, recoil = 1.0, moa = 4.0,
+		scene = "res://assets/weapons/m1897/m1897_trench.glb", sound = "shot_12ga", value = 1800,
+		description = "The trench gun: a Winchester Model 1897 12 gauge pump with a 20 in cylinder-bore barrel under a ventilated steel heat shield, the bayonet adapter and lug on the muzzle, a bead sight, 5 + 1. An exposed hammer and no trigger disconnector: hold the trigger and it fires every time you close the slide (slam fire). Pumps itself when you let go of the trigger. X loads shells one at a time from your rig and pockets (the last one in comes out first).",
+		rig = {
+			# slam_fire: no trigger disconnector - hold the trigger and it fires every time the action closes.
+			anim = "pump", slam_fire = true, travel = 0.09, cycle = 0.45, reload = 0.42, reload_empty = 0.3, mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 22.86, zero_ammo = "12_1_00buck", casing = Vector2(0.0105, 0.064), flash = 0.24,
+			recoil_k = 0.37, view_kick = 0.078, bloom = 0.7, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.11, -0.11, -0.31), hip_rot = Vector3(1.5, 2.5, -5.0),
+				# The eye on the line from the top of the receiver to the bead (m1897_dims.json).
+				aim = Vector3(0.0, -0.0156, -0.32), sprint = Vector3(0.06, -0.15, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 7.0,
+				arms = "res://assets/viewmodels/arms/arms_m1897.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.17), right = Vector3(0.018, -0.07, 0.2), left = Vector3(-0.03, -0.05, -0.2)},
+		},
+		slots = {
+			magazine = {accepts = ["tube_m1897"], magazine = true, required = true, default = "tube_m1897"},
+		},
+	},
+	"m1897_riot": {
+		name = "Winchester 1897 Riot", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "pump", modes = ["pump"], rpm = 0,
+		barrel_in = 20.0, weight = 3.4, size = Vector2i(6, 2), ergo = 44, recoil = 1.0, moa = 4.0,
+		scene = "res://assets/weapons/m1897/m1897_riot.glb", sound = "shot_12ga", value = 1100,
+		description = "The riot gun: a Winchester Model 1897 12 gauge pump, 20 in cylinder-bore barrel, walnut corncob slide and straight stock, a bead sight, 5 + 1. An exposed hammer and no trigger disconnector: hold the trigger and it fires every time you close the slide (slam fire). Pumps itself when you let go of the trigger. X loads shells one at a time from your rig and pockets (the last one in comes out first).",
+		rig = {
+			# slam_fire: no trigger disconnector - hold the trigger and it fires every time the action closes.
+			anim = "pump", slam_fire = true, travel = 0.09, cycle = 0.45, reload = 0.42, reload_empty = 0.3, mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 22.86, zero_ammo = "12_1_00buck", casing = Vector2(0.0105, 0.064), flash = 0.24,
+			recoil_k = 0.37, view_kick = 0.078, bloom = 0.7, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.11, -0.11, -0.31), hip_rot = Vector3(1.5, 2.5, -5.0),
+				# The eye on the line from the top of the receiver to the bead (m1897_dims.json).
+				aim = Vector3(0.0, -0.0156, -0.32), sprint = Vector3(0.06, -0.15, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 7.0,
+				arms = "res://assets/viewmodels/arms/arms_m1897.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.17), right = Vector3(0.018, -0.07, 0.2), left = Vector3(-0.03, -0.05, -0.2)},
+		},
+		slots = {
+			magazine = {accepts = ["tube_m1897"], magazine = true, required = true, default = "tube_m1897"},
+		},
+	},
 	"marlin1894": {
 		name = "Marlin 1894 Classic", kind = "rifle", slot = "primary", caliber = ".357 Magnum", action = "lever", modes = ["lever"], rpm = 0,
 		barrel_in = 18.63, weight = 2.81, size = Vector2i(6, 2), ergo = 50, recoil = 0.85, moa = 2.5,
@@ -1000,7 +1046,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_m1897": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1392,6 +1438,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 			gun = InvItem.benelli(shells[rng.randi() % shells.size()], rng.randi_range(0, 7), false)
 			if rng.randf() < 0.3:
 				gun.mods.optic = InvItem.create("rds_micro")
+			rng.randf()
+			return gun
+		if roll >= 0.76:
+			# A Winchester 1897 (half the Mossberg's share): the riot gun, or now and then the
+			# trench gun. The same draws as the Mossberg below.
+			var load: AmmoType = shells[rng.randi() % shells.size()]
+			var n := rng.randi_range(0, 5)
+			gun = InvItem.m1897(load, n, false, rng.randf() < 0.4)
 			rng.randf()
 			return gun
 		gun = InvItem.shotgun(shells[rng.randi() % shells.size()], rng.randi_range(0, 5), false)
