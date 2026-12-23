@@ -727,7 +727,7 @@ func _hold_back(pr: Node, missions: int) -> void:
 
 ## A gun or part the shop doesn't usually have.
 static func rare_item(rng: RandomNumberGenerator) -> InvItem:
-	var ids := _existing(["m14", "aug", "r700", "benelli_m4", "m14", "aug", "supp_762", "supp_556", "supp_45", "prism_4x", "scope_mildot"])
+	var ids := _existing(["m14", "aug", "r700", "benelli_m4", "m14", "aug", "k98k", "supp_762", "supp_556", "supp_45", "prism_4x", "scope_mildot"])
 	var it := InvItem.create(ids[rng.randi() % ids.size()])
 	if it.def.is_firearm():
 		_unload(it)
@@ -763,7 +763,7 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	for i in rng.randi_range(3, 5):
 		items.append(InvItem.magazine(null, 0, mags[rng.randi() % mags.size()]))
 	items.append(InvItem.create("speedloader_357"))
-	var cals: Array = [".45 ACP", "5.56 NATO", "9x19mm", "12 gauge", ".308 Win", ".30-06", "7.62x39", "7.92x33 Kurz", "7.62x25 Tokarev", ".357 Magnum", ".38 Special"].filter(
+	var cals: Array = [".45 ACP", "5.56 NATO", "9x19mm", "12 gauge", ".308 Win", ".30-06", "7.62x39", "7.92x33 Kurz", "7.92x57 Mauser", "7.62x25 Tokarev", ".357 Magnum", ".38 Special"].filter(
 		func(c): return not AmmoDB.all_for(c).is_empty())
 	for i in rng.randi_range(4, 6):
 		var loads := AmmoDB.all_for(cals[rng.randi() % cals.size()])

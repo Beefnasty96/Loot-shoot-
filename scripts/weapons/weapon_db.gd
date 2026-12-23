@@ -524,6 +524,35 @@ const WEAPONS := {
 			magazine = {accepts = ["box_r700"], magazine = true, required = true, default = "box_r700"},
 		},
 	},
+	"k98k": {
+		name = "Karabiner 98k", kind = "rifle", slot = "primary", caliber = "7.92x57 Mauser", action = "bolt", modes = ["bolt"], rpm = 0,
+		barrel_in = 23.6, weight = 3.9, size = Vector2i(6, 2), ergo = 38, recoil = 1.0, moa = 2.0,
+		iron_zoom = 3.75,    # aimed, the view closes in 3.75x (the other guns' irons: 1.5x): the user's sight picture
+		scene = "res://assets/weapons/k98/k98.glb", sound = "shot_308", value = 1500,
+		description = "The German Army's bolt-action rifle from 1935 to 1945: walnut stock with a semi-pistol grip, 23.6 in barrel, 7.92x57 Mauser. Five rounds in the box inside the stock: with the bolt open and the box empty, X pushes five of one load in at once off a stripper clip, otherwise a round at a time. The bolt turns a quarter turn up and comes back when you let go of the trigger. A V notch on a tangent rear sight and a hooded post at the muzzle, 20.7 in apart. 8.6 lb empty.",
+		rig = {
+			anim = "bolt", travel = 0.095, cycle = 1.1, reload = 0.55, reload_empty = 0.45, bolt_lift = 90.0,
+			# stripper: rounds a clip pushes into the empty box at once, stripper_time: seconds it takes.
+			stripper = 5, stripper_time = 1.5,
+			# The knob and where the right hand holds the wrist (gun space), for working the bolt.
+			knob = Vector3(0.043, -0.0305, 0.1547), grip_hand = Vector3(0.022, -0.058, 0.215),
+			mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 100.0, zero_ammo = "792_1_ss", casing = Vector2(0.006, 0.057), flash = 0.22,
+			recoil_k = 0.5, view_kick = 0.13, bloom = 0.6, sight_hold = 0.05, hip_spread = 2.2, auto_climb = 1.0,
+			view = {
+				# The eye 2.8 in behind the cocking piece, at 3.75x (the user's sight picture): the
+				# back of the bolt and the safety wing fill the bottom, the notch and the hooded post above.
+				hip = Vector3(0.12, -0.14, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0209, -0.275), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.03, 0.04, -0.02), reload_rot = Vector3(4.0, 8.0, -26.0), kick_pos = Vector3(0.0, 0.006, 0.06), kick_rot = 6.0,
+				arms = "res://assets/viewmodels/arms/arms_k98.glb",
+			},
+			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.065, 0.215), right = Vector3(0.018, -0.07, 0.25), left = Vector3(-0.03, -0.03, -0.22)},
+		},
+		slots = {
+			magazine = {accepts = ["box_k98"], magazine = true, required = true, default = "box_k98"},
+		},
+	},
 	"mac10": {
 		name = "Ingram MAC-10", kind = "pistol", slot = "sidearm", caliber = ".45 ACP", action = "auto", modes = ["semi", "auto"], rpm = 1090,
 		barrel_in = 5.75, weight = 2.54, size = Vector2i(2, 2), ergo = 46, recoil = 1.0, moa = 6.0,
@@ -1046,7 +1075,7 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_m1897": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_m1897": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum", "box_k98": "7.92x57 Mauser"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1396,6 +1425,14 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 				rng.randi()
 			rng.randf()
 			return gun
+		if roll >= 0.31 and roll < 0.34:
+			# A Kar98k (a third of the M4's share): up to 5 in the box, the chamber empty.
+			# The same draws as the M4 below.
+			var mausers := AmmoDB.all_for("7.92x57 Mauser")
+			gun = InvItem.k98k(mausers[rng.randi() % mausers.size()], rng.randi_range(0, 5), rng.randf() < 0.3)
+			rng.randf()
+			rng.randf()
+			return gun
 		if roll >= 0.34:
 			# An FN SCAR-L (a share of the M4's), stock out; the same draws as the M4 below.
 			gun = InvItem.scar(loads[rng.randi() % loads.size()], rng.randi_range(0, 30), rng.randf() < 0.5)
@@ -1461,8 +1498,10 @@ static func loot_long_gun(rng: RandomNumberGenerator) -> InvItem:
 ##  eye (where your eye goes, gun space: the aimed pose puts the camera there)}.
 static func sight(gun: InvItem) -> Dictionary:
 	var iron_eye: Vector3 = -(view_pose(gun).aim as Vector3)
-	var out := {kind = "irons", part = "", magnification = 1.0, fov = 0.0, reticle = {}, eye = iron_eye}
 	var w := weapon(gun.def.weapon_id)
+	# iron_zoom: a gun whose iron sights magnify more than the usual 1.5x (the Kar98k's,
+	# matched to the user's sight picture).
+	var out := {kind = "irons", part = "", magnification = float(w.get("iron_zoom", 1.0)), fov = 0.0, reticle = {}, eye = iron_eye}
 	var has_rear := bool(w.get("irons", true))
 	if w.get("slots", {}).has("rear_sight"):
 		has_rear = gun.mods.has("rear_sight") or (gun.mods.has("upper_rail") and part(gun.mods.upper_rail.def.part_id).type == "rsight_m4")

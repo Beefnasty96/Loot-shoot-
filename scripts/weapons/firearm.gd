@@ -33,6 +33,8 @@ extends Node
 ##   down. X opens the bolt and presses rounds into the box one at a time (any mix; the
 ##   last one in fires first), then closes it (on the top round, if the chamber's
 ##   empty: a live round already in there stays, so you can top up to 4 + 1).
+##   rig.stripper (the Kar98k, 5): into an empty box with five of one load in a pile, the
+##   five go in at once off a stripper clip (rig.stripper_time), then the bolt closes.
 ## - Lever guns (rig.anim "lever", the Marlin 1894): the same as the pump, but your
 ##   hand throws the lever down (the bolt runs back, out flies the case, the hammer is
 ##   cocked) and back up (the next round from the tube). X pushes rounds one at a time
@@ -141,6 +143,7 @@ var slam_fire := false               ## rig.slam_fire (the 1897): hold the trigg
 var _slam_armed := false             ## the slide is going forward on a slam-fire stroke
 var _slam_ok := false                ## the trigger's been held since a shot (a fresh press doesn't slam-fire)
 var bolt_gun := false                ## rig.anim == "bolt": the action is a turn-bolt.
+var _stripping := false              ## A bolt gun with rig.stripper: this load goes in as a whole stripper clip.
 var lever_gun := false               ## rig.anim == "lever": a lever action (tube magazine, brass cases).
 var autocycle := false               ## rig.autocycle: a pump gun whose bolt cycles itself after every shot.
 var spent := false                   ## Pump: a fired hull still in the chamber.
@@ -373,6 +376,7 @@ func bind(item: InvItem) -> void:
 	_pump = 1.0
 	spent = false
 	reloading = false
+	_stripping = false
 	slide_locked = not pump_gun and not revolver and gun != null and gun.wpn_chamber == null and (gun.wpn_mag == null or gun.wpn_mag.mag_count == 0)
 	hammer_down = false
 	refresh()
@@ -1062,6 +1066,12 @@ func _start_shells() -> void:
 			_eject_casing(false)
 		_pump = 1.0
 		_play("bolt_up")
+	# rig.stripper (the Kar98k): into an empty box, five of one load go in at once off a
+	# stripper clip, thumbed down from the clip guide; otherwise a round at a time.
+	var clip_n := int(rig.get("stripper", 0))
+	var stack := _next_shell_stack()
+	_stripping = bolt_gun and clip_n > 0 and mag_item.shells.is_empty() and not stack.is_empty() \
+			and (stack.item as InvItem).count >= clip_n
 	reloading = true
 	_stop_loading = false
 	reload_progress = 0.0
@@ -1092,10 +1102,28 @@ func _take_loose() -> AmmoType:
 func _update_shells(delta: float) -> void:
 	_shell_t += delta
 	reload_progress += delta
-	var step := _shell_step()
+	var step := _shell_step() if not _stripping else float(rig.get("stripper_time", 1.4)) / _thumbs()
 	if _shell_t < step:
 		return
 	_shell_t -= step
+	if _stripping:
+		# A whole clip: thumb the five down into the box, the clip comes away.
+		_stripping = false
+		for i in int(rig.stripper):
+			if mag_item.tube_full():
+				break
+			var r := _take_loose()
+			if r == null:
+				break
+			mag_item.tube_push(r)
+		_play("round_in")
+		changed.emit()
+		reloading = false
+		_mag_shots = 0
+		_pump = BOLT_T.back
+		_pump_stage = 1
+		changed.emit()
+		return
 	if _filling_saddle:
 		if saddle_room() > 0:
 			var a := _take_loose()

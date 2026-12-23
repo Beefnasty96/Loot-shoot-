@@ -225,6 +225,23 @@ for key, (bc, tip, hollow) in THIRTIES.items():
             d.polygon(S(x - 2.4, top + 4.5, x + 2.4, top + 4.5, x, top), fill=tip)
     save(img, "ammo_" + key)
 
+# ---------------------------------------------------------------- 7.92x57 Mauser (2 long bottlenecked cartridges, rimless)
+MAUSERS = {"792_ss": ((184, 115, 51), None, False), "792_smk": ((184, 115, 51), None, True), "792_sp_196": ((175, 108, 48), (150, 150, 155), False)}
+for key, (bc, tip, core) in MAUSERS.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((21, 43)):
+        top = 2 + i * 3
+        d.rectangle(S(x - 6.2, top + 22, x + 6.2, 62), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)      # case body
+        d.polygon(S(x - 6.2, top + 22, x + 6.2, top + 22, x + 4, top + 18, x - 4, top + 18), fill=(205, 165, 70), outline=(90, 70, 20))
+        d.rectangle(S(x - 4, top + 12, x + 4, top + 18), fill=(205, 165, 70))                            # neck
+        d.rectangle(S(x - 6.2, 58.5, x + 6.2, 62), fill=(170, 130, 50))
+        d.polygon(S(x - 4, top + 12, x + 4, top + 12, x + 3, top + 5, x, top, x - 3, top + 5), fill=bc, outline=(60, 40, 20))
+        if tip:
+            d.polygon(S(x - 2.4, top + 4.5, x + 2.4, top + 4.5, x, top), fill=tip)
+        if core:
+            d.rectangle(S(x - 4, top + 10.5, x + 4, top + 12), fill=(30, 30, 30))     # the black ring: steel core
+    save(img, "ammo_" + key)
+
 # ---------------------------------------------------------------- 7.62x39 (3 tapered, lacquered steel cases)
 SEVENS = {"762_ps": ((150, 110, 70), None), "762_m67": ((184, 115, 51), None), "762_ap": ((150, 110, 70), (25, 25, 25)),
           "762_us": ((150, 110, 70), (30, 120, 60)), "762_sp": ((184, 115, 51), (150, 150, 155))}

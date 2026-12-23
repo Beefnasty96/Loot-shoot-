@@ -662,6 +662,19 @@ def garand():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+def k98():
+    """The Kar98k from the right side (6x2), from k98_build.py's glb."""
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "k98", "k98.glb"))
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    frame_and_render(sc, meshes, (1, 0.0, 0.05), (6, 2), os.path.join(OUT, "k98k.png"))
+
+
 def stg44():
     """The StG 44 from the right side (5x2) and its 30-round magazine (1x2), from stg44_build.py's glbs."""
     for glb, out, fp, view in [("stg44.glb", "stg44", (5, 2), (1, 0.0, 0.05)),
@@ -1041,6 +1054,8 @@ if __name__ == "__main__":
         stg44()
     elif len(sys.argv) > 2 and sys.argv[2] == "garand":
         garand()
+    elif len(sys.argv) > 2 and sys.argv[2] == "k98":
+        k98()
     elif len(sys.argv) > 2 and sys.argv[2] == "glock30":
         glock30()
         parts(GLOCKPARTS)

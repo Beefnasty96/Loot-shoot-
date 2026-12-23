@@ -296,6 +296,15 @@ static func bolt_rifle(ammo: AmmoType, rounds := 4, chamber := true) -> InvItem:
 	return it
 
 
+## A Kar98k with `rounds` in its internal box and (optionally) one chambered.
+static func k98k(ammo: AmmoType, rounds := 5, chamber := true) -> InvItem:
+	var it := create("k98k")
+	for i in mini(rounds, it.wpn_mag.def.mag_capacity):
+		it.wpn_mag.tube_push(ammo)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## Tube magazines: load one shell (it goes to the back, so it feeds first). False if full.
 func tube_push(ammo: AmmoType) -> bool:
 	if shells.size() + fired >= def.mag_capacity:
