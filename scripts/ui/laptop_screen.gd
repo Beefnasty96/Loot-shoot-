@@ -105,22 +105,34 @@ func _fill() -> void:
 	_label("FIELD OPS", 46, Color(0.55, 0.9, 1.0))
 	if prof:
 		_label("%s   -   LEVEL %d%s" % [prof.name, prof.perks.level(), "   -   IRONMAN" if prof.ironman else ""], 30)
-		_label("Missions %d    Extracted %d    Deaths %d    Kills %d    Cash $%d" % [prof.stats.missions, prof.stats.extracts,
-			prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
+		_label("Missions %d    Extracted %d    Bonuses %d    Deaths %d    Kills %d    Cash $%d" % [prof.stats.missions, prof.stats.extracts,
+			int(prof.stats.get("bonuses", 0)), prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
 	else:
 		_label("No character (test level)", 26)
 	_label("MISSION BOARD", 30, Color(0.55, 0.9, 1.0))
-	_label("Clear the place, get back to where you came in, extract. You go in with what you're wearing.", 22, Color(0.65, 0.78, 0.8))
+	_label("Clear the place, get back to where you came in, extract. You go in with what you're wearing.\nEach job has a bonus: kit up for it if you want the extra pay. Skip it and you just don't get the bonus.", 22, Color(0.65, 0.78, 0.8))
 	if prof:
 		if prof.offers.is_empty():
 			pr.roll_offers(prof)
+		var added := false
+		for o: Dictionary in prof.offers:
+			if not o.has("bonus"):
+				MissionBonus.ensure(o)
+				added = true
+		if added:
+			pr.save(prof)
 		for o: Dictionary in prof.offers:
 			var t := MapTypes.get_type(String(o.type))
 			var b := Button.new()
 			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
-			b.text = "%s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), int(o.seed), int(o.reward), pr.PER_KILL]
+			b.text = "%s   -   %s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), Faction.info(String(o.get("faction", ""))).name,
+				int(o.seed), int(o.reward), pr.PER_KILL]
 			if player and player.perks.has("case_the_joint"):
 				b.text += "\n%s" % intel(o)
+			var bl := MissionBonus.board_line(o)
+			if bl != "":
+				b.text += "\n      " + bl
+				b.add_theme_color_override("font_color", Color(0.85, 0.92, 0.95))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(900, 56)
 			b.add_theme_font_size_override("font_size", 24)
@@ -175,7 +187,7 @@ func _fill() -> void:
 ## Case the Joint: what the board says about a job.
 static func intel(o: Dictionary) -> String:
 	var range_of: Array = load("res://scripts/save/profiles.gd").HOSTILES.get(String(o.type), [4, 16])
-	var text := "      %d to %d hostiles" % [range_of[0], range_of[1]]
+	var text := "      %d to %d %s" % [range_of[0], range_of[1], String(Faction.info(String(o.get("faction", ""))).count).to_lower()]
 	var gun := ItemDB.get_def(String(o.get("leader_gun", "")))
 	return text + ("   -   their leader carries: %s" % gun.display_name if gun else "")
 

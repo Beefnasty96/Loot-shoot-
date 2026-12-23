@@ -79,7 +79,7 @@ func total_weight() -> float:
 ## Storage grids in worn gear, in reload-search order: rig, then pockets, then bag.
 func grids(include_back := true) -> Array:
 	var out: Array = []
-	for slot in ["vest", "legs", "torso_outer", "torso_inner", "belt"] + (["back"] if include_back else []):
+	for slot in ["vest", "legs", "torso_outer", "torso_inner", "belt", "accessory"] + (["back"] if include_back else []):
 		var g: GearInstance = worn.get(slot)
 		if g:
 			out.append_array(g.grids)

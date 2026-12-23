@@ -21,6 +21,8 @@ enum Kind { SKINNED, RIGID }
 @export var colors: Array[Color] = []       ## Main colour choices.
 @export var patterns: PackedStringArray = [] ## Per colour choice: a GearDB.PATTERNS name, or "" for plain.
 @export var accent: Color = Color(0.08, 0.08, 0.08)
+@export var trim := Color(0, 0, 0, 0)       ## Third colour: buckles, cartridges, buttons (alpha 0 = none).
+@export var trim_metal := 0.0               ## How metallic the trim is.
 @export var roughness := 0.9
 @export var description := ""
 # Reserved for the armour step: protection class and which body zones it covers.

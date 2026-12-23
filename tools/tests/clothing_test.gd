@@ -87,7 +87,7 @@ func _process(_d: float) -> bool:
 	for g: GearItem in GearDB.all():
 		face += 1 if g.slot == "face" else 0
 		belt += 1 if g.slot == "belt" else 0
-	check(face == 7 and belt == 2, "the face and belt slots have plenty to wear (%d, %d)" % [face, belt])
+	check(face >= 7 and belt >= 2, "the face and belt slots have plenty to wear (%d, %d)" % [face, belt])
 	var n_pat := 0
 	for g: GearItem in GearDB.all():
 		if g.patterns.size() != g.colors.size():
@@ -181,6 +181,18 @@ func _process(_d: float) -> bool:
 	item.gear.color_index = 2
 	var back := SaveCodec.item_from(JSON.parse_string(JSON.stringify(SaveCodec.item_to(item))))
 	check(back.gear.pattern() == "plaid_green", "a green plaid flannel saves as green plaid")
+	# --- every skinned piece is bound to the skeleton (a belt without skin weights stood
+	#     where a dead man had been while his ragdoll fell)
+	var unbound: Array[String] = []
+	for gi: GearItem in GearDB.all():
+		if gi.kind != GearItem.Kind.SKINNED or not ResourceLoader.exists(gi.scene_path):
+			continue
+		var sc: Node = (load(gi.scene_path) as PackedScene).instantiate()
+		for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
+			if mi.skin == null:
+				unbound.append(gi.id)
+		sc.free()
+	check(unbound.is_empty(), "every skinned piece follows the bones (unbound: %s)" % ", ".join(unbound))
 	model.free()
 	print("FAILS: %d" % fails)
 	quit(1 if fails > 0 else 0)

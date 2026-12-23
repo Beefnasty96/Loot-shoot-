@@ -18,6 +18,9 @@ const COLOR_NAMES := {
 	"cream": Color(0.85, 0.8, 0.68), "burgundy": Color(0.4, 0.08, 0.12), "camel": Color(0.62, 0.45, 0.26),
 	"purple": Color(0.35, 0.2, 0.5), "light_grey": Color(0.72, 0.72, 0.72), "royal": Color(0.12, 0.25, 0.6),
 	"surgical": Color(0.55, 0.72, 0.85),
+	# the factions'
+	"saddle": Color(0.45, 0.27, 0.14), "rust": Color(0.42, 0.25, 0.17), "iron": Color(0.36, 0.36, 0.38), "ink": Color(0.07, 0.075, 0.1),
+	"lacquer_red": Color(0.42, 0.05, 0.05), "lacquer_black": Color(0.06, 0.055, 0.06), "dust": Color(0.6, 0.5, 0.36), "mustard": Color(0.7, 0.5, 0.12),
 }
 
 ## Patterns, drawn by the cloth shader (shaders/cloth.gdshader): a palette entry can
@@ -33,6 +36,16 @@ const PATTERNS := {
 	"stripe_navy": {name = "Navy stripe", kind = 4, base = Color(0.85, 0.85, 0.82), c = [Color(0.16, 0.2, 0.33), Color(0, 0, 0), Color(0, 0, 0)]},
 	"stripe_red": {name = "Red stripe", kind = 4, base = Color(0.85, 0.85, 0.82), c = [Color(0.55, 0.12, 0.1), Color(0, 0, 0), Color(0, 0, 0)]},
 	"heather": {name = "Heather grey", kind = 5, base = Color(0.45, 0.46, 0.47), c = [Color(0.72, 0.72, 0.72), Color(0, 0, 0), Color(0, 0, 0)]},
+	"pin_charcoal": {name = "Charcoal pinstripe", kind = 6, base = Color(0.2, 0.2, 0.22), c = [Color(0.72, 0.72, 0.72), Color(0, 0, 0), Color(0, 0, 0)]},
+	"pin_navy": {name = "Navy pinstripe", kind = 6, base = Color(0.12, 0.15, 0.26), c = [Color(0.7, 0.72, 0.78), Color(0, 0, 0), Color(0, 0, 0)]},
+	"pin_black": {name = "Black pinstripe", kind = 6, base = Color(0.09, 0.09, 0.1), c = [Color(0.75, 0.75, 0.75), Color(0, 0, 0), Color(0, 0, 0)]},
+	"pin_brown": {name = "Brown pinstripe", kind = 6, base = Color(0.27, 0.18, 0.12), c = [Color(0.75, 0.66, 0.5), Color(0, 0, 0), Color(0, 0, 0)]},
+	"pin_white": {name = "White pinstripe", kind = 6, base = Color(0.82, 0.8, 0.74), c = [Color(0.4, 0.4, 0.42), Color(0, 0, 0), Color(0, 0, 0)]},
+	"tweed": {name = "Brown tweed", kind = 5, base = Color(0.33, 0.25, 0.17), c = [Color(0.62, 0.52, 0.36), Color(0, 0, 0), Color(0, 0, 0)]},
+	"tweed_grey": {name = "Grey tweed", kind = 5, base = Color(0.28, 0.28, 0.28), c = [Color(0.6, 0.6, 0.58), Color(0, 0, 0), Color(0, 0, 0)]},
+	"serape_red": {name = "Red serape", kind = 7, base = Color(0.5, 0.1, 0.08), c = [Color(0.8, 0.72, 0.52), Color(0.12, 0.2, 0.3), Color(0.75, 0.5, 0.12)]},
+	"serape_brown": {name = "Brown serape", kind = 7, base = Color(0.36, 0.25, 0.16), c = [Color(0.78, 0.7, 0.55), Color(0.2, 0.15, 0.1), Color(0.7, 0.62, 0.45)]},
+	"serape_green": {name = "Green serape", kind = 7, base = Color(0.24, 0.29, 0.17), c = [Color(0.8, 0.75, 0.6), Color(0.14, 0.12, 0.1), Color(0.55, 0.5, 0.35)]},
 	"heather_navy": {name = "Heather navy", kind = 5, base = Color(0.16, 0.2, 0.33), c = [Color(0.45, 0.5, 0.6), Color(0, 0, 0), Color(0, 0, 0)]},
 }
 
@@ -77,6 +90,26 @@ const GRIDS := {
 	hiking_pack = [Vector2i(5, 7), Vector2i(2, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1)],
 	hydration_pack = [Vector2i(2, 3)],
 	rucksack = [Vector2i(5, 6), Vector2i(2, 2), Vector2i(2, 2), Vector2i(2, 2)],
+	suit_jacket = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1), Vector2i(1, 1)],
+	suit_pants = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	waistcoat = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2)],
+	overcoat = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 1)],
+	shoulder_holster = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 1)],
+	violin_case = [Vector2i(5, 2), Vector2i(2, 1)],
+	bulletproof_vest = [Vector2i(2, 3), Vector2i(2, 3), Vector2i(1, 2), Vector2i(1, 2)],
+	western_shirt = [Vector2i(1, 1), Vector2i(1, 1)],
+	leather_vest = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2)],
+	duster = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 1)],
+	chaps = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	gun_belt = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2)],
+	bandolier = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1)],
+	saddlebags = [Vector2i(3, 3), Vector2i(3, 3), Vector2i(3, 1)],
+	iron_breastplate = [Vector2i(2, 3), Vector2i(2, 3)],
+	ninja_jacket = [Vector2i(1, 2), Vector2i(1, 1)],
+	ninja_pants = [Vector2i(1, 1), Vector2i(1, 1)],
+	utility_sash = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1)],
+	ninja_sword = [Vector2i(3, 2)],
+	lacquered_cuirass = [Vector2i(2, 3), Vector2i(2, 3)],
 }
 const GRID_NAMES := {
 	pants = ["Front L", "Front R", "Back L", "Back R", "Cargo L", "Cargo R"],
@@ -117,6 +150,26 @@ const GRID_NAMES := {
 	hiking_pack = ["Main", "Lid", "Bottle L", "Bottle R", "Hip belt"],
 	hydration_pack = ["Main"],
 	rucksack = ["Main", "Pocket L", "Pocket C", "Pocket R"],
+	suit_jacket = ["Inside L", "Inside R", "Hand L", "Hand R"],
+	suit_pants = ["Front L", "Front R", "Back"],
+	waistcoat = ["Watch", "Hand", "Inside"],
+	overcoat = ["Hand L", "Hand R", "Inside", "Chest"],
+	shoulder_holster = ["Mag", "Mag", "Holster"],
+	violin_case = ["Case", "Rosin box"],
+	bulletproof_vest = ["Front plate", "Back plate", "Pocket L", "Pocket R"],
+	western_shirt = ["Chest L", "Chest R"],
+	leather_vest = ["Hand L", "Hand R", "Inside"],
+	duster = ["Hand L", "Hand R", "Poacher's", "Chest"],
+	chaps = ["Front L", "Front R", "Back L", "Back R"],
+	gun_belt = ["Loops", "Loops", "Loops", "Loops", "Holster"],
+	bandolier = ["Loops", "Loops", "Loops"],
+	saddlebags = ["Bag L", "Bag R", "Bedroll"],
+	iron_breastplate = ["Front plate", "Back plate"],
+	ninja_jacket = ["Inside", "Sleeve"],
+	ninja_pants = ["Hip L", "Hip R"],
+	utility_sash = ["Pouch", "Pouch", "Pouch", "Fold"],
+	ninja_sword = ["Bundle"],
+	lacquered_cuirass = ["Front plate", "Back plate"],
 }
 ## Footprint when stored (folded / packed), and the short name on its tile.
 const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
@@ -135,7 +188,14 @@ const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vecto
 	cowboy_boots = Vector2i(2, 3), neck_gaiter = Vector2i(1, 1), med_mask = Vector2i(1, 1), work_gloves = Vector2i(1, 1),
 	fingerless_gloves = Vector2i(1, 1), bucket_hat = Vector2i(2, 1), cowboy_hat = Vector2i(3, 2), gas_mask = Vector2i(2, 2),
 	ear_pro = Vector2i(2, 2), sling_bag = Vector2i(2, 2), bookbag = Vector2i(3, 3), assault_pack = Vector2i(4, 4),
-	hiking_pack = Vector2i(4, 5), hydration_pack = Vector2i(2, 3), rucksack = Vector2i(4, 5)}
+	hiking_pack = Vector2i(4, 5), hydration_pack = Vector2i(2, 3), rucksack = Vector2i(4, 5),
+	fedora = Vector2i(2, 2), flat_cap = Vector2i(2, 1), suit_jacket = Vector2i(3, 3), suit_pants = Vector2i(2, 3), waistcoat = Vector2i(2, 2),
+	overcoat = Vector2i(3, 4), necktie = Vector2i(1, 2), shoulder_holster = Vector2i(2, 2), spats = Vector2i(2, 2), violin_case = Vector2i(5, 2),
+	bulletproof_vest = Vector2i(3, 3), outlaw_hat = Vector2i(3, 2), western_shirt = Vector2i(2, 2), leather_vest = Vector2i(2, 2),
+	duster = Vector2i(3, 4), poncho = Vector2i(3, 3), chaps = Vector2i(2, 3), gun_belt = Vector2i(3, 2), bandolier = Vector2i(2, 2),
+	neckerchief = Vector2i(1, 1), spurred_boots = Vector2i(2, 3), saddlebags = Vector2i(4, 3), iron_breastplate = Vector2i(3, 3),
+	ninja_hood = Vector2i(2, 2), ninja_mask = Vector2i(1, 1), war_mask = Vector2i(2, 2), ninja_jacket = Vector2i(2, 3), ninja_pants = Vector2i(2, 3),
+	tabi = Vector2i(2, 2), arm_wraps = Vector2i(1, 1), utility_sash = Vector2i(3, 1), ninja_sword = Vector2i(2, 5), lacquered_cuirass = Vector2i(3, 3)}
 const SHORTS := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
 	beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack", plate_carrier = "Carrier", plate_carrier_lp = "LP carrier",
 	longsleeve = "Long tee", tank_top = "Tank", flannel = "Flannel", buttonup = "Shirt", combat_shirt = "Combat shirt",
@@ -149,11 +209,21 @@ const SHORTS := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots =
 	dress_shoes = "Dress shoes", cowboy_boots = "Cowboy boots", neck_gaiter = "Gaiter", med_mask = "Mask",
 	work_gloves = "Work gloves", fingerless_gloves = "Fingerless", bucket_hat = "Bucket hat", cowboy_hat = "Stetson",
 	gas_mask = "Gas mask", ear_pro = "Ear pro", sling_bag = "Sling bag", bookbag = "Bookbag", assault_pack = "Assault pack",
-	hiking_pack = "Hiking pack", hydration_pack = "Hydration", rucksack = "Rucksack"}
+	hiking_pack = "Hiking pack", hydration_pack = "Hydration", rucksack = "Rucksack",
+	fedora = "Fedora", flat_cap = "Newsboy", suit_jacket = "Suit jacket", suit_pants = "Suit pants", waistcoat = "Waistcoat",
+	overcoat = "Overcoat", necktie = "Tie", shoulder_holster = "Shoulder rig", spats = "Spats", violin_case = "Violin case",
+	bulletproof_vest = "Steel vest", outlaw_hat = "Black hat", western_shirt = "Western shirt", leather_vest = "Leather vest",
+	duster = "Duster", poncho = "Poncho", chaps = "Chaps", gun_belt = "Gun belt", bandolier = "Bandolier",
+	neckerchief = "Neckerchief", spurred_boots = "Spurs", saddlebags = "Saddlebags", iron_breastplate = "Boiler plate",
+	ninja_hood = "Hood", ninja_mask = "Cloth mask", war_mask = "War mask", ninja_jacket = "Ninja jacket", ninja_pants = "Ninja pants",
+	tabi = "Tabi", arm_wraps = "Arm wraps", utility_sash = "Sash", ninja_sword = "Sword", lacquered_cuirass = "Cuirass"}
 ## Pockets that take only one kind of thing (by grid index).
 const GRID_ACCEPTS := {
 	plate_carrier = {0: "plate", 1: "plate"},
 	plate_carrier_lp = {0: "plate", 1: "plate"},
+	bulletproof_vest = {0: "plate", 1: "plate"},
+	iron_breastplate = {0: "plate", 1: "plate"},
+	lacquered_cuirass = {0: "plate", 1: "plate"},
 }
 
 
@@ -330,12 +400,104 @@ static func _ensure() -> void:
 		h.attach_bone = "Head"
 		if spec[0] in ["hardhat", "sunglasses", "shooting_glasses"]:
 			h.roughness = 0.35
+	_add_faction_gear()
 	# Storage. Pockets come only from what you wear.
 	for id: String in GRIDS:
 		var layout: Array[Vector2i] = []
 		for s: Vector2i in GRIDS[id]:
 			layout.append(s)
 		_items[id].grid_layout = layout
+
+
+## What the factions wear (Faction): gangsters, cowboys and ninjas. Models come from
+## tools/blender/faction_gear_build.py. Each has its own armour, which takes the same
+## plates as a plate carrier (the leaves, iron and lacquer are for show: the plates do
+## the stopping).
+static func _add_faction_gear() -> void:
+	const BRASS := Color(0.8, 0.6, 0.25)
+	const STEEL := Color(0.62, 0.63, 0.66)
+	const GOLD := Color(0.85, 0.65, 0.22)
+	const PEARL := Color(0.88, 0.86, 0.8)
+	const HORN := Color(0.1, 0.08, 0.07)
+	var body3 := ["torso", "upper_arms", "forearms"]
+	var legs3 := ["hips", "thighs", "shins"]
+	# id, name, slot, attach bone ("" = skinned), hides, kg, litres, palette, accent, trim, trim metal, roughness, description
+	for g: Array in [
+		# --- gangsters
+		["fedora", "Fedora", "head", "Head", [], 0.15, 0.0, ["charcoal", "black", "brown", "grey", "cream", "navy"], Color(0.05, 0.05, 0.06), Color(0, 0, 0, 0), 0.0, 0.95,
+			"Felt, pinched at the front, brim snapped down over the eyes. A black ribbon and a bow."],
+		["flat_cap", "Newsboy cap", "head", "Head", [], 0.12, 0.0, ["tweed", "tweed_grey", "charcoal", "brown", "plaid_green"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 0.95,
+			"Eight panels of tweed and a button on top."],
+		["suit_jacket", "Double-breasted suit jacket", "torso_outer", "", body3, 1.1, 1.0, ["pin_charcoal", "pin_navy", "pin_black", "pin_brown", "pin_white", "charcoal"], Color(0.88, 0.87, 0.84), HORN, 0.0, 0.85,
+			"Wide peak lapels, six buttons, a pocket square. Roomy enough inside for a magazine or two."],
+		["suit_pants", "Suit trousers", "legs", "", legs3, 0.6, 0.5, ["pin_charcoal", "pin_navy", "pin_black", "pin_brown", "pin_white", "charcoal"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 0.85,
+			"High-waisted, wide in the leg, turned up at the bottom."],
+		["waistcoat", "Waistcoat", "torso_outer", "", [], 0.35, 0.5, ["pin_charcoal", "black", "burgundy", "pin_navy", "grey", "tweed"], Color(0.16, 0.16, 0.18), GOLD, 0.7, 0.85,
+			"Five buttons, a satin back, and a gold watch chain."],
+		["overcoat", "Wool overcoat", "torso_outer", "", body3, 2.4, 3.0, ["camel", "black", "charcoal", "navy", "tweed_grey"], Color(0.1, 0.1, 0.1), HORN, 0.0, 0.95,
+			"Knee-length and heavy, with broad lapels. Hides a lot."],
+		["necktie", "Silk tie", "accessory", "", [], 0.05, 0.0, ["red", "black", "mustard", "burgundy", "navy", "forest"], Color(0.82, 0.8, 0.74), Color(0, 0, 0, 0), 0.0, 0.5,
+			"Striped silk in a tight knot. Goes under a jacket."],
+		["shoulder_holster", "Shoulder holster", "vest", "", [], 0.5, 1.0, ["brown", "black", "saddle"], Color(0.13, 0.08, 0.05), BRASS, 0.8, 0.75,
+			"Leather harness: a holster under one arm, two magazine pouches under the other."],
+		["spats", "Oxfords with spats", "feet", "", ["feet"], 1.0, 0.0, ["black", "brown", "burgundy"], Color(0.87, 0.85, 0.8), Color(0.12, 0.1, 0.09), 0.0, 0.5,
+			"Polished toe caps under white buttoned spats."],
+		["violin_case", "Violin case", "back", "UpperChest", [], 1.6, 14.0, ["black", "brown", "burgundy"], Color(0.1, 0.07, 0.05), BRASS, 0.8, 0.6,
+			"Hard shell, brass catches, green velvet inside. A Thompson fits like it was made for it."],
+		["bulletproof_vest", "Steel-leaf vest", "vest", "", [], 2.2, 1.5, ["tan", "charcoal", "khaki", "tweed"], Color(0.3, 0.19, 0.11), STEEL, 0.8, 0.9,
+			"What the bank robbers wore: canvas with overlapping steel leaves, buckled at the shoulders and sides. Pockets behind them take 10 x 12 in plates, front and back, and it only protects with plates in."],
+		# --- cowboys
+		["outlaw_hat", "Outlaw hat", "head", "Head", [], 0.2, 0.0, ["black", "brown", "charcoal", "dust", "cream"], Color(0.12, 0.08, 0.06), STEEL, 0.8, 0.95,
+			"Flat crown, wide flat brim, a band of silver conchos."],
+		["western_shirt", "Western shirt", "torso_inner", "", body3, 0.35, 0.5, ["red", "dark_denim", "cream", "plaid_blue", "black", "plaid_red", "brown"], Color(0.13, 0.13, 0.15), PEARL, 0.0, 0.9,
+			"Pointed yokes, pearl snaps, a stand-up collar."],
+		["leather_vest", "Leather vest", "torso_outer", "", [], 0.9, 0.5, ["saddle", "black", "brown", "tan"], Color(0.72, 0.6, 0.4), STEEL, 0.8, 0.75,
+			"Open-fronted cowhide, stitched edges, a pair of silver conchos."],
+		["duster", "Duster", "torso_outer", "", body3, 2.2, 3.0, ["dust", "brown", "black", "olive", "charcoal"], Color(0.27, 0.18, 0.12), HORN, 0.0, 0.92,
+			"Oiled canvas down to the shins, caped over the shoulders, split up the back for the saddle."],
+		["poncho", "Serape", "torso_outer", "", ["torso", "upper_arms"], 1.3, 0.0, ["serape_brown", "serape_red", "serape_green"], Color(0.74, 0.66, 0.5), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Heavy striped wool with a hole for your head. Nobody can see what you're holding under it."],
+		["chaps", "Jeans and chaps", "legs", "", legs3, 1.9, 1.0, ["saddle", "brown", "black", "tan"], Color(0.24, 0.31, 0.46), STEEL, 0.8, 0.8,
+			"Fringed leather chaps buckled over blue jeans."],
+		["gun_belt", "Gun belt", "belt", "", [], 1.1, 1.5, ["saddle", "black", "brown"], Color(0.5, 0.33, 0.2), BRASS, 0.8, 0.75,
+			"Two holsters slung low, loops of cartridges round the back, a big brass buckle."],
+		["bandolier", "Shell bandolier", "accessory", "", [], 0.5, 1.0, ["saddle", "black", "brown"], Color(0.5, 0.08, 0.07), BRASS, 0.8, 0.75,
+			"Leather across the chest, full of red 12 gauge shells (dummies: the loops behind hold the real ones)."],
+		["neckerchief", "Neckerchief", "accessory", "", [], 0.05, 0.0, ["red", "navy", "black", "mustard"], Color(0.85, 0.83, 0.78), Color(0, 0, 0, 0), 0.0, 0.95,
+			"A square of spotted cotton, knotted at the back."],
+		["spurred_boots", "Riding boots and spurs", "feet", "", ["feet"], 1.8, 0.0, ["saddle", "black", "brown", "rust"], Color(0.72, 0.58, 0.38), STEEL, 0.85, 0.7,
+			"Tall, stitched, pointed at the toe, with steel spurs at the heel."],
+		["saddlebags", "Saddlebags", "back", "UpperChest", [], 1.8, 24.0, ["saddle", "brown", "black"], Color(0.42, 0.34, 0.26), BRASS, 0.8, 0.8,
+			"Two buckled leather bags and a bedroll, on straps for when there's no horse."],
+		["iron_breastplate", "Boiler-iron breastplate", "vest", "", [], 3.0, 0.0, ["iron", "rust", "charcoal"], Color(0.3, 0.18, 0.1), STEEL, 0.8, 0.68,
+			"Hammered out of a boiler: rivets, dents and leather straps. It takes 10 x 12 in plates behind the iron, front and back, and it only protects with plates in."],
+		# --- ninjas
+		["ninja_hood", "Shinobi hood", "head", "", [], 0.15, 0.0, ["ink", "charcoal", "navy", "maroon", "forest"], Color(0.3, 0.05, 0.05), Color(0, 0, 0, 0), 0.0, 1.0,
+			"A cowl down on to the shoulders and a cloth band knotted behind the head."],
+		["ninja_mask", "Shinobi mask", "face", "", [], 0.05, 0.0, ["ink", "charcoal", "navy", "maroon", "forest"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Dark cloth wound over the nose, mouth and throat."],
+		["war_mask", "Lacquered war mask", "face", "", [], 0.6, 0.0, ["lacquer_red", "lacquer_black", "iron"], Color(0.09, 0.08, 0.08), Color(0.9, 0.82, 0.6), 0.2, 0.42,
+			"A snarling half mask with tusks, a horsehair moustache and lames over the throat."],
+		["ninja_jacket", "Shinobi jacket", "torso_inner", "", body3, 0.6, 0.5, ["ink", "charcoal", "navy", "maroon", "forest"], Color(0.05, 0.05, 0.055), Color(0.3, 0.3, 0.33), 0.0, 1.0,
+			"Wrapped left over right, loose in the sleeve, a pocket sewn inside."],
+		["ninja_pants", "Shinobi trousers", "legs", "", legs3, 0.6, 0.5, ["ink", "charcoal", "navy", "maroon", "forest"], Color(0.13, 0.13, 0.14), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Loose to the knee, bound tight from there to the ankle."],
+		["tabi", "Tabi boots", "feet", "", ["feet"], 0.5, 0.0, ["ink", "charcoal", "navy"], Color(0.05, 0.05, 0.05), Color(0, 0, 0, 0), 0.0, 1.0,
+			"Split-toed cloth boots with a thin rubber sole."],
+		["arm_wraps", "Arm wraps", "hands", "", [], 0.35, 0.0, ["charcoal", "ink", "maroon", "tan"], Color(0.09, 0.09, 0.1), STEEL, 0.8, 0.95,
+			"Cloth from elbow to knuckles, steel splints down the forearm, fingers free."],
+		["utility_sash", "Shinobi sash", "belt", "", [], 0.6, 2.0, ["maroon", "ink", "charcoal", "navy"], Color(0.11, 0.1, 0.1), STEEL, 0.85, 0.95,
+			"A wide knotted sash with three pouches and a row of throwing spikes (tucked in for show)."],
+		["ninja_sword", "Straight sword", "back", "UpperChest", [], 1.4, 6.0, ["lacquer_black", "lacquer_red", "navy"], Color(0.11, 0.1, 0.12), Color(0.35, 0.34, 0.33), 0.8, 0.6,
+			"A straight blade in a lacquered scabbard, worn across the back with a bundle tied under it. The bundle opens; the sword's rusted in."],
+		["lacquered_cuirass", "Lacquered cuirass", "vest", "", [], 3.2, 0.0, ["lacquer_black", "lacquer_red", "navy"], Color(0.5, 0.09, 0.08), GOLD, 0.8, 0.5,
+			"Bands of lacquered steel laced with silk cord, a gilt crest on the chest. It takes 10 x 12 in plates behind the steel, front and back, and it only protects with plates in."],
+	]:
+		var it := _add(g[0], g[1], g[2], GearItem.Kind.SKINNED if g[3] == "" else GearItem.Kind.RIGID, g[4], g[5], g[6], g[7], g[8], g[12])
+		it.attach_bone = g[3]
+		it.trim = g[9]
+		it.trim_metal = g[10]
+		it.roughness = g[11]
 
 
 static func _add(id: String, name: String, slot: String, kind: GearItem.Kind, hides: Array, kg: float, litres: float,

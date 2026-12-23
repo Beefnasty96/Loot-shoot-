@@ -202,7 +202,16 @@ static func _weighted(table: Array, rng: RandomNumberGenerator) -> String:
 ## Random clothes from the catalogue, in a style (OUTFITS). Which piece is worn comes
 ## from a generator of its own, seeded from `rng` without drawing from it, and `rng`
 ## makes exactly the draws it always did, so generated levels don't change.
+## A themed faction's name as the style dresses them in one of its looks (Faction.LOOKS).
 func random_outfit(rng: RandomNumberGenerator, style := "civilian") -> void:
+	if Faction.themed(style):
+		var frng := RandomNumberGenerator.new()
+		frng.seed = hash(str(rng.state) + "outfit")
+		for chance: float in [0.9, 0.4, 1.0, 0.95, 0.25, 0.45, 0.15, 0.3]:     # the draws below
+			if chance >= 1.0 or rng.randf() < chance:
+				rng.randi()
+		Faction.dress(equipment, style, frng)
+		return
 	var table: Dictionary = OUTFITS.get(style, OUTFITS.civilian)
 	var vrng := RandomNumberGenerator.new()
 	vrng.seed = hash(str(rng.state) + "outfit")
@@ -265,6 +274,9 @@ func _build_visual(g: GearInstance) -> Array[Node]:
 		for i in 3:
 			mat.set_shader_parameter("pat%d" % (i + 1), pd.c[i])
 	mat.set_shader_parameter("accent_color", item.accent)
+	if item.trim.a > 0.0:
+		mat.set_shader_parameter("trim_color", item.trim)
+		mat.set_shader_parameter("trim_metal", item.trim_metal)
 	mat.set_shader_parameter("roughness", item.roughness)
 	var out: Array[Node] = []
 	var scene: Node = (load(item.scene_path) as PackedScene).instantiate()
@@ -591,7 +603,7 @@ func _pose() -> void:
 	var to_skel := skeleton.global_transform.affine_inverse()
 	var pending := {}   # bone -> desired direction (computed by IK at the chain root)
 	var two_hand := pose_mode == PoseMode.PISTOL or pose_mode == PoseMode.RIFLE
-	var curl := 1.25 if two_hand else 0.35
+	var curl := 1.25 if two_hand or pose_mode == PoseMode.KNIFE else 0.35   # a fist round a grip
 	var drop := crouch * 0.42
 	# Wounded: favour the worse leg, hunch over torso wounds, breathe hard, go down.
 	var hips_y := _rest_global[_i_hips].origin.y

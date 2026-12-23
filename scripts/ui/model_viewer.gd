@@ -1,6 +1,7 @@
 extends Node3D
 ## Model viewer (main menu > Model viewer): look over every gun, part and magazine
-## model in the game to spot things to fix.
+## model in the game to spot things to fix, and the factions' people (at the end of the
+## list: LB from the top). X on a person dresses them again.
 ##
 ## Pad: LB / RB or the list (D-pad + A) pick a model. Right stick turns it, left stick
 ## moves it about, LT / RT zoom. Y looks down the sights from where your eye sits when
@@ -13,7 +14,8 @@ extends Node3D
 
 const MENU := "res://scenes/main_menu.tscn"
 
-var entries: Array[Dictionary] = []   ## {label, kind ("gun"/"part"/"mag"), id, scene}
+var entries: Array[Dictionary] = []   ## {label, kind ("gun"/"part"/"mag"/"person"), id, scene}
+var person: CharacterModel            ## The person on show, for a "person" entry.
 var index := 0
 var holder: Node3D                    ## The model goes in here (as the game builds it).
 var model: Node3D
@@ -24,6 +26,7 @@ var pitch := deg_to_rad(8.0)
 var dist := 1.2
 var center := Vector3.ZERO
 var pan := Vector3.ZERO
+var _on_person := false
 var sight_view := false
 var action_open := 0.0                ## 0 closed .. 1 open (animated).
 var _action_target := 0.0
@@ -84,6 +87,9 @@ func _collect() -> void:
 	for def: ItemDef in ItemDB.all():
 		if def.is_mag() and def.scene_path != "" and ResourceLoader.exists(def.scene_path):
 			entries.append({label = "Mag: " + def.display_name, kind = "mag", id = def.id, scene = def.scene_path})
+	for fac: String in Faction.LOOKS:
+		for leader in [false, true]:
+			entries.append({label = "Person: " + Faction.title(fac, "leader" if leader else "regular"), kind = "person", id = fac + ("_leader" if leader else ""), scene = "", faction = fac, leader = leader})
 
 
 func _build_ui() -> void:
@@ -133,7 +139,14 @@ func _show(i: int) -> void:
 	_action_target = 0.0
 	sight_view = false
 	pan = Vector3.ZERO
+	person = null
 	var e: Dictionary = entries[index]
+	if (e.kind == "person") != _on_person:      # people from the front, guns from the right side
+		_on_person = e.kind == "person"
+		yaw = deg_to_rad(200.0 if _on_person else -90.0)
+	if e.kind == "person":
+		_show_person(e)
+		return
 	var inst := (load(e.scene) as PackedScene).instantiate() as Node3D
 	holder.add_child(inst)
 	model = inst
@@ -156,6 +169,31 @@ func _show(i: int) -> void:
 	_grid.position.y = box.position.y - 0.003
 	_make_labels()
 	_update_info(box)
+
+
+## Someone from a faction, in one of its looks (another one each time), with armour half the time.
+func _show_person(e: Dictionary) -> void:
+	person = CharacterModel.new()
+	holder.add_child(person)
+	model = person
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	person.appearance.randomize(rng)
+	person.apply_appearance()
+	Faction.dress(person.equipment, e.faction, rng, e.leader)
+	if rng.randf() < 0.5:
+		Faction.armour(person.equipment, e.faction, rng, EnemyRank.plate("leader" if e.leader else "veteran", rng))
+	center = Vector3(0, 0.93 * person.appearance.height, 0)
+	dist = 2.6
+	_grid.position.y = -0.003
+	_make_labels()
+	_labels.visible = false
+	var worn := PackedStringArray()
+	for slot: String in Equipment.SLOTS:
+		var g := person.equipment.get_slot(slot)
+		if g:
+			worn.append("%s (%s)" % [g.item.display_name, g.color_name()])
+	_info.text = "%s   (%d of %d)\nWearing: %s\nX: dress them again" % [e.label, index + 1, entries.size(), ", ".join(worn)]
 
 
 func _bounds(root: Node3D) -> AABB:
@@ -388,6 +426,9 @@ func _toggle_sights() -> void:
 
 
 func _toggle_action() -> void:
+	if person:
+		_show(index)
+		return
 	_action_target = 0.0 if _action_target > 0.5 else 1.0
 	_update_info(_bounds(holder))
 
