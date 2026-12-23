@@ -273,7 +273,7 @@ def build():
     rear_y = Py(269.9)
     empty("SightRear", (0.0, rear_y, NOTCH_Z))
 
-    eye_y = -232.0               # 1.1 in behind the cocking piece: the back of the bolt fills the bottom (the user's sight picture)
+    eye_y = -275.0               # 2.8 in behind the cocking piece, at 3.75x: the back of the bolt fills the bottom (the user's sight picture)
     eye_z = NOTCH_Z + (POST_Z - NOTCH_Z) * (eye_y - rear_y) / (post_y - rear_y)
     gf = P(382.0, 178.4)                 # the front of the wrist, where it meets the trigger guard
     dims = {

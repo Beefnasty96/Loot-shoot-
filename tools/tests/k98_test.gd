@@ -164,8 +164,8 @@ func _process(_d: float) -> bool:
 	if t1 > 0 and f == t1 + 606 + 330:
 		var a := _aligned()
 		check(a < 0.002, "eye, the notch and the post in a line (%.4f)" % a)
-		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 1.5))
-		check(absf(p.fp_camera.fov - want_fov) < 0.5, "iron sights magnify 1.5x (%.1f deg)" % p.fp_camera.fov)
+		var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(root.get_node("/root/Settings").fov)) / 2.0) / 3.75))
+		check(absf(p.fp_camera.fov - want_fov) < 0.5, "its iron sights magnify 3.75x (%.1f deg)" % p.fp_camera.fov)
 		Input.action_release("aim")
 		print("FAILS: %d" % fails)
 		quit(1 if fails > 0 else 0)
