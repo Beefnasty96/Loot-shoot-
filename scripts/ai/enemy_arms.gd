@@ -79,6 +79,10 @@ static func build(id: String, rng: RandomNumberGenerator, faction := "") -> Dict
 			spares.append(InvItem.magazine(ammo, ItemDB.get_def(spare_id).mag_capacity, spare_id))
 	if not revolver:
 		gun.wpn_chamber = ammo
+	# A long gun that folds is carried with its stock out, where it can go in the shoulder.
+	var stock := gun.mods.get("stock") as InvItem
+	if stock and String(w.slot) == "primary" and WeaponDB.part(stock.def.part_id).has("fold"):
+		stock.set_meta("extended", true)
 	var who := Faction.info(faction)
 	if who.optics:
 		_dress(gun, rng)
