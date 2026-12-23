@@ -23,6 +23,7 @@ var look_target := Vector3.INF
 ## How many occupants could see where you ended up (0 unless every spot was in view).
 var start_seen_by := 0
 var clear_text := "CLEAR"
+var bonus: MissionBonus             ## This job's bonus objective (on a mission that has one).
 ## What the navmesh is baked from (static colliders on layer 1 in here).
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
 ## Navmesh cell size (big levels use a coarser one so the bake stays quick).
@@ -87,6 +88,9 @@ func _ready() -> void:
 		add_child(extract_point)
 		extract_point.global_position = player.global_position - Vector3(0, 0.05, 0)
 		clear_text = "CLEAR - get back to where you came in (green marker) to extract"
+		if MissionBonus.ALL.has(String(pr.mission.get("bonus", ""))):
+			bonus = MissionBonus.new(String(pr.mission.bonus), String(pr.mission.type))
+			add_child(bonus)
 		player.vitals.died.connect(func(_c): pr.mission_death(player))
 	is_loaded = true
 	loaded.emit()
@@ -482,6 +486,8 @@ func _process(delta: float) -> void:
 		extra = "  (%d ft)" % roundi(player.global_position.distance_to(extract_point.global_position) * 3.28084)
 	var counting: bool = not is_instance_valid(player) or player.perks.has("basic_head_count")     # Head Count (Basics)
 	_hud.objective_text = ("%s%s  -  %s" % [clear_text, extra, t]) if _cleared else (("%s: %d    %s" % [Faction.info(faction).count, left, t]) if counting else ("Clear the building    %s" % t))
+	if bonus:
+		_hud.objective_text += "\n" + bonus.hud_text()
 
 
 ## Navmesh for the AI, baked from the static level geometry at load (doors are on their own layer).

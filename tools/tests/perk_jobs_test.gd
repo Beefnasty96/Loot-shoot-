@@ -111,7 +111,7 @@ func _money() -> void:
 	eq.store(InvItem.create("medkit"))
 	var worth: int = P.premium(pl)
 	check(worth > 50, "covering what you've got on costs $%d" % worth)
-	job(home, {type = "suburban_house", seed = 4321, reward = 400, leader_gun = "thompson"})
+	job(home, {type = "suburban_house", seed = 4321, reward = 400, leader_gun = "thompson", bonus = ""})
 	check(p.money == 5000 - worth and p.insured, "paid as you leave")
 	var lv = await scene("suburban_house.gd")
 	await _building(lv)
@@ -137,7 +137,7 @@ func _money() -> void:
 	p.perks.owned.append("sunday_best")
 	p.insure = false
 	var money0: int = p.money
-	job(home, {type = "suburban_house", seed = 77, reward = 400, leader_gun = "akm"})
+	job(home, {type = "suburban_house", seed = 77, reward = 400, leader_gun = "akm", bonus = ""})
 	check(p.money == money0, "insurance off: nothing to pay")
 	lv = await scene("suburban_house.gd")
 	pl = lv.player
@@ -250,7 +250,7 @@ func _ironman() -> void:
 	var home = await scene("stash_house.gd")
 	home.containers[0].add(InvItem.create("painkillers"))
 	home.containers[0].add(InvItem.create("scope_mildot"))
-	job(home, {type = "suburban_house", seed = 9, reward = 400, leader_gun = "mp5"})
+	job(home, {type = "suburban_house", seed = 9, reward = 400, leader_gun = "mp5", bonus = ""})
 	var lv = await scene("suburban_house.gd")
 	# Nearly dies, gets out: a scar.
 	for e in lv.enemies:
@@ -261,7 +261,7 @@ func _ironman() -> void:
 	lv.extract_point.use(lv.player)
 	home = await scene("stash_house.gd")
 	check(p.perks.scars == 1 and home.player.character._scars != null, "Scar Tissue: nearly died, got out, and it shows")
-	job(home, {type = "suburban_house", seed = 10, reward = 400, leader_gun = "mp5"})
+	job(home, {type = "suburban_house", seed = 10, reward = 400, leader_gun = "mp5", bonus = ""})
 	lv = await scene("suburban_house.gd")
 	lv.player.vitals._die("test")
 	P.after_death()
