@@ -697,6 +697,12 @@ def _waist_ring(name, z0, z1, pad, n=20):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     ob.vertex_groups.new(name="Hips").add(list(range(len(me.vertices))), 1.0, "REPLACE")
+    # Bound to the rig like the clothes made from the body (they inherit this): without
+    # it the export has no skin weights, and the belt stayed standing where a dead man
+    # had been while his ragdoll fell.
+    rig = bpy.data.objects["HumanRig"]
+    ob.parent = rig
+    ob.modifiers.new("Armature", "ARMATURE").object = rig
     return ob
 
 

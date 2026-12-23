@@ -187,11 +187,20 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 		model.equipment.arm(weapon_item)
 		gun = (load(blade.scene_path) as PackedScene).instantiate()
 		var holder := Node3D.new()
-		holder.position = Vector3(0.2, -0.5, -0.35)
-		holder.rotation_degrees = Vector3(-50.0, 15.0, -10.0)
+		# Held up in front in a fighting stance, blade forward and up, so you can see it
+		# coming (low at the hip the black blade hid against the leg).
+		holder.position = Vector3(0.17, -0.34, -0.4)
+		holder.rotation_degrees = Vector3(-18.0, 75.0, -22.0)   # blade up, leaning out, its flat to the front: pointed at you it showed end-on
 		aim.add_child(holder)
 		gun.position = -Knife.GRIP
 		holder.add_child(gun)
+		# A worn, bright blade: the black Ka-Bar finish vanished against their clothes.
+		var steel := StandardMaterial3D.new()
+		steel.albedo_color = Color(0.74, 0.75, 0.77)
+		steel.metallic = 0.25      # (fully metallic reads black indoors: nothing to reflect)
+		steel.roughness = 0.3
+		for mi: MeshInstance3D in gun.find_children("Blade*", "MeshInstance3D", true, false):
+			mi.material_override = steel
 		model.grip_right = holder
 		model.pose_mode = CharacterModel.PoseMode.KNIFE
 		var path := "res://assets/audio/knife_swish.wav"
@@ -343,7 +352,7 @@ func _process(delta: float) -> void:
 		model.sit = move_toward(model.sit, 0.0, delta * 1.4)
 	# Gun up when alert, low ready when relaxed.
 	var alert := state in [State.COMBAT, State.COVER, State.SEARCH, State.INVESTIGATE]
-	var want := _aim_pitch if alert else -0.55
+	var want := _aim_pitch if alert else (-0.15 if weapon == "knife" else -0.55)   # a blade stays up in front
 	aim.rotation.x = lerp_angle(aim.rotation.x, want, minf(1.0, delta * 8.0))
 	model.aim_pitch = aim.rotation.x
 	model.move_speed = Vector2(velocity.x, velocity.z).length()
