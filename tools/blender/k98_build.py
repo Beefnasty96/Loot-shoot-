@@ -51,7 +51,7 @@ MUZZLE_Y = (X0 - 52.0) * K    # 600 mm
 BOLT_R = 8.9                  # the bolt body: 0.70 in
 BOLT_TRAVEL = 95.0            # the bolt runs back past an 82 mm round
 BOLT_LIFT = 90.0              # a Mauser bolt turns a quarter turn
-NOTCH_Z = 21.6                # the bottom of the rear sight's V
+NOTCH_Z = 21.6                # the top of the rear sight's notch plate (its shoulders): the post's tip sits level with them ("gestrichen Korn")
 POST_Z = 22.6                 # the tip of the front post
 
 
@@ -105,6 +105,33 @@ def lofted(name, xs, top, bot, half, mat, p=2.5, n=24):
         zt, zb = Pz(top(x)), Pz(bot(x))
         rings.append([(sx, Py(x), sz) for sx, sz in superellipse(half(x), (zt - zb) / 2.0, (zt + zb) / 2.0, p, n)])
     return ring_loft(name, rings, mat)
+
+
+def arch(name, cx, cz, r_in, r_out, z_foot, y0, y1, mat, n=20):
+    """A hood: a half ring over (cx, cz) from r_in to r_out, its legs straight down to z_foot,
+    extruded along Y from y0 to y1."""
+    path_o, path_i = [(cx + r_out, z_foot)], [(cx + r_in, z_foot)]
+    for i in range(n + 1):
+        a = math.pi * i / n
+        path_o.append((cx + r_out * math.cos(a), cz + r_out * math.sin(a)))
+        path_i.append((cx + r_in * math.cos(a), cz + r_in * math.sin(a)))
+    path_o.append((cx - r_out, z_foot))
+    path_i.append((cx - r_in, z_foot))
+    m = len(path_o)
+    vs, faces = [], []
+    for y in (y0, y1):
+        vs += [(x, y, z) for x, z in path_o] + [(x, y, z) for x, z in path_i]
+    o0, i0, o1, i1 = 0, m, 2 * m, 3 * m
+    for k in range(m - 1):
+        faces.append([o0 + k, o0 + k + 1, i0 + k + 1, i0 + k])            # back face
+        faces.append([o1 + k, i1 + k, i1 + k + 1, o1 + k + 1])            # front face
+        faces.append([o0 + k, o1 + k, o1 + k + 1, o0 + k + 1])            # outside
+        faces.append([i0 + k, i0 + k + 1, i1 + k + 1, i1 + k])            # inside
+    for a, b in ((0, 0), (m - 1, m - 1)):                                   # the feet
+        faces.append([o0 + a, i0 + a, i1 + a, o1 + a])
+    ob = from_data(name, vs, faces, mat)
+    smooth(ob, 40.0)
+    return ob
 
 
 def build():
@@ -210,7 +237,7 @@ def build():
     bevel(slider, 0.6, 1)
     buttons = [box("RSButton%d" % sx, min(sx * 9.6, sx * 11.0), max(sx * 9.6, sx * 11.0), Py(267.0), Py(263.5), 17.0, 20.0, blued)
                for sx in (-1, 1)]
-    notch = prism_xz("RSNotch", [(-8.2, 18.6), (8.2, 18.6), (8.2, 23.2), (2.0, 23.2), (0.0, NOTCH_Z), (-2.0, 23.2), (-8.2, 23.2)],
+    notch = prism_xz("RSNotch", [(-8.2, 18.4), (8.2, 18.4), (8.2, NOTCH_Z), (2.7, NOTCH_Z), (0.0, 19.0), (-2.7, NOTCH_Z), (-8.2, NOTCH_Z)],
                      Py(270.4), Py(269.4), blued)
     rear_sight = [rs_base, ramp, leaf, slider, notch] + buttons
 
@@ -219,10 +246,11 @@ def build():
     fs_band = cyl("FSBand", 9.4, fs_y0, fs_y1, blued, verts=24)
     fs_block = prism_yz("FSBlock", [(fs_y0, 6.0), (fs_y0 + 4.0, 13.6), (fs_y1, 13.6), (fs_y1, 6.0)], -5.2, 5.2, blued)
     post_y = Py(56.6)
-    post = prism_xz("FSPost", [(-2.6, 13.0), (2.6, 13.0), (1.0, POST_Z - 1.6), (0.0, POST_Z), (-1.0, POST_Z - 1.6)], post_y - 1.6, post_y + 1.6, blued)
-    hood = box("FSHood", -8.0, 8.0, Py(60.4), MUZZLE_Y - 1.2, 3.6, Pz(144.6), blued)
-    cut(hood, box("HoodIn", -6.8, 6.8, Py(60.4) - 2.0, MUZZLE_Y + 1.0, 7.0, Pz(144.6) - 1.2, blued))
-    bevel(hood, 0.5, 1)
+    # The post: a blade with an inverted-V top (the "barleycorn"), its tip in the middle of the hood.
+    post = prism_xz("FSPost", [(-1.6, 12.0), (1.6, 12.0), (1.6, POST_Z - 2.4), (0.0, POST_Z), (-1.6, POST_Z - 2.4)], post_y - 1.8, post_y + 1.8, blued)
+    # The hood: a sheet-steel arch round the post (a half ring over the top on two legs
+    # clipped to the base), open front and back.
+    hood = arch("FSHood", 0.0, POST_Z, 6.7, 8.0, 7.0, Py(60.4), MUZZLE_Y - 1.2, blued)
     front_sight = [fs_band, fs_block, post, hood]
 
     # The nose cap (its bayonet lug and the cleaning rod's housing in front), the bands.
