@@ -591,7 +591,7 @@ func _pose() -> void:
 	var to_skel := skeleton.global_transform.affine_inverse()
 	var pending := {}   # bone -> desired direction (computed by IK at the chain root)
 	var two_hand := pose_mode == PoseMode.PISTOL or pose_mode == PoseMode.RIFLE
-	var curl := 1.25 if two_hand else 0.35
+	var curl := 1.25 if two_hand or pose_mode == PoseMode.KNIFE else 0.35   # a fist round a grip
 	var drop := crouch * 0.42
 	# Wounded: favour the worse leg, hunch over torso wounds, breathe hard, go down.
 	var hips_y := _rest_global[_i_hips].origin.y
