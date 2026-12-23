@@ -226,7 +226,7 @@ def build():
     front_sight = [fs_band, fs_block, post, hood]
 
     # The nose cap (its bayonet lug and the cleaning rod's housing in front), the bands.
-    ncap = collar("NoseCap", 104.0, 111.6, 152.8, 168.0, 13.8, blued)
+    ncap = collar("NoseCap", 104.0, 111.6, 152.8, 168.6, 15.0, blued)          # stands 1.4 mm proud of the wood (no fighting surfaces)
     ncap_fwd = prism_xz("NoseCapFwd", superellipse(9.4, (4.9 + 21.6) / 2.0, (4.9 - 21.6) / 2.0, 2.4, 24), Py(104.0), Py(88.6), blued)
     bevel(ncap_fwd, 0.6, 1)
     lug = box("BayonetLug", -3.0, 3.0, Py(104.0) - 1.0, Py(89.6), -24.4, -20.8, blued)
