@@ -64,6 +64,7 @@ func _process(_d: float) -> bool:
 		# (in reach), then directly over it one floor up and under it one floor down.
 		var same_ok := 0
 		var leaks := []
+		var missed := []
 		var total := 0
 		for n in root.get_tree().get_nodes_in_group("interactable"):
 			if n == pl or not (n is Node3D) or not n.is_inside_tree():
@@ -71,17 +72,26 @@ func _process(_d: float) -> bool:
 			var at: Vector3 = n.interact_point() if n.has_method("interact_point") else n.global_position
 			var floor_y := at.y - (1.0 if n.has_method("interact_point") or n.get_class() == "Node3D" else 0.0)
 			total += 1
-			for dy in [0.0, lv.SH, -lv.SH]:
-				pl.global_position = Vector3(at.x, floor_y + dy, at.z + 0.5)
-				pl.rotation.y = 0.0          # facing -Z, towards it
-				var t = pl.interact_target()
-				if dy == 0.0:
-					if t == n:
-						same_ok += 1
-				elif t == n:
+			# On its floor: from whichever side is open (things stand against walls), looking at it.
+			var got: Node = null
+			for off in [Vector3(0, 0, 0.9), Vector3(0, 0, -0.9), Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0)]:
+				pl.global_position = Vector3(at.x, floor_y, at.z) + off
+				pl.look_toward(at)
+				got = pl.interact_target()
+				if got == n:
+					break
+			if got == n:
+				same_ok += 1
+			else:
+				missed.append("%s (got %s)" % [n.name, got.name if got else "nothing"])
+			# One floor up and one down, looking straight at it through the floor: never.
+			for dy in [lv.SH, -lv.SH]:
+				pl.global_position = Vector3(at.x, floor_y + dy, at.z + 0.9)
+				pl.look_toward(at)
+				if pl.interact_target() == n:
 					leaks.append("%s from %s" % [n.name, "above" if dy > 0.0 else "below"])
 		check(leaks.is_empty(), "nothing on another floor is usable: %d interactables, leaks %s" % [total, leaks])
-		check(same_ok >= total - 2, "but they are on their own floor (%d of %d)" % [same_ok, total])
+		check(same_ok >= total - 2, "but they are on their own floor (%d of %d; missed %s)" % [same_ok, total, missed])
 		# Pines: every trunk ends inside its top cone, with needles round it.
 		var poking := 0
 		for tx: Transform3D in lv.pine_trunks:
@@ -100,11 +110,38 @@ func _process(_d: float) -> bool:
 				poking += 1
 		check(lv.pine_trunks.size() > 100 and poking == 0, "no trunk pokes out of the top of its pine (%d of %d do)" % [poking, lv.pine_trunks.size()])
 		_furniture_checks()
+		# No black squares where a light behind a floor or wall lines up with your eye: no
+		# world material has a specular highlight (its half-vector is what went NaN on the
+		# Thor), and diffuse is Lambert everywhere.
+		var shiny := []
+		for gi in lv.find_children("*", "GeometryInstance3D", true, false):
+			var under_person := false
+			var up: Node = gi
+			while up:
+				if up.is_in_group("npc") or up.is_in_group("player") or up.is_in_group("world_item"):
+					under_person = true
+				up = up.get_parent()
+			if under_person:
+				continue
+			var mats := [gi.material_override]
+			if gi is MeshInstance3D and gi.mesh:
+				for i in gi.mesh.get_surface_count():
+					mats.append(gi.mesh.surface_get_material(i))
+			for m in mats:
+				if m is BaseMaterial3D and m.specular_mode != BaseMaterial3D.SPECULAR_DISABLED and not shiny.has(m.resource_name):
+					shiny.append(m.resource_name)
+		check(shiny.is_empty() and ProjectSettings.get_setting("rendering/shading/overrides/force_lambert_over_burley.mobile", false),
+			"no specular on the cabin's surfaces, Lambert diffuse (shiny: %s)" % [shiny])
 		# The laptop.
 		pl.global_position = Vector3(-2.55, 0.05, 2.45)
 		pl.rotation.y = PI          # facing south, at the desk
 	if f == 12:
 		check(pl.is_on_floor() and absf(pl.global_position.y) < 0.1, "standing on the ground floor (y %.2f)" % pl.global_position.y)
+		pl.rotation.y = PI
+		pl.pitch = 0.0
+		pl._process(0.0)
+		check(pl.interact_target() == null or pl.interact_target().name != "Laptop", "looking over the desk at the wall: not the laptop")
+		pl.look_toward(lv.laptop.global_position + Vector3(0, 0.08, 0))
 		var t = pl.interact_target()
 		check(t != null and t.name == "Laptop", "at the desk, A uses the laptop (%s)" % [t])
 		t.use(pl)

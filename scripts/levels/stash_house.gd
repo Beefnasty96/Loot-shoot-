@@ -688,6 +688,7 @@ func _basement() -> void:
 	workbench = Workbench.new()
 	workbench.name = "Workbench"
 	workbench.position = Vector3(b.position.x, floor_y, 0.6)
+	workbench.bench = b
 	add_child(workbench)
 	cabin.lamp("lamp_clamp", Vector3(w + 0.10, 0.92, 0.10), 78.0, 0.7, 2.4, 0.42)
 	cabin.against("tool_chest", "w", w, 2.12)

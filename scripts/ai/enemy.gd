@@ -163,6 +163,7 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	role = as_role
 	outfit_style = faction if Faction.themed(faction) else "hostile"
 	randomize_person(rng)
+	Faction.groom(model, faction, rng)
 	_hostile_rids = hitbox_rids()
 	# Their stats and armour come from generators of their own, seeded from the level's
 	# without drawing from it, so generated layouts don't change.
@@ -210,7 +211,7 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	var grng := RandomNumberGenerator.new()
 	grng.seed = hash(str(rng.state) + "frag")
 	if grng.randf() < float(FRAG_CHANCE.get(rank, 0.0)) * float(Faction.info(faction).frags):
-		model.equipment.store(InvItem.create("m67"))
+		model.equipment.store(InvItem.create(Faction.throwable(faction)))
 	if patrol.size() > 0:
 		state = State.PATROL
 
@@ -229,10 +230,10 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 	_take_rank(r, rng)
 	var info := EnemyRank.info(rank)
 	if rank == "leader" and Faction.themed(faction):
-		Faction.dress(model.equipment, faction, rng, true)       # dressed for the part
+		Faction.dress(model.equipment, faction, rng, true, outfit_team)       # dressed for the part
 	if rng.randf() < float(info.armor):
 		var plate := EnemyRank.plate(rank, rng)
-		Faction.armour(model.equipment, faction, rng, plate, plate if rng.randf() < 0.8 else "random")
+		Faction.armour(model.equipment, faction, rng, plate, plate if rng.randf() < 0.8 else "random", rank == "leader")
 	if rank == "leader":
 		# Leaders sometimes carry a C4 charge or two (lootable; they don't use them).
 		var crng := RandomNumberGenerator.new()
@@ -243,7 +244,7 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 					break
 		if crng.randf() < 0.5 * float(Faction.info(faction).frags):
 			for i in crng.randi_range(1, 2):
-				if not model.equipment.store(InvItem.create("m67")):
+				if not model.equipment.store(InvItem.create(Faction.throwable(faction))):
 					break
 
 
@@ -261,6 +262,8 @@ func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
 	gun_id = with if not WeaponDB.weapon(with).is_empty() else Faction.roll_gun(faction, grng, rank == "leader", "pistol" if with == "pistol" else "")
 	var load_out := EnemyArms.build(gun_id, grng, faction)
 	weapon_item = load_out.item
+	if rank == "leader" and String(Faction.info(faction).get("finish", "")) != "":
+		weapon_item.set_meta("finish", String(Faction.info(faction).finish))     # gold-plated
 	_prof = EnemyArms.profile(weapon_item)
 	_stats = WeaponDB.stats(weapon_item)
 	model.equipment.arm(weapon_item)
@@ -1278,7 +1281,7 @@ func _maybe_throw() -> void:
 func _find_grenade() -> Dictionary:
 	for g: InvGrid in model.equipment.grids(true):
 		for e: Dictionary in g.entries:
-			if (e.item as InvItem).def.id == "m67":
+			if (e.item as InvItem).def.id in ["m67", "dynamite"]:
 				return {item = e.item, grid = g}
 	return {}
 
@@ -1337,9 +1340,15 @@ func _throw_step(delta: float) -> void:
 	if was < 0.55 and _throwing >= 0.55:
 		var found := _find_grenade()
 		if not found.is_empty():
+			var dyn := (found.item as InvItem).def.id == "dynamite"
 			GrenadeHand.take_one(found)
 			var root := get_tree().current_scene if get_tree().current_scene else get_parent()
-			ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
+			if dyn:
+				# Lit as the arm went back: most of a 6 s fuse left as it flies.
+				var total := _rng.randf_range(DynamiteHand.FUSE_MIN, DynamiteHand.FUSE_MAX)
+				ThrownDynamite.toss(root, _hand_pos(), _throw_vel, self, total - 0.9, total)
+			else:
+				ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
 			throws += 1
 			_play_swish()
 	if _throwing >= THROW_WINDUP:

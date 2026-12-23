@@ -37,6 +37,16 @@ static func create(id: String, amount := 1) -> InvItem:
 	return it
 
 
+## A special finish on a gun (WeaponDB.FINISHES: "gold"), or "".
+func finish() -> String:
+	return String(get_meta("finish", ""))
+
+
+## Its name, finish and all: "Gold-plated AKM".
+func full_name() -> String:
+	return (String(WeaponDB.FINISHES[finish()].name) + " " if WeaponDB.FINISHES.has(finish()) else "") + def.display_name
+
+
 static func from_gear(g: GearInstance) -> InvItem:
 	var it := InvItem.new()
 	it.def = ItemDB.get_def(g.item.id)
@@ -372,7 +382,7 @@ func label() -> String:
 
 
 func info() -> String:
-	var lines := [def.display_name]
+	var lines := [full_name()]
 	if def.is_plate():
 		lines.append(Armor.plate_info(self))
 	if def.is_mag():
@@ -406,7 +416,7 @@ func info() -> String:
 		var cells := 0
 		for g: InvGrid in gear.grids:
 			cells += g.size.x * g.size.y
-		lines.append("%s%s" % [gear.color_name(), ("  |  %d squares of storage" % cells) if cells > 0 else ""])
+		lines.append("%s%s%s" % [gear.color_name(), ("  |  No. %d" % gear.number) if gear.number > 0 else "", ("  |  %d squares of storage" % cells) if cells > 0 else ""])
 	lines.append("%s   %d x %d" % [Units.pounds(weight()), footprint().x, footprint().y])
 	if def.description != "":
 		lines.append(def.description)

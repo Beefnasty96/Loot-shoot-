@@ -10,6 +10,12 @@ const RADIUS := 0.032
 const KG_EXPLOSIVE := 0.18
 const FRAGMENTS := 2000
 
+## What it is (ThrownDynamite changes these).
+var model_path := MODEL
+var kg := KG_EXPLOSIVE
+var fragments := FRAGMENTS
+var bang := "frag_blast"
+
 var fuse := 4.5
 var thrower: Node
 var gone := false
@@ -48,17 +54,14 @@ func _ready() -> void:
 	physics_material_override = pm
 	linear_damp = 0.05
 	angular_damp = 1.2
-	var cs := CollisionShape3D.new()
-	var sh := SphereShape3D.new()
-	sh.radius = RADIUS
-	cs.shape = sh
-	add_child(cs)
-	var model: Node3D = (load(MODEL) as PackedScene).instantiate()
+	add_child(_shape())
+	var model: Node3D = (load(model_path) as PackedScene).instantiate()
 	add_child(model)
 	for n in ["Pin", "Spoon"]:
 		var c := model.find_child(n, true, false) as Node3D
 		if c:
 			c.visible = false
+	_dress(model)
 	_audio = AudioStreamPlayer3D.new()
 	_audio.unit_size = 3.0
 	_audio.max_distance = 40.0
@@ -66,6 +69,19 @@ func _ready() -> void:
 	if ResourceLoader.exists("res://assets/audio/grenade_bounce.wav"):
 		_bounce = load("res://assets/audio/grenade_bounce.wav")
 	body_entered.connect(_on_hit)
+
+
+func _shape() -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var sh := SphereShape3D.new()
+	sh.radius = RADIUS
+	cs.shape = sh
+	return cs
+
+
+## The model's in (ThrownDynamite: its fuse and sparks).
+func _dress(_model: Node3D) -> void:
+	pass
 
 
 ## The spoon flies off as it leaves the hand (ping).
@@ -145,5 +161,5 @@ func explode() -> void:
 		return
 	gone = true
 	var root := get_tree().current_scene if get_tree().current_scene else get_parent()
-	Explosion.detonate(root, global_position + Vector3(0.0, RADIUS, 0.0), Vector3.UP, KG_EXPLOSIVE, null, FRAGMENTS, "frag_blast", thrower if is_instance_valid(thrower) else null)
+	Explosion.detonate(root, global_position + Vector3(0.0, RADIUS, 0.0), Vector3.UP, kg, null, fragments, bang, thrower if is_instance_valid(thrower) else null)
 	queue_free()

@@ -73,6 +73,7 @@ func _process(_d: float) -> bool:
 		pl.global_position = lv.workbench.global_position + Vector3(0.9, 0.05, 0.0)
 		pl.rotation.y = PI / 2.0        # facing west, at the bench
 	if f == 12:
+		pl.look_toward(lv.workbench.global_position + Vector3(-0.3, 0.85, 0.0))   # the bench top
 		var t = pl.interact_target()
 		check(t == lv.workbench, "A at the basement workbench (%s)" % [t])
 		t.use(pl)

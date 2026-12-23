@@ -563,6 +563,8 @@ func _build_supply() -> void:
 		crate.add(c4)
 	for i in 6:
 		crate.add(InvItem.create("m67"))
+	for i in 6:
+		crate.add(InvItem.create("dynamite"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))

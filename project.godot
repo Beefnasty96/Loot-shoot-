@@ -35,6 +35,8 @@ common/physics_ticks_per_second=60
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
+shading/overrides/force_lambert_over_burley=true
+shading/overrides/force_lambert_over_burley.mobile=true
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1

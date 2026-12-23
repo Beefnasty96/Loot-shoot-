@@ -808,10 +808,11 @@ godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / cli
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
-godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A picks what's under the crosshair: a door with a body at your feet, searching only when you look at the body
+godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A is only what you look at: the door over a body, the body itself, not the wall beside the door, not out of reach
 godot --headless --fixed-fps 60 -s tools/tests/door_break_test.gd  # doors give way to a lot of gunfire (hollow ~30 rounds of 9 mm, solid ~45 of 5.56), steel only to a charge on it; blast curve
 godot --headless --fixed-fps 60 -s tools/tests/c4_test.gd          # C4: hold A to place / take back, the clacker fires it, the hostile behind the door is down, a 5 s timer charge, settings save
 godot --headless --fixed-fps 60 -s tools/tests/keyhole_test.gd     # crouched at a closed door, L2 peeks through the keyhole (far-side view, limited look, no moving/shooting); let go / stand / door opens ends it
+godot --headless --fixed-fps 60 -s tools/tests/dynamite_test.gd    # dynamite: strike, lit, burns down in your hand (HUD countdown), thrown end over end, goes off: a hostile 0.7 m off down, no fragment storm; held too long kills you; cowboys throw it
 godot --headless --fixed-fps 60 -s tools/tests/grenade_test.gd     # M67: Y, hold R2 pin out, let go throws; 4-5 s fuse; fragments hit a hostile 3 m off; ~25 m aimed 30° up; dropped live if you go down
 godot --headless --fixed-fps 60 -s tools/tests/hitbox_fit_test.gd   # rounds through the neck and the outer edge of the arms hit; one 3 in clear of the arm misses
 godot --headless --fixed-fps 60 -s tools/tests/enemy_grenade_test.gd # enemies run from a live grenade (out of sight or well clear), lob one where they last saw you, and not again soon (cooldowns)
@@ -852,7 +853,7 @@ godot --headless --fixed-fps 60 -s tools/tests/perk_guns_test.gd   # Marksman an
 godot --headless --fixed-fps 60 -s tools/tests/perk_moves_test.gd  # Ghost and Scrapper past tier 1, enemies finding bodies
 godot --headless --fixed-fps 60 -s tools/tests/perk_body_test.gd   # Survivor past tier 1, the other quirks, inventory perks, quirk and Ironman rules
 godot --headless --fixed-fps 60 -s tools/tests/perk_jobs_test.gd   # Scavenger past tier 1, Fuse Box, Blood Bank, Ironman perks, through whole missions
-godot --headless --fixed-fps 60 -s tools/tests/faction_test.gd    # factions: 33 pieces of gear, everyone in uniform with one of the faction's guns and spares, ninjas suppressed, plates in their own armour, leaders, a house of each (same places), the mission board
+godot --headless --fixed-fps 60 -s tools/tests/faction_test.gd    # factions: 69 pieces of gear, everyone in uniform with one of the faction's guns and spares, ninjas suppressed, plates in their own armour, leaders, football teams and numbers, gold-plated guns, a house of each (same places), the mission board
 godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
 godot --headless --fixed-fps 60 -s tools/tests/model_viewer_test.gd  # model viewer: every gun, part and magazine loads; sight view at the aiming eye (1.5x); action opens; hands; back to the menu
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
@@ -1086,7 +1087,8 @@ Measured with `tools/tests/perf_report.gd` (numbers and method in the project no
 - **Hit box check:** `python3 tools/blender/check_hitboxes.py` checks the people's hit boxes (`Npc.HITBOXES`) against the body mesh: every part but the hands must be inside a box (within 12 mm for clothes). All parts are at 100% since the December 2026 fit (there was no neck box, and the arm boxes were 4 in square).
 - **Model check:** `python3 tools/blender/check_gaps.py <model.glb>` lists any piece of a model that floats (touches nothing). Every gun, magazine and attachment passes as of the December 2026 audit.
 - **Marks on walls (bullet holes, blood, stains):** flat quads laid on the surface (`SurfaceMark`), not projected `Decal`s. On the Mobile renderer a decal shares its per-object slots with lights, so near lamps they could show as black squares, and they projected through thin walls. Only wounds on people (on their hitboxes) are still decals.
-- **What A does:** whatever's under the crosshair (within 8 ft) comes first. A body can only be searched by looking right at it; doors, loot and switches nearby still work with a near miss.
+- **What A does:** only what you're looking right at, within 8 ft: the crosshair's ray picks the door, body, container, item or switch, and a wall in the way blocks it. Looking at the wall beside a door doesn't open it. Things with no solid body of their own (items on the floor, the laptop, the workbench, ladder ends, the breaker panel, the extraction stake) carry an invisible zone only that ray sees (`Interact`, physics layer 7). At the pawn shop, look at the counter or the pawnbroker to trade.
+- **No black squares where lights shine through walls and floors:** Godot's highlight uses the half-vector normalize(V + L). Where a light behind a wall or floor lines up exactly with your eye, V + L is zero, and the Thor's GPU turned that into NaN, a black square. Lambert diffuse is forced in the project settings, `LevelKit.matte()` turns specular off on every surface in a level (people and loose items keep theirs), and the cloth and lampshade shaders have no specular either.
 - **Water stains on lay-in ceilings:** six irregular tide-mark decals (`tools/textures/make_stain_decals.py`), about one room in six, each a different size, turn and strength. Their own random generator, so the layout doesn't change.
 - **Bigger merged chunks:** small static pieces merge in 10 m cells in schools and 8 m in houses (5 m elsewhere). Big pieces (a room's ceiling or floor, long walls) stay in 5 m cells, so no chunk loses lights to the mobile renderer's 8-lights-per-mesh limit.
 - **Light fixtures drawn in groups:** lamps sharing a mesh and material are drawn as one MultiMesh per 12 m cell and storey (160 fixtures → 19 draws in a 2-storey school). A shot-out fixture shrinks out of its group and shows its own dark lamp.
@@ -1139,6 +1141,16 @@ Starting a level from the menu, restarting from the pause menu or going back to 
     - Another 40 fly at random, for walls and glass.
   - **Going down with the pin out** drops it at your feet, live. The last one thrown puts your hand away.
   - **Where to get it:** the range crate (6), sometimes the pawn shop (1-3), about half of enemy leaders, and now and then mission loot.
+- **Dynamite** (item `dynamite`, 1x2; `scripts/weapons/dynamite_hand.gd`, `thrown_dynamite.gd`, `dynamite_fuse.gd`, model `tools/blender/dynamite_build.py`):
+  - **The stick:** 8 in of waxed red paper, 1 1/4 in across, "DYNAMITE" down it, a short safety fuse curling out of the top.
+  - **Lighting it:** Y brings it up. Hold R2 to strike a match and light the fuse (0.8 s).
+  - **The fuse:** from the moment it catches it burns, in your hand or not: 5.4 to 6.6 s (no two fuses are quite the same). You see it burn down, sparks spitting at the burn point, and hear it sizzle; the HUD counts the seconds.
+  - **Throwing:** let go of R2 to throw it, overhand or underhand (hold L2), as with the M67; it tumbles end over end. Hold it too long and it goes off in your hand.
+  - **The blast:** about 0.25 kg of TNT (0.19 kg C4 equivalent), no fragments: deadly within a couple of feet, hurts and stuns to a few yards, deafens further, breaks doors.
+  - **Going down** with it lit drops it at your feet, still burning; while you're still striking the match nothing is lit.
+  - **Where to get it:** the range crate (6), the pawn shop sometimes (2-4), mission loot now and then (more often in a cowboys' hideout).
+  - **Building it:** `python3 tools/blender/dynamite_build.py assets/weapons/dynamite` (the label texture is drawn with PIL), icon `python3 tools/blender/render_icons.py . dynamite`, sounds (match_strike, fuse_sizzle, dynamite_blast) appended to `tools/audio/synth_sfx.py`.
+  - **Cowboys** carry dynamite instead of grenades, a little more often than others carry grenades, and throw it the same way (lit as the arm goes back). Everyone runs from a lit stick like a grenade, and Return to Sender throws it back.
 - **Enemies and grenades** (`scripts/ai/enemy.gd`, "grenades"):
   - **Running:** a hostile who sees a live grenade within 9 m (or hears one clunk within 5) freezes a beat (by rank), then runs. He goes 7+ m clear in the open, or 3+ m behind a wall (preferred). He doesn't shoot while he runs.
   - **Who carries one:** 5% of thugs, 15% of regulars, 35% of veterans and half of leaders.
@@ -1215,7 +1227,7 @@ Hostiles come in ranks. Each rank rolls the same four stats you have (Strength, 
 
 ## Factions (`scripts/ai/faction.gd`)
 
-Every building is held by somebody. The laptop's mission board says who (three jobs, three different crowds), and Main menu > Test levels has a "Hostiles" button that goes round Random, Mercenaries, Gangsters, Cowboys and Ninjas.
+Every building is held by somebody. The laptop's mission board says who (three jobs, three different crowds), and Main menu > Test levels has a "Hostiles" button that goes round Random, Mercenaries, Gangsters, Cowboys, Ninjas, Football players, Pirates and Cartel.
 
 | Faction | Guns | Leader's gun | Thug / regular / veteran / leader | Mix | Armour goes in |
 |---|---|---|---|---|---|
@@ -1223,18 +1235,28 @@ Every building is held by somebody. The laptop's mission board says who (three j
 | Gangsters (the 1920s mob) | Thompson 38%, Government Model 20%, Mossberg 17%, Python 13%, WWI M1911 12% | Thompson 70%, or a Mossberg or 1911 | Goon, Soldier, Enforcer, Boss | 40 / 45 / 15 | steel-leaf vest |
 | Cowboys | Python 40%, Marlin 1894 38%, Mossberg 22% | Marlin 55%, Python 45% | Ranch hand, Gunslinger, Outlaw, Gang leader | 25 / 50 / 25 | boiler-iron breastplate |
 | Ninjas | MP5 30%, UMP45 24%, MAC-10 18%, 1911 Tactical 14%, Glock 30 14%, all suppressed | MP5 or UMP45 | Initiate, Shinobi, Shadow, Master | 15 / 50 / 35 | lacquered cuirass |
+| Football players | shotguns 52% (Benelli M4, Mossberg, Saiga-12K), pistols 48% (M9, Glock 30, 1911 Tactical, Glock 18): the two formations | Benelli M4 40%, Saiga-12K 40%, 1911 Tactical 20% | Rookie, Starter, All-star, Team captain | 30 / 50 / 20 | shoulder pads |
+| Pirates | Mossberg 36%, Python 26%, WWI M1911 20%, Marlin 1894 18% | Python 55%, Mossberg 45% | Deckhand, Buccaneer, Corsair, Captain | 35 / 45 / 20 | boarding cuirass (the captain: a concealed vest) |
+| Cartel | AKM 38%, M4A1 16%, Glock 18 16%, Saiga-12K 12%, FN FAL 10%, Government Model 8% | AKM 50%, Government Model 30%, Glock 18 20%, gold-plated | Lookout, Gunman, Hitman, Kingpin | 30 / 45 / 25 | assault carrier (the kingpin: a concealed vest) |
 
-- **Everyone in the three themed factions carries a gun.** The spot a level gives its knife man goes to another gunman.
-- **Same people underneath:** ranks, stats and AI are the ones in Enemy ranks. What changes is the mix, the clothes, the guns, the names (on the body, the XP line and the "Gangsters: 5" counter) and a few odds: gangsters and cowboys wear plates 0.6 times as often as their rank usually does, ninjas 0.8 times (leaders always do), cowboys don't carry grenades, and only ninjas (and mercenaries) put optics on.
-- **Clothes come as whole looks** (`Faction.LOOKS`), so a suit's trousers match its jacket and a ninja is one colour. When a hostile is promoted he changes into a leader's look, and what was in his pockets moves with him. If nothing he wears holds a magazine he puts on a shoulder holster or violin case, a gun belt or saddlebags, a sash or a bundle.
-- **All of it is loot**: 33 pieces you can take off a body and wear. The three kinds of faction armour take the same 10 x 12 in plates as a plate carrier (Sunday Best counts them as one).
+- **Everyone in the themed factions carries a gun.** The spot a level gives its knife man goes to another gunman.
+- **Same people underneath:** ranks, stats and AI are the ones in Enemy ranks. What changes is the mix, the clothes, the guns, the names (on the body, the XP line and the "Gangsters: 5" counter) and a few odds: gangsters and cowboys wear plates 0.6 times as often as their rank usually does, ninjas 0.8 times (leaders always do), cowboys don't carry grenades, and only ninjas (and mercenaries) put optics on. Football players and pirates wear plates 0.6 times as often, the cartel 1.3 times; football players carry 2.2 times the usual grenades, pirates 1.6, the cartel 1.2; football players and the cartel use optics.
+- **Football teams:** everyone in a building plays for the same made-up side, one of six (`Faction.TEAMS`, picked by the layout number). Team clothes come in six colours in the same order, each with its own second colour (`GearItem.accents`). A jersey has a number from 1 to 99 on the chest and back (`GearInstance.number`, drawn by `shaders/jersey.gdshader` from `digits.png`, saved with the jersey, shown in its tooltip), and pads worn over it have the same one.
+- **Gold-plated guns:** the kingpin's gun has a finish (`InvItem` meta `finish`, `WeaponDB.FINISHES`): its steel is repainted gold wherever the gun's shown, it's called "Gold-plated AKM", its square in the backpack is gold, it's worth $3,500 more, and it's saved that way. It shoots like any other.
+- **Treasure** (`Faction.TREASURE`): a duffel of cash has one to three rolls ($500 each) in it. A treasure chest often has a roll or two, and one in twenty has a gold bar ($60,000).
+- **Pirates don't shave:** seven in ten have a full beard (`Faction.groom`).
+- **Clothes come as whole looks** (`Faction.LOOKS`), so a suit's trousers match its jacket and a ninja is one colour. When a hostile is promoted he changes into a leader's look, and what was in his pockets moves with him. If nothing he wears holds a magazine he puts on a shoulder holster or violin case, a gun belt or saddlebags, a sash or a bundle, a hand warmer or team bag, a pirate's sash or treasure chest, a thigh rig or duffel.
+- **All of it is loot**: 69 pieces you can take off a body and wear. Each kind of faction armour takes the same 10 x 12 in plates as a plate carrier (Sunday Best counts them as one).
   - **Gangsters (11):** fedora, newsboy cap, double-breasted suit jacket, suit trousers, waistcoat, overcoat, silk tie, shoulder holster, Oxfords with spats, violin case, steel-leaf vest.
   - **Cowboys (12):** outlaw hat, western shirt, leather vest, duster, serape, jeans and chaps, gun belt, shell bandolier, neckerchief, riding boots and spurs, saddlebags, boiler-iron breastplate. They wear the older cowboy hat, cowboy boots, bandana and jeans too. The outlaw hat counts for the Cowboy quirk.
   - **Ninjas (10):** shinobi hood, cloth mask, lacquered war mask, jacket, trousers, tabi boots, arm wraps, sash, straight sword (worn, not drawn) with a bundle, lacquered cuirass.
+  - **Football players (10):** helmet with a cage (a costume: it stops nothing), jersey, pants and team socks, cleats, receiver gloves, eye black, hand warmer (holds magazines), shoulder pads, varsity jacket, team bag.
+  - **Pirates (15):** tricorn, captain's hat, head scarf, eyepatch (you can see fine), sea shirt, waistcoat, captain's coat, canvas breeches, sea boots, buckle shoes, sash with two seized flintlocks, cutlass on a baldric (worn, not drawn), parrot, treasure chest, boarding cuirass.
+  - **Cartel (11):** skull balaclava, gold aviators, printed silk shirt, gold chains, radio headset, assault carrier (plates and four magazine pouches), concealed vest (goes under a shirt), thigh rig, trophy buckle belt, ostrich boots, duffel of cash. They mix it with combat clothes, jeans, polos and caps.
 - **Looking them over:** Main menu > Model viewer has a regular and a leader of each at the end of the list (LB from the top). X dresses them again; what they're wearing is listed by name.
 - **Layouts don't change:** the level's generator makes the same draws whoever's in the building, so a layout has its people in the same places.
 - **Adding a faction:** an entry in `Faction.FACTIONS`, its looks in `LOOKS`, its gear in `GearDB`.
-- **The models:** `python3 tools/blender/faction_gear_build.py assets/characters/base/body.blend assets/gear [ids]`, icons with `render_icons.py . gear [ids]`. Clothes are cut along planes for clean hems and lapels, coats have skirts that swing with the thighs, and the detail texture's blue channel is a third colour (`GearItem.trim`: brass, steel, pearl). The cloth shader gained pinstripes and serape stripes.
+- **The models:** `python3 tools/blender/faction_gear_build.py assets/characters/base/body.blend assets/gear [ids]` (gangsters, cowboys, ninjas) and `faction_gear_more.py` the same way (football players, pirates, cartel), icons with `render_icons.py . gear [ids]`. Clothes are cut along planes for clean hems and lapels, coats have skirts that swing with the thighs, and the detail texture's blue channel is a third colour (`GearItem.trim`: brass, steel, pearl). The cloth shader gained pinstripes, serape stripes and printed silk. The jersey numerals: `python3 tools/textures/make_digits.py .`
 
 ## Enemy weapons (`scripts/ai/enemy_arms.gd`)
 

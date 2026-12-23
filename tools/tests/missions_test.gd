@@ -114,8 +114,11 @@ func _process(_d: float) -> bool:
 				var lv = _scene()
 				check(lv.cleared() and lv.extract_point.prompt().begins_with("A: extract"), "all down: the extraction is open")
 				check(lv._hud.objective_text.contains("extract") and lv._hud.objective_text.contains("ft"), "HUD: '%s'" % lv._hud.objective_text)
+				var xp: Vector3 = lv.extract_point.global_position
+				lv.player.global_position = xp + Vector3(1.2, 0.0, 0.0)
+				lv.player.look_toward(xp + Vector3(0, 0.6, 0))
 				var t = lv.player.interact_target()
-				check(t == lv.extract_point, "A at the insertion point is the extraction")
+				check(t == lv.extract_point, "looking at the stake where you came in: A is the extraction (%s)" % [t])
 				t.use(lv.player)
 				state = "home2"
 		"home2":
