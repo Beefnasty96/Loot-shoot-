@@ -626,6 +626,7 @@ func take_hit(info: Dictionary) -> void:
 ## Caught in a blast: hurt as anyone (Npc), then stunned - deafened and dazed for a few
 ## seconds by how close it was (no shooting back), and they know where it came from.
 func take_blast(kpa: float, dir: Vector3) -> void:
+	set_meta("bonus_by", {kind = "explosive", optic = false, quiet = false})     # (MissionBonus: a blast got them)
 	super.take_blast(kpa, dir)
 	if dead:
 		return

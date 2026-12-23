@@ -133,6 +133,31 @@ The laptop's mission board offers three jobs, each a map type and a layout (hous
 
 Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_mission / roll_offers`, `scripts/levels/extract_point.gd`, `MissionLevel.cleared() / hostiles_left()`.
 
+### Bonus objectives (`scripts/levels/mission_bonus.gd`)
+
+Every job on the board comes with a bonus objective, shown on the laptop under the job so you can kit up for it before you go. Do it and extract to get extra cash (added to the pay) and XP. If you skip it or break it, nothing bad happens: you just don't get the bonus.
+
+- **Difficulty:** about 45% are EASY, 35% HARD and 20% BRUTAL. They pay $300 / $600 / $1,200 and 150 / 300 / 600 XP, plus a quarter more for each step up in map size (a mall pays 1.75x a house).
+- **Easy:**
+  - Marksman: 3 headshot kills.
+  - Rifleman: every kill with a rifle.
+  - Travel light: no plates and nothing armoured, the whole way.
+- **Hard:**
+  - Sidearm only: every kill with a pistol.
+  - Bullet hose: every kill with an SMG.
+  - Scattergun: every kill with a shotgun.
+  - Old school: never fire a gun with an optic on it.
+  - Quiet professional: every shot through a suppressor.
+  - Make them count: no more than 3 rounds per hostile, reinforcements included.
+  - Walk it off: use no medical supplies.
+  - In and out: clear it and extract in time (7:00 for a house, 13:30 for a mall).
+- **Brutal:**
+  - Untouchable: don't get hit.
+  - Blade work: every kill with a knife; thrown knives count.
+  - Ghost: never be spotted.
+  - Bare minimum: pistol kills only, and no armour.
+- **On the mission:** the HUD shows the bonus under the objective, with a live count where it has one (time left, rounds fired, headshots). The moment you break it, a note says so and why. A kill counts for whatever of yours hit that hostile last, so bleeding out counts too, and a grenade or C4 blast counts as an explosive. The record on the laptop counts the bonuses you've done.
+
 ## Model viewer (main menu > Model viewer, `scripts/ui/model_viewer.gd`)
 
 Look over every model in the game to spot things to fix: all the guns (built as the game builds them, with their default parts), every part, and every magazine.
@@ -817,6 +842,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
+godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload

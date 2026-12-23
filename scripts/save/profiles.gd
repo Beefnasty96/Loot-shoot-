@@ -219,7 +219,8 @@ func roll_offers(p: Profile) -> void:
 
 
 func _offer(type: String, rng: RandomNumberGenerator) -> Dictionary:
-	return {type = type, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(type, 500)), leader_gun = EnemyArms.roll(rng, "")}
+	return {type = type, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(type, 500)), leader_gun = EnemyArms.roll(rng, ""),
+		bonus = MissionBonus.roll(rng)}
 
 
 ## A perk's just been bought at home: anything that shows straight away.
@@ -282,6 +283,7 @@ func start_mission(offer: Dictionary, player: Node) -> void:
 	if current == null:
 		return
 	store_player(player)
+	MissionBonus.ensure(offer)
 	mission = offer.duplicate()
 	mission.kit_value = kit_value(player.character.equipment)
 	_pay_premium(player)
@@ -376,6 +378,19 @@ func extract(player: Node) -> void:
 	if pk.has("scar_tissue") and player.vitals.close_call:
 		pk.scars += 1
 	var xp := mission_xp(player)
+	var bonus_line := ""
+	var tracker: MissionBonus = level.get_node_or_null("MissionBonus") as MissionBonus
+	if tracker:
+		var r := tracker.result()
+		var bp := MissionBonus.pay(tracker.id, String(mission.type))
+		var bname := String(MissionBonus.info(tracker.id).name)
+		if r.done:
+			pay += int(bp.cash)
+			xp.total += int(bp.xp)
+			current.stats.bonuses = int(current.stats.get("bonuses", 0)) + 1
+			bonus_line = "\nBONUS: %s done!  +$%d (in the pay), +%d XP" % [bname, bp.cash, bp.xp]
+		else:
+			bonus_line = "\nBonus missed: %s (%s)." % [bname, r.why]
 	current.equipment = SaveCodec.equipment_to(player.character.equipment)
 	current.stats.extracts += 1
 	pk.extracts = current.stats.extracts
@@ -384,7 +399,9 @@ func extract(player: Node) -> void:
 	current.in_mission = {}
 	notice = "Extracted from the %s.\n%d kill%s, paid $%d. Everything you brought out is yours." % [
 		_type_name(String(mission.type)), kills, "" if kills == 1 else "s", pay]
-	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d" % [xp.kills, xp.clear, xp.out, xp.loot])
+	notice += bonus_line
+	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d%s" % [xp.kills, xp.clear, xp.out, xp.loot,
+		("  bonus %d" % MissionBonus.pay(tracker.id, String(mission.type)).xp) if tracker and bonus_line.begins_with("\nBONUS") else ""])
 	pk.streak += 1
 	if paid_out:
 		notice += "\nThe insurance paid out: look in your stash."

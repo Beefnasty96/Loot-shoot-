@@ -15,10 +15,10 @@ var appearance := Appearance.new()
 var money := 0
 var equipment := {}               ## SaveCodec.equipment_to(): what they wear and carry.
 var stash := []                   ## SaveCodec.grid_to() per stash container (the stash house).
-var stats := {missions = 0, extracts = 0, deaths = 0, kills = 0}
+var stats := {missions = 0, extracts = 0, deaths = 0, kills = 0, bonuses = 0}
 var skills := Skills.new()        ## Strength, stamina, agility, marksmanship: kept through a standard death.
 var perks := Perks.new()          ## XP, level and perks: kept through a standard death too.
-## The mission board on the laptop: [{type, seed, reward}], rolled again after
+## The mission board on the laptop: [{type, seed, reward, leader_gun, bonus (MissionBonus id)}], rolled again after
 ## each mission.
 var offers := []
 ## Set while out on a mission ({type, seed}). Still set when the game loads means
