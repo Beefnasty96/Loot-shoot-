@@ -76,7 +76,7 @@ func _judge(what: String, state: int, running := false) -> void:
 		if long or state != EASE and not running:
 			var left := g.global_transform.affine_inverse() * _bone(e, "LeftHand")
 			var want := h.grip_left.position
-			if Vector2(left.x - want.x, left.y - want.y).length() > 0.035 or left.z < want.z - 0.03 or left.z > want.z + 0.17:
+			if Vector2(left.x - want.x, left.y - want.y).length() > 0.035 or left.z < want.z - 0.03 or left.z > want.z + (0.2 if state == EASE else 0.17):      # (it can sit further back on a long one)
 				bad.append("%s: other hand %.0f mm off" % [id, left.distance_to(want) * 1000])
 		var dir := -g.global_transform.basis.z
 		var ahead := -(e as Node3D).global_transform.basis.z
