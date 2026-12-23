@@ -86,6 +86,45 @@ GEAR = {
     "rucksack": ((4, 5), (-0.4, 1, 0.25), (0.33, 0.36, 0.22), False),
 }
 
+# The factions' gear (faction_gear_build.py): the same, plus the second and the trim colour.
+_K, _W, _BR, _ST, _GO = (0.07, 0.07, 0.07), (0.88, 0.87, 0.84), (0.8, 0.6, 0.25), (0.62, 0.63, 0.66), (0.85, 0.65, 0.22)
+_SADDLE, _INK = (0.45, 0.27, 0.14), (0.13, 0.135, 0.17)
+FACTION_GEAR = {
+    "fedora": ((2, 2), (0.6, -1, 0.35), (0.3, 0.3, 0.32), _K, None),
+    "flat_cap": ((2, 1), (0.6, -1, 0.4), (0.42, 0.33, 0.23), _K, None),
+    "suit_jacket": ((3, 3), (0.2, -1, 0.15), (0.26, 0.27, 0.33), _W, _K),
+    "suit_pants": ((2, 3), (0.2, -1, 0.1), (0.26, 0.27, 0.33), _K, None),
+    "waistcoat": ((2, 2), (0.15, -1, 0.15), (0.4, 0.08, 0.12), (0.16, 0.16, 0.18), _GO),
+    "overcoat": ((3, 4), (0.2, -1, 0.1), (0.62, 0.45, 0.26), _K, _K),
+    "necktie": ((1, 2), (0.0, -1, 0.05), (0.55, 0.12, 0.1), _W, None),
+    "shoulder_holster": ((2, 2), (0.4, -1, 0.2), (0.4, 0.26, 0.16), (0.13, 0.08, 0.05), _BR),
+    "spats": ((2, 2), (1, -0.6, 0.35), (0.1, 0.1, 0.11), _W, _K),
+    "violin_case": ((5, 2), "violin", (0.3, 0.19, 0.12), (0.1, 0.07, 0.05), _BR),
+    "bulletproof_vest": ((3, 3), (0.3, -1, 0.15), (0.62, 0.53, 0.38), (0.3, 0.19, 0.11), _ST),
+    "outlaw_hat": ((3, 2), (0.5, -1, 0.35), (0.13, 0.13, 0.14), (0.25, 0.16, 0.1), _ST),
+    "western_shirt": ((2, 2), (0.1, -1, 0.15), (0.55, 0.12, 0.1), (0.13, 0.13, 0.15), _W),
+    "leather_vest": ((2, 2), (0.2, -1, 0.15), _SADDLE, (0.72, 0.6, 0.4), _ST),
+    "duster": ((3, 4), (0.2, -1, 0.1), (0.6, 0.5, 0.36), (0.27, 0.18, 0.12), _K),
+    "poncho": ((3, 3), (0.25, -1, 0.2), (0.45, 0.3, 0.18), (0.74, 0.66, 0.5), None),
+    "chaps": ((2, 3), (0.3, -1, 0.1), _SADDLE, (0.24, 0.31, 0.46), _ST),
+    "gun_belt": ((3, 2), (0.3, -1, 0.5), _SADDLE, (0.5, 0.33, 0.2), _BR),
+    "bandolier": ((2, 2), (0.0, -1, 0.1), _SADDLE, (0.6, 0.09, 0.08), _BR),
+    "neckerchief": ((1, 1), (0.1, -1, 0.3), (0.6, 0.12, 0.1), _W, None),
+    "spurred_boots": ((2, 3), (1, -0.5, 0.3), _SADDLE, (0.72, 0.58, 0.38), _ST),
+    "saddlebags": ((4, 3), (-0.3, 1, 0.25), _SADDLE, (0.55, 0.47, 0.36), _BR),
+    "iron_breastplate": ((3, 3), (0.35, -1, 0.2), (0.42, 0.42, 0.45), (0.36, 0.22, 0.13), _ST),
+    "ninja_hood": ((2, 2), (0.4, -1, 0.15), _INK, (0.45, 0.08, 0.08), None),
+    "ninja_mask": ((1, 1), (0.3, -1, 0.1), _INK, _K, None),
+    "war_mask": ((2, 2), (0.5, -1, 0.1), (0.5, 0.06, 0.06), (0.09, 0.08, 0.08), (0.9, 0.82, 0.6)),
+    "ninja_jacket": ((2, 3), (0.1, -1, 0.1), _INK, (0.05, 0.05, 0.055), (0.3, 0.3, 0.33)),
+    "ninja_pants": ((2, 3), (0.2, -1, 0.1), _INK, (0.2, 0.2, 0.21), None),
+    "tabi": ((2, 2), (0.8, -1, 0.45), _INK, _K, None),
+    "arm_wraps": ((1, 1), (0.2, -0.4, 1), (0.3, 0.3, 0.32), (0.12, 0.12, 0.13), _ST),
+    "utility_sash": ((3, 1), (0.1, -1, 0.15), (0.42, 0.1, 0.12), (0.14, 0.13, 0.13), _ST),
+    "ninja_sword": ((2, 5), "sword", (0.12, 0.11, 0.12), (0.4, 0.09, 0.09), (0.55, 0.53, 0.5)),
+    "lacquered_cuirass": ((3, 3), (0.3, -1, 0.15), (0.12, 0.11, 0.12), (0.6, 0.1, 0.09), _GO),
+}
+
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -107,7 +146,7 @@ def reset():
     return sc
 
 
-def tint(ob, color, tex_path):
+def tint(ob, color, tex_path, accent=(0.07, 0.07, 0.07), trim=None):
     m = bpy.data.materials.new("icon")
     m.use_nodes = True
     nt = m.node_tree
@@ -126,8 +165,15 @@ def tint(ob, color, tex_path):
         acc = nt.nodes.new("ShaderNodeMix"); acc.data_type = "RGBA"
         nt.links.new(sep.outputs[1], acc.inputs["Factor"])
         nt.links.new(mul.outputs[2], acc.inputs[6])
-        acc.inputs[7].default_value = (0.07, 0.07, 0.07, 1)
-        nt.links.new(acc.outputs[2], bsdf.inputs["Base Color"])
+        acc.inputs[7].default_value = (*accent, 1)
+        last = acc
+        if trim:
+            tr = nt.nodes.new("ShaderNodeMix"); tr.data_type = "RGBA"
+            nt.links.new(sep.outputs[2], tr.inputs["Factor"])
+            nt.links.new(acc.outputs[2], tr.inputs[6])
+            tr.inputs[7].default_value = (*trim, 1)
+            last = tr
+        nt.links.new(last.outputs[2], bsdf.inputs["Base Color"])
     else:
         bsdf.inputs["Base Color"].default_value = (*color, 1)
     ob.data.materials.clear()
@@ -189,8 +235,42 @@ def gear_icon(gid):
     frame_and_render(sc, meshes, view, fp, os.path.join(OUT, gid + ".png"))
 
 
+def faction_icon(gid):
+    """A piece of the factions' gear, from its glb. One boot, shoe or arm wrap of a pair is
+    enough; the violin case and the sword are laid along their tiles (straps left off)."""
+    fp, view, color, accent, trim = FACTION_GEAR[gid]
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "gear", gid, gid + ".glb"))
+    for o in [o for o in sc.objects if o.type == "MESH" and o.name.startswith("Icosphere")]:
+        bpy.data.objects.remove(o)
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    for o in meshes:
+        o.modifiers.clear()
+        o.parent = None
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        if gid in ("spats", "spurred_boots", "tabi", "arm_wraps"):
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.x < 0], context="VERTS")
+        if view in ("violin", "sword"):
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < 0.17], context="VERTS")
+        if view == "sword":      # (not the bundle either)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        if view in ("violin", "sword"):
+            from mathutils import Matrix
+            deg = {"violin": 24 + 90, "sword": -33 - 0}[view]
+            bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 1.27), matrix=Matrix.Rotation(math.radians(deg if view == "violin" else -deg), 3, "Y"))
+        bm.to_mesh(o.data)
+        bm.free()
+        tint(o, color, os.path.join(ROOT, "assets", "gear", gid, gid + "_detail.png"), accent, trim)
+    for o in [o for o in sc.objects if o.type == "ARMATURE"]:
+        bpy.data.objects.remove(o)
+    frame_and_render(sc, meshes, (0, 1, 0.1) if isinstance(view, str) else view, fp, os.path.join(OUT, gid + ".png"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    for gid in FACTION_GEAR:
+        faction_icon(gid)
     for gid, (fp, view, color, half) in GEAR.items():
         gear_icon(gid)
 
@@ -813,8 +893,8 @@ def m67():
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "gear":
         os.makedirs(OUT, exist_ok=True)
-        for gid in sys.argv[3:] or list(GEAR):
-            gear_icon(gid)
+        for gid in sys.argv[3:] or list(GEAR) + list(FACTION_GEAR):
+            (faction_icon if gid in FACTION_GEAR else gear_icon)(gid)
     elif len(sys.argv) > 2 and sys.argv[2] == "optics":
         parts(OPTICS)
     elif len(sys.argv) > 2 and sys.argv[2] == "m4parts":

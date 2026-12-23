@@ -817,7 +817,7 @@ func _reload_k() -> float:
 		k *= 1.3
 	if player and player.perks.has("cowboy") and gun and gun.def.weapon_id in ["python", "marlin1894"]:
 		var hat: GearInstance = player.character.equipment.get_slot("head")
-		if hat and hat.item.id == "cowboy_hat":
+		if hat and hat.item.id in ["cowboy_hat", "outlaw_hat"]:
 			k *= 1.4
 	return k
 

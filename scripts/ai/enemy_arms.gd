@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Enemy.setup(rng, with, role) takes with = "knife", "pistol" (a sidearm), "gun" (any
 ## gun, rolled by roll()) or a WeaponDB id for that exact gun. A gun added to WeaponDB
-## later turns up without touching this file.
+## later turns up without touching this file. (The themed factions have lists of their
+## own: Faction.)
 
 ## Share of all hostiles that carry each kind of gun (split evenly among the guns of that kind).
 const KIND_SHARE := {"pistol": 0.45, "smg": 0.20, "shotgun": 0.12, "rifle": 0.23}
@@ -53,7 +54,8 @@ static func roll(rng: RandomNumberGenerator, only_kind := "") -> String:
 
 ## The gun, loaded and chambered, with what they carry to reload it:
 ## {item: InvItem, spares: Array[InvItem], ammo: AmmoType}.
-static func build(id: String, rng: RandomNumberGenerator) -> Dictionary:
+## faction: whether it may have an optic, and a suppressor (Faction).
+static func build(id: String, rng: RandomNumberGenerator, faction := "") -> Dictionary:
 	var w := WeaponDB.weapon(id)
 	var loads := AmmoDB.all_for(String(w.caliber))
 	var ammo: AmmoType = loads[rng.randi() % loads.size()]
@@ -77,7 +79,11 @@ static func build(id: String, rng: RandomNumberGenerator) -> Dictionary:
 			spares.append(InvItem.magazine(ammo, ItemDB.get_def(spare_id).mag_capacity, spare_id))
 	if not revolver:
 		gun.wpn_chamber = ammo
-	_dress(gun, rng)
+	var who := Faction.info(faction)
+	if who.optics:
+		_dress(gun, rng)
+	if float(who.suppressed) > 0.0 and rng.randf() < float(who.suppressed):
+		Faction.suppress(gun)
 	return {item = gun, spares = spares, ammo = ammo}
 
 

@@ -118,7 +118,8 @@ func _fill() -> void:
 			var t := MapTypes.get_type(String(o.type))
 			var b := Button.new()
 			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
-			b.text = "%s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), int(o.seed), int(o.reward), pr.PER_KILL]
+			b.text = "%s   -   %s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), Faction.info(String(o.get("faction", ""))).name,
+				int(o.seed), int(o.reward), pr.PER_KILL]
 			if player and player.perks.has("case_the_joint"):
 				b.text += "\n%s" % intel(o)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -175,7 +176,7 @@ func _fill() -> void:
 ## Case the Joint: what the board says about a job.
 static func intel(o: Dictionary) -> String:
 	var range_of: Array = load("res://scripts/save/profiles.gd").HOSTILES.get(String(o.type), [4, 16])
-	var text := "      %d to %d hostiles" % [range_of[0], range_of[1]]
+	var text := "      %d to %d %s" % [range_of[0], range_of[1], String(Faction.info(String(o.get("faction", ""))).count).to_lower()]
 	var gun := ItemDB.get_def(String(o.get("leader_gun", "")))
 	return text + ("   -   their leader carries: %s" % gun.display_name if gun else "")
 

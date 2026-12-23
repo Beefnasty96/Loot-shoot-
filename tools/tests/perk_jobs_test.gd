@@ -82,7 +82,9 @@ func _money() -> void:
 	# Case the Joint.
 	home.laptop_screen.open(home.player)
 	var jobs: Array = home.laptop_screen.find_children("Mission_*", "Button", true, false)
-	check(jobs.size() == 4 and jobs.all(func(b): return b.text.contains("hostiles") and b.text.contains("their leader carries")), "Case the Joint: '%s'" % jobs[0].text.get_slice("\n", 1).strip_edges())
+	# (Counted by what they are: "5 to 14 gangsters".)
+	var crowds := Faction.ALL.map(func(x): return String(Faction.info(x).count).to_lower())
+	check(jobs.size() == 4 and jobs.all(func(b): return crowds.any(func(c): return b.text.contains(c)) and b.text.contains("their leader carries")), "Case the Joint: '%s'" % jobs[0].text.get_slice("\n", 1).strip_edges())
 	# Insurance.
 	var ins: Button = home.laptop_screen.find_child("Insurance", true, false)
 	check(ins != null and ins.text.contains("OFF"), "Insurance: '%s'" % (ins.text if ins else ""))

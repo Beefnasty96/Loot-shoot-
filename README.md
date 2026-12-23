@@ -804,6 +804,7 @@ godot --headless --fixed-fps 60 -s tools/tests/perk_guns_test.gd   # Marksman an
 godot --headless --fixed-fps 60 -s tools/tests/perk_moves_test.gd  # Ghost and Scrapper past tier 1, enemies finding bodies
 godot --headless --fixed-fps 60 -s tools/tests/perk_body_test.gd   # Survivor past tier 1, the other quirks, inventory perks, quirk and Ironman rules
 godot --headless --fixed-fps 60 -s tools/tests/perk_jobs_test.gd   # Scavenger past tier 1, Fuse Box, Blood Bank, Ironman perks, through whole missions
+godot --headless --fixed-fps 60 -s tools/tests/faction_test.gd    # factions: 33 pieces of gear, everyone in uniform with one of the faction's guns and spares, ninjas suppressed, plates in their own armour, leaders, a house of each (same places), the mission board
 godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
 godot --headless --fixed-fps 60 -s tools/tests/model_viewer_test.gd  # model viewer: every gun, part and magazine loads; sight view at the aiming eye (1.5x); action opens; hands; back to the menu
 godot --headless --fixed-fps 60 -s tools/tests/benelli_test.gd     # Benelli M4: 3.82 kg / 18.5 in / 7+1, one pull one shot, the bolt cycles by itself (forend and left hand still), 8 shots, shell loading, ghost ring + post at 1.5x, holo on the rail, save, loot, range, pawn shop
@@ -1159,9 +1160,32 @@ Hostiles come in ranks. Each rank rolls the same four stats you have (Strength, 
 
 - Their stats work as yours do. Marksmanship tightens their aim, steadies a long burst and quickens reloads; Agility makes them faster; Strength puts more into a knife; Stamina lets them run longer. Hostiles now get winded running and drop to a jog.
 - A leader aims about twice as tight as a thug, reacts faster, spots you sooner and is always in good plates.
-- **A level's mix:** 30% thugs, 50% regulars, 20% veterans, then one gun-carrying hostile is promoted to leader (a holder first). `MissionLevel.rank_mix` and `leaders` set this, ready for factions.
+- **A level's mix:** 30% thugs, 50% regulars, 20% veterans, then one gun-carrying hostile is promoted to leader (a holder first). `MissionLevel.rank_mix` and `leaders` set this; a faction brings its own mix (see Factions).
 - Searching a body tells you its rank ("Hostile - Leader").
 - Ranks, stats and armour come from generators of their own, so generated layouts don't change.
+
+## Factions (`scripts/ai/faction.gd`)
+
+Every building is held by somebody. The laptop's mission board says who (three jobs, three different crowds), and Main menu > Test levels has a "Hostiles" button that goes round Random, Mercenaries, Gangsters, Cowboys and Ninjas.
+
+| Faction | Guns | Leader's gun | Thug / regular / veteran / leader | Mix | Armour goes in |
+|---|---|---|---|---|---|
+| Mercenaries | any gun in the game (see Enemy weapons), or a knife | any | Thug, Regular, Veteran, Leader | 30 / 50 / 20 | plate carriers |
+| Gangsters (the 1920s mob) | Thompson 38%, Government Model 20%, Mossberg 17%, Python 13%, WWI M1911 12% | Thompson 70%, or a Mossberg or 1911 | Goon, Soldier, Enforcer, Boss | 40 / 45 / 15 | steel-leaf vest |
+| Cowboys | Python 40%, Marlin 1894 38%, Mossberg 22% | Marlin 55%, Python 45% | Ranch hand, Gunslinger, Outlaw, Gang leader | 25 / 50 / 25 | boiler-iron breastplate |
+| Ninjas | MP5 30%, UMP45 24%, MAC-10 18%, 1911 Tactical 14%, Glock 30 14%, all suppressed | MP5 or UMP45 | Initiate, Shinobi, Shadow, Master | 15 / 50 / 35 | lacquered cuirass |
+
+- **Everyone in the three themed factions carries a gun.** The spot a level gives its knife man goes to another gunman.
+- **Same people underneath:** ranks, stats and AI are the ones in Enemy ranks. What changes is the mix, the clothes, the guns, the names (on the body, the XP line and the "Gangsters: 5" counter) and a few odds: gangsters and cowboys wear plates 0.6 times as often as their rank usually does, ninjas 0.8 times (leaders always do), cowboys don't carry grenades, and only ninjas (and mercenaries) put optics on.
+- **Clothes come as whole looks** (`Faction.LOOKS`), so a suit's trousers match its jacket and a ninja is one colour. When a hostile is promoted he changes into a leader's look, and what was in his pockets moves with him. If nothing he wears holds a magazine he puts on a shoulder holster or violin case, a gun belt or saddlebags, a sash or a bundle.
+- **All of it is loot**: 33 pieces you can take off a body and wear. The three kinds of faction armour take the same 10 x 12 in plates as a plate carrier (Sunday Best counts them as one).
+  - **Gangsters (11):** fedora, newsboy cap, double-breasted suit jacket, suit trousers, waistcoat, overcoat, silk tie, shoulder holster, Oxfords with spats, violin case, steel-leaf vest.
+  - **Cowboys (12):** outlaw hat, western shirt, leather vest, duster, serape, jeans and chaps, gun belt, shell bandolier, neckerchief, riding boots and spurs, saddlebags, boiler-iron breastplate. They wear the older cowboy hat, cowboy boots, bandana and jeans too. The outlaw hat counts for the Cowboy quirk.
+  - **Ninjas (10):** shinobi hood, cloth mask, lacquered war mask, jacket, trousers, tabi boots, arm wraps, sash, straight sword (worn, not drawn) with a bundle, lacquered cuirass.
+- **Looking them over:** Main menu > Model viewer has a regular and a leader of each at the end of the list (LB from the top). X dresses them again; what they're wearing is listed by name.
+- **Layouts don't change:** the level's generator makes the same draws whoever's in the building, so a layout has its people in the same places.
+- **Adding a faction:** an entry in `Faction.FACTIONS`, its looks in `LOOKS`, its gear in `GearDB`.
+- **The models:** `python3 tools/blender/faction_gear_build.py assets/characters/base/body.blend assets/gear [ids]`, icons with `render_icons.py . gear [ids]`. Clothes are cut along planes for clean hems and lapels, coats have skirts that swing with the thighs, and the detail texture's blue channel is a third colour (`GearItem.trim`: brass, steel, pearl). The cloth shader gained pinstripes and serape stripes.
 
 ## Enemy weapons (`scripts/ai/enemy_arms.gd`)
 
