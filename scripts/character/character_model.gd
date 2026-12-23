@@ -857,7 +857,7 @@ func _pose() -> void:
 	if gun_up:
 		blade = lerpf(0.24, 0.74, hold.stretch) if long else 0.12
 	var hip_blade := lerpf(0.0, 0.32, up_k) * lerpf(1.0, 0.25, _g_amp) * standing * (1.0 - climb)
-	var chest_yaw := -blade * lerpf(0.35, 1.0, up_k) * (1.0 - run_k * 0.7) * standing
+	var chest_yaw := -blade * lerpf(lerpf(0.35, 0.7, hold.stretch) if long else 0.35, 1.0, up_k) * (1.0 - run_k * 0.7) * standing
 	var swing_k := _act_t("throw")              # 0..1 through a throw (or a blow with the knife), -1 if not
 	var stab_k := _act_t("stab")
 	if swing_k >= 0.0:         # wind up away from it, whip round after it
@@ -986,7 +986,7 @@ func _pose() -> void:
 			# The collarbone goes with the arm: forward and up to reach out to a gun.
 			var reach := 0.0
 			if two_hand and gun_up:
-				reach = lerpf(0.05, (lerpf(0.18, 0.42, hold.stretch) if side > 0 else 0.06) if long else 0.2, up_k)
+				reach = lerpf(0.05 + (0.22 * hold.stretch if long and side > 0 else 0.0), (lerpf(0.18, 0.42, hold.stretch) if side > 0 else 0.06) if long else 0.2, up_k)
 			if swing_k >= 0.0 and side < 0:
 				reach = 0.3 * _bump(swing_k, 0.45, 0.66, 1.0) - 0.25 * _bump(swing_k, 0.0, 0.42, 0.6)
 			want = _rot(neutral, Vector3.UP, -side * reach)
