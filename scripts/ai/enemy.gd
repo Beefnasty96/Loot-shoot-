@@ -35,6 +35,7 @@ const CROUCH_DROP := 0.6            ## How much lower their eyes (and gun) sit w
 var weapon := "gun"                ## "gun" (anything but a blade: see gun_id) or "knife"
 var gun_id := ""                   ## Which gun (a WeaponDB id) when they carry one.
 var role := "holder"               ## "holder" holds a spot; "pusher" hunts
+var faction := Faction.MERCS       ## Whose side they're on (Faction): their clothes, guns, armour and rank names.
 var rank := "regular"              ## How good they are (EnemyRank): thug, regular, veteran or leader.
 var skills := Skills.new()         ## Their stats, rolled for the rank: aim, speed, melee, stamina.
 var stamina := Stamina.new()       ## Running wears them out too.
@@ -151,11 +152,16 @@ func _ready() -> void:
 	_yaw_target = rotation.y
 
 
-## Arm and dress them. Call after adding to the tree.
-func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank := "regular") -> void:
+## Arm and dress them. Call after adding to the tree. In a themed faction everyone has a
+## gun: "knife" gets them one of its guns instead.
+func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank := "regular", as_faction := Faction.MERCS) -> void:
+	faction = as_faction if Faction.FACTIONS.has(as_faction) else Faction.MERCS
+	var knife_man := with == "knife"
+	if knife_man and Faction.themed(faction):
+		with = "gun"
 	weapon = "knife" if with == "knife" else "gun"
 	role = as_role
-	outfit_style = "hostile"
+	outfit_style = faction if Faction.themed(faction) else "hostile"
 	randomize_person(rng)
 	_hostile_rids = hitbox_rids()
 	# Their stats and armour come from generators of their own, seeded from the level's
@@ -166,10 +172,16 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	# Some wear a plate carrier: about a third of regulars, most veterans, every leader.
 	var arng := RandomNumberGenerator.new()
 	arng.seed = hash(str(rng.state) + "armour")
-	if arng.randf() < float(EnemyRank.info(rank).armor):
-		Armor.dress(model.equipment, arng, EnemyRank.plate(rank, arng))
+	if arng.randf() < float(EnemyRank.info(rank).armor) * (1.0 if rank == "leader" else float(Faction.info(faction).armour)):
+		Faction.armour(model.equipment, faction, arng, EnemyRank.plate(rank, arng))
 	if with != "knife":
-		_arm_gun(rng, with)
+		if knife_man:
+			# (He'd have drawn nothing from the level's generator: leave it where it was.)
+			var krng := RandomNumberGenerator.new()
+			krng.seed = hash(str(rng.state) + "gun after all")
+			_arm_gun(krng, with)
+		else:
+			_arm_gun(rng, with)
 	else:
 		weapon_item = InvItem.create("kabar")
 		model.equipment.arm(weapon_item)
@@ -188,7 +200,7 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	# Some carry a frag: a few thugs, more regulars, a third of veterans (leaders: promote).
 	var grng := RandomNumberGenerator.new()
 	grng.seed = hash(str(rng.state) + "frag")
-	if grng.randf() < float(FRAG_CHANCE.get(rank, 0.0)):
+	if grng.randf() < float(FRAG_CHANCE.get(rank, 0.0)) * float(Faction.info(faction).frags):
 		model.equipment.store(InvItem.create("m67"))
 	if patrol.size() > 0:
 		state = State.PATROL
@@ -197,7 +209,7 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 func _take_rank(r: String, srng: RandomNumberGenerator) -> void:
 	rank = r if EnemyRank.RANKS.has(r) else "regular"
 	skills = EnemyRank.roll_skills(rank, srng)
-	title = "Hostile - %s" % EnemyRank.info(rank).name      # what a search of the body tells you
+	title = Faction.title(faction, rank)      # what a search of the body tells you
 	stamina.max_value = skills.stamina_max()
 	stamina.value = stamina.max_value
 
@@ -207,9 +219,11 @@ func _take_rank(r: String, srng: RandomNumberGenerator) -> void:
 func promote(r: String, rng: RandomNumberGenerator) -> void:
 	_take_rank(r, rng)
 	var info := EnemyRank.info(rank)
+	if rank == "leader" and Faction.themed(faction):
+		Faction.dress(model.equipment, faction, rng, true)       # dressed for the part
 	if rng.randf() < float(info.armor):
 		var plate := EnemyRank.plate(rank, rng)
-		Armor.dress(model.equipment, rng, plate, plate if rng.randf() < 0.8 else "random")
+		Faction.armour(model.equipment, faction, rng, plate, plate if rng.randf() < 0.8 else "random")
 	if rank == "leader":
 		# Leaders sometimes carry a C4 charge or two (lootable; they don't use them).
 		var crng := RandomNumberGenerator.new()
@@ -218,7 +232,7 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 			for i in crng.randi_range(1, 2):
 				if not model.equipment.store(InvItem.create("c4_charge")):
 					break
-		if crng.randf() < 0.5:
+		if crng.randf() < 0.5 * float(Faction.info(faction).frags):
 			for i in crng.randi_range(1, 2):
 				if not model.equipment.store(InvItem.create("m67")):
 					break
@@ -235,14 +249,16 @@ func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
 	rng.randi_range(1, 2)
 	var grng := RandomNumberGenerator.new()
 	grng.seed = hash(rng.state)
-	gun_id = with if not WeaponDB.weapon(with).is_empty() else EnemyArms.roll(grng, "pistol" if with == "pistol" else "")
-	var load_out := EnemyArms.build(gun_id, grng)
+	gun_id = with if not WeaponDB.weapon(with).is_empty() else Faction.roll_gun(faction, grng, rank == "leader", "pistol" if with == "pistol" else "")
+	var load_out := EnemyArms.build(gun_id, grng, faction)
 	weapon_item = load_out.item
 	_prof = EnemyArms.profile(weapon_item)
 	_stats = WeaponDB.stats(weapon_item)
 	model.equipment.arm(weapon_item)
 	for spare: InvItem in load_out.spares:     # in their pockets (lootable)
-		if not model.equipment.store(spare):
+		if Faction.themed(faction):
+			Faction.stow(model.equipment, faction, spare)
+		elif not model.equipment.store(spare):
 			# No pocket takes a magazine (thin clothes, no pack): a battle belt's
 			# magazine pouches do, so they can still reload.
 			var belt: GearInstance = model.equipment.worn.get("belt")

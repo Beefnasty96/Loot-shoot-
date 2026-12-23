@@ -262,7 +262,7 @@ func _layout_mod_slots(gun: InvItem, owner: InvItem, depth: int, y: float) -> fl
 ## Rig / pockets / backpack grids of `eq`, flowing between x0 and x1. Returns the next y, or -1 if none.
 func _layout_storage(eq: Equipment, x0: float, x1: float, y0: float) -> float:
 	var y := y0
-	var sections := [["RIG", ["vest"]], ["POCKETS", ["legs", "torso_outer", "torso_inner", "belt"]], ["BACKPACK", ["back"]]]
+	var sections := [["RIG", ["vest"]], ["POCKETS", ["legs", "torso_outer", "torso_inner", "belt", "accessory"]], ["BACKPACK", ["back"]]]
 	var any := false
 	for sec: Array in sections:
 		var grids: Array = []

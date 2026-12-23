@@ -35,6 +35,7 @@ var _ironman := false
 var _trust_fund := false
 var _name_edit: LineEdit
 var _rows := {}                       ## option key -> its button
+var _test_who := "random"             ## Test levels: who's in them (a Faction, or "random")
 var _delete_armed := ""               ## character id whose Delete was pressed once
 
 
@@ -202,7 +203,17 @@ func _page_tests() -> Control:
 	box.add_child(sub)
 	var go := func(path: String, title: String):
 		Profiles.current = null
+		Faction.test_pick = _test_who
 		Loader.go(path, title)
+	# Who's in them. Press to go round: random, then each faction.
+	var who := _button(box, "", func(): pass)
+	who.name = "Who"
+	var show_who := func(): who.text = "Hostiles: %s" % ("Random" if _test_who == "random" else String(Faction.info(_test_who).name))
+	who.pressed.connect(func():
+		var order: Array = ["random"] + Faction.ALL
+		_test_who = order[(order.find(_test_who) + 1) % order.size()]
+		show_who.call())
+	show_who.call()
 	_button(box, "Range", func(): go.call(RANGE_SCENE, "the range"))
 	_button(box, "Random mission", func():
 		var t: Dictionary = MapTypes.pick()

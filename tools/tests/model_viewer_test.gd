@@ -41,6 +41,12 @@ func _process(_d: float) -> bool:
 			if v.model == null or v._bounds(v.holder).size.length() < 0.01:
 				bad.append(v.entries[i].label)
 		check(bad.is_empty(), "every model loads and has a size %s" % ("" if bad.is_empty() else str(bad)))
+		check(int(kinds.get("person", 0)) == 6, "and the factions' people: a regular and a leader of each")
+		v._show(_find("cowboys"))
+		var had: CharacterModel = v.person
+		check(v._info.text.contains("Gunslinger") and v._info.text.contains("Gun belt"), "a cowboy: what he's wearing is listed")
+		v._toggle_action()
+		check(v.person != null and v.person != had, "X dresses him again")
 		v._show(_find("marlin1894"))
 		check(v._info.text.contains("Length 35.9") and v._info.text.contains("Lever"), "the Marlin: its length and parts listed")
 		var lever: Node3D = v.holder.find_child("Lever", true, false)

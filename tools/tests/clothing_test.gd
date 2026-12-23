@@ -87,7 +87,7 @@ func _process(_d: float) -> bool:
 	for g: GearItem in GearDB.all():
 		face += 1 if g.slot == "face" else 0
 		belt += 1 if g.slot == "belt" else 0
-	check(face == 7 and belt == 2, "the face and belt slots have plenty to wear (%d, %d)" % [face, belt])
+	check(face >= 7 and belt >= 2, "the face and belt slots have plenty to wear (%d, %d)" % [face, belt])
 	var n_pat := 0
 	for g: GearItem in GearDB.all():
 		if g.patterns.size() != g.colors.size():
