@@ -70,9 +70,17 @@ Code: `scripts/save/save_codec.gd` (items, gear, kit, looks <-> dictionaries), `
 
 Where a character lives between missions (`scripts/levels/stash_house.gd`, `scenes/stash_house.tscn`): a two-storey, 32 x 24 ft log cabin with a basement, in a clearing in the pines. Gravel drive and a covered porch out front, a small range out back.
 
-- **Ground floor:** open living room with a stone fireplace, kitchen in the corner, dining table, and the **laptop** on the desk under the front window. A on the laptop opens FIELD OPS: your record (missions, extractions, deaths, kills, cash) and the mission board (see *Missions*).
-- **Upstairs:** a loft with the **gear locker** (8 x 10) and a bedroom with a **footlocker** (10 x 4).
-- **Basement:** poured concrete, bare bulbs, the **gun safe** (8 x 10), **storage shelves** (14 x 8), a workbench and a tool chest.
+- **Ground floor:** a leather sofa and armchair on a lodge rug round a river-stone fireplace with a live fire, a green kitchen with a farmhouse sink in the corner, an oak trestle table under a pendant lamp, coats and boots by the door, and the **laptop** on a walnut desk beside the map board. A on the laptop opens FIELD OPS: your record (missions, extractions, deaths, kills, cash) and the mission board (see *Missions*).
+- **Upstairs:** a loft with a couch, a TV and the **gear locker** (8 x 10), and a bedroom with a log bed, a dresser with a working mirror and a **footlocker** (10 x 4) with your character's name on the lid.
+- **Basement:** poured concrete under the joists, shop lights, the **gun safe** (8 x 10), **storage shelves** (14 x 8), a gunsmith's workbench with its pegboard, a table in the middle, a training corner and the washing machines.
+- **Porch:** two Adirondack chairs, a wood stack and lanterns.
+- **The furniture** is 81 modelled pieces (`assets/furniture/cabin/cabin_furniture.glb`, about 196k triangles) built by `tools/blender/cabin_furniture_build.py`; the shapes and finishing are in `tools/blender/furniture_kit.py`.
+  - Every edge is chamfered with area-weighted normals. Vertex colours hold each part's tint and its baked occlusion, so about 25 shared materials cover everything.
+  - "contact" patches darken the floor round each piece (the room lights cast no shadows).
+  - `CabinKit` (`scripts/levels/cabin_kit.gd`) places pieces, gives materials their textures by name and merges everything (about 140 meshes for the whole cabin). `put()`, `against()` (a wall) and `lamp()` are what you use to move or add things in `stash_house.gd`. Colliders are in `cabin_pieces.gd`, written by the build.
+  - A piece called `X__lamp` is X's lit part and can be shot out.
+  - Textures: `assets/textures/cabin/`, all original, from `tools/textures/make_cabin_textures.py`.
+  - The bedroom mirror looks its reflection up in a picture of the room (`shaders/mirror.gdshader`). If you change the bedroom, take it again with `tools/textures/bake_mirror.gd`.
 - **Range:** out the back door. Firing line with a bench, four lanes: a dummy at 7 yd, steel silhouettes at 15 and 25 yd, a 12 in plate at 50 yd, into a dirt berm with side banks.
 - **The stash:** the four containers are the character's stash. They fill from the save when you arrive and save when you close the inventory, when you quit to the menu, and when the app closes or goes to the background.
 - Built the same every time (not generated). The pines (170) and brush are two MultiMeshes, with a collider per trunk. A on a container or the laptop only reaches things on your own floor.
@@ -679,6 +687,8 @@ python3 tools/blender/render_icons.py . m16a2                          # M16A2 i
 python3 tools/blender/stanag_build.py assets/weapons/stanag           # 30-round STANAG (also seated in the M4 by m4_import.py)
 python3 tools/blender/arms_build.py assets/viewmodels/arms rifle      # arms holding the M4
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms_rifle.blend assets/weapons/m4a1/m4a1.blend /tmp/fp 24 rifle
+python3 tools/textures/make_cabin_textures.py                          # the cabin's textures
+python3 tools/blender/cabin_furniture_build.py .                       # the cabin's furniture and its colliders
 python3 tools/blender/render_icons.py . m4                            # M4, STANAG and furniture icons
 python3 tools/blender/benelli_build.py assets/weapons/benelli          # Benelli M4 (+ benelli_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms benelli      # arms holding the Benelli
@@ -842,7 +852,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mac10_test.gd      # MAC-10: hols
 godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A3 stock (3x2), light handguard beam, claw mount + optics (irons under it), 3-lug can (muzzle, flash, loudness, subsonic sound), save, loot
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
-godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest
+godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest, furniture (merged, no overlaps, everything can be walked up to)
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture

@@ -3,11 +3,15 @@ extends LevelKit
 ## The stash house: your home base. A two-storey log cabin with a basement, in a
 ## clearing in the pines, a gravel drive out front and a small range cut into the
 ## trees out back.
-##   Ground floor: open living room with a stone fireplace, a kitchen, and the
-##     laptop on a desk (missions).
-##   Upstairs: an open loft with the gear locker, and a bedroom with a footlocker.
-##   Basement: concrete, with the gun safe, storage shelves and the workbench (the
-##     only place you can swap barrels, handguards, stocks and the like).
+##   Ground floor: a leather sofa and armchair round a river-stone fireplace (lit), a green
+##     kitchen in the corner, an oak dining table, and the laptop on a walnut desk
+##     under the map board (missions).
+##   Upstairs: a loft with a TV, a couch and the gear locker, and a bedroom with a log bed
+##     and a footlocker.
+##   Basement: concrete, with the gun safe, storage shelves, a table in the middle, a corner
+##     to train in, the washing machines and the workbench (the only place you can swap
+##     barrels, handguards, stocks and the like).
+## The furniture is modelled (tools/blender/cabin_furniture_build.py) and placed by CabinKit.
 ##   Out back: firing line with four lanes (7, 15, 25 and 50 yd) into a dirt berm.
 ## The four stash containers are the character's stash: filled from the save when
 ## you arrive, written back when you close the inventory and when you leave.
@@ -29,6 +33,7 @@ const STAIR_W := 0.95
 ## north wall, going down toward the east): {x0, x1, z0, z1} of their floor holes.
 const UP_HOLE := Rect2(-4.775, -1.2, STAIR_W, 3.5)
 const DOWN_HOLE := Rect2(0.6, -3.56, 3.5, STAIR_W)
+const HEARTH_Z := 0.15              ## The fireplace's middle, on the east wall.
 const FIRING_Z := -7.5             ## Firing line behind the cabin.
 ## Range lanes: [x, label, distance m, target kind].
 const LANES := [
@@ -49,14 +54,19 @@ var pine_trunks: Array = []          ## Transforms of the trunk and crown instan
 var pine_crowns: Array = []          ## a headless MultiMesh doesn't keep them).
 var workbench: Workbench
 var laptop_screen: LaptopScreen
-var _f: Furniture
+var cabin: CabinKit
+var hearth: Hearth
 var _hud: Node
 var _inv_was_open := false
 
 var logs: Material
 var logs_in: Material
-var planks: Material
+var planks: Material                 ## Floors.
+var boards: Material                 ## Ceilings.
+var timber: Material                 ## Beams, posts, window and door casings.
+var pine: Material                   ## Rails and stairs.
 var concrete: Material
+var concrete_floor: Material
 var stone: Material
 
 
@@ -68,7 +78,7 @@ func _ready() -> void:
 	Ballistics.debug_enabled = false
 	_rng.seed = 1776
 	_materials()
-	_f = Furniture.new(self, _rng)
+	cabin = CabinKit.new(self)
 	_environment()
 	_ground()
 	_cabin()
@@ -79,7 +89,9 @@ func _ready() -> void:
 	_forest()
 	floor_y = 0.0
 	_plaques()
+	_dress_doors()
 	batch_meshes()
+	cabin.batch()
 	batch_fixtures()
 
 	# The pickup on the drive, nose to the cabin: A on it to drive to the strip mall.
@@ -217,14 +229,18 @@ func stash_grids() -> Array:
 # ------------------------------------------------------------------ look
 
 func _materials() -> void:
-	logs = textured("logs", img_boards(Color(0.42, 0.28, 0.16), Color(0.2, 0.12, 0.07), 8, false, 64, 0.06), 1.6)
-	logs_in = textured("logs_in", img_boards(Color(0.62, 0.45, 0.27), Color(0.38, 0.25, 0.13), 8, false, 64, 0.05), 1.6)
-	planks = textured("planks", img_boards(Color(0.5, 0.35, 0.2), Color(0.3, 0.2, 0.1), 6, true, 64, 0.05), 1.2)
-	concrete = textured("concrete", img_noise(Color(0.55, 0.55, 0.53), 0.06, 32, 7), 1.0)
-	stone = textured("stone", img_brick(Color(0.5, 0.48, 0.45), Color(0.32, 0.31, 0.29)), 0.8)
+	logs = CabinKit.surface("log_wall", 1.1, 0.8, Color(0.90, 0.80, 0.70))
+	logs_in = CabinKit.surface("ceiling_board", 1.15, 0.7, Color(0.92, 0.86, 0.78))
+	planks = CabinKit.surface("floor_plank", 1.7, 0.55)
+	boards = CabinKit.surface("ceiling_board", 1.15, 0.75, Color(0.86, 0.78, 0.68))
+	timber = CabinKit.surface("wood_walnut", 1.1, 0.7, Color(0.86, 0.8, 0.74))
+	pine = CabinKit.surface("wood_pine", 0.9, 0.6, Color(0.88, 0.78, 0.66))
+	concrete = CabinKit.surface("concrete_wall", 2.4, 0.95)
+	concrete_floor = CabinKit.surface("concrete_floor", 2.6, 0.8)
+	stone = CabinKit.surface("stone_wall", 1.5, 0.95)
 	_mats["siding"] = logs          # gable ends match the walls
-	_mats["trim"] = textured("trim_wood", img_noise(Color(0.34, 0.22, 0.12), 0.05, 16, 3), 0.5)   # door and window casings
-	ceiling_material = planks
+	_mats["trim"] = timber          # door and window casings
+	ceiling_material = boards
 
 
 ## Indoors: the cabin from the basement to the ceiling slab, and the porch under its roof.
@@ -260,15 +276,33 @@ func _environment() -> void:
 
 ## Grass all round, with the cabin's footprint left open (the basement is under it).
 func _ground() -> void:
-	var grass := textured("grass", img_noise(Color(0.24, 0.31, 0.15), 0.14, 32, 11), 2.0, 1.0)
+	var grass := _ground_mat("school/ground/lawn/school_lawn_worn", 6.0 * FT, Color(0.70, 0.76, 0.62))
 	var R := 75.0
 	var t := 0.3
 	for r: Rect2 in [Rect2(-R, -R, 2 * R, Z0 + R), Rect2(-R, Z1, 2 * R, R - Z1), Rect2(-R, Z0, X0 + R, Z1 - Z0), Rect2(X1, Z0, R - X1, Z1 - Z0)]:
 		box(Vector3(r.size.x, t, r.size.y), Vector3(r.get_center().x, -t / 2.0, r.get_center().y), grass, "concrete")
 	# Gravel drive out the front, a path round to the range.
-	var gravel := textured("gravel", img_noise(Color(0.5, 0.48, 0.44), 0.18, 32, 12), 1.0)
+	var gravel := _ground_mat("school/ground/concrete/exposed_aggregate", 4.0 * FT, Color(0.86, 0.82, 0.74))
 	box(Vector3(3.6, 0.02, 60.0), Vector3(0.0, 0.01, Z1 + 3.0 + 30.0), gravel, "concrete", 0.0, false)
 	box(Vector3(1.4, 0.02, 4.5), Vector3(X0 - 1.2, 0.01, 0.0), gravel, "concrete", 0.0, false)
+
+
+## One of the other maps' ground textures (made by tools/textures/), tinted.
+func _ground_mat(path: String, metres: float, tint: Color) -> StandardMaterial3D:
+	var tag := "@%dft.png" % roundi(metres / FT)
+	return mat(path, func():
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/textures/" + path + tag)
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/textures/" + path + "_normal" + tag)
+		m.albedo_color = tint
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE / metres
+		m.roughness = 1.0
+		m.metallic_specular = 0.1
+		return m)
 
 
 # ------------------------------------------------------------------ the cabin
@@ -285,15 +319,18 @@ func _cabin() -> void:
 
 	# ---- basement: poured concrete walls, slab floor
 	floor_y = BASE_Y
-	box(Vector3(W, 0.2, D), Vector3(0, -0.1, 0), concrete, "concrete")
+	box(Vector3(W, 0.2, D), Vector3(0, -0.1, 0), concrete_floor, "concrete")
 	for s: Array in [[Vector2(X0, Z0), Vector2(X1, Z0)], [Vector2(X0, Z1), Vector2(X1, Z1)], [Vector2(X0, Z0), Vector2(X0, Z1)], [Vector2(X1, Z0), Vector2(X1, Z1)]]:
 		wall(s[0], s[1], [[0.25, "concrete", concrete]], 1.0, [], SH - SLAB)
-	for p: Vector3 in [Vector3(-2.4, 0, -0.6), Vector3(1.6, 0, 1.2)]:
-		_bulb(p + Vector3(0, SH - SLAB - 0.15, 0))
+	# The floor above's joists, and the steel beam and posts that carry them.
+	for i in 15:
+		var x := X0 + 0.45 + i * 0.64
+		var z0 := DOWN_HOLE.end.y if x > DOWN_HOLE.position.x - 0.1 and x < DOWN_HOLE.end.x + 0.1 else Z0 + 0.13
+		box(Vector3(0.05, 0.13, Z1 - 0.13 - z0), Vector3(x, SH - SLAB - 0.065, (z0 + Z1 - 0.13) / 2.0), timber, "wood", 0.0, false)
 
 	# ---- ground floor
 	floor_y = 0.0
-	_slab(0.0, DOWN_HOLE, planks, concrete)
+	_slab(0.0, DOWN_HOLE, planks, boards)
 	wall(Vector2(X0, Z1), Vector2(X1, Z1), _ext(), -1.0, [
 		{at = 1.9, w = 1.0, kind = "window"},
 		{at = W / 2.0, w = 0.95, kind = "door", door = front_door},
@@ -306,24 +343,14 @@ func _cabin() -> void:
 		{at = 6.56, w = 0.9, kind = "window"}], SH)
 	wall(Vector2(X1, Z0), Vector2(X1, Z1), _ext(), -1.0, [
 		{at = 1.36, w = 0.9, kind = "window"}], SH)
-	_lamp(Vector3(-1.2, CEILING - 0.25, 0.8), 1.6, Vector2(6.0, 5.0))
-	_lamp(Vector3(3.2, CEILING - 0.25, 2.2), 1.0, Vector2(3.5, 3.0))
-	# Stone fireplace on the east wall and its chimney up the outside.
-	box(Vector3(0.6, 1.3, 1.8), Vector3(X1 - 0.4, 0.65, 0.3), stone, "brick")
-	box(Vector3(0.5, 0.75, 1.0), Vector3(X1 - 0.38, 0.38, 0.3), _f.black, "brick", 0.0, false)
-	box(Vector3(0.35, 1.0, 1.2), Vector3(X1 - 0.3, 1.8, 0.3), stone, "brick")
-	box(Vector3(0.9, 0.12, 2.0), Vector3(X1 - 0.5, 1.33, 0.3), planks, "wood", 0.0, false)   # mantel
-	box(Vector3(1.0, 8.4, 1.6), Vector3(X1 + 0.6, 4.2, 0.3), stone, "brick")
-	var ember := OmniLight3D.new()
-	ember.position = Vector3(X1 - 0.6, 0.35, 0.3)
-	ember.light_color = Color(1.0, 0.55, 0.25)
-	ember.light_energy = 0.9
-	ember.omni_range = 3.0
-	add_child(ember)
+	_beams([-3.0, -1.5, 0.0, 1.5, 3.0], SH - SLAB)
+	# The chimney up the outside of the east wall (the fireplace itself is a piece of furniture).
+	box(Vector3(1.0, 8.4, 1.6), Vector3(X1 + 0.6, 4.2, HEARTH_Z), stone, "brick")
+	box(Vector3(1.16, 0.14, 1.76), Vector3(X1 + 0.6, 8.4, HEARTH_Z), stone, "brick")
 	# Front porch: a deck on posts under a shed roof.
 	box(Vector3(W, 0.12, 2.4), Vector3(0, 0.0, Z1 + 1.2), planks, "wood")
 	for x in [X0 + 0.15, -1.2, 1.2, X1 - 0.15]:
-		box(Vector3(0.16, 2.5, 0.16), Vector3(x, 1.25, Z1 + 2.3), logs, "wood")
+		box(Vector3(0.16, 2.5, 0.16), Vector3(x, 1.25, Z1 + 2.3), timber, "wood")
 	var porch_roof := box(Vector3(W + 0.6, 0.1, 2.9), Vector3(0, 2.62, Z1 + 1.35), _roof_mat(), "exterior_sheathing")
 	porch_roof.rotation_degrees.x = 10.0
 	# Back step down to the range path.
@@ -331,7 +358,7 @@ func _cabin() -> void:
 
 	# ---- upstairs
 	floor_y = SH
-	_slab(0.0, UP_HOLE, planks, planks)
+	_slab(0.0, UP_HOLE, planks, boards)
 	wall(Vector2(X0, Z1), Vector2(X1, Z1), _ext(), -1.0, [{at = 2.4, w = 0.9, kind = "window"}, {at = 7.6, w = 0.9, kind = "window"}])
 	wall(Vector2(X0, Z0), Vector2(X1, Z0), _ext(), 1.0, [{at = 3.4, w = 0.9, kind = "window"}, {at = 7.6, w = 0.9, kind = "window"}])
 	wall(Vector2(X0, Z0), Vector2(X0, Z1), _ext(), 1.0, [{at = 1.0, w = 0.8, kind = "window"}])
@@ -339,8 +366,9 @@ func _cabin() -> void:
 	# Bedroom (east) off the loft through a door in a board partition.
 	wall(Vector2(0.5, Z0), Vector2(0.5, Z1), [[INT_WALL, "plywood", logs_in]], 1.0, [
 		{at = 1.15, w = 0.8, kind = "door", door = {color = Color(0.55, 0.38, 0.22), label = "bedroom door"}}])
-	room(X0, Z0, 0.5, Z1, null, true, 1.1)
-	room(0.5, Z0, X1, Z1, null, true, 0.9)
+	room(X0, Z0, 0.5, Z1, null, true, 0.0)
+	room(0.5, Z0, X1, Z1, null, true, 0.0)
+	_beams([-3.4, -1.3, 1.7, 3.6], CEILING - 0.016)
 	# Rails round the stairwell.
 	_rail(Vector3(UP_HOLE.end.x, 0, UP_HOLE.position.y), Vector3(UP_HOLE.end.x, 0, UP_HOLE.end.y))
 	_rail(Vector3(UP_HOLE.position.x, 0, UP_HOLE.end.y), Vector3(UP_HOLE.end.x, 0, UP_HOLE.end.y))
@@ -383,50 +411,63 @@ static func _minus(r: Rect2, h: Rect2) -> Array:
 	return out
 
 
-## Guard rail along a line at floor_y: posts, a top rail and a collider to lean on.
+## Beams under a ceiling at `y`, across the cabin at each x.
+func _beams(xs: Array, y: float) -> void:
+	for x: float in xs:
+		box(Vector3(0.15, 0.16, Z1 - Z0 - 0.2), Vector3(x, y - 0.08, 0), timber, "wood", 0.0, false)
+
+
+## Guard rail along a line at floor_y: turned posts, two rails and spindles, and a
+## collider to lean on.
 func _rail(a: Vector3, b: Vector3) -> void:
 	var len := a.distance_to(b)
 	var mid := (a + b) / 2.0
 	var along_x := absf(b.z - a.z) < 0.01
-	var size := Vector3(len, 0.06, 0.06) if along_x else Vector3(0.06, 0.06, len)
-	box(size, mid + Vector3(0, 0.95, 0), planks, "wood")
-	box(Vector3(size.x, 0.9, size.z) if along_x else Vector3(0.04, 0.9, len), mid + Vector3(0, 0.45, 0), planks, "wood", 0.0, true).visible = false
-	var n := maxi(2, int(len / 0.12))
-	for i in n + 1:
+	_solid(Vector3(len, 0.98, 0.06) if along_x else Vector3(0.06, 0.98, len), mid + Vector3(0, 0.49, 0))
+	for p: Vector3 in [a, b]:
+		_newel(p)
+	_bar(a + Vector3(0, 0.95, 0), b + Vector3(0, 0.95, 0), 0.034, pine, self)
+	_bar(a + Vector3(0, 0.12, 0), b + Vector3(0, 0.12, 0), 0.022, pine, self)
+	var n := maxi(2, int(len / 0.14))
+	for i in range(1, n):
 		var p := a.lerp(b, float(i) / n)
-		box(Vector3(0.035, 0.92, 0.035), p + Vector3(0, 0.46, 0), planks, "wood", 0.0, false)
+		_bar(p + Vector3(0, 0.12, 0), p + Vector3(0, 0.94, 0), 0.014, pine, self, 6)
 
 
-func _lamp(pos: Vector3, energy: float, span: Vector2) -> void:
-	var l := OmniLight3D.new()
-	l.position = pos + Vector3(0, floor_y, 0)
-	l.light_color = Color(1.0, 0.88, 0.7)
-	l.light_energy = energy
-	l.omni_range = span.length() / 2.0 + 0.6
-	add_child(l)
+func _newel(p: Vector3, parent: Node3D = null) -> void:
+	box(Vector3(0.085, 1.0, 0.085), p + Vector3(0, 0.5, 0), pine, "wood", 0.0, false, parent)
+	box(Vector3(0.115, 0.03, 0.115), p + Vector3(0, 1.015, 0), timber, "wood", 0.0, false, parent)
+	box(Vector3(0.075, 0.05, 0.075), p + Vector3(0, 1.055, 0), pine, "wood", 0.0, false, parent)
 
 
-## Bare bulb on a cord (basement).
-func _bulb(pos: Vector3) -> void:
-	var lit := mat("bulb", func():
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(1, 0.95, 0.8)
-		m.emission_enabled = true
-		m.emission = Color(1, 0.9, 0.7)
-		m.emission_energy_multiplier = 2.0
-		return m)
-	var l := OmniLight3D.new()
-	l.position = pos + Vector3(0, floor_y - 0.1, 0)
-	l.light_color = Color(1.0, 0.86, 0.66)
-	l.light_energy = 1.3
-	l.omni_range = 6.5
-	add_child(l)
-	var sm := SphereMesh.new()
-	sm.radius = 0.05
-	sm.height = 0.1
-	sm.radial_segments = 8
-	sm.rings = 4
-	LightFixture.make(self, sm, lit, Vector3(0.1, 0.12, 0.1), Vector3(pos.x, floor_y + pos.y, pos.z), [l])
+## A round bar from a to b. Under the level itself, at floor_y.
+func _bar(a: Vector3, b: Vector3, r: float, m: Material, parent: Node3D, sides := 10) -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = a.distance_to(b)
+	cm.radial_segments = sides
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = m
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.UP).normalized()
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) / 2.0 + (Vector3(0, floor_y, 0) if parent == self else Vector3.ZERO))
+	parent.add_child(mi)
+
+
+## Collision only, at floor_y (or on `parent`).
+func _solid(size: Vector3, at: Vector3, ballistic := "wood", parent: Node3D = null) -> void:
+	var body := StaticBody3D.new()
+	body.set_meta("material", ballistic)
+	body.position = at if parent else at + Vector3(0, floor_y, 0)
+	var sh := BoxShape3D.new()
+	sh.size = size
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	body.add_child(cs)
+	(parent if parent else self).add_child(body)
 
 
 # ------------------------------------------------------------------ stairs
@@ -434,24 +475,36 @@ func _bulb(pos: Vector3) -> void:
 func _stairs() -> void:
 	floor_y = 0.0
 	# Up: bottom tread at the south end of the west-wall run, rising north.
-	_flight(Vector3(UP_HOLE.position.x + STAIR_W / 2.0, 0.0, UP_HOLE.end.y), 0.0, SH)
+	_flight(Vector3(UP_HOLE.position.x + STAIR_W / 2.0, 0.0, UP_HOLE.end.y), 0.0, SH, 1.0)
 	# Down: from the ground floor at the hole's west end, to the basement at its east end.
-	_flight(Vector3(DOWN_HOLE.end.x, BASE_Y, DOWN_HOLE.position.y + STAIR_W / 2.0), PI / 2.0, SH)
+	_flight(Vector3(DOWN_HOLE.end.x, BASE_Y, DOWN_HOLE.position.y + STAIR_W / 2.0), PI / 2.0, SH, -1.0)
 
 
 ## One straight flight: `foot` is the front edge of the bottom tread (centre of the
 ## stair, on the lower floor), it rises toward local -Z, turned by `yaw`. Solid step
-## blocks, plus a ramp through the nosings so you walk up it smoothly.
-func _flight(foot: Vector3, yaw: float, height: float) -> void:
+## blocks, plus a ramp through the nosings so you walk up it smoothly. Oak treads over
+## boarded risers, a handrail on the `open` side (-1 / +1 on local X).
+func _flight(foot: Vector3, yaw: float, height: float, open: float) -> void:
 	var n := Node3D.new()
 	n.position = foot
 	n.rotation.y = yaw
 	add_child(n)
 	var rise := height / RISE_N
-	var tread := textured("stair_tread", img_boards(Color(0.52, 0.36, 0.2), Color(0.32, 0.21, 0.11), 2, false, 32, 0.04), 0.5)
+	var tread := CabinKit.surface("wood_oak", 0.9, 0.5, Color(0.80, 0.68, 0.56))
+	var riser := CabinKit.surface("ceiling_board", 1.15, 0.75, Color(0.82, 0.74, 0.64))
+	var rx := open * (STAIR_W / 2.0 - 0.05)
 	for i in RISE_N:
 		var top := (i + 1) * rise
-		box(Vector3(STAIR_W, top, TREAD), Vector3(0, top / 2.0, -i * TREAD - TREAD / 2.0), tread, "wood", 0.0, true, n)
+		var z := -i * TREAD - TREAD / 2.0
+		# What you see is a riser and a tread with a nosing; what you stand on is the plain
+		# step (the nosings would stick up through the ramp and stop you).
+		box(Vector3(STAIR_W - 0.02, top - 0.036, TREAD), Vector3(0, (top - 0.036) / 2.0, z), riser, "wood", 0.0, false, n)
+		box(Vector3(STAIR_W + 0.02, 0.036, TREAD + 0.028), Vector3(0, top - 0.018, z + 0.014), tread, "wood", 0.0, false, n)
+		_solid(Vector3(STAIR_W, top, TREAD), Vector3(0, top / 2.0, z), "wood", n)
+		if i > 0:
+			_bar(Vector3(rx, top, z), Vector3(rx, top + 0.86, z), 0.014, pine, n, 6)
+	_newel(Vector3(rx, rise, -TREAD / 2.0), n)
+	_bar(Vector3(rx, rise + 0.90, -TREAD / 2.0), Vector3(rx, height + 0.86, -(RISE_N - 0.5) * TREAD), 0.030, pine, n)
 	# The ramp runs from a tread in front of the bottom step up to the top step's
 	# front edge, touching every nosing on the way.
 	var run := RISE_N * TREAD
@@ -471,68 +524,228 @@ func _flight(foot: Vector3, yaw: float, height: float) -> void:
 
 # ------------------------------------------------------------------ furniture
 
-## A furniture piece at floor_y: origin at the centre of its footprint, back toward
-## local -Z, turned `rot` degrees (0 = back to the north wall, facing south).
-func _piece(fn: String, w: float, d: float, at: Vector2, rot: float) -> Node3D:
-	var n := Node3D.new()
-	n.position = Vector3(at.x, floor_y, at.y)
-	n.rotation_degrees.y = rot
-	add_child(n)
-	_f.call(fn, n, w, d)
-	return n
+## Inside faces of the log walls (and the basement's concrete).
+const WI := X0 + LOG_T / 2.0
+const EI := X1 - LOG_T / 2.0
+const NI := Z0 + LOG_T / 2.0
+const SI := Z1 - LOG_T / 2.0
+const PART := 0.5                   ## The bedroom's partition (its middle).
+const MIRROR_AT := Vector3(1.42, SH + 1.32, 3.05)    ## Where the mirror's picture was taken from,
+const MIRROR_TAN := 1.6             ## and how wide (tangent of half its angle).
 
 
 func _furnish() -> void:
+	cabin.floor_skin = 0.007         # the floorboards lie on the slab
+	_living_room()
+	_kitchen()
+	_dining()
+	_office()
+	_loft()
+	_bedroom()
+	cabin.floor_skin = 0.0
+	_basement()
+	_porch()
 	floor_y = 0.0
-	# Living room round the fireplace.
-	_piece("rug", 2.6, 1.9, Vector2(2.0, 0.3), 90.0)
-	_piece("sofa", 2.1, 0.9, Vector2(0.9, 0.3), 90.0)
-	_piece("coffee_table", 1.1, 0.6, Vector2(2.2, 0.3), 90.0)
-	_piece("recliner", 0.9, 0.9, Vector2(2.6, 2.0), 160.0)
-	# Kitchen in the south-east corner.
-	_piece("fridge", 0.8, 0.75, Vector2(X1 - 0.5, 1.65), -90.0)
-	_piece("counter", 1.4, 0.62, Vector2(X1 - 0.41, 2.75), -90.0)
-	var sink := Node3D.new()
-	sink.position = Vector3(3.32, 0.0, Z1 - 0.41)
-	sink.rotation_degrees.y = 180.0
-	add_child(sink)
-	_f.counter(sink, 1.85, 0.62, false, true)      # no wall cabinets: the window's above the sink
-	_piece("dining_set", 1.2, 1.2, Vector2(-1.7, -1.6), 0.0)
-	_piece("coat_rack", 0.4, 0.4, Vector2(-0.9, Z1 - 0.3), 180.0)
-	# The laptop desk under the south-west window.
-	var desk := Node3D.new()
-	desk.position = Vector3(-2.55, 0.0, Z1 - 0.45)
-	desk.rotation_degrees.y = 180.0
-	add_child(desk)
-	box(Vector3(1.4, 0.05, 0.7), Vector3(0, 0.74, 0), _f.wood, "wood", 0.0, true, desk)
-	for lx in [-0.65, 0.65]:
-		for lz in [-0.3, 0.3]:
-			box(Vector3(0.05, 0.72, 0.05), Vector3(lx, 0.36, lz), _f.wood, "wood", 0.0, false, desk)
-	_f.chair(desk, _f.black, Vector3(0, 0, 0.6), 180.0)
+
+
+## Round the fire.
+func _living_room() -> void:
+	floor_y = 0.0
+	var fire := cabin.against("fireplace", "e", EI, HEARTH_Z)
+	hearth = Hearth.new()
+	hearth.name = "Hearth"
+	hearth.position = Vector3(0, 0.24, -0.18)
+	fire.add_child(hearth)
+	cabin.put("mantel_decor", fire.position + Vector3(-0.02, 1.46, 0), -90.0)
+	cabin.put("antlers", Vector3(EI - 0.45, 1.86, HEARTH_Z), -90.0, null, 0.78)
+	cabin.put("fire_tools", Vector3(fire.position.x - 0.28, 0.163, HEARTH_Z - 0.88), -90.0)
+	cabin.against("log_holder", "e", EI, HEARTH_Z - 1.42, 0.0, 0.05)
+	cabin.put("rug_lodge", Vector3(2.2, 0.007, HEARTH_Z), 0.0)
+	var on := 0.012                 # on the rug
+	cabin.put("sofa_leather", Vector3(1.05, on, HEARTH_Z), 90.0)
+	cabin.put("coffee_table", Vector3(2.3, on, HEARTH_Z), 90.0)
+	var arm := Vector2(3.0, -1.72)
+	cabin.put("armchair_leather", Vector3(arm.x, on, arm.y), CabinKit.toward(arm, Vector2(2.75, 0.3)))
+	cabin.put("side_table", Vector3(1.95, 0.007, -1.62), 0.0)
+	cabin.lamp("lamp_table", Vector3(1.90, 0.587, -1.66), 0.0, 0.75, 2.9, 0.42)
+	cabin.put("ottoman", Vector3(2.45, 0.007, 1.95), 78.0)
+	cabin.put("plant", Vector3(4.40, 0.0, -2.12), 0.0)
+	cabin.lamp("ceiling_globe", Vector3(2.25, SH - SLAB, HEARTH_Z), 0.0, 0.95, 4.4, -0.30)
+	cabin.against("picture_pines", "e", EI, -1.34, 1.62)
+	cabin.against("curtains_red", "e", EI, Z0 + 1.36, 2.08)
+	# By the front door.
+	cabin.lamp("ceiling_globe", Vector3(-0.75, SH - SLAB, 2.05), 0.0, 0.85, 3.7, -0.30)
+	cabin.put("door_mat", Vector3(0.0, 0.007, 3.18), 180.0)
+	cabin.against("entry_bench", "s", SI, 1.18)
+	cabin.against("coat_hooks", "s", SI, 1.16, 1.74)
+	# Round the room: darker toward the walls.
+	cabin.edges(Rect2(WI, NI, EI - WI, SI - NI), 0.0088, true, 0.42, 0.5, {
+		n = [[-2.1, -1.1], [DOWN_HOLE.position.x, DOWN_HOLE.end.x]], s = [[-0.48, 0.48]], w = [[UP_HOLE.position.y, UP_HOLE.end.y]]})
+	cabin.edges(Rect2(WI, NI, EI - WI, SI - NI), SH - SLAB - 0.004, false, 0.5, 0.45, {w = [[UP_HOLE.position.y, UP_HOLE.end.y]]})
+
+
+## An L in the south-east corner: fridge, stove, corner, then the sink under the window.
+func _kitchen() -> void:
+	floor_y = 0.0
+	cabin.against("fridge", "e", EI, 1.655)
+	cabin.against("stove", "e", EI, 2.42)
+	cabin.against("kitchen_corner", "e", EI, 3.182)
+	cabin.against("kitchen_sink", "s", SI, 3.07)
+	cabin.against("stove_hood", "e", EI, 2.42, 1.56)
+	cabin.against("kitchen_upper", "e", EI, 3.182, 1.40)
+	cabin.against("kitchen_shelves", "s", SI, 3.97, 1.44)
+	cabin.against("pan_rack", "s", SI, 2.08, 1.92)
+	cabin.lamp("ceiling_globe", Vector3(3.55, SH - SLAB, 2.15), 0.0, 0.8, 3.2, -0.30)
+
+
+func _dining() -> void:
+	floor_y = 0.0
+	var t := Vector2(-2.62, -0.12)
+	cabin.put("dining_table", Vector3(t.x, 0, t.y), 90.0)
+	cabin.put("bench_dining", Vector3(-3.50, 0, t.y), 90.0)
+	for c: Array in [[Vector2(-1.93, -0.56), -86.0], [Vector2(-1.90, 0.34), -97.0], [Vector2(-2.66, -1.30), 4.0]]:
+		cabin.put("chair_ladder", Vector3(c[0].x, 0, c[0].y), c[1])
+	cabin.lamp("pendant", Vector3(t.x, SH - SLAB, t.y), 0.0, 1.15, 4.0, -0.72, Color(1.0, 0.88, 0.70))
+	cabin.against("bookcase", "n", NI, -3.55)
+	cabin.against("curtains_red", "w", WI, Z0 + 1.26, 2.08)
+	cabin.against("curtains_red", "w", WI, Z0 + 6.56, 2.08)
+	cabin.put("snowshoes", Vector3(UP_HOLE.end.x - 0.008, 1.22, -0.62), 90.0)
+	cabin.put("plant", Vector3(-4.38, 0.0, -1.55), 60.0)
+
+
+## The laptop's desk, the board over it, and what belongs to them.
+func _office() -> void:
+	floor_y = 0.0
+	cabin.against("desk", "s", SI, -2.40)
+	cabin.lamp("lamp_bank", Vector3(-2.14, 0.765, SI - 0.20), 180.0, 0.55, 1.9, 0.24, Color(0.95, 0.95, 0.72))
+	cabin.put("chair_desk", Vector3(-1.83, 0, 2.45), 150.0)
+	cabin.against("mission_board", "s", SI, -1.30, 1.56)
+	cabin.against("curtains_red", "s", SI, X0 + 1.9, 2.08)
 	laptop = Laptop.new()
 	laptop.name = "Laptop"
-	laptop.position = Vector3(-2.55, 0.765, Z1 - 0.5)
+	laptop.position = Vector3(-2.55, 0.770, Z1 - 0.5)
 	laptop.rotation_degrees.y = 180.0
 	add_child(laptop)
 
-	floor_y = SH
-	# Loft: a couch looking out the front, a bookshelf.
-	_piece("sofa", 1.8, 0.85, Vector2(-1.8, 2.9), 180.0)
-	_piece("bookshelf", 0.9, 0.35, Vector2(-0.3, Z0 + 0.2), 0.0)
-	# Bedroom.
-	_piece("bed", 1.5, 2.1, Vector2(X1 - 0.1 - 1.05, -1.9), -90.0)
-	_piece("nightstand", 0.5, 0.4, Vector2(X1 - 0.3, -0.85), -90.0)
-	_piece("dresser", 1.2, 0.5, Vector2(1.3, Z1 - 0.35), 180.0)
 
+func _loft() -> void:
+	floor_y = SH
+	var east := PART - INT_WALL / 2.0
+	cabin.put("rug_round", Vector3(-1.72, 0.007, 1.0), 0.0)
+	cabin.put("sofa_plaid", Vector3(-3.0, 0.007, 1.0), 90.0)
+	cabin.put("trunk", Vector3(-1.85, 0.014, 1.0), 90.0)
+	cabin.against("media_console", "e", east, 1.0)
+	cabin.against("picture_lake", "e", east, -0.55, 1.62)
+	var arm := Vector2(-1.35, 2.86)
+	cabin.put("armchair_plaid", Vector3(arm.x, 0.007, arm.y), CabinKit.toward(arm, Vector2(-0.7, 0.6)))
+	cabin.lamp("floor_lamp", Vector3(-3.05, 0.007, 2.75), 20.0, 0.8, 2.9, 1.46)
+	cabin.put("plant", Vector3(0.05, 0.007, 2.95), 200.0)
+	cabin.against("gear_bench", "n", NI, -1.42)
+	cabin.against("curtains_green", "n", NI, X0 + 3.4, 2.08)
+	cabin.against("curtains_green", "s", SI, X0 + 2.4, 2.08)
+	cabin.lamp("ceiling_globe", Vector3(-2.2, CEILING - 0.016, -0.4), 0.0, 1.15, 4.9, -0.30)
+	cabin.edges(Rect2(WI, NI, east - WI, SI - NI), 0.0088, true, 0.42, 0.5, {w = [[UP_HOLE.position.y, UP_HOLE.end.y]], e = [[-2.95, -2.1]]})
+	cabin.edges(Rect2(WI, NI, east - WI, SI - NI), CEILING - 0.020, false, 0.5, 0.45)
+
+
+func _bedroom() -> void:
+	floor_y = SH
+	var west := PART + INT_WALL / 2.0
+	cabin.put("rug_round", Vector3(2.72, 0.007, 0.35), 0.0)
+	cabin.against("bed_log", "e", EI, -1.75, 0.007, 0.02)
+	for z: float in [-0.52, -2.98]:
+		cabin.against("nightstand", "e", EI, z, 0.007)
+	cabin.lamp("lamp_table", Vector3(EI - 0.24, 0.607, -0.60), 0.0, 0.7, 2.5, 0.42)
+	cabin.lamp("lamp_table", Vector3(EI - 0.24, 0.607, -3.06), 0.0, 0.55, 2.2, 0.42)
+	cabin.against("picture_dusk", "e", EI, -1.75, 1.78)
+	cabin.against("dresser", "s", SI, 1.42, 0.007)
+	var seat := Vector2(3.95, 2.62)
+	cabin.put("rocking_chair", Vector3(seat.x, 0.007, seat.y), CabinKit.toward(seat, Vector2(2.2, 0.4)))
+	cabin.put("plant", Vector3(4.38, 0.007, 0.62), 130.0)
+	cabin.against("picture_pines", "w", west, 0.9, 1.62)
+	cabin.against("curtains_green", "n", NI, X0 + 7.6, 2.08)
+	cabin.against("curtains_green", "s", SI, X0 + 7.6, 2.08)
+	cabin.against("curtains_green", "e", EI, Z0 + 5.4, 2.08)
+	cabin.lamp("ceiling_globe", Vector3(2.65, CEILING - 0.016, 0.3), 0.0, 1.0, 4.6, -0.30)
+	# What the dresser's mirror shows.
+	var glass := CabinKit.material("mirror") as ShaderMaterial
+	glass.set_shader_parameter("from_point", MIRROR_AT)
+	glass.set_shader_parameter("half_fov_tan", MIRROR_TAN)
+	glass.set_shader_parameter("room_min", Vector3(west, SH, NI))
+	glass.set_shader_parameter("room_max", Vector3(EI, SH + CEILING, SI))
+	cabin.edges(Rect2(west, NI, EI - west, SI - NI), 0.0088, true, 0.42, 0.5, {w = [[-2.95, -2.1]]})
+	cabin.edges(Rect2(west, NI, EI - west, SI - NI), CEILING - 0.020, false, 0.5, 0.45)
+
+
+func _basement() -> void:
 	floor_y = BASE_Y
-	_piece("workbench", 2.0, 0.7, Vector2(X0 + 0.45, 0.6), 90.0)
+	var w := X0 + 0.125
+	var e := X1 - 0.125
+	var n := Z0 + 0.125
+	var s := Z1 - 0.125
+	var top := SH - SLAB
+	var b := cabin.against("workbench", "w", w, 0.55)
 	workbench = Workbench.new()
 	workbench.name = "Workbench"
-	workbench.position = Vector3(X0 + 0.45, floor_y, 0.6)
+	workbench.position = Vector3(b.position.x, floor_y, 0.6)
 	add_child(workbench)
-	_piece("tool_chest", 0.7, 0.5, Vector2(X0 + 0.4, 2.4), 90.0)
-	_piece("water_heater", 0.6, 0.6, Vector2(X1 - 0.45, 3.1), -90.0)
+	cabin.lamp("lamp_clamp", Vector3(w + 0.10, 0.92, 0.10), 78.0, 0.7, 2.4, 0.42)
+	cabin.against("tool_chest", "w", w, 2.12)
+	cabin.against("washer_dryer", "s", s, 2.25)
+	cabin.put("water_heater", Vector3(e - 0.36, 0, 3.12), -90.0)
+	cabin.against("ammo_stack", "e", e, -1.0)
+	cabin.put("gear_table", Vector3(0.35, 0, 0.35), 0.0)
+	# The training corner.
+	cabin.put("rubber_mat", Vector3(-3.05, 0, -2.25), 0.0)
+	cabin.put("weight_bench", Vector3(-3.35, 0.012, -2.28), 0.0)
+	cabin.put("punching_bag", Vector3(-1.15, 0, -2.2), 20.0)
+	for l: Array in [[Vector2(-3.25, 0.75), 90.0], [Vector2(0.35, 0.35), 0.0], [Vector2(-2.2, -2.2), 0.0], [Vector2(3.0, 1.6), 90.0]]:
+		cabin.lamp("shop_light", Vector3(l[0].x, top, l[0].y), l[1], 0.95, 3.9, -0.42, Color(1.0, 0.95, 0.84))
+	cabin.edges(Rect2(w, n, e - w, s - n), 0.0025, true, 0.5, 0.55, {n = [[DOWN_HOLE.position.x, DOWN_HOLE.end.x]]})
+
+
+func _porch() -> void:
+	floor_y = 0.06
+	cabin.put("adirondack", Vector3(1.75, 0, 4.62), 8.0)
+	cabin.put("adirondack", Vector3(3.35, 0, 4.62), -10.0)
+	cabin.put("stump_table", Vector3(2.55, 0, 4.50), 0.0)
+	cabin.against("firewood", "n", Z1 + LOG_T / 2.0, -3.82)
+	cabin.put("door_mat", Vector3(0.0, 0, 4.12), 0.0)
+	for x: float in [-0.86, 0.86]:
+		cabin.lamp("lantern_wall", Vector3(x, 1.92, Z1 + LOG_T / 2.0), 0.0, 0.7, 3.0, -0.10, Color(1.0, 0.78, 0.5))
 	floor_y = 0.0
+
+
+## The cabin's doors: boards and battens in place of the plain slab (they swing with the door).
+func _dress_doors() -> void:
+	for d: Door in find_children("*", "Door", true, false):
+		var front := d.ballistic == "solid_door"
+		var face := CabinKit.surface("wood_walnut" if front else "wood_pine", 0.9, 0.55, Color(0.95, 0.80, 0.70) if front else Color(0.86, 0.74, 0.60), false)
+		var trim := CabinKit.surface("wood_walnut" if front else "wood_pine", 0.7, 0.55, Color(0.74, 0.62, 0.54) if front else Color(0.74, 0.62, 0.48), false)
+		for mi in d._panel.get_children():
+			if mi is MeshInstance3D and (mi as MeshInstance3D).mesh is BoxMesh:
+				(mi as MeshInstance3D).material_override = face
+		var w := d.width - 0.01
+		var h := d.height - 0.01
+		var t := d.thickness / 2.0 + 0.006
+		for side in [-1.0, 1.0]:
+			for x in [-1.0, 1.0]:
+				_batten(d._panel, Vector3(0.10, h - 0.01, 0.012), Vector3(x * (w / 2.0 - 0.055), 0, side * t), trim)
+			for y in [-h / 2.0 + 0.13, -0.10, h / 2.0 - 0.09]:
+				_batten(d._panel, Vector3(w - 0.21, 0.22 if y < -0.5 else 0.14, 0.0115), Vector3(0, y, side * t), trim)
+			for x in [-0.11, 0.11]:
+				_batten(d._panel, Vector3(0.006, h - 0.36, 0.002), Vector3(x, 0, side * (d.thickness / 2.0 + 0.001)), timber)
+
+
+func _batten(to: Node3D, size: Vector3, at: Vector3, m: Material) -> void:
+	var bm := BoxMesh.new()
+	bm.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = m
+	mi.position = at
+	mi.visibility_range_end = 25.0
+	to.add_child(mi)
 
 
 ## The four stash containers, filled from the character's save.
@@ -542,26 +755,42 @@ func _stash() -> void:
 	if pr and pr.current:
 		for d: Dictionary in pr.current.stash:
 			saved[String(d.get("label", ""))] = d
-	# [title, floor, centre, rotation, furniture, w, d]
+	# [title, floor, piece, against, that wall's face, place along it]
 	var spots := [
-		[STASH[0], BASE_Y, Vector2(X1 - 0.45, 0.4), -90.0, "gun_safe", 1.0, 0.65],
-		[STASH[1], BASE_Y, Vector2(-0.8, Z1 - 0.4), 180.0, "shelving", 2.4, 0.5],
-		[STASH[2], SH, Vector2(-3.2, Z0 + 0.32), 0.0, "armoire", 1.1, 0.55],
-		[STASH[3], SH, Vector2(2.35, -1.9), -90.0, "toy_chest", 1.0, 0.5],
+		[STASH[0], BASE_Y, "gun_safe", "e", X1 - 0.125, 0.55],
+		[STASH[1], BASE_Y, "shelving", "s", Z1 - 0.125, -0.95],
+		[STASH[2], SH, "gear_locker", "n", NI, -3.2],
+		[STASH[3], SH, "footlocker", "e", 2.50, -1.75],
 	]
 	for s: Array in spots:
 		var spec: Array = s[0]
 		var c := LootContainer.new(spec[0], spec[1], spec[2])
 		c.name = String(spec[0]).replace(" ", "")
-		c.position = Vector3(s[2].x, s[1], s[2].y)
-		c.rotation_degrees.y = s[3]
 		add_child(c)
 		floor_y = 0.0
-		_f.call(s[4], c, s[5], s[6])
+		# The container stands where its piece does; the piece (and its colliders) hang on it.
+		var back: float = -CabinKit.bounds(s[2]).position.z + 0.002
+		match s[3]:
+			"n": c.position = Vector3(s[5], s[1], s[4] + back)
+			"s": c.position = Vector3(s[5], s[1], s[4] - back)
+			"e": c.position = Vector3(s[4] - back, s[1], s[5])
+		c.rotation_degrees.y = {n = 0.0, s = 180.0, e = -90.0}[s[3]]
+		cabin.put(s[2], Vector3(0, 0.008 if s[1] == SH else 0.0, 0), 0.0, c)
 		if saved.has(spec[0]):
 			SaveCodec.grid_fill(c.grid, saved[spec[0]])
 		containers.append(c)
 	floor_y = 0.0
+	if pr and pr.current:         # whose footlocker it is, stencilled on the lid
+		var l := Label3D.new()
+		l.name = "FootlockerName"
+		l.text = String(pr.current.name).left(18).to_upper()
+		l.font_size = 72
+		l.outline_size = 0
+		l.pixel_size = 0.0011
+		l.modulate = Color(0.80, 0.77, 0.64)
+		l.position = Vector3(0, 0.4495, 0.02)
+		l.rotation_degrees.x = -90.0
+		containers[3].add_child(l)
 
 
 # ------------------------------------------------------------------ the range out back
@@ -574,12 +803,8 @@ func _range() -> void:
 	var post := flat("post_wood", Color(0.4, 0.3, 0.2))
 	# Firing line: a painted board and a shooting bench.
 	box(Vector3(9.0, 0.03, 0.15), Vector3(-2.3, 0.015, FIRING_Z), paint, "wood", 0.0, false)
-	var bench := Node3D.new()
-	bench.position = Vector3(-2.3, 0, FIRING_Z + 0.9)
-	add_child(bench)
-	box(Vector3(2.4, 0.05, 0.7), Vector3(0, 0.85, 0), planks, "wood", 0.0, true, bench)
-	for lx in [-1.1, 1.1]:
-		box(Vector3(0.1, 0.85, 0.6), Vector3(lx, 0.42, 0), planks, "wood", 0.0, true, bench)
+	cabin.put("shooting_bench", Vector3(-2.3, 0, FIRING_Z + 0.9), 0.0)
+	cabin.put("shooting_stool", Vector3(-3.05, 0, FIRING_Z + 1.65), 0.0)
 	label3d("RANGE", Vector3(-2.3, 3.0, FIRING_Z - 1.0), 64)
 	for lane: Array in LANES:
 		var x: float = lane[0]

@@ -84,3 +84,7 @@ Download the colour ("diffuse" / "albedo" / "color") map, and the normal map
 if there is one (use the "GL" / OpenGL normal if offered). Rename them to this
 folder's rules, e.g. `oak_floor@4ft.png` and `oak_floor_normal@4ft.png`, and
 drop them in the matching folder.
+
+## cabin/
+
+The home base's own textures (`tools/textures/make_cabin_textures.py`). They aren't part of the pools above: `CabinKit` loads them by name for the furniture, walls and floors.

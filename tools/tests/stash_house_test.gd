@@ -1,7 +1,9 @@
 extends SceneTree
 ## The stash house: a character arrives with their stash filled from the save,
 ## what you put in the stash is saved, the laptop opens the missions screen, the
-## stairs go up to the loft and down to the basement, and the range is out back.
+## stairs go up to the loft and down to the basement, and the range is out back. The
+## furniture: every piece is merged, nothing stands in a doorway or in another piece, and
+## you can walk to every door, container, the laptop and the workbench.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd
 
 var f := 0
@@ -97,6 +99,7 @@ func _process(_d: float) -> bool:
 			if best < trunk_r + 0.1:
 				poking += 1
 		check(lv.pine_trunks.size() > 100 and poking == 0, "no trunk pokes out of the top of its pine (%d of %d do)" % [poking, lv.pine_trunks.size()])
+		_furniture_checks()
 		# The laptop.
 		pl.global_position = Vector3(-2.55, 0.05, 2.45)
 		pl.rotation.y = PI          # facing south, at the desk
@@ -137,6 +140,92 @@ func _process(_d: float) -> bool:
 		print("FAILS: %d" % fails)
 		quit(1 if fails > 0 else 0)
 	return false
+
+
+func _furniture_checks() -> void:
+	var pieces: Array = lv.find_children("*", "Node3D", true, false).filter(func(n): return CabinPieces.PIECES.has(String(n.name).rstrip("0123456789")) or CabinPieces.PIECES.has(String(n.name)))
+	check(pieces.size() > 60, "furnished: %d pieces placed" % pieces.size())
+	var merged: Array = root.get_tree().get_nodes_in_group("furniture")
+	var tris := 0
+	for m in merged:
+		for s in m.mesh.get_surface_count():
+			tris += m.mesh.surface_get_array_index_len(s) / 3
+	check(merged.size() > 20 and merged.size() < 260 and tris < 280000, "merged into %d meshes, %d triangles" % [merged.size(), tris])
+	check(lv.cabin._placed.is_empty(), "nothing left out of the merge")
+	# Solid boxes of different pieces don't run into each other (more than 2 cm).
+	var boxes := []
+	for b in lv.find_children("*", "StaticBody3D", true, false):
+		var owner_piece: Node = b.get_parent()
+		if not (owner_piece in pieces):
+			continue
+		var cs: CollisionShape3D = b.get_child(0)
+		boxes.append([owner_piece, b.global_transform, (cs.shape as BoxShape3D).size])
+	var hits := []
+	for i in boxes.size():
+		for j in range(i + 1, boxes.size()):
+			if boxes[i][0] == boxes[j][0]:
+				continue
+			if _overlap(boxes[i], boxes[j]) and not ("%s/%s" % [boxes[i][0].name, boxes[j][0].name]) in hits:
+				hits.append("%s/%s" % [boxes[i][0].name, boxes[j][0].name])
+	check(hits.is_empty(), "no piece stands in another %s" % [hits])
+	# Walk it: a grid of places a standing player fits, joined up, on each floor.
+	var space: PhysicsDirectSpaceState3D = lv.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.27
+	cap.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collision_mask = 1
+	var near := {}
+	for fl: Array in [[0.0, Vector2(0.0, 2.4)], [lv.SH, Vector2(-4.3, -1.6)], [lv.BASE_Y, Vector2(4.4, -3.05)]]:
+		var c := 0.1
+		var seen := {}
+		var todo := [Vector2i(roundi(fl[1].x / c), roundi(fl[1].y / c))]
+		seen[todo[0]] = true
+		while not todo.is_empty():
+			var at: Vector2i = todo.pop_back()
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx: Vector2i = at + d
+				if seen.has(nx) or absf(nx.x * c) > 4.8 or absf(nx.y * c) > 3.6:
+					continue
+				q.transform = Transform3D(Basis(), Vector3(nx.x * c, fl[0] + 0.32 + 0.75, nx.y * c))
+				if space.intersect_shape(q, 1).is_empty():
+					seen[nx] = true
+					todo.append(nx)
+		near[fl[0]] = seen
+		print("  floor %.1f: %d m2 to walk in" % [fl[0], seen.size() * c * c])
+	var unreachable := []
+	var wants := []
+	for n in root.get_tree().get_nodes_in_group("interactable"):
+		if n is Node3D and n != pl and n.is_inside_tree() and absf(n.global_position.x) < 5.0 and absf(n.global_position.z) < 3.8:
+			wants.append([String(n.name) if n.get("title") == null else n.title, n.global_position])
+	wants.append(["top of the basement stairs", Vector3(0.35, 0, -3.1)])
+	wants.append(["foot of the stairs up", Vector3(-4.3, 0, 2.75)])
+	for w: Array in wants:
+		var fl: float = lv.SH if w[1].y > 1.5 else (lv.BASE_Y if w[1].y < -1.0 else 0.0)
+		var best := 99.0
+		for cell: Vector2i in near[fl]:
+			best = minf(best, Vector2(cell.x * 0.1 - w[1].x, cell.y * 0.1 - w[1].z).length())
+		if best > 1.05:
+			unreachable.append("%s (%.1f m)" % [w[0], best])
+	check(wants.size() >= 9 and unreachable.is_empty(), "you can walk up to all %d doors, stairs and things to use %s" % [wants.size(), unreachable])
+
+
+## Two boxes [_, transform, size], upright: do they overlap by more than 2 cm? (separating axes)
+func _overlap(a: Array, b: Array) -> bool:
+	var ta: Transform3D = a[1]
+	var tb: Transform3D = b[1]
+	var ha: Vector3 = a[2] * ta.basis.get_scale() / 2.0
+	var hb: Vector3 = b[2] * tb.basis.get_scale() / 2.0
+	if absf(ta.origin.y - tb.origin.y) > ha.y + hb.y - 0.02:
+		return false
+	var d := tb.origin - ta.origin
+	for ax: Vector3 in [ta.basis.x.normalized(), ta.basis.z.normalized(), tb.basis.x.normalized(), tb.basis.z.normalized()]:
+		var ra := absf(ta.basis.x.normalized().dot(ax)) * ha.x + absf(ta.basis.z.normalized().dot(ax)) * ha.z
+		var rb := absf(tb.basis.x.normalized().dot(ax)) * hb.x + absf(tb.basis.z.normalized().dot(ax)) * hb.z
+		if absf(d.dot(ax)) > ra + rb - 0.02:
+			return false
+	return true
 
 
 func SH_Y() -> float:
