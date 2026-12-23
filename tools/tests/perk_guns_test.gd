@@ -25,7 +25,7 @@ func run() -> void:
 func _rifle(rounds := 30) -> Object:
 	var gun := InvItem.rifle(AmmoDB.get_ammo("556_1_m193"), rounds)
 	p.character.equipment.arm(gun)
-	p.switch_weapon("rifle")
+	p._set_weapon("rifle")              # drawn, even if "rifle" was already the weapon when you last went down
 	var fa = p.primary_fa
 	fa.stop_reload()
 	return fa

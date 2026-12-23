@@ -58,6 +58,7 @@ var model: CharacterModel
 var damage := DamageModel.new()
 var dead := false
 var title := "Body"
+var outfit_team := 0              ## Which team's colours (Faction: football players).
 var outfit_style := "civilian"    ## CharacterModel.OUTFITS: what randomize_person dresses them in.
 var _hitboxes: Array[Hitbox] = []
 var _stagger := Vector3.ZERO      ## Sideways shove velocity while alive (m/s).
@@ -104,7 +105,7 @@ func randomize_person(rng: RandomNumberGenerator) -> void:
 	model.appearance.randomize(rng)
 	model.apply_appearance()
 	damage.set_body_mass(model.body_mass_kg())
-	model.random_outfit(rng, outfit_style)
+	model.random_outfit(rng, outfit_style, outfit_team)
 	var total := 0
 	for l: Array in LOOT:
 		total += l[1]

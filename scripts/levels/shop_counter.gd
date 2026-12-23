@@ -94,6 +94,8 @@ static func value_of(it: InvItem) -> float:
 	if it == null or bool(it.get_meta("loaner", false)):
 		return 0.0
 	var v := float(it.def.value) * (it.count if it.def.max_stack > 1 else 1)
+	if WeaponDB.FINISHES.has(it.finish()):
+		v += float(WeaponDB.FINISHES[it.finish()].value)
 	for m: InvItem in it.mods.values():
 		v += value_of(m)
 	if it.wpn_mag:

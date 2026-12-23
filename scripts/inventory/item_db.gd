@@ -174,6 +174,13 @@ static func _ensure() -> void:
 	mtube.caliber = ".357 Magnum"
 	mtube.mag_family = "tube_1894"
 	mtube.mag_tube = true
+	# The Winchester 1897's tube: part of the gun, 5 shells.
+	var wtube := _add("tube_m1897", "Magazine tube (5 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
+		"Under the barrel. Load it a shell at a time through the loading port: the last one in comes out first.")
+	wtube.mag_capacity = 5
+	wtube.caliber = "12 gauge"
+	wtube.mag_family = "tube_m1897"
+	wtube.mag_tube = true
 	# The Benelli M4's tube (the 7-shell extension): part of the gun too.
 	var btube := _add("tube_benelli", "Magazine tube (7 shells)", "Tube", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
 		"Under the barrel. Load it a shell at a time: the last one in comes out first.")
@@ -303,6 +310,8 @@ static func _ensure() -> void:
 	# Explosives.
 	_add("c4_charge", "C4 breaching charge", "C4", C.EXPLOSIVE, Vector2i(1, 2), 0.35, 1, 450,
 		"A 4 oz strip of C4 with a cap and a firing module. Hold A at a door to stick it on. Y here sets it: clacker (fire it with R2) or a 5 / 10 / 20 s timer.")
+	_add("dynamite", "Dynamite", "TNT", C.EXPLOSIVE, Vector2i(1, 2), 0.19, 1, 150,
+		"A stick of high-grade dynamite: 8 in of waxed red paper, about 0.25 kg of TNT's worth, a short safety fuse. Y to bring it up, hold R2 to strike a match and light it, let go to throw (hold L2 for underhand). About 6 s of fuse, burning from when it catches, in your hand or not. No fragments: deadly within a couple of yards, stuns and deafens further, breaks doors.")
 	_add("m67", "M67 frag grenade", "M67", C.EXPLOSIVE, Vector2i(1, 1), 0.4, 1, 300,
 		"6.5 oz of Comp B in a steel ball; ~2,000 fragments, deadly to 5 m, dangerous to 15. Y to bring it up, hold R2 to pull the pin, let go to throw (hold L2 for underhand). 4-5 s fuse from the throw.")
 

@@ -438,6 +438,10 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 		c.add(InvItem.create("c4_charge"))
 	if crng.randf() < 0.08:
 		c.add(InvItem.create("m67"))
+	var drng := RandomNumberGenerator.new()
+	drng.seed = hash(str(rng.state) + "dynamite")
+	if drng.randf() < (0.2 if faction == "cowboys" else 0.06):     # cowboys keep it about
+		c.add(InvItem.create("dynamite"))
 
 
 ## Everyone's down (dead or can't fight back).
@@ -531,6 +535,7 @@ func add_enemy(at: Vector3, look_at_point: Vector3, weapon: String, role: String
 	var d := look_at_point - at
 	e.rotation.y = atan2(-d.x, -d.z)
 	e.patrol = patrol
+	e.outfit_team = posmod(layout_seed, Faction.TEAMS)          # (everyone in the building plays for the same side)
 	add_child(e)
 	e.post = at
 	e.post_facing = e.rotation.y

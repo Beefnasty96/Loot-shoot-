@@ -223,7 +223,7 @@ func _layout_weapon_slots(eq: Equipment, origin: Vector2, wide: Vector2, small: 
 ## The gun's attachment tree, one row per slot (children indented), plus its stats.
 func _layout_mod_panel() -> void:
 	var g := _mod_gun
-	_label("%s - MODIFY" % g.def.display_name.to_upper(), Vector2(COL_LOOT, TOP - 34), 26, ACCENT)
+	_label("%s - MODIFY" % g.full_name().to_upper(), Vector2(COL_LOOT, TOP - 34), 26, ACCENT)
 	_label("Drop parts in the slots. Y closes (on a folding stock: folds it).", Vector2(COL_LOOT, TOP - 8), 14, Color(0.55, 0.57, 0.52))
 	var y := TOP + 14
 	y = _layout_mod_slots(g, g, 0, y)
@@ -441,7 +441,8 @@ func _draw() -> void:
 
 
 func _draw_item_in(it: InvItem, r: Rect2, fit_box: bool, alpha := 1.0) -> void:
-	draw_rect(r.grow(-1), Color(0.2, 0.22, 0.2, 0.9 * alpha))
+	var gilt: Color = WeaponDB.FINISHES[it.finish()].color if WeaponDB.FINISHES.has(it.finish()) else Color(0, 0, 0, 0)
+	draw_rect(r.grow(-1), Color(0.2, 0.22, 0.2, 0.9 * alpha) if gilt.a == 0.0 else Color(gilt.darkened(0.45), 0.9 * alpha))
 	var tex := _icon(it)
 	if tex:
 		var tsize := Vector2(tex.get_size())

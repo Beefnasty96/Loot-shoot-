@@ -22,6 +22,8 @@ extends Node3D
 const BODY_SCENE := preload("res://assets/characters/base/body.glb")
 const BODY_SHADER := preload("res://shaders/body.gdshader")
 const CLOTH_SHADER := preload("res://shaders/cloth.gdshader")
+const JERSEY_SHADER := preload("res://shaders/jersey.gdshader")
+const DIGITS := preload("res://assets/gear/football_jersey/digits.png")
 const MASKS_A := preload("res://assets/characters/base/textures/body_masks_a.png")
 const MASKS_B := preload("res://assets/characters/base/textures/body_masks_b.png")
 
@@ -203,14 +205,15 @@ static func _weighted(table: Array, rng: RandomNumberGenerator) -> String:
 ## from a generator of its own, seeded from `rng` without drawing from it, and `rng`
 ## makes exactly the draws it always did, so generated levels don't change.
 ## A themed faction's name as the style dresses them in one of its looks (Faction.LOOKS).
-func random_outfit(rng: RandomNumberGenerator, style := "civilian") -> void:
+## team: which team's colours, for a faction that plays for one.
+func random_outfit(rng: RandomNumberGenerator, style := "civilian", team := 0) -> void:
 	if Faction.themed(style):
 		var frng := RandomNumberGenerator.new()
 		frng.seed = hash(str(rng.state) + "outfit")
 		for chance: float in [0.9, 0.4, 1.0, 0.95, 0.25, 0.45, 0.15, 0.3]:     # the draws below
 			if chance >= 1.0 or rng.randf() < chance:
 				rng.randi()
-		Faction.dress(equipment, style, frng)
+		Faction.dress(equipment, style, frng, false, team)
 		return
 	var table: Dictionary = OUTFITS.get(style, OUTFITS.civilian)
 	var vrng := RandomNumberGenerator.new()
@@ -263,7 +266,11 @@ func refresh_slot(slot: String) -> void:
 func _build_visual(g: GearInstance) -> Array[Node]:
 	var item := g.item
 	var mat := ShaderMaterial.new()
-	mat.shader = CLOTH_SHADER
+	mat.shader = JERSEY_SHADER if item.numbered else CLOTH_SHADER
+	if item.numbered:
+		mat.set_shader_parameter("digits", DIGITS)
+		mat.set_shader_parameter("number", g.number)
+		mat.set_shader_parameter("number_color", g.accent())
 	if ResourceLoader.exists(item.texture_path):
 		mat.set_shader_parameter("detail", load(item.texture_path))
 	mat.set_shader_parameter("main_color", g.color())
@@ -273,7 +280,7 @@ func _build_visual(g: GearInstance) -> Array[Node]:
 		mat.set_shader_parameter("pattern", int(pd.kind))
 		for i in 3:
 			mat.set_shader_parameter("pat%d" % (i + 1), pd.c[i])
-	mat.set_shader_parameter("accent_color", item.accent)
+	mat.set_shader_parameter("accent_color", g.accent())
 	if item.trim.a > 0.0:
 		mat.set_shader_parameter("trim_color", item.trim)
 		mat.set_shader_parameter("trim_metal", item.trim_metal)

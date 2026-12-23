@@ -27,6 +27,7 @@ func _ready() -> void:
 		mi.material_override = p[2]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	Interact.zone(self, Vector3(0.44, 0.66, 0.1), Vector3(0, 0, 0.04))
 
 
 func interact_point() -> Vector3:

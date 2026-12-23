@@ -41,7 +41,7 @@ func _process(_d: float) -> bool:
 			if v.model == null or v._bounds(v.holder).size.length() < 0.01:
 				bad.append(v.entries[i].label)
 		check(bad.is_empty(), "every model loads and has a size %s" % ("" if bad.is_empty() else str(bad)))
-		check(int(kinds.get("person", 0)) == 6, "and the factions' people: a regular and a leader of each")
+		check(int(kinds.get("person", 0)) == 12, "and the factions' people: a regular and a leader of each")
 		v._show(_find("cowboys"))
 		var had: CharacterModel = v.person
 		check(v._info.text.contains("Gunslinger") and v._info.text.contains("Gun belt"), "a cowboy: what he's wearing is listed")

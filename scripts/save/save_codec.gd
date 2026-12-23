@@ -32,6 +32,8 @@ static func item_to(it: InvItem) -> Dictionary:
 		d.ext = true
 	if int(it.get_meta("timer", 0)) != 0:             # a C4 charge's timer setting
 		d.timer = int(it.get_meta("timer", 0))
+	if it.finish() != "":                           # a gold-plated gun
+		d.finish = it.finish()
 	if bool(it.get_meta("held", false)):            # Under the Counter: kept back for you
 		d.held = true
 	if bool(it.get_meta("loaner", false)):          # from the Rainy Day Kit: no resale value
@@ -73,6 +75,8 @@ static func item_from(d: Dictionary) -> InvItem:
 		it.set_meta("extended", true)
 	if int(d.get("timer", 0)) != 0:
 		it.set_meta("timer", int(d.timer))
+	if WeaponDB.FINISHES.has(String(d.get("finish", ""))) and def.is_weapon():
+		it.set_meta("finish", String(d.finish))
 	if d.get("held", false):
 		it.set_meta("held", true)
 	if d.get("loan", false):
@@ -91,6 +95,8 @@ static func gear_to(g: GearInstance) -> Dictionary:
 	var d := {id = g.item.id, color = g.color_index}
 	if g.condition < 1.0:
 		d.cond = g.condition
+	if g.number > 0:
+		d.num = g.number
 	if not g.grids.is_empty():
 		d.grids = g.grids.map(func(gr: InvGrid): return grid_to(gr))
 	return d
@@ -102,6 +108,8 @@ static func gear_from(d: Dictionary, fallback_id := "") -> GearInstance:
 		return null
 	var g := GearInstance.create(id, int(d.get("color", 0)))
 	g.condition = float(d.get("cond", 1.0))
+	if d.has("num") and g.item.numbered:
+		g.number = clampi(int(d.num), 1, 99)
 	var grids: Array = d.get("grids", [])
 	for i in mini(grids.size(), g.grids.size()):
 		grid_fill(g.grids[i], grids[i])

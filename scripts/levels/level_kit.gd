@@ -421,6 +421,40 @@ var batch_cell := 5.0
 var _dome: SphereMesh
 
 
+## No specular on the world's surfaces. Godot shades a highlight with the half-vector
+## normalize(V + L); where a light sits behind a wall or floor exactly in line with your
+## eye, V + L is zero, and the Thor's GPU turns that into NaN, drawn as a black square
+## (the "black squares through walls and floors, where the lights are"). Lambert diffuse
+## is forced in the project settings (Burley uses the half-vector too); this drops the
+## specular from every standard material in the level except people's and loose items',
+## so nothing left computes it. Run at the end of batch_meshes().
+static func matte(root: Node) -> void:
+	var done := {}
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n.is_in_group("npc") or n.is_in_group("player") or n.is_in_group("world_item"):
+			continue
+		stack.append_array(n.get_children())
+		var mats: Array = []
+		if n is GeometryInstance3D:
+			mats.append((n as GeometryInstance3D).material_override)
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			var mi := n as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				mats.append(mi.get_surface_override_material(i))
+				mats.append(mi.mesh.surface_get_material(i))
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh and (n as MultiMeshInstance3D).multimesh.mesh:
+			var mm := (n as MultiMeshInstance3D).multimesh.mesh
+			for i in mm.get_surface_count():
+				mats.append(mm.surface_get_material(i))
+		for m in mats:
+			if m is BaseMaterial3D and not done.has(m):
+				done[m] = true
+				(m as BaseMaterial3D).specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+				(m as BaseMaterial3D).diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+
+
 func batch_meshes(cell := -1.0) -> int:
 	if cell <= 0.0:
 		cell = batch_cell
@@ -470,6 +504,9 @@ func batch_meshes(cell := -1.0) -> int:
 			out.add_to_group(Settings.DETAIL_GROUP)
 			Settings.detail_range(out)
 		add_child(out)
+	matte(self)
+	if is_inside_tree():     # and again once the level has finished building (furniture, the truck...)
+		get_tree().process_frame.connect(func(): matte(self), CONNECT_ONE_SHOT)
 	return merged
 
 

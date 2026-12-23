@@ -529,6 +529,8 @@ func _counters(x0: float, x1: float) -> void:
 	counter.keeper_title = "the pawnbroker"
 	counter.position = Vector3(ccx + cw * 0.12, floor_y + 0.98, COUNTER_Z - 0.3)
 	add_child(counter)
+	# Look anywhere along the counter top (or at the pawnbroker) to trade.
+	Interact.zone(counter, Vector3(cw, 0.5, case_d + 0.1), Vector3(-cw * 0.12, -0.05, 0.0))
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(0.45, 0.3, 0.4)
@@ -565,6 +567,7 @@ func _spawn_pawnbroker(at: Vector3) -> void:
 	add_child(pawnbroker)
 	pawnbroker.randomize_person(prng)
 	counter.keeper = pawnbroker
+	pawnbroker.set_meta("interact_as", counter)      # look at him to trade
 
 
 func _ball_fixture(pos: Vector3) -> void:
@@ -611,7 +614,7 @@ func _gun_wall(x0: float, x1: float) -> void:
 	var rack := flat("sm_rack", Color(0.25, 0.17, 0.1), 0.7)
 	box(Vector3(x1 - x0 - 2.6, 0.12, 0.25), Vector3((x0 + x1) / 2.0 - 0.6, 0.45, z + 0.13), rack, "wood")
 	box(Vector3(x1 - x0 - 2.6, 0.06, 0.12), Vector3((x0 + x1) / 2.0 - 0.6, 1.95, z + 0.07), rack, "wood", 0.0, false)
-	var longs := ["akm", "m4a1", "m500", "r700", "mp5", "m16a2", "akm", "benelli_m4", "m4a1", "marlin1894"].filter(
+	var longs := ["akm", "m4a1", "m500", "r700", "mp5", "m16a2", "m1897_riot", "benelli_m4", "m4a1", "marlin1894"].filter(
 		func(id): return ItemDB.get_def(id) != null)
 	var n := longs.size()
 	# Muzzle up (model -Z to +Y), the right side out to the room (+X to +Z).
@@ -783,6 +786,11 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	if crng.randf() < 0.3:
 		for i in crng.randi_range(1, 3):
 			items.append(InvItem.create("m67"))
+	var drng := RandomNumberGenerator.new()        # dynamite: dice of its own, the rest of the stock as it was
+	drng.seed = hash(str(rng.state) + "dynamite")
+	if drng.randf() < 0.3:
+		for i in drng.randi_range(2, 4):
+			items.append(InvItem.create("dynamite"))
 	items.sort_custom(func(a: InvItem, b: InvItem): return a.footprint().x * a.footprint().y > b.footprint().x * b.footprint().y)
 	for it in items:
 		if grid.merge_stacks(it) > 0:

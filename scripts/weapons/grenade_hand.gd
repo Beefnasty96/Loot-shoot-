@@ -18,6 +18,13 @@ const PIN_TIME := 0.35
 const THROW_TIME := 0.28
 enum Phase { IDLE, PIN, READY, THROW }
 
+## What it is (DynamiteHand changes these): the item, its model, how long the PIN phase
+## (pin out / fuse lit) takes and its sound.
+var item_id := "m67"
+var model_path := MODEL
+var pin_time := PIN_TIME
+var pin_sound := "grenade_pin"
+
 var player: Player
 var view: Node3D
 var active := false
@@ -40,7 +47,7 @@ var _streams := {}
 
 
 func _ready() -> void:
-	for key in ["grenade_pin", "knife_swish"]:
+	for key in [pin_sound, "knife_swish"]:
 		var path := "res://assets/audio/%s.wav" % key
 		if ResourceLoader.exists(path):
 			_streams[key] = load(path)
@@ -60,23 +67,28 @@ func build(camera: Node3D, head: Node3D, fp_layer: int, tp_layer: int) -> Node3D
 	var arms: Node3D = (load("res://assets/viewmodels/arms/arms.glb") as PackedScene).instantiate()
 	holder.add_child(arms)
 	_pose_arms(arms)
-	_nade = (load(MODEL) as PackedScene).instantiate()
+	_nade = (load(model_path) as PackedScene).instantiate()
 	_pivot.add_child(_nade)
-	# In the fist: body in the palm, fuze up and out of the top, spoon under the fingers.
-	_nade.position = Vector3(0.0, 0.012, 0.004)
-	_nade.rotation_degrees = Vector3(-18.0, 90.0, 0.0)
+	_hold(_nade)
 	_pin = _nade.find_child("Pin", true, false) as Node3D
 	_set_layers(view, fp_layer)
 	view.visible = false
 	_tp_pivot = Node3D.new()
 	head.add_child(_tp_pivot)
-	_tp_nade = (load(MODEL) as PackedScene).instantiate()
+	_tp_nade = (load(model_path) as PackedScene).instantiate()
 	_tp_pivot.add_child(_tp_nade)
 	_set_layers(_tp_pivot, tp_layer)
 	_tp_pivot.visible = false
 	var grip := Node3D.new()
 	_tp_pivot.add_child(grip)
 	return grip
+
+
+## How it sits in the fist (first person).
+func _hold(model: Node3D) -> void:
+	# Body in the palm, fuze up and out of the top, spoon under the fingers.
+	model.position = Vector3(0.0, 0.012, 0.004)
+	model.rotation_degrees = Vector3(-18.0, 90.0, 0.0)
 
 
 func _pose_arms(arms: Node3D) -> void:
@@ -96,13 +108,13 @@ func _set_layers(node: Node, layer: int) -> void:
 		_set_layers(c, layer)
 
 
-## An M67 in your gear: {item, grid}, or {}.
+## One in your gear: {item, grid}, or {}.
 func find() -> Dictionary:
 	if player == null:
 		return {}
 	for g: InvGrid in player.character.equipment.grids(true):
 		for e: Dictionary in g.entries:
-			if (e.item as InvItem).def.id == "m67":
+			if (e.item as InvItem).def.id == item_id:
 				return {item = e.item, grid = g}
 	return {}
 
@@ -113,7 +125,7 @@ func count() -> int:
 		return 0
 	for g: InvGrid in player.character.equipment.grids(true):
 		for e: Dictionary in g.entries:
-			if (e.item as InvItem).def.id == "m67":
+			if (e.item as InvItem).def.id == item_id:
 				n += (e.item as InvItem).count
 	return n
 
@@ -150,9 +162,32 @@ func pull_pin() -> void:
 	phase = Phase.PIN
 	_t = 0.0
 	burnt = 0.0
-	cook_until = randf_range(4.0, 5.0)
+	cook_until = _fuse_time()
 	_release = false
-	_play("grenade_pin")
+	_play(pin_sound)
+	_lit()
+
+
+## The fuse it gets (s): an M67's burns 4-5 s.
+func _fuse_time() -> float:
+	return randf_range(4.0, 5.0)
+
+
+## Whether it burns while you hold it: an M67's spoon stays held (unless Cook-Off).
+func _burns_in_hand() -> bool:
+	return player.perks.has("cook_off")
+
+
+func _lit() -> void:
+	pass
+
+
+## Off it goes: the thing in flight (fuse `fuse_left` s, or the usual when <= 0).
+func _spawn(root: Node, at: Vector3, vel: Vector3, fuse_left: float) -> Node:
+	var g := ThrownGrenade.throw_from(root, at, vel, player)
+	if fuse_left > 0.0:
+		g.fuse = fuse_left
+	return g
 
 
 ## Let it go (R2 up); `under` = an underhand roll.
@@ -171,7 +206,7 @@ func _start_throw() -> void:
 
 
 ## Out of your hand: spend the item, launch it.
-func _let_go(cooked := 0.0) -> ThrownGrenade:
+func _let_go(cooked := 0.0) -> Node:
 	var found := find()
 	if found.is_empty():
 		return null
@@ -189,10 +224,7 @@ func _let_go(cooked := 0.0) -> ThrownGrenade:
 		vel = (fwd + Vector3.UP * 0.2).normalized() * OVERHAND
 	vel += player.velocity
 	var root := player.get_tree().current_scene if player.get_tree().current_scene else player.get_parent()
-	var g := ThrownGrenade.throw_from(root, at, vel, player)
-	if cooked > 0.0:
-		g.fuse = maxf(0.05, cook_until - cooked)
-	return g
+	return _spawn(root, at, vel, maxf(0.05, cook_until - cooked) if cooked > 0.0 else 0.0)
 
 
 ## Dead (or knocked out of it) with the pin out: it drops at your feet, live.
@@ -202,8 +234,14 @@ func drop_live() -> void:
 		if not found.is_empty():
 			take_one(found)
 			var root := player.get_tree().current_scene if player.get_tree().current_scene else player.get_parent()
-			ThrownGrenade.throw_from(root, player.global_position + Vector3(0.2, 0.9, 0.0), Vector3(0.3, 0.0, 0.2), player)
+			_spawn(root, player.global_position + Vector3(0.2, 0.9, 0.0), Vector3(0.3, 0.0, 0.2), maxf(0.05, cook_until - burnt) if burnt > 0.0 else 0.0)
 	phase = Phase.IDLE
+	_out()
+
+
+## Put out / gone from your hand (DynamiteHand: the sparks and the sizzle).
+func _out() -> void:
+	pass
 
 
 func _process(delta: float) -> void:
@@ -216,8 +254,8 @@ func _process(delta: float) -> void:
 		elif phase != Phase.IDLE and not Input.is_action_pressed("fire") and not _release and phase != Phase.THROW:
 			release(Input.is_action_pressed("aim"))
 	_t += delta
-	# Cook-Off: the spoon goes with the pin, so it burns in your hand.
-	if phase in [Phase.READY, Phase.THROW] and player.perks.has("cook_off"):
+	# Cook-Off: the spoon goes with the pin, so it burns in your hand. (A lit fuse always does.)
+	if phase in [Phase.READY, Phase.THROW] and _burns_in_hand():
 		burnt += delta
 		if burnt >= cook_until:
 			drop_live()
@@ -228,7 +266,7 @@ func _process(delta: float) -> void:
 			return
 	match phase:
 		Phase.PIN:
-			if _t >= PIN_TIME:
+			if _t >= pin_time:
 				phase = Phase.READY
 				if _pin:
 					_pin.visible = false
@@ -238,6 +276,7 @@ func _process(delta: float) -> void:
 			if _t >= THROW_TIME:
 				_let_go(burnt)
 				phase = Phase.IDLE
+				_out()
 				if _pin:
 					_pin.visible = true
 				if count() == 0:
@@ -251,7 +290,7 @@ func _pose(_delta: float) -> void:
 	var rot := Vector3(10.0, 10.0, -5.0)
 	match phase:
 		Phase.PIN:
-			var k := clampf(_t / PIN_TIME, 0.0, 1.0)
+			var k := clampf(_t / pin_time, 0.0, 1.0)
 			pos += Vector3(-0.05, 0.03, 0.0) * sin(k * PI)
 			rot += Vector3(0.0, 0.0, 20.0) * sin(k * PI)
 		Phase.READY:

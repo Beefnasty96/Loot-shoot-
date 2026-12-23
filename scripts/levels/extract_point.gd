@@ -20,6 +20,7 @@ func _ready() -> void:
 	stake.material_override = wood
 	stake.position = Vector3(0, 0.45, 0)
 	add_child(stake)
+	Interact.zone(self, Vector3(0.6, 2.2, 0.6), Vector3(0, 1.1, 0))   # the stake and the marker over it: look at it
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(0.3, 1.0, 0.4)
 	glow.emission_enabled = true

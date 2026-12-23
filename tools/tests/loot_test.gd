@@ -45,7 +45,11 @@ func _process(_d: float) -> bool:
 		if items.size() == 1:
 			var w = items[0]
 			check(w.global_position.distance_to(p.global_position) < 1.5 and absf(w.global_position.y) < 0.1, "it lies on the floor at your feet")
-			check(p.interact_target() == w, "it's the A target when you stand on it")
+			p.pitch = 0.0
+			p._process(0.0)
+			check(p.interact_target() != w, "not while you look ahead")
+			p.look_toward(w.global_position)
+			check(p.interact_target() == w, "it's the A target when you look down at it")
 			# Reopen: the ground panel lists it.
 			inv.open(null)
 			check(inv._ground.entries.size() == 1, "reopening shows it on the Ground panel")

@@ -566,6 +566,8 @@ func _build_supply() -> void:
 		crate.add(c4)
 	for i in 6:
 		crate.add(InvItem.create("m67"))
+	for i in 6:
+		crate.add(InvItem.create("dynamite"))
 	# 12 gauge for the Mossberg: two boxes' worth (20 shells) of each load.
 	for a in AmmoDB.all_for("12 gauge"):
 		crate.add(InvItem.rounds(a.id, 20))
@@ -609,6 +611,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.shotgun(AmmoDB.get_ammo("12_1_00buck"), 5, false))
 	# A Benelli M4 with a full tube (7 00 buck), chamber empty: rack it to make it ready.
 	bench.add(InvItem.benelli(AmmoDB.get_ammo("12_1_00buck"), 7, false))
+	# A Winchester 1897 trench gun, five of 00 buck in the tube, the chamber empty.
+	bench.add(InvItem.m1897(AmmoDB.get_ammo("12_1_00buck"), 5, false, true))
 	# A Saiga-12K, stock folded, 00 buck in the magazine (chamber empty: charge it).
 	bench.add(InvItem.saiga(AmmoDB.get_ammo("12_1_00buck"), 8, false, false))
 	bench.add(InvItem.smg(AmmoDB.get_ammo("9_1_fmj124"), 30, false))
