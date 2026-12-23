@@ -30,8 +30,6 @@ const TEAMS := 6
 ## their plates go in; armour: how likely they are to have any, next to the usual for their
 ## rank (a leader always does). pockets: what they put on, the first there's room for, when
 ## nothing they wear holds a magazine. frags: how likely grenades are, next to the usual.
-## If they have them: leader_carrier (his own armour), finish (his gun's: WeaponDB.FINISHES),
-## beards (how many of them have a full one).
 const FACTIONS := {
 	mercs = {name = "Mercenaries", one = "Hostile", count = "Hostiles", ranks = {}, mix = EnemyRank.DEFAULT_MIX,
 		guns = {}, leader_guns = {}, suppressed = 0.0, optics = true, carrier = "", armour = 1.0, pockets = ["battle_belt"], frags = 1.0},
@@ -53,6 +51,8 @@ const FACTIONS := {
 		guns = {mp5a4 = 30, ump45 = 24, mac10 = 18, m1911_tac = 14, glock30 = 14},
 		leader_guns = {mp5a4 = 50, ump45 = 50},
 		suppressed = 1.0, optics = true, carrier = "lacquered_cuirass", armour = 0.8, pockets = ["utility_sash", "ninja_sword"], frags = 0.6},
+	# Some have more: leader_carrier (his own armour), finish (his gun's: WeaponDB.FINISHES),
+	# beards (how many of them have a full one).
 	football = {name = "Football players", one = "Football player", count = "Players",
 		ranks = {thug = "Rookie", regular = "Starter", veteran = "All-star", leader = "Team captain"},
 		mix = {thug = 30, regular = 50, veteran = 20},
