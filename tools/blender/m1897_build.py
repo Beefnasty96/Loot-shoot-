@@ -33,7 +33,7 @@ import bpy  # noqa: F401  (first: it provides bmesh and mathutils)
 from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from m500_build import S, bevel, cyl, join, material, reset, ring_loft, superellipse, sweep  # noqa: E402
+from m500_build import S, bevel, cyl, from_data, join, material, reset, ring_loft, smooth, superellipse, sweep  # noqa: E402
 from m1911_build import box, cut, prism_xz, prism_yz  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 from thompson_build import flat  # noqa: E402
@@ -43,7 +43,8 @@ OUT = os.path.join(ROOT, "assets", "weapons", "m1897")
 K = 2.385                     # mm per photo pixel
 X0, Z0 = 218.0, 191.0         # the breech face and the bore row
 BARREL = 508.0
-BARREL_R = 10.2
+BARREL_R = 11.0              # at the muzzle; the chamber end is thicker (barrel_r)
+BREECH_R = 12.6
 TUBE_R = 11.5
 REC_HW = 15.5                 # the receiver's half width
 TRAVEL = 90.0                 # the slide's (and the bolt's) stroke
@@ -61,7 +62,32 @@ def poly(pts):
     return [(Py(x), Pz(y)) for x, y in pts]
 
 
-TUBE_Z = Pz(201.0)
+TUBE_Z = -(BARREL_R + TUBE_R - 0.3)   # the tube right under the barrel, touching it (photo row ~200)
+
+
+def barrel_r(y):
+    """The barrel's radius: thick over the chamber, tapering to the muzzle size by 150 mm."""
+    if y <= 40.0:
+        return BREECH_R
+    if y >= 150.0:
+        return BARREL_R
+    return BREECH_R + (BARREL_R - BREECH_R) * (y - 40.0) / 110.0
+
+
+def loop_band(name, cy, cz, ry, rz, width, thick, mat, n=28):
+    """A closed oval band in the y-z plane (a ring seen side on), width across X."""
+    vs, faces = [], []
+    for i in range(n):
+        t = 2.0 * math.pi * i / n
+        c, s_ = math.cos(t), math.sin(t)
+        for sx, d in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            vs.append((sx * width / 2.0, cy + (ry + d * thick / 2.0) * c, cz + (rz + d * thick / 2.0) * s_))
+    for i in range(n):
+        a, b = i * 4, ((i + 1) % n) * 4
+        faces += [[a + k, a + (k + 1) % 4, b + (k + 1) % 4, b + k] for k in range(4)]
+    ob = from_data(name, vs, faces, mat)
+    smooth(ob, 40.0)
+    return ob
 
 
 def bake(ob):
@@ -112,7 +138,7 @@ def build(trench=True):
     reset()
     blued = material("M97Blued", (0.075, 0.08, 0.09), rough=0.38, metal=0.8)
     worn = material("M97Worn", (0.16, 0.17, 0.18), rough=0.45, metal=0.75)
-    case_c = material("M97Case", (0.11, 0.105, 0.115), rough=0.35, metal=0.8)       # the case-hardened receiver, darkened with age
+    case_c = material("M97Case", (0.085, 0.083, 0.092), rough=0.42, metal=0.8)       # the case-hardened receiver, darkened with age
     walnut = material("M97Walnut", (0.27, 0.12, 0.07), rough=0.55, metal=0.0)
     slide_w = material("M97Slide", (0.42, 0.2, 0.1), rough=0.5, metal=0.0)
     dark = material("M97Dark", (0.03, 0.03, 0.035), rough=0.6, metal=0.3)
@@ -120,17 +146,23 @@ def build(trench=True):
     shield_m = material("M97Shield", (0.1, 0.105, 0.1), rough=0.55, metal=0.6)
 
     # ---------------- the receiver: flat top, the rear sloping down to the tang, open at the back
-    rec = prism_yz("RecBody", poly([(224, 184), (182, 184), (177, 187), (171, 191), (169, 196), (170, 211), (182, 209),
-                                    (224, 208)]), -REC_HW, REC_HW, case_c)
+    rec = prism_yz("RecBody", poly([(224, 184), (182, 184), (178.5, 185.5), (174, 188.2), (168.5, 191.0), (164, 193.0),
+                                    (161.2, 195.0), (160.4, 198.0), (160.4, 206.5), (161.5, 209.8), (170, 210.6), (182, 209),
+                                    (219.5, 208.2), (219.5, 208.6), (224, 208.6)]), -REC_HW, REC_HW, case_c)
     bevel(rec, 1.6, 2)
     # The ejection port, long, on the right; the bolt runs out of the back through the rear.
     cut(rec, box("PortCut", 8.0, REC_HW + 3.0, Py(186.0), Py(215.0), Pz(197.5), Pz(186.5), dark))
-    cut(rec, box("BoltWay", -9.5, 9.5, Py(160.0), Py(186.0), Pz(195.5), Pz(185.6), dark))
+    cut(rec, box("BoltWay", -9.5, 9.5, Py(158.0), Py(186.0), Pz(195.5), Pz(185.6), dark))
     cut(rec, box("HammerSlot", -4.2, 4.2, Py(169.0), Py(180.0), Pz(198.0), Pz(183.0), dark))
     inner = box("RecInner", -9.0, 9.0, Py(186.0), Py(214.0), Pz(196.0), Pz(186.6), dark)     # dark inside the port
-    plate = prism_yz("TriggerPlate", poly([(171, 209), (182, 208.5), (182, 212), (171, 212.5)]), -9.0, 9.0, blued)
-    pins = [cyl_x for cyl_x in []]
-    receiver = flat(join([rec, inner, plate], "Receiver"))
+    # The lower tang: from the receiver back under the wrist, carrying the guard.
+    plate = prism_yz("TriggerPlate", poly([(156.5, 211.2), (159.5, 209.4), (182, 208.4), (182, 212.0), (159.5, 213.0), (156.5, 212.6)]),
+                     -7.5, 7.5, case_c)
+    bevel(plate, 0.6, 1)
+    # The front ring of the receiver (the takedown collar), a little proud of the body.
+    collar = prism_yz("RecCollar", poly([(219.6, 183.6), (224.2, 183.6), (224.2, 208.9), (219.6, 208.9)]), -REC_HW - 0.6, REC_HW + 0.6, case_c)
+    bevel(collar, 0.7, 1)
+    receiver = flat(join([rec, inner, plate, collar], "Receiver"))
 
     # ---------------- the bolt: in the top of the receiver, its rear flush with the back
     bolt = box("Bolt", -9.0, 9.0, Py(176.0), Py(215.0), Pz(195.0), Pz(186.2), worn)
@@ -140,7 +172,7 @@ def build(trench=True):
 
     # ---------------- the hammer: an exposed spur at the back, its origin on its pivot
     ham = prism_yz("Hammer", poly([(176.5, 198), (178, 191), (177, 185.5), (174.5, 181.5), (171, 180), (169.5, 181.5), (172, 184.5),
-                                   (173, 191), (172.5, 198)]), -3.6, 3.6, worn)
+                                   (173, 191), (172.5, 198)]), -3.6, 3.6, case_c)
     bevel(ham, 0.6, 1)
     pivot(ham, (0.0, Py(174.5), Pz(196.0)))
     # The photo shows it down (fired); the model rests cocked, laid back 40 degrees over
@@ -149,11 +181,16 @@ def build(trench=True):
 
     # ---------------- trigger and guard
     trig = prism_yz("Trigger", poly([(169.2, 210), (170, 214.5), (168.4, 219.2), (166.8, 219.0), (167.6, 214.8), (167.4, 210)]), -2.4, 2.4, blued)
-    guard_pts = [(176.0, 210.5), (175.8, 216.0), (173.0, 221.5), (168.5, 224.6), (163.5, 224.0), (159.8, 220.5), (159.6, 215.0), (161.0, 211.0)]
-    guard = sweep("TriggerGuard", [(Py(x), Pz(y)) for x, y in guard_pts], 7.0, 2.4, blued)
+    # The guard: the round ring of the photo (outer 159-176 by 210.8-223.3), on the lower tang.
+    guard = loop_band("TriggerGuard", Py(167.5), Pz(217.0), 7.25 * K, 5.35 * K, 7.0, 1.9 * K, blued, n=32)
 
     # ---------------- barrel, the magazine band, tube and cap
-    barrel = cyl_at("Barrel", BARREL_R, 0.0, BARREL, 0.0, blued, verts=20)
+    rings = []
+    for y in (-1.0, 40.0, 70.0, 100.0, 150.0, BARREL):
+        r = barrel_r(max(0.0, y))
+        rings.append([(r * math.cos(2 * math.pi * i / 24), y, r * math.sin(2 * math.pi * i / 24)) for i in range(24)])
+    barrel = ring_loft("Barrel", rings, blued)
+    bore = cyl_at("Bore", 9.3, BARREL - 4.0, BARREL + 0.05, 0.0, dark, verts=20)
     band_sec = superellipse(15.0, (12.5 - (TUBE_Z - TUBE_R - 1.5)) / 2.0, (12.5 + TUBE_Z - TUBE_R - 1.5) / 2.0, 2.4, 24)
     band = prism_xz("MagBand", band_sec, 0.0, Py(225.5), blued)
     bevel(band, 0.8, 1)
@@ -163,12 +200,13 @@ def build(trench=True):
 
     # The bead on a short blade at the muzzle (it stands just clear of the shield's top).
     blade = box("SightBlade", -1.4, 1.4, Py(421.5), Py(427.0), BARREL_R - 1.0, 17.6, blued)
+    statics_extra = [bore]
     bead = cyl_at("Bead", 1.7, Py(422.8), Py(425.8), 17.6, brass, verts=10)
     sight_top = 17.6 + 1.7
 
     # ---------------- the slide handle ("corncob") on the tube, and its action bar
     y0s, y1s = Py(266.0), Py(337.0)
-    zt, zb = -8.5, Pz(210.0)
+    zt, zb = -BARREL_R - 0.6, Pz(210.0)
     rings = []
     n_groove = 13
     steps = 4 * n_groove + 1
@@ -187,11 +225,11 @@ def build(trench=True):
     forend = flat(join([slide, bar], "Forend"))
 
     # ---------------- the stock: straight walnut, a swell under the wrist, the butt plate
-    top = [(168, 191), (162, 193), (156, 196), (150, 198), (144, 201), (138, 203), (132, 205), (126, 207), (120, 208), (114, 207),
+    top = [(161.6, 194.2), (156, 196), (150, 198), (144, 201), (138, 203), (132, 205), (126, 207), (120, 208), (114, 207),
            (108, 204.5), (102, 204), (96, 204.2), (78, 206), (60, 208), (48, 209.5), (30, 211.5), (18, 213), (14.5, 213)]
-    bot = [(168, 211), (162, 213), (156, 214), (150, 216), (144, 218), (138, 220.5), (132, 225), (126, 231), (120, 235.5), (114, 234.5),
+    bot = [(161.6, 211.5), (156, 214), (150, 216), (144, 218), (138, 220.5), (132, 225), (126, 231), (120, 235.5), (114, 234.5),
            (108, 231.5), (96, 235), (84, 240), (66, 247), (48, 254), (30, 260), (18, 264), (14.5, 265)]
-    hw_t = [(14.5, 20.5), (60, 19.0), (100, 17.0), (120, 15.0), (140, 14.0), (168, 14.0)]
+    hw_t = [(14.5, 20.5), (60, 19.0), (100, 17.0), (120, 15.0), (140, 14.0), (161.6, 14.2)]
     stations = []
     for x in sorted(set([x for x, _ in top] + [x for x, _ in bot])):
         stations.append((Py(x), Pz(interp(top, x)), Pz(interp(bot, x)), interp(hw_t, x)))
@@ -200,13 +238,13 @@ def build(trench=True):
     stock = flat(join([stock, butt], "Stock"))
 
     parts = [receiver, bolt, ham, trig, guard, barrel, tube, forend, stock]
-    statics = [band, blade, bead]
+    statics = [band, blade, bead] + statics_extra
 
     # ---------------- trench gun: the heat shield and the bayonet adapter
     if trench:
         s0, s1 = Py(245.0), Py(381.0)
-        shield = cyl_at("ShieldOuter", 16.6, s0, s1, 0.0, shield_m, verts=28)
-        cut(shield, cyl_at("ShieldInner", 15.2, s0 - 2.0, s1 + 2.0, 0.0, shield_m, verts=28))
+        shield = cyl_at("ShieldOuter", 16.4, s0, s1, 0.0, shield_m, verts=32)
+        cut(shield, cyl_at("ShieldInner", 15.0, s0 - 2.0, s1 + 2.0, 0.0, shield_m, verts=32))
         cut(shield, box("ShieldOpen", -30.0, 30.0, s0 - 3.0, s1 + 3.0, -40.0, -7.5, shield_m))
         # Three rows of round holes: across the top and down each side.
         for ang in (90.0, 30.0, 150.0):
@@ -216,10 +254,11 @@ def build(trench=True):
                 cut(shield, radial("Hole%d_%d" % (int(ang), k), 3.0, ang, y, shield_m))
                 y += 13.0
                 k += 1
-        clamps = [cyl_at("ShieldClamp%d" % i, 17.6, a, b, 0.0, shield_m, verts=28) for i, (a, b) in enumerate(((s0, s0 + 9.0), (s1 - 9.0, s1)))]
-        for c in clamps:
-            cut(c, cyl_at("ClampIn%d" % clamps.index(c), BARREL_R + 0.2, s0 - 5.0, s1 + 5.0, 0.0, shield_m))
-            cut(c, box("ClampOpen%d" % clamps.index(c), -30.0, 30.0, s0 - 5.0, s1 + 5.0, -40.0, -9.0, shield_m))
+        clamps = [cyl_at("ShieldClamp%d" % i, 17.4, a, b, 0.0, shield_m, verts=32) for i, (a, b) in enumerate(((s0, s0 + 9.0), (s1 - 9.0, s1)))]
+        for i, c in enumerate(clamps):
+            # Each clamp closes the space between the shield and the barrel at its end.
+            cut(c, cyl_at("ClampIn%d" % i, barrel_r((s0, s1 - 9.0)[i]) - 0.2, s0 - 5.0, s1 + 5.0, 0.0, shield_m, verts=24))
+            cut(c, box("ClampOpen%d" % i, -30.0, 30.0, s0 - 5.0, s1 + 5.0, -40.0, -9.0, shield_m))
         shield = flat(join([shield] + clamps, "HeatShield"))
         # The bayonet adapter: a band round barrel and tube, a sling swivel under it, a
         # lug bar to the muzzle ring.
@@ -227,15 +266,23 @@ def build(trench=True):
         bsec = superellipse(14.5, (12.8 - (TUBE_Z - TUBE_R - 2.0)) / 2.0, (12.8 + TUBE_Z - TUBE_R - 2.0) / 2.0, 2.4, 24)
         aband = prism_xz("BayonetBand", bsec, b0, b1, blued)
         bevel(aband, 0.8, 1)
-        swivel_c = (Py(388.0), TUBE_Z - TUBE_R - 12.0)
-        loop = [(swivel_c[0] + 6.0 * math.cos(2 * math.pi * i / 12), swivel_c[1] + 9.0 * math.sin(2 * math.pi * i / 12)) for i in range(13)]
-        swivel = sweep("Swivel", loop, 2.6, 2.2, worn)
-        lug = box("LugBar", -4.0, 4.0, b1, Py(428.0), -BARREL_R - 6.5, -BARREL_R + 0.5, blued)
-        ring_sec = superellipse(13.0, (12.0 - (-BARREL_R - 11.0)) / 2.0, (12.0 + (-BARREL_R - 11.0)) / 2.0, 2.2, 22)
-        mring = prism_xz("MuzzleRing", ring_sec, Py(423.0), Py(431.0), blued)
-        cut(mring, cyl_at("RingBore", BARREL_R + 0.1, Py(420.0), Py(433.0), 0.0, blued))
-        lugtip = box("LugTip", -3.0, 3.0, Py(421.0), Py(431.0), -BARREL_R - 13.5, -BARREL_R - 9.0, worn)
-        bayonet = flat(join([aband, swivel, lug, mring, lugtip], "Bayonet"))
+        # The sling swivel: a narrow loop on a stem under the band (photo x 387.5-391, rows 208-218.5).
+        band_bot = TUBE_Z - TUBE_R - 2.0
+        stem = box("SwivelStem", -2.0, 2.0, Py(388.3), Py(390.4), Pz(209.6), band_bot + 1.0, worn)
+        swivel = loop_band("Swivel", Py(389.3), Pz(213.6), 1.9 * K, 4.8 * K, 2.6, 0.9 * K, worn, n=20)
+        # The lug body under the barrel from the band to the muzzle block, with its knob.
+        lug = prism_yz("LugBody", poly([(391.0, 194.8), (419.0, 194.8), (419.0, 199.0), (410.6, 199.2), (409.6, 201.4),
+                                        (406.6, 202.7), (403.6, 201.4), (402.6, 199.2), (397.5, 199.0), (394.2, 200.6),
+                                        (392.0, 203.6), (391.0, 205.5)]), -4.2, 4.2, blued)
+        bevel(lug, 0.6, 1)
+        # The muzzle block: a collar round the barrel's end, deep below to carry the lug tip.
+        ring_sec = superellipse(13.2, (14.8 - Pz(201.6)) / 2.0, (14.8 + Pz(201.6)) / 2.0, 2.4, 28)
+        mring = prism_xz("MuzzleRing", ring_sec, Py(418.0), BARREL - 1.0, blued)
+        bevel(mring, 0.8, 1)
+        cut(mring, cyl_at("RingBore", 9.3, Py(416.0), BARREL + 2.0, 0.0, dark))
+        lugtip = box("LugTip", -3.2, 3.2, BARREL - 6.0, Py(432.8), Pz(201.2), Pz(197.4), worn)
+        bevel(lugtip, 0.6, 1)
+        bayonet = flat(join([aband, stem, swivel, lug, mring, lugtip], "Bayonet"))
         parts += [shield, bayonet]
 
     barrel = flat(join([barrel] + statics, "Barrel"))
@@ -275,7 +322,7 @@ def write_dims(sight_top):
         "trigger_face": [Py(169.6) * S, Pz(214.0) * S],
         "safety": [0.0, Py(176.0) * S, Pz(206.0) * S],
         "forend_y": [Py(268.0) * S, Py(335.0) * S],
-        "forend_center_z": ((-8.5 + Pz(210.0)) / 2.0) * S,
+        "forend_center_z": ((-BARREL_R - 0.6 + Pz(210.0)) / 2.0) * S,
         "forend_radius_m": 0.018,
         "forend_travel_m": TRAVEL * S,
     }

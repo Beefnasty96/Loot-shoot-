@@ -18,7 +18,7 @@
  ],
  "muzzle_y": 0.508,
  "travel_m": 0.09,
- "tube_z": -0.02385,
+ "tube_z": -0.0222,
  "wrist_front_top": [
   -0.1431,
   -0.05604749999999999
@@ -39,7 +39,7 @@
   0.11925,
   0.279045
  ],
- "forend_center_z": -0.0269075,
+ "forend_center_z": -0.0284575,
  "forend_radius_m": 0.018,
  "forend_travel_m": 0.09
 }
