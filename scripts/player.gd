@@ -787,51 +787,54 @@ func interact_target() -> Node3D:
 	var special := moves.special_target()
 	if special:
 		return special
+	return look_target()
+
+
+const INTERACT_REACH := 2.5   ## m from your eyes
+
+
+## Turn to look straight at a point (yaw and pitch), the camera updated at once.
+func look_toward(at: Vector3) -> void:
+	var d := at - fp_camera.global_position
+	rotation.y = atan2(-d.x, -d.z)
+	pitch = clampf(rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), -85.0, 85.0)
+	_process(0.0)
+
+## What's right under the crosshair, within reach: a door, a container, a body, an item.
+## Only what you look straight at, and nothing through a wall. Things with no solid body
+## of their own have an Interact zone the same ray finds.
+func look_target() -> Node3D:
 	var eye := fp_camera.global_position
-	var look := -fp_camera.global_transform.basis.z
-	# What's right under the crosshair wins. A body can only be searched this way, so one
-	# lying in a doorway doesn't take A away from the door you're looking at.
-	var q := PhysicsRayQueryParameters3D.create(eye, eye + look * 2.4, 1 | Hitbox.LAYER | Door.LAYER)
+	var to := eye - fp_camera.global_transform.basis.z * INTERACT_REACH
+	var space := get_world_3d().direct_space_state
 	var skip := hitbox_rids()
 	skip.append(get_rid())
-	q.exclude = skip
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		var c: Node = hit.collider
-		if c is Hitbox:
-			var r: Node = (c as Hitbox).receiver
-			if r is Npc and (r as Npc).dead and r.is_in_group("interactable"):
-				return r as Node3D
-		else:
-			while c and not c.is_in_group("interactable"):
-				c = c.get_parent()
-			if c and not c is Npc and _same_floor(c as Node3D):
-				return c as Node3D
-	# Otherwise the nearest thing you're roughly facing (bodies left out), favouring what's
-	# nearer the middle of your view.
-	var best: Node3D = null
-	var best_s := INF
-	var fwd := -global_transform.basis.z
-	for n in get_tree().get_nodes_in_group("interactable"):
-		if n is Npc:
-			continue
-		var node := n as Node3D
-		if not _same_floor(node):
-			continue
-		var at: Vector3 = node.interact_point() if node.has_method("interact_point") else node.global_position
-		var d := at - global_position
-		d.y = 0.0
-		var dist := d.length()
-		if dist >= 2.2:
-			continue
-		var facing := d.normalized().dot(fwd) if dist > 0.001 else 1.0
-		if dist < 0.8 or facing > 0.3:
-			var aim := (at - eye).normalized().dot(look)
-			var score := dist * (2.0 - aim)
-			if score < best_s:
-				best = node
-				best_s = score
-	return best
+	var q := PhysicsRayQueryParameters3D.create(eye, to, 1 | Hitbox.LAYER | Door.LAYER, skip)
+	var hit := space.intersect_ray(q)
+	var qa := PhysicsRayQueryParameters3D.create(eye, to, Interact.LAYER)
+	qa.collide_with_bodies = false
+	qa.collide_with_areas = true
+	var zone := space.intersect_ray(qa)
+	var wall := INF if hit.is_empty() else eye.distance_to(hit.position)
+	if not zone.is_empty() and eye.distance_to(zone.position) <= wall + 0.05:
+		var o := Interact.owner_of(zone.collider) as Node3D
+		if o and _same_floor(o):
+			return o
+	if hit.is_empty():
+		return null
+	var c: Node = hit.collider
+	if c is Hitbox:
+		# A body is searched by looking at it; a living person isn't an A target here.
+		var r: Node = (c as Hitbox).receiver
+		if r is Npc and (r as Npc).dead and r.is_in_group("interactable"):
+			return r as Node3D
+		if r and r.has_meta("interact_as") and not (r is Npc and (r as Npc).dead):
+			return r.get_meta("interact_as") as Node3D      # the pawnbroker: you trade at his counter
+		return null
+	var o2 := Interact.owner_of(c) as Node3D
+	if o2 and not o2 is Npc and _same_floor(o2):
+		return o2
+	return null
 
 
 ## Same floor only: use points sit 0-1 m above their floor (a door 1.0, a ladder end

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, shadows_disabled;
+render_mode cull_disabled, shadows_disabled, specular_disabled, diffuse_lambert;  // no half-vector: see LevelKit.matte (the light inside a shade, in line with your eye, drew a black square)
 // A cloth or glass lampshade with a bulb in it: brightest around its middle.
 uniform sampler2D weave : source_color, filter_linear_mipmap, repeat_enable;
 uniform float energy = 0.85;

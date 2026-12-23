@@ -188,6 +188,12 @@ class LadderEnd extends Node3D:
 
 	func _ready() -> void:
 		add_to_group("interactable")
+		# Look at the ladder to climb it: the rails from the floor up to head height at
+		# the foot; at the top, the ladder's head and the drop in front of you.
+		var y0 := ladder.top_y - 0.7 if top else ladder.bottom_y
+		var y1 := ladder.top_y + 1.1 if top else ladder.bottom_y + 2.0
+		var c := Vector3(ladder.rung_xz.x, (y0 + y1) / 2.0, ladder.rung_xz.y)
+		Interact.zone(self, Vector3(0.6, y1 - y0, 0.6), c - position)
 
 	func prompt() -> String:
 		return "Climb down" if top else "Climb ladder"

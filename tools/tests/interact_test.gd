@@ -74,6 +74,19 @@ func _process(_d: float) -> bool:
 		_face(p.fp_camera.global_position + side * 3.0 + Vector3(0, -0.5, 0))
 		var t = p.interact_target()
 		check(t != body and t != door, "turned away from both: neither (%s)" % [t])
+		# The wall beside the door (your photo): close enough, but you're not looking at it.
+		var along: Vector3 = side.cross(Vector3.UP).normalized()
+		var wall_ok := 0
+		for k in [-1.0, 1.0]:
+			var at: Vector3 = door.interact_point() + along * k * (door.width / 2.0 + 0.35)
+			_face(at)
+			if p.interact_target() != door:
+				wall_ok += 1
+		check(wall_ok == 2, "looking at the wall beside the door: no A for the door (%d of 2 sides)" % wall_ok)
+		# Nothing through a wall: a door seen past the edge of the reach doesn't count either.
+		p.global_position += side * 1.5
+		_face(door.interact_point())
+		check(p.interact_target() != door, "too far (%.1f m): not the door" % p.fp_camera.global_position.distance_to(door.interact_point()))
 		print("FAILS: %d" % fails)
 		quit(1 if fails > 0 else 0)
 	return false
