@@ -890,6 +890,19 @@ def m67():
     frame_and_render(sc, meshes, (-0.15, -1.0, 0.12), (1, 1), os.path.join(OUT, "m67.png"))
 
 
+def dynamite():
+    """A stick of dynamite (1x2), standing, the fuse curling over the top (dynamite_build.py)."""
+    sc = reset()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "dynamite", "dynamite.glb"))
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    bpy.context.view_layer.update()
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    frame_and_render(sc, meshes, (0.25, -1.0, 0.1), (1, 2), os.path.join(OUT, "dynamite.png"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "gear":
         os.makedirs(OUT, exist_ok=True)
@@ -954,6 +967,8 @@ if __name__ == "__main__":
         benelli()
     elif len(sys.argv) > 2 and sys.argv[2] == "c4":
         c4()
+    elif len(sys.argv) > 2 and sys.argv[2] == "dynamite":
+        dynamite()
     elif len(sys.argv) > 2 and sys.argv[2] == "m67":
         m67()
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":

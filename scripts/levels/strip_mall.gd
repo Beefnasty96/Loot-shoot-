@@ -783,6 +783,11 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	if crng.randf() < 0.3:
 		for i in crng.randi_range(1, 3):
 			items.append(InvItem.create("m67"))
+	var drng := RandomNumberGenerator.new()        # dynamite: dice of its own, the rest of the stock as it was
+	drng.seed = hash(str(rng.state) + "dynamite")
+	if drng.randf() < 0.3:
+		for i in drng.randi_range(2, 4):
+			items.append(InvItem.create("dynamite"))
 	items.sort_custom(func(a: InvItem, b: InvItem): return a.footprint().x * a.footprint().y > b.footprint().x * b.footprint().y)
 	for it in items:
 		if grid.merge_stacks(it) > 0:

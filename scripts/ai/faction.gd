@@ -22,7 +22,8 @@ const ALL := ["mercs", "gangsters", "cowboys", "ninjas"]
 ## that takes one. optics: whether a gun can come with an optic. carrier: the GearDB item
 ## their plates go in; armour: how likely they are to have any, next to the usual for their
 ## rank (a leader always does). pockets: what they put on, the first there's room for, when
-## nothing they wear holds a magazine. frags: how likely grenades are, next to the usual.
+## nothing they wear holds a magazine. frags: how likely grenades are, next to the usual;
+## throwable: what they throw (an "m67", or cowboys' "dynamite").
 const FACTIONS := {
 	mercs = {name = "Mercenaries", one = "Hostile", count = "Hostiles", ranks = {}, mix = EnemyRank.DEFAULT_MIX,
 		guns = {}, leader_guns = {}, suppressed = 0.0, optics = true, carrier = "", armour = 1.0, pockets = ["battle_belt"], frags = 1.0},
@@ -37,7 +38,7 @@ const FACTIONS := {
 		mix = {thug = 25, regular = 50, veteran = 25},
 		guns = {python = 40, marlin1894 = 38, m500 = 22},
 		leader_guns = {marlin1894 = 55, python = 45},
-		suppressed = 0.0, optics = false, carrier = "iron_breastplate", armour = 0.6, pockets = ["gun_belt", "saddlebags"], frags = 0.0},
+		suppressed = 0.0, optics = false, carrier = "iron_breastplate", armour = 0.6, pockets = ["gun_belt", "saddlebags"], frags = 1.3, throwable = "dynamite"},
 	ninjas = {name = "Ninjas", one = "Ninja", count = "Ninjas",
 		ranks = {thug = "Initiate", regular = "Shinobi", veteran = "Shadow", leader = "Master"},
 		mix = {thug = 15, regular = 50, veteran = 35},
@@ -114,6 +115,11 @@ const LOOKS := {
 
 ## Test levels: who's in them ("" = as the level says, "random" = roll one each time).
 static var test_pick := ""
+
+
+## What a faction's people throw: "m67" or "dynamite".
+static func throwable(id: String) -> String:
+	return String(info(id).get("throwable", "m67"))
 
 
 static func info(id: String) -> Dictionary:
