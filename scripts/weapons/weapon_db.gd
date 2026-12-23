@@ -493,10 +493,10 @@ const WEAPONS := {
 			zero_m = 100.0, zero_ammo = "792_1_ss", casing = Vector2(0.006, 0.057), flash = 0.22,
 			recoil_k = 0.5, view_kick = 0.13, bloom = 0.6, sight_hold = 0.05, hip_spread = 2.2, auto_climb = 1.0,
 			view = {
-				# The eye 3.5 in behind the notch (as the Garand's behind its aperture), over the
-				# receiver ring: the notch with the post in its hood fills the middle.
+				# The eye 1.1 in behind the cocking piece (the user's sight picture): the back of
+				# the bolt and the safety wing fill the bottom, the notch and the hooded post above.
 				hip = Vector3(0.12, -0.14, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.0214, -0.025), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				aim = Vector3(0.0, -0.021, -0.232), sprint = Vector3(0.06, -0.16, -0.3), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.03, 0.04, -0.02), reload_rot = Vector3(4.0, 8.0, -26.0), kick_pos = Vector3(0.0, 0.006, 0.06), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_k98.glb",
 			},
