@@ -65,7 +65,7 @@ var rig: Dictionary = WeaponDB.RIG_DEFAULTS
 var mode := "semi"                   ## Fire selector.
 var viewmodel: Viewmodel             ## First-person arms + gun (built by attach()).
 var tp_model: Node3D                 ## Third-person gun.
-var tp_grips: Array[Node3D] = []     ## [grip centre, right hand, left hand] on tp_model.
+var tp_hold: GunHold                 ## How the body holds tp_model (CharacterModel.take_gun).
 var dust_open := false               ## AR dust cover: opens on the first shot or charge.
 var ammo_types: Array[AmmoType] = []
 var selected := 0                    ## Preferred load: reloads pick a magazine of this type first.
@@ -211,7 +211,7 @@ func _build_models() -> void:
 	if tp_model:
 		tp_model.queue_free()
 		tp_model = null
-	tp_grips.clear()
+	tp_hold = null
 	if path == "" or _fp_parent == null:
 		return
 	var scene := load(path) as PackedScene
@@ -224,15 +224,9 @@ func _build_models() -> void:
 	viewmodel.visible = player != null and player.active_weapon == serves
 	_fp_parent.add_child(viewmodel)
 	tp_model = scene.instantiate()
-	tp_model.position = rig.tp.pos
 	tp_model.visible = viewmodel.visible
 	_tp_parent.add_child(tp_model)
 	_set_layers(tp_model, Player.PLAYER_MODEL_LAYER)
-	for key in ["grip", "right", "left"]:
-		var m := Node3D.new()
-		m.position = rig.tp[key]
-		tp_model.add_child(m)
-		tp_grips.append(m)
 	register_weapon(viewmodel.weapon, Viewmodel.LAYER)
 	register_weapon(tp_model, Player.PLAYER_MODEL_LAYER)
 
@@ -242,6 +236,26 @@ func _set_layers(node: Node, layer: int) -> void:
 		if child is VisualInstance3D:
 			child.layers = layer
 		_set_layers(child, layer)
+
+
+## Work out how the body holds it, once its parts are on (a stock pulled out or swapped).
+func _hold_tp() -> void:
+	if tp_model == null or gun == null:
+		return
+	tp_hold = GunHold.make(tp_model, WeaponDB.weapon(gun.def.weapon_id), rig.tp)
+	tp_hold.driven = true
+	if player and player.character and player.firearm == self and player.character.hold:
+		player.character.take_gun(tp_hold)
+
+
+## How far through a reload the body should look: [0..1 or -1, rounds one at a time].
+func body_reload() -> Array:
+	if not reloading:
+		return [-1.0, 0]
+	if pump_gun or revolver:         # a round at a time: down to the pocket and back
+		var each := maxf(_shell_step() if pump_gun else float(rig.reload) / _thumbs(), 0.2)
+		return [0.1 + 0.8 * fposmod(reload_progress / each, 1.0), 1]
+	return [clampf(reload_progress, 0.0, 1.0), 0]
 
 
 ## Show/hide this gun's models (drawn or put away).
@@ -386,6 +400,7 @@ func refresh() -> void:
 	optic_node = null
 	for d in _parts:
 		_assemble(d)
+	_hold_tp()
 	_apply_sight()
 	_update_saddle()
 	changed.emit()
@@ -609,6 +624,8 @@ func _count_shot(now: float, auto: bool) -> void:
 	_rested = now - _last_shot >= 2.0
 	_tap = 2 if not auto and _tap == 1 and now - _last_shot <= 0.45 else 1
 	_last_shot = now
+	if player and player.character:
+		player.character.kick(float(stats.get("recoil", 1.0)))
 	_mag_shots += 1
 
 

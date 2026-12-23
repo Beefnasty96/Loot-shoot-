@@ -7,7 +7,7 @@ extends Npc
 ## are. Gunshots are heard through walls (louder = closer); running footsteps
 ## carry a few metres. Bullets cracking close by make them take cover.
 ##
-## States: IDLE / PATROL (relaxed, gun at low ready) -> SUSPICIOUS (turns toward
+## States: IDLE / PATROL (relaxed, gun at ease) -> SUSPICIOUS (turns toward
 ## the noise or glimpse) -> INVESTIGATE (walks to it) -> COMBAT (engages) ->
 ## COVER (breaks line of sight after being hit, pinned or reloading) -> SEARCH
 ## (goes to where they last saw you, then checks nearby rooms) -> back to IDLE.
@@ -67,6 +67,7 @@ var aim: Node3D                    ## Pitch pivot at eye height; the gun hangs o
 var gun: Node3D
 var _aim_pitch := 0.0
 var _yaw_target := 0.0
+var _yaw_v := 0.0                  ## How fast they're turning (rad/s).
 var _react := 0.0                  ## Seconds before the first shot after spotting.
 var _shot_t := 0.0
 var _burst := 0
@@ -188,10 +189,9 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 		gun = (load(blade.scene_path) as PackedScene).instantiate()
 		var holder := Node3D.new()
 		# Held up in front in a fighting stance, blade forward and up, so you can see it
-		# coming (low at the hip the black blade hid against the leg).
-		holder.position = Vector3(0.17, -0.34, -0.4)
-		holder.rotation_degrees = Vector3(-18.0, 75.0, -22.0)   # blade up, leaning out, its flat to the front: pointed at you it showed end-on
-		aim.add_child(holder)
+		# coming (low at the hip the black blade hid against the leg): CharacterModel.knife.
+		model.add_child(holder)
+		model.knife = holder
 		gun.position = -Knife.GRIP
 		holder.add_child(gun)
 		# A worn, bright blade: the black Ka-Bar finish vanished against their clothes.
@@ -276,12 +276,9 @@ func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
 				model.equipment.store(spare)
 	var rig := WeaponDB.rig(gun_id)
 	gun = (load(weapon_item.def.scene_path) as PackedScene).instantiate()
-	gun.position = rig.tp.pos
-	aim.add_child(gun)
+	model.add_child(gun)
 	var parts := WeaponDB.assemble(weapon_item, gun)
-	model.grip_point = _marker(gun, rig.tp.grip)
-	model.grip_right = _marker(gun, rig.tp.right)
-	model.grip_left = _marker(gun, rig.tp.left)
+	model.take_gun(GunHold.make(gun, WeaponDB.weapon(gun_id), rig.tp))
 	model.pose_mode = CharacterModel.PoseMode.PISTOL if _prof.pose == "pistol" else CharacterModel.PoseMode.RIFLE
 	var snd := String(_stats.get("sound", ""))
 	var path := "res://assets/audio/%s.wav" % (snd if snd != "" else "shot_45")
@@ -295,13 +292,6 @@ func _arm_gun(rng: RandomNumberGenerator, with: String) -> void:
 	var muzzle := parts.get("muzzle") as Node3D
 	_flash.position = gun.to_local(muzzle.global_position) if muzzle else Vector3(0, 0.0, -0.25)
 	_squeeze_len = _rng.randi_range(_prof.squeeze.x, _prof.squeeze.y)
-
-
-func _marker(parent: Node3D, pos: Vector3) -> Node3D:
-	var m := Node3D.new()
-	m.position = pos
-	parent.add_child(m)
-	return m
 
 
 # ------------------------------------------------------------------ per frame
@@ -350,21 +340,30 @@ func _process(delta: float) -> void:
 		model.sit = move_toward(model.sit, 1.0, delta * 6.0)
 	elif model.sit > 0.0 and _sit_target <= 0.0:
 		model.sit = move_toward(model.sit, 0.0, delta * 1.4)
-	# Gun up when alert, low ready when relaxed.
+	# In the shoulder when there's someone to shoot at, ready when they're looking for them,
+	# at ease the rest of the time.
 	var alert := state in [State.COMBAT, State.COVER, State.SEARCH, State.INVESTIGATE]
-	var want := _aim_pitch if alert else (-0.15 if weapon == "knife" else -0.55)   # a blade stays up in front
-	aim.rotation.x = lerp_angle(aim.rotation.x, want, minf(1.0, delta * 8.0))
+	aim.rotation.x = lerp_angle(aim.rotation.x, _aim_pitch if alert else 0.0, minf(1.0, delta * 8.0))
 	model.aim_pitch = aim.rotation.x
+	model.readiness = _readiness(alert)
 	model.move_speed = Vector2(velocity.x, velocity.z).length()
 	model.move_velocity = Vector3(velocity.x, 0.0, velocity.z)
 	# Duck behind cover once there; sneak crouched while hunting for someone they've lost.
 	model.crouch = move_toward(model.crouch, 1.0 if _wants_crouch() and not _ladder else 0.0, delta * 4.0)
 	model.climb = move_toward(model.climb, 1.0 if _ladder else 0.0, delta * 5.0)
-	aim.visible = _ladder == null          # gun slung while they climb
 	if _ladder:
 		model.move_velocity = Vector3.ZERO
 		model.move_speed = 0.0
 	aim.position.y = EYE - model.crouch * CROUCH_DROP
+
+
+## How up their gun is (CharacterModel.readiness).
+func _readiness(alert: bool) -> float:
+	if _ladder or downed() and not alert:
+		return 0.0
+	if state in [State.COMBAT, State.COVER] and fleeing_t <= 0.0 and not _dodge_active():
+		return 1.0 if can_see_target or (state == State.COMBAT and _unseen < 2.5) else 0.6
+	return 0.5 if alert or state == State.SUSPICIOUS else 0.0
 
 
 ## Are they unable to fight back (both arms out, or blacked out)?
@@ -829,6 +828,7 @@ func _fire(aim_at: Vector3) -> void:
 		_audio.play()
 	if _flash:
 		_flash.light_energy = 3.0
+	model.kick(float(_stats.get("recoil", 1.0)) * (1.6 if shot_ammo.pellets > 1 else 1.0))
 	# Cycle: the next round up (from the magazine, the tube or the cylinder), or it runs dry.
 	var m: InvItem = weapon_item.wpn_mag
 	if _prof.revolver:
@@ -859,6 +859,7 @@ func _start_reload() -> void:
 				usable = it.def.is_mag() and WeaponDB.accepts(weapon_item, "magazine", it) and it.mag_count > 0
 			if usable:
 				reloading = (clampf(float(_prof.per_round) * (m.def.mag_capacity - m.mag_count), 0.8, 4.0) if tube else float(_prof.reload)) / skills.handling_mult()
+				model.reload(reloading, clampi(m.def.mag_capacity - m.mag_count, 1, 8) if tube else 0)
 				set_meta("next_mag", it)
 				set_meta("next_grid", g)
 				if role == "holder" or _rng.randf() < 0.6:
@@ -912,6 +913,7 @@ func _melee_logic(delta: float) -> void:
 		return
 	if d < 1.25 and _melee_t <= 0.0 and _flinch <= 0.0 and stunned <= 0.0:
 		_melee_windup = 0.22
+		model.stab(0.5)
 		_audio.play()
 
 
@@ -1140,7 +1142,14 @@ func _face(p: Vector3) -> void:
 
 func _turn(delta: float) -> void:
 	var rate := 7.0 if state == State.COMBAT else 3.5
-	rotation.y = lerp_angle(rotation.y, _yaw_target, minf(1.0, delta * rate))
+	# Eased into as well as out of: nobody snaps round at full speed from the first instant.
+	var off := wrapf(_yaw_target - rotation.y, -PI, PI)
+	_yaw_v = move_toward(_yaw_v, off * rate, delta * 90.0)
+	if absf(_yaw_v * delta) >= absf(off) or absf(off) < 0.001:
+		rotation.y = _yaw_target
+		_yaw_v = 0.0
+	else:
+		rotation.y += _yaw_v * delta
 
 
 ## A nearby spot on the navmesh the target can't see.
@@ -1271,6 +1280,13 @@ func _maybe_throw() -> void:
 		return
 	_throw_vel = v
 	_throwing = 0.0
+	model.throw(THROW_WINDUP)
+	if model.in_hand == null:            # what's in the fist until it's let go
+		var id := String((_find_grenade().item as InvItem).def.id)
+		var path := "res://assets/weapons/%s/%s.glb" % [id, id]
+		model.in_hand = (load(path if ResourceLoader.exists(path) else GrenadeHand.MODEL) as PackedScene).instantiate()
+		model.add_child(model.in_hand)
+		model.in_hand.visible = false
 	_squad_last_throw = now
 	_face(last_known)
 
@@ -1333,7 +1349,7 @@ func _hand_pos() -> Vector3:
 func _throw_step(delta: float) -> void:
 	var was := _throwing
 	_throwing += delta
-	_aim_pitch = 0.6
+	_aim_pitch = 0.2
 	if was < 0.55 and _throwing >= 0.55:
 		var found := _find_grenade()
 		if not found.is_empty():
@@ -1378,7 +1394,7 @@ func _drop_weapon() -> void:
 	if weapon_item:
 		model.equipment.disarm(weapon_item.def.weapon_slot)
 		WorldItem.spawn(weapon_item, at, get_parent())
-	model.grip_point = null
+	model.take_gun(null)
 	model.grip_right = null
 	model.grip_left = null
 	gun = null

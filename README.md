@@ -240,9 +240,16 @@ Gear (`scripts/character/`):
 | `GearDB` | Catalogue |
 | `GearInstance` | One copy: colour, condition, contents (for bags) |
 | `Equipment` | Slots: head, face, shirt, jacket, vest, hands, legs, feet, back, belt, accessory; totals weight/storage |
-| `CharacterModel` | Builds the visuals: rebinds clothes to the character's skeleton, mounts rigid items on bones, hides covered regions, applies appearance, procedural pose (IK arms/legs, walk, crouch, aim, ladder climbing) |
+| `CharacterModel` | Builds the visuals: rebinds clothes to the character's skeleton, mounts rigid items on bones, hides covered regions, applies appearance, procedural pose (footwork, IK arms and legs, how the gun's held, reloads, throws, ladder climbing) |
+| `GunHold` | How one gun is held, worked out from its model: where each hand goes, how far back the stock reaches, where the magazine is |
 
-**Walking** is procedural and foot-planted. A foot on the ground slides back under the body at exactly the walking speed, so it doesn't skate. Cadence and stride come from the speed. It's direction-aware: walking backwards lands toes first, and side-steps are quicker and shorter so the legs don't cross. The heel strikes and the foot rolls off the toes. The hips bob twice a stride, sway over the planted leg, turn with the swinging leg and sink a little for long strides. The chest turns back against the hips (held steady when aiming a gun). The body leans into the walk, and the arms swing against the legs with more elbow bend when running. **Crouch-walking** takes short, quick steps on a wider base. The swing foot stays lower, the lean is deeper and the hips ride a little higher than a still crouch.
+**Walking** is procedural and foot-planted. A foot on the ground slides back under the body at exactly the walking speed, so it doesn't skate. Cadence and stride come from the speed. It's direction-aware: walking backwards lands toes first, and side-steps are quicker and shorter so the legs don't cross. The heel strikes, the foot rolls over its toes (they stay flat while the heel comes up), and the hips ride as high as the legs allow. They sway over the planted leg, turn and tip with the swinging one, and the chest turns back against them. At a run they lean in, both feet leave the ground, and the trailing foot kicks up behind. **Crouch-walking** takes short, quick steps on a wider base.
+
+**Standing:** each foot stays exactly where it is until the body has turned or moved too far from it, then it takes a step, one foot at a time (`_feet`). At ease the weight shifts from leg to leg and they look around; ready to shoot, the left foot goes forward and the right one back and turned out; crouched and still, they're down on the right knee.
+
+**Holding a gun:** the body holds the gun, not the other way round. `CharacterModel.take_gun(GunHold)` hands it over and `readiness` says how up it is: 0 at ease (a long gun across the front, muzzle down; a pistol in one hand by the thigh), 0.5 ready (in the shoulder, muzzle down), 1 aimed. The butt goes in the shoulder and the longer the gun, the more side-on they stand, so the other hand reaches the handguard. At a run a long gun comes low across the chest and a pistol goes in one hand. Plates and pouches push it out so it clears them. The head stays level and leans to the stock. A new gun needs only `tp = {grip, left}` in its rig: the middle of the pistol grip, and about where the other hand goes.
+
+**On top of that:** `kick()` (recoil, and working a pump's forend), `reload()` (the magazine goes to the belt in the left hand and a fresh one comes back; rounds go in one at a time for tubes and cylinders), `throw()`, `stab()`. `tools/tests/pose_test.gd` checks every gun in every stance.
 
 ## Clothing
 
@@ -870,6 +877,7 @@ godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoo
 godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 pieces, 2-4 holes, breaks, pieces fall, some stay, range panel comes back
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
 godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop
+godot --headless --fixed-fps 60 -s tools/tests/pose_test.gd       # every gun at ease, ready, aimed, on a knee and at a run: hands on it, stock in the shoulder, not in their face; stepping round, reloads, throws, knife lunges
 godot --headless --fixed-fps 60 -s tools/tests/perf_report.gd     # per level: build time, nodes/meshes/tris/lights, frame cost, AI and animation share (add a renderer for draw calls; PERF_ONLY="school" to pick levels)
 godot --headless --fixed-fps 60 -s tools/tests/perf_settings_test.gd # 30 fps cap, render scale, lighting High/Low: light fade distance, detail draw distance, sun cascades, door knobs
 godot --headless --fixed-fps 60 -s tools/tests/optimization_test.gd # fixtures drawn in groups (shooting one still works), only people cast sun shadows and indoors is off the sun's layer, low-poly knobs/domes, pose LOD, enemies don't re-plan paths every frame
@@ -1235,7 +1243,7 @@ Hostiles can spawn with any gun in the game. `Enemy.setup(rng, with, role)` take
   - **Pump shotgun:** one shell, then a pause to work the pump. A load throws all its pellets (nine for 00 buck). A semi-auto shotgun fires pairs and triples.
   - **Bolt rifle:** one shot every couple of seconds, and the best aim of anything they carry, even at range.
   - **Reloading:** a magazine takes about 2.3 s for a pistol, 2.7 s for the rest. A tube or cylinder takes about half a second a round (the Python less) from the loose rounds in their pockets, up to 4 s. Holders and some pushers still duck into cover to do it.
-  - **Holding it:** the pistol hold for sidearms (including the MAC-10), the two-handed rifle hold for everything else, using the gun's own third-person grip points. Its shot sound is the gun's own, and the flash comes from the muzzle.
+  - **Holding it:** the pistol hold for sidearms (including the MAC-10), in the shoulder for everything else, folding stocks pulled out (see Characters: Holding a gun). At ease on patrol, ready while they search, aimed when they've seen you. Its shot sound is the gun's own, and the flash comes from the muzzle.
 - **Levels don't shift:** the level's own random numbers take the same four draws whatever a hostile carries, and the gun comes from a generator of its own, so a layout comes out the same either way.
 - **Test:** `enemy_arms_test` (below) spawns one of every gun and checks it all.
 

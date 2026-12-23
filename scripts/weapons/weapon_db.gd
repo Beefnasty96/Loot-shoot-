@@ -128,7 +128,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.01, 0.05), kick_rot = 15.0,
 				arms = "res://assets/viewmodels/arms/arms_glock30.glb",
 			},
-			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.06, 0.045), right = Vector3(0.006, -0.08, 0.11), left = Vector3(-0.035, -0.095, 0.09)},
+			tp = {grip = Vector3(0.0, -0.06, 0.045), left = Vector3(-0.035, -0.095, 0.09)},
 		},
 		slots = {
 			barrel = {accepts = ["barrel_g30"], required = true, default = "barrel_g30", parent = "Slide"},
@@ -156,7 +156,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.008, 0.04), kick_rot = 11.0,
 				arms = "res://assets/viewmodels/arms/arms_glock18.glb",
 			},
-			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.06, 0.045), right = Vector3(0.006, -0.08, 0.11), left = Vector3(-0.035, -0.095, 0.09)},
+			tp = {grip = Vector3(0.0, -0.06, 0.045), left = Vector3(-0.035, -0.095, 0.09)},
 		},
 		slots = {
 			# The frame's rail, under the dust cover.
@@ -181,7 +181,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.01, 0.05), kick_rot = 14.0,
 				arms = "res://assets/viewmodels/arms/arms_m9.glb",
 			},
-			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.075, 0.055), right = Vector3(0.006, -0.095, 0.12), left = Vector3(-0.035, -0.11, 0.1)},
+			tp = {grip = Vector3(0.0, -0.075, 0.055), left = Vector3(-0.035, -0.11, 0.1)},
 		},
 		slots = {
 			magazine = {accepts = ["beretta_9"], magazine = true},
@@ -204,7 +204,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.07, 0.05, 0.05), reload_rot = Vector3(60.0, 45.0, -20.0), kick_pos = Vector3(0.0, 0.012, 0.055), kick_rot = 18.0,
 				arms = "res://assets/viewmodels/arms/arms_python.glb",
 			},
-			tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.075, 0.07), right = Vector3(0.006, -0.095, 0.13), left = Vector3(-0.035, -0.11, 0.11)},
+			tp = {grip = Vector3(0.0, -0.075, 0.07), left = Vector3(-0.035, -0.11, 0.11)},
 		},
 		slots = {
 			magazine = {accepts = ["cyl_python"], magazine = true, required = true, default = "cyl_python"},
@@ -225,7 +225,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0,
 				arms = "res://assets/viewmodels/arms/arms_rifle.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.078, 0.156), right = Vector3(0.018, -0.081, 0.199), left = Vector3(-0.03, -0.046, -0.116)},
+			tp = {grip = Vector3(0.0, -0.078, 0.156), left = Vector3(-0.03, -0.046, -0.116)},
 		},
 		slots = {
 			handguard = {accepts = ["handguard_m4"], required = true, default = "rail_m4_quad"},
@@ -256,7 +256,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_scar.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.075, 0.155), right = Vector3(0.018, -0.08, 0.195), left = Vector3(-0.03, -0.03, -0.14)},
+			tp = {grip = Vector3(0.0, -0.075, 0.155), left = Vector3(-0.03, -0.03, -0.14)},
 		},
 		slots = {
 			stock = {accepts = ["stock_scar"], default = "stock_scar"},
@@ -287,7 +287,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.032), kick_rot = 4.5,
 				arms = "res://assets/viewmodels/arms/arms_m16a2.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.078, 0.156), right = Vector3(0.018, -0.081, 0.199), left = Vector3(-0.03, -0.048, -0.186)},
+			tp = {grip = Vector3(0.0, -0.078, 0.156), left = Vector3(-0.03, -0.048, -0.186)},
 		},
 		slots = {
 			# Same 1/2-28 thread as the M4, 5.5 in further out. bare_z: the end of the barrel.
@@ -312,7 +312,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.04), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_akm.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.07, 0.17), right = Vector3(0.018, -0.075, 0.21), left = Vector3(-0.03, -0.02, -0.13)},
+			tp = {grip = Vector3(0.0, -0.07, 0.17), left = Vector3(-0.03, -0.02, -0.13)},
 		},
 		slots = {
 			# The 14x1 left-hand thread: the slant brake, or a can. bare_z: the end of the barrel.
@@ -338,7 +338,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 7.0,
 				arms = "res://assets/viewmodels/arms/arms_shotgun.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.17), right = Vector3(0.018, -0.07, 0.2), left = Vector3(-0.03, -0.05, -0.2)},
+			tp = {grip = Vector3(0.0, -0.06, 0.17), left = Vector3(-0.03, -0.05, -0.2)},
 		},
 		slots = {
 			barrel = {accepts = ["barrel_m500"], required = true, default = "barrel_m500_18"},
@@ -367,7 +367,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.005, 0.045), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_marlin.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.11), right = Vector3(0.018, -0.07, 0.14), left = Vector3(-0.03, -0.04, -0.15)},
+			tp = {grip = Vector3(0.0, -0.06, 0.11), left = Vector3(-0.03, -0.04, -0.15)},
 		},
 		slots = {
 			magazine = {accepts = ["tube_1894"], magazine = true, required = true, default = "tube_1894"},
@@ -390,7 +390,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_benelli.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.08, -0.36), grip = Vector3(0.0, -0.1036, 0.229), right = Vector3(0.018, -0.108, 0.236), left = Vector3(-0.03, -0.05, -0.11)},
+			tp = {grip = Vector3(0.0, -0.1036, 0.229), left = Vector3(-0.03, -0.05, -0.11)},
 		},
 		slots = {
 			# The rail on top (top 24.3 mm over the bore, 4.9 in long): an optic rides on it, the ghost ring stays behind it.
@@ -414,7 +414,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.007, 0.06), kick_rot = 7.0,
 				arms = "res://assets/viewmodels/arms/arms_saiga.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.08, -0.36), grip = Vector3(0.0, -0.08, 0.16), right = Vector3(0.018, -0.085, 0.175), left = Vector3(-0.03, -0.03, -0.09)},
+			tp = {grip = Vector3(0.0, -0.08, 0.16), left = Vector3(-0.03, -0.03, -0.09)},
 		},
 		slots = {
 			stock = {accepts = ["stock_saiga"], default = "stock_saiga"},
@@ -438,7 +438,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.5,
 				arms = "res://assets/viewmodels/arms/arms_smg.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.051, 0.135), right = Vector3(0.018, -0.06, 0.17), left = Vector3(-0.03, -0.035, -0.084)},
+			tp = {grip = Vector3(0.0, -0.051, 0.135), left = Vector3(-0.03, -0.035, -0.084)},
 		},
 		slots = {
 			handguard = {accepts = ["handguard_mp5"], required = true, default = "handguard_mp5_slim"},
@@ -470,7 +470,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.03, 0.04, -0.02), reload_rot = Vector3(4.0, 8.0, -26.0), kick_pos = Vector3(0.0, 0.006, 0.06), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_bolt.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.071, 0.207), right = Vector3(0.018, -0.075, 0.245), left = Vector3(-0.03, -0.045, -0.16)},
+			tp = {grip = Vector3(0.0, -0.071, 0.207), left = Vector3(-0.03, -0.045, -0.16)},
 		},
 		slots = {
 			# One-piece Picatinny base on the receiver (rail top 27 mm over the bore).
@@ -497,7 +497,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.04, 0.05, -0.04), reload_rot = Vector3(10.0, 10.0, -34.0), kick_pos = Vector3(0.0, 0.008, 0.045), kick_rot = 8.0,
 				arms = "res://assets/viewmodels/arms/arms_mac10.glb",
 			},
-			tp = {pos = Vector3(0.1, -0.28, -0.42), grip = Vector3(0.0, -0.06, 0.04), right = Vector3(0.018, -0.07, 0.05), left = Vector3(-0.03, -0.035, -0.07)},
+			tp = {grip = Vector3(0.0, -0.06, 0.04), left = Vector3(-0.03, -0.035, -0.07)},
 		},
 		slots = {
 			stock = {accepts = ["stock_mac10"], default = "stock_mac10"},
@@ -523,7 +523,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0,
 				arms = "res://assets/viewmodels/arms/arms_aug.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.078, 0.156), right = Vector3(0.018, -0.081, 0.199), left = Vector3(-0.03, -0.046, -0.116)},
+			tp = {grip = Vector3(0.0, -0.078, 0.156), left = Vector3(-0.03, -0.046, -0.116)},
 		},
 		slots = {
 			magazine = {accepts = ["aug_556"], magazine = true},
@@ -546,7 +546,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.05), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_m14.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.07, 0.27), right = Vector3(0.018, -0.07, 0.31), left = Vector3(-0.03, -0.03, -0.12)},
+			tp = {grip = Vector3(0.0, -0.07, 0.27), left = Vector3(-0.03, -0.03, -0.12)},
 		},
 		slots = {
 			magazine = {accepts = ["m14_762"], magazine = true},
@@ -568,7 +568,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.05), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_fal.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.065, 0.17), right = Vector3(0.018, -0.07, 0.21), left = Vector3(-0.03, -0.03, -0.24)},
+			tp = {grip = Vector3(0.0, -0.065, 0.17), left = Vector3(-0.03, -0.03, -0.24)},
 		},
 		slots = {
 			# Its own thread: the flash hider is modelled from the shoulder.
@@ -594,7 +594,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.04, 0.04, -0.06), reload_rot = Vector3(4.0, 14.0, -30.0), kick_pos = Vector3(0.0, 0.005, 0.05), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_garand.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.07, 0.21), right = Vector3(0.018, -0.07, 0.25), left = Vector3(-0.03, -0.03, -0.22)},
+			tp = {grip = Vector3(0.0, -0.07, 0.21), left = Vector3(-0.03, -0.03, -0.22)},
 		},
 		slots = {
 			magazine = {accepts = ["garand_clip"], magazine = true},
@@ -616,7 +616,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 5.0,
 				arms = "res://assets/viewmodels/arms/arms_stg44.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.08, 0.17), right = Vector3(0.018, -0.085, 0.21), left = Vector3(-0.03, -0.02, -0.08)},
+			tp = {grip = Vector3(0.0, -0.08, 0.17), left = Vector3(-0.03, -0.02, -0.08)},
 		},
 		slots = {
 			magazine = {accepts = ["stg44_792"], magazine = true},
@@ -638,7 +638,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 5.0,
 				arms = "res://assets/viewmodels/arms/arms_thompson.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.1), right = Vector3(0.018, -0.07, 0.12), left = Vector3(-0.03, -0.04, -0.05)},
+			tp = {grip = Vector3(0.0, -0.06, 0.1), left = Vector3(-0.03, -0.04, -0.05)},
 		},
 		slots = {
 			magazine = {accepts = ["thompson_45"], magazine = true},
@@ -661,7 +661,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.006, 0.04), kick_rot = 6.0,
 				arms = "res://assets/viewmodels/arms/arms_ump45.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.052, 0.141), right = Vector3(0.018, -0.062, 0.176), left = Vector3(-0.03, -0.03, -0.076)},
+			tp = {grip = Vector3(0.0, -0.052, 0.141), left = Vector3(-0.03, -0.03, -0.076)},
 		},
 		slots = {
 			stock = {accepts = ["stock_ump"], default = "stock_ump"},
@@ -692,7 +692,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 4.0,
 				arms = "res://assets/viewmodels/arms/arms_mp40.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.14), right = Vector3(0.018, -0.07, 0.17), left = Vector3(-0.03, -0.05, -0.05)},
+			tp = {grip = Vector3(0.0, -0.06, 0.14), left = Vector3(-0.03, -0.05, -0.05)},
 		},
 		slots = {
 			stock = {accepts = ["stock_mp40"], default = "stock_mp40"},
@@ -719,7 +719,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 4.5,
 				arms = "res://assets/viewmodels/arms/arms_ppsh.glb",
 			},
-			tp = {pos = Vector3(0.08, -0.12, -0.36), grip = Vector3(0.0, -0.06, 0.24), right = Vector3(0.018, -0.07, 0.26), left = Vector3(-0.03, -0.03, -0.05)},
+			tp = {grip = Vector3(0.0, -0.06, 0.24), left = Vector3(-0.03, -0.03, -0.05)},
 		},
 		slots = {
 			magazine = {accepts = ["ppsh_762t"], magazine = true},
@@ -1029,7 +1029,7 @@ const RIG_DEFAULTS := {
 		reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.01, 0.05), kick_rot = 14.0,
 		arms = "res://assets/viewmodels/arms/arms.glb",
 	},
-	tp = {pos = Vector3(0.1, -0.3, -0.45), grip = Vector3(0.0, -0.064, 0.057), right = Vector3(0.006, -0.085, 0.125), left = Vector3(-0.035, -0.1, 0.105)},
+	tp = {grip = Vector3(0.0, -0.064, 0.057), left = Vector3(-0.035, -0.1, 0.105)},
 }
 
 

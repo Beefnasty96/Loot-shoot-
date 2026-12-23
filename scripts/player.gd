@@ -752,6 +752,7 @@ func switch_weapon(to := "") -> void:
 
 func _set_weapon(to: String) -> void:
 	active_weapon = to
+	character.take_gun(null)       # (whatever it is, it's put away first)
 	for fa in firearms:
 		fa.set_drawn(fa.serves == to)
 	if knife.active != (to == "knife"):
@@ -768,11 +769,9 @@ func _set_weapon(to: String) -> void:
 		character.grip_right = _clacker_grip if to == "detonator" else _grenade_grip
 	elif to == "none":
 		character.pose_mode = CharacterModel.PoseMode.IDLE
-	elif (to == "pistol" or to == "rifle") and fa and fa.tp_grips.size() == 3:
+	elif (to == "pistol" or to == "rifle") and fa and fa.tp_hold:
 		character.pose_mode = CharacterModel.PoseMode.RIFLE if to == "rifle" else CharacterModel.PoseMode.PISTOL
-		character.grip_point = fa.tp_grips[0]
-		character.grip_right = fa.tp_grips[1]
-		character.grip_left = fa.tp_grips[2]
+		character.take_gun(fa.tp_hold)
 	elif to != "knife":
 		character.pose_mode = CharacterModel.PoseMode.IDLE
 	else:
@@ -997,6 +996,15 @@ func _process(delta: float) -> void:
 		character.move_speed = 0.0
 
 	var gun_drawn := active_weapon == "pistol" or active_weapon == "rifle"
+	# Their body holds the gun the way they do: up to aim or fire, a little off the shoulder
+	# otherwise, and down at their side in the gear menu.
+	if gun_drawn and firearm:
+		var firing := firearm._clock - firearm._last_shot < 1.0
+		character.readiness = 0.0 if preview else (1.0 if aiming or firing else (0.5 if sprinting else 0.85))
+		var rp := firearm.body_reload()
+		character.reload_at(rp[0], rp[1])
+	else:
+		character.readiness = 0.0 if preview else 1.0
 	var target_fov := ads_fov() if aiming and gun_drawn and firearm else Settings.fov
 	fp_camera.fov = lerpf(fp_camera.fov, target_fov, minf(1.0, delta * 12.0))
 	tp_camera.fov = Settings.fov
