@@ -499,6 +499,8 @@ if __name__ == "__main__":
         rig, arms = build_rifle_arms(("stg44", "stg44_dims.json"))
     elif variant == "garand":         # the M1 Garand, left hand under the rear handguard (garand_build.py writes the hold)
         rig, arms = build_rifle_arms(("garand", "garand_dims.json"))
+    elif variant == "k98":            # the Kar98k, right hand round its semi-pistol grip, left under the forend (k98_build.py writes the hold)
+        rig, arms = build_rifle_arms(("k98", "k98_dims.json"))
     elif variant == "fal":            # the FN FAL, left hand round the handguard (fal_build.py writes the hold)
         rig, arms = build_rifle_arms(("fal", "fal_dims.json"))
     elif variant == "m14":            # the M14, left hand round the tall handguard (m14_build.py writes the hold)
@@ -548,7 +550,7 @@ if __name__ == "__main__":
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
             "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "m1911": "arms_m1911", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
-            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
+            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "k98": "arms_k98", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

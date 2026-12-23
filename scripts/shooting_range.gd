@@ -530,6 +530,9 @@ func _build_supply() -> void:
 	crate.add(InvItem.magazine(null, 0, "mag_stg44"))
 	for a in AmmoDB.all_for("7.92x33 Kurz"):
 		crate.add(InvItem.rounds(a.id, 40))
+	# 7.92x57 Mauser for the Kar98k: loose rounds of each load (five of a load are a clip).
+	for a in AmmoDB.all_for("7.92x57 Mauser"):
+		crate.add(InvItem.rounds(a.id, 40))
 	# 7.62x25 Tokarev for the PPSh: a full drum of ball, two loaded boxes (ball and steel
 	# core), an empty box, and loose rounds of each load.
 	crate.add(InvItem.magazine(AmmoDB.get_ammo("762t_2_fmj86"), 71, "mag_ppsh_71"))
@@ -615,6 +618,8 @@ func _build_supply() -> void:
 	bench.add(InvItem.ak(AmmoDB.get_ammo("762_1_ps"), 30, false))
 	# A UMP45 with ball in it, stock out (chamber empty: charge it).
 	bench.add(InvItem.ump(AmmoDB.get_ammo("45_1_fmj230"), 25, false))
+	# A Kar98k with five of s.S. ball in the box, chamber empty (work the bolt).
+	bench.add(InvItem.k98k(AmmoDB.get_ammo("792_1_ss"), 5, false))
 	# A Marlin 1894, nine .357 in the tube, chamber empty (work the lever).
 	bench.add(InvItem.marlin(AmmoDB.get_ammo("357_2_jsp158"), 9, false))
 	# A Steyr AUG A1, loaded and chambered.

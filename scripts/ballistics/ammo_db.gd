@@ -237,6 +237,7 @@ static func _ensure() -> void:
 	_add_3006()
 	_add_762x39()
 	_add_792k()
+	_add_792x57()
 	_add_762x25()
 	_add_357()
 
@@ -405,6 +406,37 @@ static func _add_792k() -> void:
 		expanded_in = 0.55, expand_min_fps = 1700.0, gel_expanded_in = 16.0, gel_unexpanded_in = 22.0,
 		hard_barrier_factor = 1.3, ricochet_factor = 0.8,
 		notes = "Hunting load: mushrooms to about .55 in and stays in the target. Poor through steel."})
+
+
+static func _add_792x57() -> void:
+	var T := AmmoType.Construction
+	# 7.92x57mm Mauser (8mm Mauser), the Kar98k's and the MG 42's round. Velocities from
+	# the Kar98k's 600 mm (23.6 in) barrel, ~25 fps per inch either way.
+	# 1. s.S. Patrone: the 198gr (12.8 g) heavy boat-tail ball, 2,480 fps (755 m/s), G1 ~.57.
+	#    Made for the machine guns' long range; long and heavy, it stays nose-first a while.
+	_add({id = "792_1_ss", display_name = "s.S. 198gr ball", short_name = "sS", caliber = "7.92x57 Mauser",
+		construction = T.FMJ, mass_grains = 198.0, muzzle_fps = 2480.0, reference_barrel_in = 23.6, fps_per_inch = 25.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0, split_min_fps = 2400.0,
+		bc_g1 = 0.57, diameter_in = 0.323, gel_unexpanded_in = 28.0, gel_nose_in = 130.0, hard_ref_in = 50.0,
+		yaw_neck_in = 8.0, frag_min_fps = 2700.0, gel_frag_in = 12.0, frag_wound_ratio = 2.0, tumble_wound_ratio = 1.8,
+		frag_retained = 0.75, hard_barrier_factor = 0.9, ricochet_factor = 1.0,
+		notes = "The Wehrmacht's ball from 1934: a heavy boat-tail made for the machine guns, flat and steady a long way out. Goes deep and through a lot of cover. About 2.5 MOA."})
+	# 2. S.m.K. (Spitzgeschoss mit Kern): 178gr (11.55 g) with a hardened steel core,
+	#    2,575 fps (785 m/s). Holed about 12 mm of armour plate at 100 m.
+	_add({id = "792_2_smk", display_name = "S.m.K. 178gr steel core", short_name = "SmK", caliber = "7.92x57 Mauser",
+		construction = T.PENETRATOR, mass_grains = 178.0, muzzle_fps = 2575.0, reference_barrel_in = 23.6, fps_per_inch = 25.0,
+		dispersion_moa = 2.8, vel_sd_fps = 25.0, split_min_fps = 0.0,
+		bc_g1 = 0.48, diameter_in = 0.323, gel_unexpanded_in = 30.0, gel_nose_in = 125.0, hard_ref_in = 72.0,
+		yaw_neck_in = 7.5, frag_min_fps = 0.0, tumble_wound_ratio = 1.7,
+		hard_barrier_factor = 0.45, ricochet_factor = 0.85,
+		notes = "Steel-core armour piercing (black primer ring): punches through steel plate, cars and brick."})
+	# 3. 196gr soft point (Sellier & Bellot, PPU): ~2,500 fps / 23.6 in, G1 ~.34, opens to ~.65 in.
+	_add({id = "792_3_sp196", display_name = "196gr soft point", short_name = "SP 196", caliber = "7.92x57 Mauser",
+		construction = T.JHP, mass_grains = 196.0, muzzle_fps = 2500.0, reference_barrel_in = 23.6, fps_per_inch = 25.0,
+		dispersion_moa = 1.8, vel_sd_fps = 20.0, bc_g1 = 0.34, diameter_in = 0.323,
+		expanded_in = 0.65, expand_min_fps = 1700.0, gel_expanded_in = 21.0, gel_unexpanded_in = 30.0,
+		hard_barrier_factor = 1.2, ricochet_factor = 0.8,
+		notes = "Hunting load: a heavy soft point that opens wide and still goes deep. Poor through steel."})
 
 
 static func _add_762x25() -> void:

@@ -188,6 +188,14 @@ static func _ensure() -> void:
 	box.caliber = ".308 Win"
 	box.mag_family = "box_r700"
 	box.mag_tube = true
+	# Kar98k: the staggered box inside the stock, 5 rounds, filled off a stripper clip
+	# through the open bolt (or a round at a time).
+	var kbox := _add("box_k98", "Internal magazine (5 rounds)", "Box", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
+		"Inside the stock. With the bolt open and the box empty, five of one load go in at once off a stripper clip; otherwise a round at a time. The last one in comes out first.")
+	kbox.mag_capacity = 5
+	kbox.caliber = "7.92x57 Mauser"
+	kbox.mag_family = "box_k98"
+	kbox.mag_tube = true
 	# Colt Python: the cylinder (part of the gun), six chambers, .357 Magnum (.38 Special
 	# fits). Fired cases stay in it until you swing it out.
 	var cylr := _add("cyl_python", "Cylinder (6 rounds)", "Cyl", C.MAGAZINE, Vector2i(1, 1), 0.0, 1, 0,
@@ -271,14 +279,14 @@ static func _ensure() -> void:
 		d.part_id = pid
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
-	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") + AmmoDB.all_for("7.92x33 Kurz") \
+	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") + AmmoDB.all_for("7.92x33 Kurz") + AmmoDB.all_for("7.92x57 Mauser") \
 			+ AmmoDB.all_for("7.62x25 Tokarev") + AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
 		r.ammo_id = a.id
 		r.caliber = a.caliber
-		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_", "7.92x33 Kurz": "ammo_792k_", "7.62x25 Tokarev": "ammo_762t_"}.get(a.caliber, "ammo_")
+		var prefix: String = {"9x19mm": "ammo_9_", ".308 Win": "ammo_308_", ".30-06": "ammo_3006_", "7.62x39": "ammo_762_", "7.92x33 Kurz": "ammo_792k_", "7.92x57 Mauser": "ammo_792_", "7.62x25 Tokarev": "ammo_762t_"}.get(a.caliber, "ammo_")
 		r.icon_path = ICONS % (prefix + a.short_name.to_lower().replace("+", "p").replace(" ", "_").replace("#", ""))
 	# Loot.
 	_add("ifak", "Trauma kit (IFAK)", "IFAK", C.MEDICAL, Vector2i(1, 1), 0.4, 1, 120, "Tourniquet, gauze, chest seal.")
