@@ -76,6 +76,8 @@ var _clacker_grip: Node3D
 var keyhole: Keyhole                  ## Peeking through a door's keyhole (crouched, L2 at the door).
 var grenade: GrenadeHand              ## An M67 in your hand (Y, when you carry one).
 var _grenade_grip: Node3D
+var dynamite: DynamiteHand            ## A stick of dynamite in your hand (Y, when you carry one).
+var _dynamite_grip: Node3D
 var vitals: Vitals
 var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
 var stamina := Stamina.new()
@@ -90,7 +92,7 @@ var model: CharacterModel:     ## Same as `character` (Melee and others look for
 var med_notice := ""
 var med_notice_time := 0.0
 signal player_died(cause: String)
-var active_weapon := "pistol"   ## "rifle", "pistol", "knife", "grenade", "detonator" or "none"; Y switches, hold Y = fire selector.
+var active_weapon := "pistol"   ## "rifle", "pistol", "knife", "grenade", "dynamite", "detonator" or "none"; Y switches, hold Y = fire selector.
 var _knife_grip: Node3D
 var _y_hold := -1.0
 var _recoil_recover := 0.0  ## Degrees of muzzle climb still to settle.
@@ -207,6 +209,10 @@ func _build() -> void:
 	grenade.player = self
 	add_child(grenade)
 	_grenade_grip = grenade.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
+	dynamite = DynamiteHand.new()
+	dynamite.player = self
+	add_child(dynamite)
+	_dynamite_grip = dynamite.build(fp_camera, head, Viewmodel.LAYER, PLAYER_MODEL_LAYER)
 	sidearm_fa.bind(character.equipment.get_weapon("sidearm"))
 	primary_fa.bind(character.equipment.get_weapon("primary"))
 	character.equipment.weapon_changed.connect(_on_weapon_changed)
@@ -488,10 +494,11 @@ func take_charge_back(c: BreachCharge) -> bool:
 	return true
 
 
-## Out of grenades: back to what you had out.
+## Out of grenades (or dynamite): back to what you had out.
 func put_away_grenade() -> void:
 	var avail := available_weapons()
-	var to: String = grenade.after if grenade.after in avail else (avail[0] if not avail.is_empty() else "none")
+	var hand: GrenadeHand = dynamite if active_weapon == "dynamite" else grenade
+	var to: String = hand.after if hand.after in avail else (avail[0] if not avail.is_empty() else "none")
 	_set_weapon(to)
 
 
@@ -706,6 +713,8 @@ func _on_died(cause: String) -> void:
 	detonator.set_active(false)
 	grenade.drop_live()                 # pin out when you went down: it drops, live
 	grenade.set_active(false)
+	dynamite.drop_live()                # a lit stick drops, still burning
+	dynamite.set_active(false)
 	character.start_ragdoll(Vector3.ZERO, Vector3.ZERO, "")
 	view = View.THIRD
 	pitch = -55.0
@@ -727,6 +736,8 @@ func available_weapons() -> Array[String]:
 		out.append("knife")
 	if grenade and grenade.count() > 0:
 		out.append("grenade")
+	if dynamite and dynamite.count() > 0:
+		out.append("dynamite")
 	if detonator and detonator.has_charges():
 		out.append("detonator")
 	return out
@@ -745,12 +756,13 @@ func switch_weapon(to := "") -> void:
 	# Quick Draw: the sidearm comes out even in the middle of the long gun's reload.
 	if to == "pistol" and active_weapon == "rifle" and firearm and firearm.reloading and perks.has("quick_draw"):
 		firearm.stop_reload()
-	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()) or (grenade and grenade.busy()):
+	if to == active_weapon or (firearm and firearm.reloading) or (knife and knife.busy() and knife.phase != Knife.Phase.DRAW) or (detonator and detonator.busy()) or (grenade and grenade.busy()) or (dynamite and dynamite.busy()):
 		return
 	_set_weapon(to)
 
 
 func _set_weapon(to: String) -> void:
+	var prev := active_weapon
 	active_weapon = to
 	for fa in firearms:
 		fa.set_drawn(fa.serves == to)
@@ -759,13 +771,17 @@ func _set_weapon(to: String) -> void:
 	if detonator and detonator.active != (to == "detonator"):
 		detonator.set_active(to == "detonator")
 	if grenade and grenade.active != (to == "grenade"):
-		if to == "grenade" and active_weapon != "grenade":
-			grenade.after = active_weapon
+		if to == "grenade" and prev != "grenade":
+			grenade.after = prev
 		grenade.set_active(to == "grenade")
+	if dynamite and dynamite.active != (to == "dynamite"):
+		if to == "dynamite" and prev != "dynamite":
+			dynamite.after = prev
+		dynamite.set_active(to == "dynamite")
 	var fa := firearm
-	if to == "detonator" or to == "grenade":
+	if to == "detonator" or to == "grenade" or to == "dynamite":
 		character.pose_mode = CharacterModel.PoseMode.KNIFE      # one hand out in front, as with the knife
-		character.grip_right = _clacker_grip if to == "detonator" else _grenade_grip
+		character.grip_right = _clacker_grip if to == "detonator" else (_dynamite_grip if to == "dynamite" else _grenade_grip)
 	elif to == "none":
 		character.pose_mode = CharacterModel.PoseMode.IDLE
 	elif (to == "pistol" or to == "rifle") and fa and fa.tp_grips.size() == 3:

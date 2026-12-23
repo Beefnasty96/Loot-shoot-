@@ -800,6 +800,7 @@ godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A is only wh
 godot --headless --fixed-fps 60 -s tools/tests/door_break_test.gd  # doors give way to a lot of gunfire (hollow ~30 rounds of 9 mm, solid ~45 of 5.56), steel only to a charge on it; blast curve
 godot --headless --fixed-fps 60 -s tools/tests/c4_test.gd          # C4: hold A to place / take back, the clacker fires it, the hostile behind the door is down, a 5 s timer charge, settings save
 godot --headless --fixed-fps 60 -s tools/tests/keyhole_test.gd     # crouched at a closed door, L2 peeks through the keyhole (far-side view, limited look, no moving/shooting); let go / stand / door opens ends it
+godot --headless --fixed-fps 60 -s tools/tests/dynamite_test.gd    # dynamite: strike, lit, burns down in your hand (HUD countdown), thrown end over end, goes off: a hostile 0.7 m off down, no fragment storm; held too long kills you; cowboys throw it
 godot --headless --fixed-fps 60 -s tools/tests/grenade_test.gd     # M67: Y, hold R2 pin out, let go throws; 4-5 s fuse; fragments hit a hostile 3 m off; ~25 m aimed 30° up; dropped live if you go down
 godot --headless --fixed-fps 60 -s tools/tests/hitbox_fit_test.gd   # rounds through the neck and the outer edge of the arms hit; one 3 in clear of the arm misses
 godot --headless --fixed-fps 60 -s tools/tests/enemy_grenade_test.gd # enemies run from a live grenade (out of sight or well clear), lob one where they last saw you, and not again soon (cooldowns)
@@ -1127,6 +1128,16 @@ Starting a level from the menu, restarting from the pause menu or going back to 
     - Another 40 fly at random, for walls and glass.
   - **Going down with the pin out** drops it at your feet, live. The last one thrown puts your hand away.
   - **Where to get it:** the range crate (6), sometimes the pawn shop (1-3), about half of enemy leaders, and now and then mission loot.
+- **Dynamite** (item `dynamite`, 1x2; `scripts/weapons/dynamite_hand.gd`, `thrown_dynamite.gd`, `dynamite_fuse.gd`, model `tools/blender/dynamite_build.py`):
+  - **The stick:** 8 in of waxed red paper, 1 1/4 in across, "DYNAMITE" down it, a short safety fuse curling out of the top.
+  - **Lighting it:** Y brings it up. Hold R2 to strike a match and light the fuse (0.8 s).
+  - **The fuse:** from the moment it catches it burns, in your hand or not: 5.4 to 6.6 s (no two fuses are quite the same). You see it burn down, sparks spitting at the burn point, and hear it sizzle; the HUD counts the seconds.
+  - **Throwing:** let go of R2 to throw it, overhand or underhand (hold L2), as with the M67; it tumbles end over end. Hold it too long and it goes off in your hand.
+  - **The blast:** about 0.25 kg of TNT (0.19 kg C4 equivalent), no fragments: deadly within a couple of feet, hurts and stuns to a few yards, deafens further, breaks doors.
+  - **Going down** with it lit drops it at your feet, still burning; while you're still striking the match nothing is lit.
+  - **Where to get it:** the range crate (6), the pawn shop sometimes (2-4), mission loot now and then (more often in a cowboys' hideout).
+  - **Building it:** `python3 tools/blender/dynamite_build.py assets/weapons/dynamite` (the label texture is drawn with PIL), icon `python3 tools/blender/render_icons.py . dynamite`, sounds (match_strike, fuse_sizzle, dynamite_blast) appended to `tools/audio/synth_sfx.py`.
+  - **Cowboys** carry dynamite instead of grenades, a little more often than others carry grenades, and throw it the same way (lit as the arm goes back). Everyone runs from a lit stick like a grenade, and Return to Sender throws it back.
 - **Enemies and grenades** (`scripts/ai/enemy.gd`, "grenades"):
   - **Running:** a hostile who sees a live grenade within 9 m (or hears one clunk within 5) freezes a beat (by rank), then runs. He goes 7+ m clear in the open, or 3+ m behind a wall (preferred). He doesn't shoot while he runs.
   - **Who carries one:** 5% of thugs, 15% of regulars, 35% of veterans and half of leaders.

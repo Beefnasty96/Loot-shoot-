@@ -434,3 +434,27 @@ save("perk_buy.wav", chime, 0.45)
 ping = mix(ring(2480, 0.6, 0.16, 0.7), ring(3950, 0.45, 0.10, 0.45), ring(6100, 0.3, 0.05, 0.25), burst(0.01, 3000, 0.0001, 0.003))
 save("garand_ping.wav", pad(ping, 0.65), 0.6)
 save("garand_clip_in.wav", pad(mix(burst(0.03, 900, 0.0003, 0.015) * 1.2, ring(1400, 0.08, 0.025, 0.4), ring(620, 0.1, 0.03, 0.4)), 0.2), 0.7)
+
+# --- Dynamite: a match struck (a rasp, then the flare's hiss), the fuse sizzling (a
+#     spitting crackle: loops), and the blast - one hard crack and a deep, round thump,
+#     no fragments whining off (paper, not steel).
+rasp = highpass(noise(0.18), 1800) * env(int(SR * 0.18), 0.02, 0.09) * 0.9
+flare = lowpass(highpass(noise(0.6), 900), 5000) * env(int(SR * 0.6), 0.03, 0.35) * 0.45
+save("match_strike.wav", pad(mix(rasp, np.roll(pad(flare, 0.8), int(SR * 0.12))[:int(SR * 0.8)]), 0.8), 0.6)
+n = noise(1.0)
+hiss = lowpass(highpass(n, 2500), 7000) * 0.35
+spits = np.zeros(len(n))
+for k in range(60):
+    at = int(SR * rng.uniform(0.0, 0.98))
+    s = burst(0.012, 3000, 0.0001, 0.004) * rng.uniform(0.3, 0.9)
+    spits[at:at + len(s)] += s[:max(0, len(n) - at)]
+fade = np.ones(len(n))
+fade[:200] = np.linspace(0, 1, 200)
+fade[-200:] = np.linspace(1, 0, 200)
+save("fuse_sizzle.wav", (hiss + spits) * fade, 0.5)
+n = noise(2.8)
+crack = highpass(n, 1800) * env(len(n), 0.0001, 0.01) * 3.5
+blast = lowpass(n, 700) * env(len(n), 0.0002, 0.08) * 5.0
+thump = lowpass(n, 90) * env(len(n), 0.002, 0.32) * 8.0
+rumble = lowpass(noise(2.8), 260) * env(len(n), 0.05, 0.9) * 2.0
+save("dynamite_blast.wav", crack + blast + thump + rumble, 0.99)

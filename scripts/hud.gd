@@ -623,6 +623,19 @@ func _process(_delta: float) -> void:
 		_mag_check.text = "PIN OUT" if player.grenade.phase == GrenadeHand.Phase.READY else ""
 		if _mag_check.text != "" and player.perks.has("cook_off"):
 			_mag_check.text = "PIN OUT   %.1f s gone (they go at 4 to 5)" % player.grenade.burnt
+	elif player.active_weapon == "dynamite":
+		var n: int = player.dynamite.count()
+		_ammo_big.text = "DYNAMITE x%d" % n
+		var left: float = player.dynamite.fuse_left()
+		if left >= 0.0:
+			_ammo_info.text = "FUSE LIT - let go of R2 to throw\n(hold L2: underhand)"
+			_mag_check.text = "%.1f s" % maxf(0.0, left)
+		elif player.dynamite.phase == GrenadeHand.Phase.PIN:
+			_ammo_info.text = "Lighting the fuse..."
+			_mag_check.text = ""
+		else:
+			_ammo_info.text = "Hold R2: light the fuse\nLet go: throw (hold L2: underhand)"
+			_mag_check.text = ""
 	elif player.active_weapon == "detonator":
 		_ammo_big.text = "CLACKER"
 		var n: int = player.detonator.charges().size()

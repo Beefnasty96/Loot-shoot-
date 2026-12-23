@@ -210,7 +210,7 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	var grng := RandomNumberGenerator.new()
 	grng.seed = hash(str(rng.state) + "frag")
 	if grng.randf() < float(FRAG_CHANCE.get(rank, 0.0)) * float(Faction.info(faction).frags):
-		model.equipment.store(InvItem.create("m67"))
+		model.equipment.store(InvItem.create(Faction.throwable(faction)))
 	if patrol.size() > 0:
 		state = State.PATROL
 
@@ -243,7 +243,7 @@ func promote(r: String, rng: RandomNumberGenerator) -> void:
 					break
 		if crng.randf() < 0.5 * float(Faction.info(faction).frags):
 			for i in crng.randi_range(1, 2):
-				if not model.equipment.store(InvItem.create("m67")):
+				if not model.equipment.store(InvItem.create(Faction.throwable(faction))):
 					break
 
 
@@ -1278,7 +1278,7 @@ func _maybe_throw() -> void:
 func _find_grenade() -> Dictionary:
 	for g: InvGrid in model.equipment.grids(true):
 		for e: Dictionary in g.entries:
-			if (e.item as InvItem).def.id == "m67":
+			if (e.item as InvItem).def.id in ["m67", "dynamite"]:
 				return {item = e.item, grid = g}
 	return {}
 
@@ -1337,9 +1337,15 @@ func _throw_step(delta: float) -> void:
 	if was < 0.55 and _throwing >= 0.55:
 		var found := _find_grenade()
 		if not found.is_empty():
+			var dyn := (found.item as InvItem).def.id == "dynamite"
 			GrenadeHand.take_one(found)
 			var root := get_tree().current_scene if get_tree().current_scene else get_parent()
-			ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
+			if dyn:
+				# Lit as the arm went back: most of a 6 s fuse left as it flies.
+				var total := _rng.randf_range(DynamiteHand.FUSE_MIN, DynamiteHand.FUSE_MAX)
+				ThrownDynamite.toss(root, _hand_pos(), _throw_vel, self, total - 0.9, total)
+			else:
+				ThrownGrenade.throw_from(root, _hand_pos(), _throw_vel, self)
 			throws += 1
 			_play_swish()
 	if _throwing >= THROW_WINDUP:
