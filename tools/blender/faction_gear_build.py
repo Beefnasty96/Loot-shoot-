@@ -1,4 +1,5 @@
 """Builds the factions' clothing and gear (gangsters, cowboys, ninjas) to fit the base body.
+(Football players, pirates and the cartel: faction_gear_more.py, on the tools in here.)
 
 Usage:  python3 faction_gear_build.py <body.blend> <gear_dir> [id ...]
 Writes <gear_dir>/<id>/<id>.glb and <id>_detail.png, like gear_build.py (whose export and
@@ -1731,16 +1732,17 @@ ITEMS = {
 }
 
 
-def main():
+def run(items, seed0=0):
+    """Build the items asked for on the command line (or all of them)."""
     bpy.ops.wm.open_mainfile(filepath=BODY)
     rig = bpy.data.objects["HumanRig"]
     only = sys.argv[3:]
     total = 0
-    for i, (item_id, (builder, skinned)) in enumerate(ITEMS.items()):
+    for i, (item_id, (builder, skinned)) in enumerate(items.items()):
         if only and item_id not in only:
             continue
         _painters.clear()
-        _seed[0] = 1000 * (i + 1)
+        _seed[0] = seed0 + 1000 * (i + 1)
         ob = builder()
         if skinned:
             for m in list(ob.modifiers):
@@ -1760,4 +1762,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run(ITEMS)

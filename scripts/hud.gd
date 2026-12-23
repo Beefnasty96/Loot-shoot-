@@ -665,7 +665,7 @@ func _process(_delta: float) -> void:
 		if f.gun:
 			var modes: Array = WeaponDB.weapon(f.gun.def.weapon_id).get("modes", ["semi"])
 			var sel := ("   [%s]" % f.mode.to_upper()) if modes.size() > 1 else ""
-			lines.push_front(f.gun.def.display_name + sel + ("   [LIGHT ON]" if f.light_on else ""))
+			lines.push_front(f.gun.full_name() + sel + ("   [LIGHT ON]" if f.light_on else ""))
 		if f.reloading:
 			lines.push_front("LOADING" if (f.pump_gun or f.revolver) else "RELOADING")
 		elif f.slide_locked:

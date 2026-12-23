@@ -531,6 +531,7 @@ func add_enemy(at: Vector3, look_at_point: Vector3, weapon: String, role: String
 	var d := look_at_point - at
 	e.rotation.y = atan2(-d.x, -d.z)
 	e.patrol = patrol
+	e.outfit_team = posmod(layout_seed, Faction.TEAMS)          # (everyone in the building plays for the same side)
 	add_child(e)
 	e.post = at
 	e.post_facing = e.rotation.y
