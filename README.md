@@ -443,6 +443,7 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 | M14 (7.62x51 NATO) | Primary slot. Semi / full auto (700 rpm), 20+1, aperture + post, walnut stock, no rail | `assets/weapons/m14/m14.glb` |
 | FN FAL (7.62x51 NATO) | Primary slot. Semi / full auto (650 rpm), its own 20-round magazines, aperture between ears + post between ears, polymer stock and handguard, no rail | `assets/weapons/fal/fal.glb` |
 | Steyr AUG A1 (5.56 NATO) | Primary slot. Bullpup, semi / full auto (680 rpm), built-in 1.5x scope (ring reticle), own 30/42-round magazines, folding front grip | `assets/weapons/aug/aug.glb` |
+| Winchester 1897 Trench / Riot (12 gauge) | Primary slot. Pump, 5 in the tube, exposed hammer, slam fire (hold the trigger), bead; the trench gun has the ventilated heat shield and bayonet adapter | `assets/weapons/m1897/m1897_trench.glb`, `m1897_riot.glb` |
 | Marlin 1894 Classic (.357 Magnum) | Primary slot. Lever action, 9 in the tube (.38 Special fits), semi-buckhorn + hooded brass bead, walnut | `assets/weapons/marlin/marlin.glb` |
 | AKM (7.62x39) | Primary slot. Semi / full auto (600 rpm), 30+1, tangent rear sight + hooded post, slant brake, wood furniture | `assets/weapons/akm/akm.glb` |
 | HK MP5A4 (9x19mm) | Primary slot. Semi / 3-round burst / full auto (800 rpm), 30+1, drum rear sight + hooded post | `assets/weapons/mp5/mp5.glb` |
@@ -486,6 +487,14 @@ Data: `scripts/ballistics/ammo_db.gd`. Materials: `scripts/ballistics/materials.
 - **At the range:** a UMP45 with ball on the gun bench (stock out, chamber empty: charge it), the can and the foregrip on it too. The supply crate has two loaded mags and two empties.
 - **Loot:** about 1 long gun in 25 in mission caches is a UMP45 with .45, sometimes with an optic, the foregrip, a light or the can. The pawn shop stocks UMPs and their magazines.
 - **The model:** ~3,800 tris, built by `tools/blender/ump45_build.py`. Traced from your side photo (the gun's left side) at 1.217 mm per pixel (690 mm overall with the stock out, HK's figure; the 200 mm barrel puts the bolt face over the magazine well), and checked by laying its silhouette over the photo. Angular: the chamfered receiver with its slots and ejection port, the front sight's ears and post, the top rail with HK's rear sight (the sloped block, its pivot boss, the aperture tab), the bottom and side rails, the magazine well, the trigger housing and guard, the raked grip, the left charging handle, the selector both sides, the skeleton stock (out, and folded along the right side), the raked 25-round magazine. Measurements go to `ump45_dims.json`, which its arms (`arms_build.py ... ump45`, and `ump45_vfg` with the left hand on the foregrip) are built from. Parts: `ump45_parts_build.py` (the can, the foregrip).
+
+**Winchester Model 1897 (12 gauge pump):** 20 in barrel, 39.25 in overall, 5 + 1. Two versions from one model: the trench gun (8 lb: the ventilated steel heat shield over the barrel, the bayonet adapter with its sling swivel, lug and muzzle ring) and the riot gun (7.5 lb, a plain barrel).
+- **Pumping:** like the Mossberg: after a shot the hull stays in until you let go of the trigger, then you pump (the slide comes back and the bolt runs out of the back of the receiver over the wrist, the hull flies out, the exposed hammer is cocked; forward: the next shell).
+- **Slam fire:** the 1897 has no trigger disconnector. Keep holding the trigger after a shot and you pump with it held: it fires the moment the slide closes, every stroke, about a shot every 0.6 s until the tube's dry. A fresh press of the trigger never slam-fires; it has to be held from the shot before.
+- **Loading:** X loads shells one at a time through the loading port, your chosen load first; the last one in fires first. Tap fire to stop.
+- **Sights:** a brass bead on a short blade at the muzzle, standing just clear of the heat shield; you look along the top of the receiver to it, at 1.5x.
+- **Where:** the trench gun on the range's gun bench (tube full, chamber empty: pump it); about 1 long gun in 50 in loot is an 1897 (a riot gun, sometimes a trench gun, from half of the Mossberg's share); a riot gun on the pawn shop's rack. Gangsters and cowboys carry riot guns.
+- **The model:** `tools/blender/m1897_build.py`, traced from your side photo at 2.385 mm per pixel (39.25 in overall): the receiver with the long ejection port and the bolt way out the back, the hammer (traced down, resting cocked), trigger and guard, the barrel and magazine band, the tube, the grooved walnut slide on its action bar, the straight stock with the swell under the wrist and the butt plate. Measurements in `m1897_dims.json` for its arms (`arms_build.py ... m1897`).
 
 **Marlin 1894 Classic (.357 Magnum lever action):** 18.63 in barrel, 36 in overall, 6.2 lb, 9 + 1.
 - **The lever:** after a shot the fired case stays in the chamber until you let go of the trigger. Then your hand throws the lever down (the bolt runs back, the brass case flies out, the hammer is cocked) and back up (the next round from the tube).
@@ -743,6 +752,9 @@ python3 -I tools/blender/aug_import.py assets/weapons/aug/source/steyr_aug_a1_lo
 python3 tools/blender/arms_build.py assets/viewmodels/arms aug         # arms holding the AUG (grip + front grip)
 python3 tools/blender/render_icons.py . aug                            # AUG, its magazines and its scope
 python3 tools/blender/marlin_build.py assets/weapons/marlin           # Marlin 1894 (+ marlin_dims.json)
+python3 tools/blender/m1897_build.py .                               # Winchester 1897 trench and riot guns (+ m1897_dims.json)
+python3 tools/blender/arms_build.py assets/viewmodels/arms m1897     # arms holding the 1897
+python3 tools/blender/render_icons.py . m1897                        # both 1897 icons
 python3 tools/blender/arms_build.py assets/viewmodels/arms marlin      # arms holding the Marlin (wrist, forend)
 python3 tools/blender/render_icons.py . marlin                         # Marlin icon
 python3 tools/blender/glock30_build.py assets/weapons/glock30          # Glock 30 + its 10- and 13-round magazines (+ glock30_dims.json)
@@ -832,6 +844,7 @@ godot --headless --fixed-fps 60 -s tools/tests/ppsh_test.gd  # PPSh-41: 7.62 Tok
 godot --headless --fixed-fps 60 -s tools/tests/fal_test.gd  # FN FAL: 7.62 NATO from 21 in, 4.25 kg, semi / auto ~650 rpm, its own 20-round magazines, flash hider on / off, aperture + post at 1.5x
 godot --headless --fixed-fps 60 -s tools/tests/m14_test.gd  # M14: 7.62 NATO (.308 loads) from 22 in, 4.1 kg, SEMI/AUTO 700 rpm, 20/10-round magazines, peep/post aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/aug_test.gd  # AUG A1: 5.56, 20 in, 3.6 kg, SEMI/AUTO 680 rpm, 30/42-round mags, built-in 1.5x scope (ring, 70 mm eye relief, bench-only), loot, range, pawn shop, saves
+godot --headless --fixed-fps 60 -s tools/tests/m1897_test.gd   # Winchester 1897: trench and riot, 5 + 1, pump on release (hammer falls, cocks), slam fire held to the end of the tube, loading, bead aim at 1.5x, loot, range, factions, saves
 godot --headless --fixed-fps 60 -s tools/tests/marlin_test.gd  # Marlin 1894: .357 lever action, 9 + 1, lever cycle (bolt, hammer, brass, hand), loading gate, .38 fits, buckhorn/bead aim at 1.5x, loot, range, pawn shop, saves
 godot --headless --fixed-fps 60 -s tools/tests/skills_test.gd  # stats: levels 0-50, +30% at the top, training, saving; stamina meter (sprint, winded, refill); agility speed, strength load, marksmanship spread; Character page
 godot --headless --fixed-fps 60 -s tools/tests/perks_test.gd     # XP curve, perk costs and tiers, saving, what each tier 1 perk changes, the perk screen

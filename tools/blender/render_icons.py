@@ -823,6 +823,20 @@ def m16a2():
     frame_and_render(sc, meshes, (1, 0.0, 0.06), (6, 2), os.path.join(OUT, "m16a2.png"))
 
 
+def m1897():
+    """The Winchester 1897s from the right side (6x2): the trench gun and the riot gun (m1897_build.py)."""
+    for glb, out in [("m1897_trench.glb", "m1897"), ("m1897_riot.glb", "m1897_riot")]:
+        sc = reset()
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", "m1897", glb))
+        meshes = [o for o in sc.objects if o.type == "MESH"]
+        bpy.context.view_layer.update()
+        for o in meshes:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        frame_and_render(sc, meshes, (1, 0.0, 0.05), (6, 2), os.path.join(OUT, out + ".png"))
+
+
 def benelli():
     """The Benelli M4 from the right side (6x2), from benelli.glb (benelli_build.py)."""
     sc = reset()
@@ -954,6 +968,8 @@ if __name__ == "__main__":
         benelli()
     elif len(sys.argv) > 2 and sys.argv[2] == "c4":
         c4()
+    elif len(sys.argv) > 2 and sys.argv[2] == "m1897":
+        m1897()
     elif len(sys.argv) > 2 and sys.argv[2] == "m67":
         m67()
     elif len(sys.argv) > 2 and sys.argv[2] == "mac10":

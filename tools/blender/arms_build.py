@@ -538,6 +538,8 @@ if __name__ == "__main__":
                                                                     "forend_center_z_m": -0.074})
     elif variant == "benelli":          # the Benelli M4: right hand on its pistol grip, left under the forend (benelli_build.py writes the frame)
         rig, arms = build_shotgun_arms("benelli_dims.json", "benelli")
+    elif variant == "m1897":           # the Winchester 1897: round the wrist of its straight stock, under the slide
+        rig, arms = build_shotgun_arms("m1897_dims.json", "m1897")
     elif variant == "marlin":          # the Marlin 1894: round the wrist of its straight stock, under its forend
         rig, arms = build_shotgun_arms("marlin_dims.json", "marlin")
     elif variant == "shotgun_pg":       # the Mossberg with the pistol-grip stock (m500_parts_build.py writes the grip frame)
@@ -548,7 +550,7 @@ if __name__ == "__main__":
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
             "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "m1911": "arms_m1911", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
-            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
+            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "m1897": "arms_m1897", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

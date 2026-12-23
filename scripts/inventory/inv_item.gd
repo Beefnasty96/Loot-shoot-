@@ -238,6 +238,16 @@ static func shotgun(ammo: AmmoType, shells_in_tube := 5, chamber := true) -> Inv
 	return it
 
 
+## A Winchester 1897 (the trench gun, or the riot gun when `trench` is false) with
+## `shells_in_tube` in the tube (up to 5) and (optionally) one chambered.
+static func m1897(ammo: AmmoType, shells_in_tube := 5, chamber := true, trench := true) -> InvItem:
+	var it := create("m1897" if trench else "m1897_riot")
+	for i in mini(shells_in_tube, it.wpn_mag.def.mag_capacity):
+		it.wpn_mag.tube_push(ammo)
+	it.wpn_chamber = ammo if chamber else null
+	return it
+
+
 ## A Benelli M4 with `shells` in the tube (up to 7) and (optionally) one chambered.
 static func benelli(ammo: AmmoType, shells_in_tube := 7, chamber := true) -> InvItem:
 	var it := create("benelli_m4")

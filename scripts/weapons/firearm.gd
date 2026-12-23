@@ -137,6 +137,9 @@ var _next_shot := 0.0
 var _charge := 1.0                   ## 0..1 through a charging-handle pull (1 = done).
 var _shots_in_burst := 0
 var pump_gun := false                ## rig.anim "pump" or "bolt": internal magazine, worked by hand.
+var slam_fire := false               ## rig.slam_fire (the 1897): hold the trigger and it fires each time the slide closes.
+var _slam_armed := false             ## the slide is going forward on a slam-fire stroke
+var _slam_ok := false                ## the trigger's been held since a shot (a fresh press doesn't slam-fire)
 var bolt_gun := false                ## rig.anim == "bolt": the action is a turn-bolt.
 var lever_gun := false               ## rig.anim == "lever": a lever action (tube magazine, brass cases).
 var autocycle := false               ## rig.autocycle: a pump gun whose bolt cycles itself after every shot.
@@ -358,6 +361,7 @@ func bind(item: InvItem) -> void:
 	if not (mode in modes):
 		mode = modes[0]
 	pump_gun = String(rig.anim) in ["pump", "bolt", "lever"]
+	slam_fire = bool(rig.get("slam_fire", false))
 	bolt_gun = String(rig.anim) == "bolt"
 	lever_gun = String(rig.anim) == "lever"
 	autocycle = pump_gun and bool(rig.get("autocycle", false))
@@ -511,9 +515,17 @@ func _process(delta: float) -> void:
 			and now - _last_shot < 0.6 and Input.is_action_pressed("fire") and player.sidearm_fa.has_rounds():
 		player.switch_weapon("pistol")
 		return
-	# Pump guns work the action when you let go of the trigger.
-	if pump_gun and spent and _pump >= 1.0 and not reloading and not Input.is_action_pressed("fire"):
+	# Pump guns work the action when you let go of the trigger. A slam-fire gun (the 1897)
+	# works it with the trigger still held, and fires as the slide closes.
+	var held := Input.is_action_pressed("fire")
+	if pump_gun and spent and _pump >= 1.0 and not reloading and (not held or (slam_fire and _slam_ok and now - _last_shot > 0.12)):
 		pump()
+	if slam_fire and _slam_armed and _pump >= 1.0:
+		_slam_armed = false
+		if held and not reloading and _slam_ok and chambered != null:
+			_try_fire(now, true)
+	if not held:
+		_slam_ok = false
 	if notice_time > 0.0:
 		notice_time -= delta
 	if Input.is_action_just_pressed("ammo_next"):
@@ -610,6 +622,8 @@ func _count_shot(now: float, auto: bool) -> void:
 	_tap = 2 if not auto and _tap == 1 and now - _last_shot <= 0.45 else 1
 	_last_shot = now
 	_mag_shots += 1
+	if slam_fire:
+		_slam_ok = true          # trigger still held from here: the next stroke slam-fires
 
 
 ## Why a quirk won't let you use this gun ("" = it's fine).
@@ -886,6 +900,7 @@ func pump(by_gas := false) -> void:
 		return
 	_pump = 0.0
 	_pump_stage = 0
+	_slam_armed = slam_fire and _slam_ok and Input.is_action_pressed("fire")
 	if player:
 		player.sprinting = false
 	if lever_gun:
@@ -1596,7 +1611,7 @@ func _animate(delta: float) -> void:
 				held = mag_item.shells.size() + mag_item.fired
 			for i in (d.cases as Array).size():
 				(d.cases[i] as Node3D).visible = i < held
-		elif d.hammer and lever_gun:
+		elif d.hammer and (lever_gun or slam_fire):
 			# Down from the shot until the bolt pushes it back as the lever goes down.
 			var fell := spent and _pump >= 1.0
 			d.hammer.rotation = d.hammer_rest + Vector3(deg_to_rad(-38.0) if fell or hammer_down else 0.0, 0, 0)
