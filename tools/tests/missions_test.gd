@@ -96,9 +96,9 @@ func _process(_d: float) -> bool:
 				n_enemies = lv.enemies.size()
 				check(n_enemies > 0 and not lv.cleared(), "%d hostiles inside" % n_enemies)
 				check(lv.extract_point.prompt().contains("clear the area first"), "can't extract yet: '%s'" % lv.extract_point.prompt())
-				lv.player.character.equipment.get_slot("legs").grids[1].place(InvItem.create("painkillers"), Vector2i.ZERO)
+				lv.player.character.equipment.get_slot("legs").grids[2].place(InvItem.create("painkillers"), Vector2i.ZERO)
 				P.store_player(lv.player)
-				check(_equipment(P.load_profile(p.id)).get_slot("legs").grids[1].item_at(Vector2i.ZERO) == null, "nothing is saved mid-mission")
+				check(_equipment(P.load_profile(p.id)).get_slot("legs").grids[2].item_at(Vector2i.ZERO) == null, "nothing is saved mid-mission")
 				# One goes to a headshot; it's worth half again.
 				var P2 = root.get_node("/root/Profiles")
 				for e in lv.enemies:
@@ -132,7 +132,7 @@ func _process(_d: float) -> bool:
 				check(saved.perks.xp == kill_xp + 200 + 100 + loot, "XP: kills %d + cleared 200 + out 100 + loot %d = %d" % [kill_xp, loot, saved.perks.xp])
 				check(saved.perks.level() >= 1 and saved.perks.points_left() == saved.perks.level(), "level %d, and a point for each" % saved.perks.level())
 				check(saved.in_mission.is_empty(), "back home: not out any more")
-				check(_equipment(saved).get_slot("legs").grids[1].item_at(Vector2i.ZERO) != null, "the painkillers you found came home with you")
+				check(_equipment(saved).get_slot("legs").grids[2].item_at(Vector2i.ZERO) != null, "the painkillers you found came home with you")
 				check(saved.offers.size() == 3 and saved.offers.all(func(o): return o.seed != 1234), "a new set of jobs")
 				var note = lv.find_child("Notice", true, false)
 				check(note != null and note.text.contains("Extracted") and note.text.contains("XP:") and note.text.contains("LEVEL"), "home: '%s'" % (note.text.replace("\n", " ") if note else ""))
@@ -166,7 +166,7 @@ func _process(_d: float) -> bool:
 				var saved: Profile = P.load_profile(p.id)
 				var eq := _equipment(saved)
 				check(saved.stats.deaths == 1 and saved.in_mission.is_empty(), "the death is saved the moment it happens")
-				check(eq.get_weapon("primary") == null and eq.get_weapon("melee") == null and eq.worn.has("torso_inner") and eq.get_slot("legs").grids[1].item_at(Vector2i.ZERO) == null,
+				check(eq.get_weapon("primary") == null and eq.get_weapon("melee") == null and eq.worn.has("torso_inner") and eq.get_slot("legs").grids[2].item_at(Vector2i.ZERO) == null,
 					"standard character: weapons and loot gone, plain clothes left")
 				check(eq.get_weapon("sidearm") != null and eq.get_weapon("sidearm").wpn_mag.mag_count == 7, "but the Rainy Day Kit's 1911 is waiting")
 				check(saved.perks.xp == xp0 + kill_xp and saved.perks.has("rainy_day_kit"), "the kill's XP counts (+%d), and perks survive" % kill_xp)

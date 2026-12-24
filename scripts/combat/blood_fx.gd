@@ -193,6 +193,20 @@ func drip(from: Vector3, ml: float) -> void:
 
 
 ## Total ml in puddles (tests/debug).
+## Wipe every splatter, drip, puddle and spray (a scene change). Wounds ride on the
+## bodies and go with them.
+func clear() -> void:
+	for n: Node in _splats + _sprays:
+		if is_instance_valid(n):
+			n.queue_free()
+	for p: Dictionary in _puddles:
+		if is_instance_valid(p.decal):
+			(p.decal as Node).queue_free()
+	_splats.clear()
+	_sprays.clear()
+	_puddles.clear()
+
+
 func puddle_ml() -> float:
 	var t := 0.0
 	for p: Dictionary in _puddles:

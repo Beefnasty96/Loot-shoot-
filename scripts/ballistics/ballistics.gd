@@ -71,6 +71,7 @@ var _trail_instance: MeshInstance3D
 var _tracer_mesh: ImmediateMesh
 var fx: ImpactFX
 var blood: BloodFX
+var _scene_id := 0   ## The scene the blood, holes and bullets belong to (Ballistics outlives scenes).
 
 
 func _ready() -> void:
@@ -137,7 +138,32 @@ static func g1_cd(mach: float) -> float:
 	return G1.back()[1]
 
 
+## A new scene (a level, the menu): nothing of the last one stays. Ballistics is an
+## autoload, so without this its blood, bullet holes and trails carried over.
+func clear_scene() -> void:
+	bullets.clear()
+	_trails.clear()
+	_trail_mesh.clear_surfaces()
+	_tracer_mesh.clear_surfaces()
+	blood.clear()
+	fx.clear()
+
+
+func _check_scene() -> void:
+	var cs := get_tree().current_scene
+	var id := cs.get_instance_id() if cs else 0
+	if id != _scene_id:
+		if _scene_id != 0:
+			clear_scene()
+		_scene_id = id
+
+
+func _process(_d: float) -> void:
+	_check_scene()
+
+
 func _physics_process(delta: float) -> void:
+	_check_scene()
 	for b in bullets:
 		if b.alive:
 			_step(b, delta)
