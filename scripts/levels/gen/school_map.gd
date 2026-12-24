@@ -113,8 +113,8 @@ func build() -> void:
 	player_yaw = 0.0
 	look_target = entry + Vector3(0, 1.5, 0)
 	var extras: Array = []
-	for k in ["gym", "auditorium", "cafeteria", "pool"]:
-		if has[k]:
+	for k in ["gym", "fieldhouse", "auditorium", "cafeteria", "pool"]:
+		if has.get(k, false):
 			extras.append(k)
 	summary = "%d-storey, %d rooms%s" % [floors, room_total, (", " + ", ".join(extras)) if not extras.is_empty() else ""]
 	label3d("SCHOOL  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.9, Z1 + 1.2), 40)
@@ -135,11 +135,16 @@ func _take(n: int, p := 1.0) -> bool:
 
 ## What this school has: sets `has`, returns the rooms that go in the main block's rows.
 func _program(R: int) -> Array:
-	has = {gym = false, auditorium = false, cafeteria = false, pool = false, lockers = false}
+	has = {gym = false, auditorium = false, cafeteria = false, pool = false, lockers = false, fieldhouse = false}
 	var items: Array = [_item("principal", "Principal's office", 4.0, 4.8, "office")]
 	_budget = R - 1
 	if R >= 6 and _take(1, 0.85):
 		has.gym = true
+	# Some bigger schools have a fieldhouse past the gym (decided on its own dice, so the
+	# rest of the school comes out the same as it did before fieldhouses).
+	var frng := RandomNumberGenerator.new()
+	frng.seed = layout_seed * 31 + 7
+	has.fieldhouse = has.gym and R >= 12 and frng.randf() < 0.45
 	if R >= 7 and _take(1):
 		items.append(_item("main_office", "Main office", 6.0, 7.5, "office"))
 	if R >= 8 and _take(2):
@@ -500,8 +505,8 @@ func _count_rooms() -> void:
 	for r: Dictionary in plan:
 		if r.kind not in ["corridor", "stair", "lobby", "passage"]:
 			room_total += 1
-	for k in ["gym", "auditorium", "pool"]:
-		if has[k]:
+	for k in ["gym", "auditorium", "pool", "fieldhouse"]:
+		if has.get(k, false):
 			room_total += 1
 	if has.pool:
 		room_total += 2           # the locker rooms by the pool
@@ -516,6 +521,16 @@ func _specials(hall0: Dictionary) -> void:
 		var g := _room_of("Gym", "gym", 0, X0 - gw, X0, Z0, Z1, 2)
 		g.special = true
 		_connect(g, hall0, "door", 1.8, _door("steel", true), 0.0)
+		if has.get("fieldhouse", false):
+			# The fieldhouse past the gym: three storeys tall, deeper than the block (it
+			# runs back behind it), a running track round an infield of courts.
+			var frng := RandomNumberGenerator.new()
+			frng.seed = layout_seed * 31 + 11
+			var fw := frng.randf_range(36.0, 44.0)
+			var back := frng.randf_range(6.0, 10.0)
+			var fh := _room_of("Fieldhouse", "fieldhouse", 0, g.x0 - fw, g.x0, Z0 - back, Z1, 3)
+			fh.special = true
+			_connect(fh, g, "door", 1.8, _door("steel", true), (Z0 + Z1) / 2.0)
 	if has.auditorium:
 		var aw := _rng.randf_range(18.0, 24.0)
 		var a := _room_of("Auditorium", "auditorium", 0, X1, X1 + aw, Z0, Z1, 2)
@@ -670,7 +685,7 @@ func _exterior_openings() -> void:
 						entry = Vector3(c, 0, r.z1)
 						for s in [-1.0, 1.0]:
 							_add_op(p, c + s * 1.85, 1.2, "window", {sill = 0.3, head = 2.4})
-			"gym", "auditorium":
+			"gym", "auditorium", "fieldhouse":
 				for p: Dictionary in _pieces_of(r, "zmax"):
 					var near_block: float = p.hi - 3.5 if absf(p.hi) < absf(p.lo) else p.lo + 3.5      # by the school's end
 					_add_op(p, near_block, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
@@ -707,6 +722,9 @@ func _exterior_openings() -> void:
 			"gym", "natatorium":
 				if rel == 1:
 					_bank(p, 2.4, 0.9, 2.7, 4.0, 8)
+			"fieldhouse":
+				if rel == 2:
+					_bank(p, 3.0, 0.8, 2.8, 4.6, 10)       # a band of clerestory glass up high
 			"lobby":
 				if rel == 1 and p.side == "zmax":
 					_bank(p, 1.6, 0.3, 3.0, 1.9, 6)          # a wall of glass up the front
@@ -722,7 +740,7 @@ func _paint(r: Dictionary) -> Material:
 			return _m.wall_tile
 		"corridor", "lobby", "passage", "stair":
 			return _m.hall_paint
-		"gym":
+		"gym", "fieldhouse":
 			return _m.gym_paint
 		"principal", "main_office", "counselor":
 			if absi(hash(r.name)) % 2 == 0:
@@ -863,6 +881,8 @@ func _floor_mat(r: Dictionary) -> Material:
 			return _m.deck_floor
 		"gym":
 			return _m.maple
+		"fieldhouse":
+			return _m.sport_floor
 		"stair":
 			return _m.stair_floor
 	return _m.vct
@@ -1595,6 +1615,7 @@ func _materials() -> void:
 	_m.deck_floor = textures.pick_named("floors/tile", ["pool"], tile_b, _rng)
 	_m.pool_wall = textures.pick_named("walls/tile", ["mosaic"], [_m.wall_tile], _rng)
 	_m.maple = textures.pick_named("floors/wood", ["gym"], [textured("maple", img_boards(Color(0.82, 0.64, 0.42), Color(0.7, 0.52, 0.32), 16, true, 64, 0.03), 1.0, 0.3)], _rng)
+	_m.sport_floor = flat("sport_floor", Color(0.3, 0.34, 0.4), 0.8)      # the fieldhouse's poured rubber (no dice drawn)
 	_m.carpet = textures.pick("floors/carpet", [textured("school_carpet", img_noise(Color(0.32, 0.36, 0.45), 0.05, 32, 17), 0.4, 1.0)], _rng)
 	# Lay-in tile only: not the mall's gypsum or metal slats, the bank's plaster or the
 	# theater's starfield, black acoustic tile or coffers (malls borrow those folders).
@@ -1696,6 +1717,7 @@ func _furnish_room(r: Dictionary) -> void:
 		"locker_room": _locker_room(r)
 		"janitor", "storage": _closet(r)
 		"gym": _gym(r)
+		"fieldhouse": _fieldhouse(r)
 		"auditorium": _auditorium(r)
 		"cafeteria": _cafeteria(r)
 		"kitchen": _kitchen(r)
@@ -2257,6 +2279,97 @@ func _gym(r: Dictionary) -> void:
 			var a := (run.x + run.y) / 2.0 - bw / 2.0
 			if not _place(r, "bleachers", bw, 2.4, {at = _against(r, side, a, a + bw, 2.4), rot = ROT[side], tries = 1}).is_empty():
 				break
+
+
+## The fieldhouse: a four-lane running track round the floor (rounded at the
+## corners), basketball courts across the infield with portable hoops, bleachers
+## along the front wall, hurdles, high-jump mats, a batting cage, the scoreboard.
+func _fieldhouse(r: Dictionary) -> void:
+	var inner := _inner(r)
+	var y: float = r.floor * SH + 0.026      # over the floor finish (its top is at 0.02)
+	var track_m := flat("track_red", Color(0.62, 0.24, 0.16), 0.85)
+	var line := flat("court_line", Color(0.85, 0.85, 0.82), 0.4)
+	var lane := 1.07                       # 42 in lanes
+	var lanes := 4
+	var band := lane * lanes
+	# The track's outer edge 1 m off the walls, 3.4 m clear along the front for the bleachers.
+	var outer := Rect2(inner.position.x + 1.0, inner.position.y + 1.0, inner.size.x - 2.0, inner.size.y - 2.0 - 3.4)
+	var rc := band + 1.2                   # corner radius (outer edge)
+	var straights: Array = [
+		Rect2(outer.position.x + rc, outer.position.y, outer.size.x - 2.0 * rc, band),
+		Rect2(outer.position.x + rc, outer.end.y - band, outer.size.x - 2.0 * rc, band),
+		Rect2(outer.position.x, outer.position.y + rc, band, outer.size.y - 2.0 * rc),
+		Rect2(outer.end.x - band, outer.position.y + rc, band, outer.size.y - 2.0 * rc)]
+	for s: Rect2 in straights:
+		box(Vector3(s.size.x, 0.004, s.size.y), Vector3(s.get_center().x, y - floor_y, s.get_center().y), track_m, "concrete", 0.0, false)
+	var corners := [[Vector2(outer.position.x + rc, outer.position.y + rc), PI], [Vector2(outer.end.x - rc, outer.position.y + rc), PI / 2.0],
+		[Vector2(outer.end.x - rc, outer.end.y - rc), 0.0], [Vector2(outer.position.x + rc, outer.end.y - rc), -PI / 2.0]]
+	for c: Array in corners:
+		_arc(c[0], rc - band, rc, c[1], c[1] + PI / 2.0, track_m, y, 10)
+		for i in lanes + 1:
+			_arc(c[0], rc - band + i * lane - 0.025, rc - band + i * lane + 0.025, c[1], c[1] + PI / 2.0, line, y + 0.002, 10)
+	# Lane lines down the straights.
+	for i in lanes + 1:
+		var o := i * lane
+		for s in 2:
+			var z: float = outer.position.y + o if s == 0 else outer.end.y - o
+			box(Vector3(outer.size.x - 2.0 * rc, 0.004, 0.05), Vector3(outer.get_center().x, y + 0.002 - floor_y, z), line, "concrete", 0.0, false)
+			var x: float = outer.position.x + o if s == 0 else outer.end.x - o
+			box(Vector3(0.05, 0.004, outer.size.y - 2.0 * rc), Vector3(x, y + 0.002 - floor_y, outer.get_center().y), line, "concrete", 0.0, false)
+	# The start / finish line across the front straight.
+	box(Vector3(0.08, 0.004, band), Vector3(outer.get_center().x, y + 0.003 - floor_y, outer.end.y - band / 2.0), line, "concrete", 0.0, false)
+	# The infield: courts across it, side by side.
+	var infield := Rect2(outer.position.x + band + 0.8, outer.position.y + band + 0.8, outer.size.x - 2.0 * band - 1.6, outer.size.y - 2.0 * band - 1.6)
+	var cl := minf(25.6, infield.size.y)        # a court across the infield (its length along z)
+	var cwid := minf(15.2, infield.size.x)
+	var n := clampi(int(infield.size.x / (cwid + 1.5)), 1, 3)
+	var pitch := infield.size.x / n
+	for k in n:
+		var c := Vector2(infield.position.x + pitch * (k + 0.5), infield.get_center().y)
+		var W := minf(cwid, pitch - 1.5)
+		var L := cl - 1.0
+		for xs in [-1.0, 1.0]:
+			box(Vector3(0.05, 0.004, L), Vector3(c.x + xs * W / 2.0, y + 0.002 - floor_y, c.y), line, "concrete", 0.0, false)
+		for zs in [-1.0, 0.0, 1.0]:
+			box(Vector3(W, 0.004, 0.05), Vector3(c.x, y + 0.002 - floor_y, c.y + zs * L / 2.0), line, "concrete", 0.0, false)
+		for zs in [-1.0, 1.0]:
+			var kz: float = c.y + zs * (L / 2.0 - 2.9)
+			box(Vector3(3.66, 0.004, 5.8), Vector3(c.x, y + 0.001 - floor_y, kz), flat("court_key", Color(0.55, 0.22, 0.16), 0.7), "concrete", 0.0, false)
+			# A portable hoop at each end, facing the court.
+			_place(r, "portable_hoop", 1.8, 1.6, {at = Rect2(c.x - 0.9, c.y + zs * (L / 2.0 + 0.4) - 0.8, 1.8, 1.6), rot = 0.0 if zs < 0.0 else 180.0, tries = 1})
+	# Bleachers along the front wall, between the doors.
+	var runs := _runs(r, "zmax", 0.6)
+	runs.sort_custom(func(a, b): return a.y - a.x > b.y - b.x)
+	for run: Vector2 in runs.slice(0, 2):
+		if run.y - run.x > 5.0:
+			var bw := minf(run.y - run.x, 24.0)
+			var a := (run.x + run.y) / 2.0 - bw / 2.0
+			_place(r, "bleachers", bw, 2.8, {at = _against(r, "zmax", a, a + bw, 2.8), rot = ROT.zmax, tries = 1})
+	_hang_on(r, "zmin", "scoreboard", 3.0, (r.x0 + r.x1) / 2.0, [], true)
+	_hang_on(r, "zmin", "wall_flag", 0.3, (r.x0 + r.x1) / 2.0 + 6.0, [], true)
+	for side in ["xmin", "xmax"]:
+		var sp := _side_span(r, side)
+		_hang_on(r, side, "wall_pads", minf(10.0, sp.y - sp.x - 4.0), (sp.x + sp.y) / 2.0, [], true)
+	# Off to the sides of the infield: hurdles, the high-jump pit, a batting cage.
+	for k in _rng.randi_range(3, 6):
+		_place(r, "hurdle", 1.2, 0.4, {center = true, tries = 6})
+	_place(r, "gym_mats", 4.0, 3.0, {center = true, tries = 8})
+	if infield.size.x > 30.0 and _rng.randf() < 0.6:
+		_place(r, "batting_cage", 3.6, 16.0, {center = true, rot = 90.0, tries = 6})
+	_place(r, "ball_cart", 1.0, 0.6, {corner = true})
+	_place(r, "trash_can", 0.6, 0.6, {corner = true})
+	_place(r, "drinking_fountain", 0.5, 0.45)
+
+
+## A ring segment on the floor: boxes fanned round centre c from r_in to r_out, angles a0..a1
+## (0 = +z, PI/2 = +x).
+func _arc(c: Vector2, r_in: float, r_out: float, a0: float, a1: float, m: Material, y: float, n: int) -> void:
+	var da := (a1 - a0) / n
+	var w := r_out * da * 1.08 + 0.01
+	for i in n:
+		var a := a0 + da * (i + 0.5)
+		var rm := (r_in + r_out) / 2.0
+		box(Vector3(w, 0.004, r_out - r_in), Vector3(c.x + sin(a) * rm, y - floor_y, c.y + cos(a) * rm), m, "concrete", rad_to_deg(a), false)
 
 
 func _auditorium(r: Dictionary) -> void:

@@ -23,20 +23,20 @@ var mission := {}
 var notice := ""
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 ## Cash for clearing a place and extracting, and per kill.
-const REWARD := {suburban_house = 400, bank = 900, school = 700, theater = 800, mall = 1000}
+const REWARD := {suburban_house = 400, bank = 900, school = 700, theater = 800, mall = 1000, hospital = 1100}
 const PER_KILL := 60
 ## XP (Perks). A kill by the hostile's rank, half again for a headshot; clearing the place
 ## is worth its tier; getting out alive, plus a tenth of the value you brought out over
 ## what you went in with. Dying still pays for the kills; missing in action pays nothing.
 const RANK_XP := {thug = 10, regular = 20, veteran = 35, leader = 60}
 const HEADSHOT_XP := 1.5
-const TIER := {suburban_house = 1, school = 2, theater = 2, bank = 3, mall = 4}
+const TIER := {suburban_house = 1, school = 2, theater = 2, bank = 3, mall = 4, hospital = 3}
 const CLEAR_XP := 200
 const EXTRACT_XP := 100
 const LOOT_XP := 0.1
 const LEADER_BONUS := 300          ## Headhunter: cash for each leader down.
 ## How many hostiles each kind of place holds (Case the Joint).
-const HOSTILES := {suburban_house = [4, 7], school = [6, 20], bank = [5, 14], theater = [6, 16], mall = [8, 18]}
+const HOSTILES := {suburban_house = [4, 7], school = [6, 20], bank = [5, 14], theater = [6, 16], mall = [8, 18], hospital = [6, 20]}
 ## What dead Ironman characters leave behind: {plaques = [{name, level, missions, kills}], will = item}.
 const ESTATE := "estate.dat"
 

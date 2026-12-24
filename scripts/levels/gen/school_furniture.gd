@@ -249,6 +249,46 @@ func hoop(n: Node3D, _w: float) -> void:
 		_b(n, Vector3(0.12, 0.02, 0.02), Vector3(sin(a) * 0.23, 3.05, 1.45 + cos(a) * 0.23), rim, "steel", false, rad_to_deg(a) + 90.0)
 
 
+## A portable hoop on its weighted base, the board out over the court at +Z, rim at 10 ft.
+func portable_hoop(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(1.0, 0.35, 1.2), Vector3(0, 0.175, -d / 2.0 + 0.6), k.flat("hoop_base", Color(0.12, 0.12, 0.13), 0.6), "sheet_metal")
+	_b(n, Vector3(0.14, 3.2, 0.14), Vector3(0, 1.95, -d / 2.0 + 0.5), steel, "steel")
+	_b(n, Vector3(0.1, 0.1, d - 0.4), Vector3(0, 3.5, 0.0), steel, "steel", false)
+	var glass: Material = k.mat("glass", func(): return k.flat("glass_flat", Color(0.7, 0.8, 0.9)))
+	_b(n, Vector3(1.83, 1.07, 0.03), Vector3(0, 3.5, d / 2.0 - 0.2), glass, "glass", false)
+	var rim := k.flat("rim", Color(0.85, 0.3, 0.05), 0.4, 0.6)
+	for i in 8:
+		var a := TAU * i / 8.0
+		_b(n, Vector3(0.12, 0.02, 0.02), Vector3(sin(a) * 0.23, 3.05, d / 2.0 + 0.05 + cos(a) * 0.23), rim, "steel", false, rad_to_deg(a) + 90.0)
+
+
+func hurdle(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.08, 0.02), Vector3(0, 0.84, 0), k.flat("hurdle_bar", Color(0.95, 0.95, 0.92), 0.5), "wood")
+	for sx in [-1.0, 1.0]:
+		_b(n, Vector3(0.03, 0.84, 0.03), Vector3(sx * (w / 2.0 - 0.03), 0.42, 0), steel, "steel", false)
+		_b(n, Vector3(0.03, 0.03, d), Vector3(sx * (w / 2.0 - 0.03), 0.02, 0), steel, "steel", false)
+
+
+## A batting cage: a net tunnel on a frame (you can see and shoot through the net).
+func batting_cage(n: Node3D, w: float, d: float) -> void:
+	var h := 3.0
+	var net := k.mat("cage_net", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.1, 0.1, 0.1, 0.35)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return m)
+	for sx in [-1.0, 1.0]:
+		_b(n, Vector3(0.01, h, d), Vector3(sx * w / 2.0, h / 2.0, 0), net, "upholstery", false)
+	_b(n, Vector3(w, 0.01, d), Vector3(0, h, 0), net, "upholstery", false)
+	_b(n, Vector3(w, h, 0.01), Vector3(0, h / 2.0, -d / 2.0), net, "upholstery", false)
+	for z in [-d / 2.0, -d / 6.0, d / 6.0, d / 2.0]:
+		for sx in [-1.0, 1.0]:
+			_b(n, Vector3(0.05, h, 0.05), Vector3(sx * w / 2.0, h / 2.0, z), steel, "steel")
+		_b(n, Vector3(w, 0.05, 0.05), Vector3(0, h, z), steel, "steel", false)
+	_b(n, Vector3(0.6, 0.9, 0.6), Vector3(0, 0.45, -d / 2.0 + 1.0), k.flat("pitching_machine", Color(0.2, 0.3, 0.55), 0.5), "appliance")
+
+
 ## A row of folding auditorium seats facing -Z.
 func seat_row(n: Node3D, w: float, d: float) -> void:
 	var count := maxi(1, int(w / 0.55))
