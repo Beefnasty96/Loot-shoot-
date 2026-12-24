@@ -45,6 +45,7 @@ const DEAD_SEEP := 0.15         ## After death the heart stops: wounds only seep
 
 var hp: Dictionary = {}
 var dead := false
+var immortal := false                 ## Nothing kills (tests that need someone to soak up a fight).
 var cause := ""                 ## "wound" or "blood loss"
 var blood_max := 5000.0
 var blood_ml := 5000.0
@@ -64,8 +65,12 @@ var breath_t := -1.0                  ## Seconds until breathing stops for good 
 ## (The heart and big vessels kill through the bleed and the heart stopping, not
 ## on impact: people shot through the heart can keep going for several seconds.)
 const ORGAN_DAMAGE := {cns = 0.0, cord = 25.0, heart = 15.0, vessel = 5.0, lung = 12.0, organ = 10.0, bone = 8.0, joint = 14.0}
-## Head hits that miss the brain and brainstem don't kill outright (jaw, face, scalp).
-const HEAD_MISS_CAP := 30.0
+## Head hits that miss the brain and brainstem don't kill outright (jaw, face, scalp),
+## but they leave someone a breath from it (the head holds 35).
+const HEAD_MISS_CAP := 33.0
+## A path this long through the cranium (inside the skull) has gone through the brain,
+## even if it clipped the edge of the brain's outline.
+const SKULL_THROUGH_MM := 30.0
 
 
 func _init() -> void:
@@ -91,8 +96,9 @@ func reset() -> void:
 
 
 ## deposited_j: energy left in this zone. wound_ratio: current diameter / caliber.
+## (Raised a fifth on 2026-12-24: hits were too easy to shrug off.)
 static func damage_for(deposited_j: float, wound_ratio: float) -> float:
-	return 12.0 * wound_ratio + deposited_j * 0.085 * sqrt(wound_ratio)
+	return 14.4 * wound_ratio + deposited_j * 0.102 * sqrt(wound_ratio)
 
 
 func apply(zone: String, damage: float) -> void:
@@ -110,6 +116,8 @@ func apply(zone: String, damage: float) -> void:
 
 
 func _kill(why: String) -> void:
+	if immortal:
+		return
 	if not dead:
 		dead = true
 		cause = why
@@ -292,6 +300,14 @@ func apply_organs(info: Dictionary, rng := RandomNumberGenerator.new()) -> void:
 			names.append(label)
 		if not (label in injuries):
 			injuries.append(label)
+	# Right through the skull is through the brain.
+	if not cns and info.get("zone", "") == "head":
+		for h: Dictionary in organs:
+			if h.id == "skull" and float(h.chord_mm) >= SKULL_THROUGH_MM:
+				cns = true
+				_kill("brain")
+				if not ("brain" in names):
+					names.append("brain")
 	info.organ_names = names
 	info.damage = float(info.get("damage", 0.0)) + extra
 	if info.get("zone", "") == "head" and not cns and info.has("organs"):

@@ -56,6 +56,7 @@ func _process(_d: float) -> bool:
 		_put_player(Vector3(-0.6, 0.05, 2.6), -90.0)
 		for z in p.vitals.damage.hp:      # tough enough to survive the test
 			p.vitals.damage.hp[z] = 1000.0
+		p.vitals.damage.immortal = true   # (a stray round through the head would end it)
 		step.hurt0 = _hurt_total()
 	if f == 5 + 90:
 		check(A.awareness >= 1.0 and A.state == A.State.COMBAT, "an enemy who can see you engages (awareness %.2f)" % A.awareness)
@@ -72,6 +73,7 @@ func _process(_d: float) -> bool:
 		A.queue_free()
 		rs.enemies.erase(A)
 		p.vitals.damage.reset()
+		p.vitals.damage.immortal = false
 		p.vitals.pain = 0.0
 		if p.vitals.dead:
 			print("      (you died there; restarting the checks with a fresh body)")
