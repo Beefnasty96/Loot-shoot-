@@ -454,13 +454,10 @@ func _garage() -> void:
 	gable_roof(GX0, GZ0, X0, Z1, CEILING + 0.07, 22.0, _mats["shingles"], 0.3)
 	room(GX0, GZ0, X0, Z1, flat("garage_floor", Color(0.55, 0.55, 0.53)), false, 0.7)
 	# A maroon '90s sedan, workbench, shelves, mower.
-	var maroon := flat("car_paint", Color(0.38, 0.06, 0.1), 0.35, 0.4)
-	var glass: Material = _mats.get("glass", maroon)
-	var car := box(Vector3(1.78, 0.75, 4.7), Vector3(-12.3, 0.55, 1.4), maroon, "car")
-	box(Vector3(1.5, 0.5, 2.4), Vector3(0, 0.62, -0.2), glass, "car", 0.0, true, car)   # cabin
-	for wx in [-0.85, 0.85]:
-		for wz in [-1.5, 1.5]:
-			cylinder(0.32, 0.2, car.position + Vector3(wx, -0.22, wz), flat("tyre", Color(0.06, 0.06, 0.06)), "car", false).rotation_degrees.z = 90.0
+	var car := Node3D.new()
+	car.position = Vector3(-12.3, 0.0, 1.4)
+	add_child(car)
+	Vehicles.park(car, "sedan", Vehicles.PAINTS[0])
 	var pine := textured("pine", img_boards(Color(0.75, 0.6, 0.38), Color(0.6, 0.45, 0.28), 4), 0.6)
 	box(Vector3(2.4, 0.9, 0.6), Vector3(-10.0, 0.45, GZ0 + 0.35), pine, "wood")
 	box(Vector3(1.8, 1.8, 0.45), Vector3(-13.6, 0.9, GZ0 + 0.3), flat("shelf_steel", Color(0.4, 0.42, 0.42), 0.5, 0.4), "sheet_metal")

@@ -509,7 +509,9 @@ func _bake_navigation() -> void:
 	NavigationServer3D.map_set_cell_size(map, nm.cell_size)
 	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
 	var src := NavigationMeshSourceGeometryData3D.new()
+	Vehicles.plain_for_nav(self, true)
 	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	Vehicles.plain_for_nav(self, false)
 	# (Baking on a worker thread would keep the loading bar moving, but in Godot
 	# 4.7 a bake started off the main thread never finishes - neither the async
 	# call nor a WorkerThreadPool task - so it stays here; the loading screen

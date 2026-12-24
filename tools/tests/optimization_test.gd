@@ -60,12 +60,14 @@ func _process(_d: float) -> bool:
 		f = 0
 	elif stage == 4 and f == 10:
 		var domes := {}
+		var lamps := {}          # table and floor lamps (HouseKit.lit_shade)
 		var worst := 0
 		for fx: LightFixture in rs.find_children("*", "LightFixture", true, false):
-			domes[fx.lamp.mesh.get_instance_id()] = true
+			(domes if fx.lamp.mesh is SphereMesh else lamps)[fx.lamp.mesh.get_instance_id()] = true
 			worst = maxi(worst, _tris(fx.lamp.mesh))
 		check(domes.size() <= 2, "house ceiling domes share one mesh (%d meshes)" % domes.size())
-		check(worst <= 400, "a dome is at most 400 triangles (%d)" % worst)
+		check(lamps.size() <= 3, "lamps of a kind share one mesh (%d meshes)" % lamps.size())
+		check(worst <= 400, "a dome or a lampshade is at most 400 triangles (%d)" % worst)
 		print("%d failure(s)" % fails)
 		quit(1 if fails else 0)
 		return true
@@ -87,9 +89,15 @@ func _school_checks() -> void:
 	# Fixtures grouped into MultiMeshes.
 	var fixtures: Array = rs.find_children("*", "LightFixture", true, false)
 	var grouped: Array = fixtures.filter(func(x): return x.mm != null)
-	var groups: Array = rs.find_children("*", "MultiMeshInstance3D", true, false)
+	var groups := {}
+	for x: LightFixture in grouped:
+		groups[x.mm] = true
 	check(grouped.size() >= fixtures.size() * 0.8, "most light fixtures are drawn in groups (%d of %d)" % [grouped.size(), fixtures.size()])
 	check(groups.size() * 3 < fixtures.size(), "far fewer fixture draws than fixtures (%d groups for %d)" % [groups.size(), fixtures.size()])
+	# Parked cars: a draw a kind a stretch of lot (near and far models, and their shadows).
+	var cars: Array = get_nodes_in_group("parked_car").filter(func(n): return rs.is_ancestor_of(n))
+	var car_draws: int = get_nodes_in_group("car_draws").size()
+	check(cars.size() > 0 and car_draws <= cars.size() * 1.5, "parked cars are drawn in groups (%d for %d cars)" % [car_draws, cars.size()])
 	_shot = grouped[0]
 	_shot.shoot_out()
 	# Sun: only people cast shadows; indoor chunks are off the sun's layer, the outside on it.

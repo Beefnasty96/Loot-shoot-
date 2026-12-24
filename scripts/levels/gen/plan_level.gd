@@ -167,10 +167,13 @@ func _inner(r: Dictionary) -> Rect2:
 	return Rect2(r.x0 + 0.08, r.z0 + 0.08, r.x1 - r.x0 - 0.16, r.z1 - r.z0 - 0.16)
 
 
-## Keep-out rects: a door / opening's swing and the walk through it.
-func _keepouts(r: Dictionary) -> Array:
+## Keep-out rects: a door / opening's swing and the walk through it. A "shut" one (a garage
+## door that never opens) only keeps furniture off it: a car parks right up to it.
+func _keepouts(r: Dictionary, parking := false) -> Array:
 	var out: Array = r.get("keepout", []).duplicate()
 	for o: Dictionary in r.openings:
+		if o.kind == "shut" and parking:
+			continue
 		if o.kind == "window":
 			if o.get("sill", 1.0) < 0.3:       # slider
 				out.append(_strip(r, o.side, o.c - o.w / 2.0 - 0.2, o.c + o.w / 2.0 + 0.2, 1.0))
@@ -217,7 +220,7 @@ func _grid_setup(r: Dictionary) -> void:
 	# Doorway cells are always open, even next to the wall (that's where you come in).
 	r.entries = []
 	for o: Dictionary in r.openings:
-		if o.kind == "window":
+		if o.kind in ["window", "shut"]:
 			continue
 		var p: Vector2
 		match o.side:
@@ -373,6 +376,8 @@ var furniture_log: Array = []
 
 ## World-space box round everything a piece drew.
 func _piece_aabb(n: Node3D) -> AABB:
+	if n.has_meta("look_box"):         # drawn some other way than by meshes on it
+		return n.get_meta("look_box")
 	var box := AABB()
 	var first := true
 	for v: Node in n.find_children("*", "VisualInstance3D", true, false):
@@ -390,7 +395,7 @@ func doorway_zones(r: Dictionary) -> Array:
 	var out: Array = []
 	var fy: float = r.floor * storey_h
 	for o: Dictionary in r.openings:
-		if o.kind == "window" or o.kind == "rail":
+		if o.kind in ["window", "rail", "shut"]:
 			continue
 		var a: float = o.c - o.w / 2.0 + 0.05
 		var b: float = o.c + o.w / 2.0 - 0.05
@@ -404,6 +409,12 @@ func _blocks_doorway(r: Dictionary, box: AABB) -> bool:
 		if z.intersects(box):
 			return true
 	return false
+
+
+## Called with each piece the moment it's built (args: what its builder was given): a map
+## can put a better-looking one in its place (SuburbanHouse does).
+func _dress(_r: Dictionary, _n: Node3D, _fn: String, _args: Array) -> void:
+	pass
 
 
 ## Keep a piece if it leaves the room's doorways clear (and log it); otherwise remove it.
@@ -420,7 +431,7 @@ func _keep_piece(r: Dictionary, n: Node3D, fn: String) -> bool:
 func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictionary:
 	var inner := _inner(r)
 	var tries: int = opts.get("tries", 24)
-	var keep := _keepouts(r)
+	var keep := _keepouts(r, opts.get("parking", false))
 	for _t in tries:
 		var side: String
 		var rot := 0.0
@@ -489,6 +500,7 @@ func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictio
 		var args: Array = [n, w, d]
 		args.append_array(opts.get("args", []))
 		_f.callv(fn, args)
+		_dress(r, n, fn, args)
 		if not _keep_piece(r, n, fn):      # it reaches into a doorway after all
 			r.items.pop_back()
 			r.grid = before
@@ -523,6 +535,7 @@ func _hang(r: Dictionary, fn: String, w: float, args: Array = []) -> void:
 		var a: Array = [n, w]
 		a.append_array(args)
 		_f.callv(fn, a)
+		_dress(r, n, fn, a)
 		if _keep_piece(r, n, fn):
 			return
 
@@ -535,7 +548,9 @@ func _decor(r: Dictionary, fn: String, rect: Rect2, rot: float) -> void:
 	var along_x := int(rot) % 180 == 0
 	add_child(n)
 	n.rotation_degrees.y = rot
-	_f.callv(fn, [n, rect.size.x if along_x else rect.size.y, rect.size.y if along_x else rect.size.x])
+	var args := [n, rect.size.x if along_x else rect.size.y, rect.size.y if along_x else rect.size.x]
+	_f.callv(fn, args)
+	_dress(r, n, fn, args)
 
 
 ## In front of a placed piece (coffee table before the sofa, rug under it).
@@ -568,6 +583,7 @@ func _fan(r: Dictionary) -> void:
 	n.position = Vector3((r.x0 + r.x1) / 2.0, r.floor * storey_h, (r.z0 + r.z1) / 2.0)
 	add_child(n)
 	_f.ceiling_fan(n)
+	_dress(r, n, "ceiling_fan", [n])
 
 
 ## Free floor spots (for the AI): cells clear of furniture and reachable from the doors.

@@ -467,26 +467,10 @@ func shelving(n: Node3D, w: float, d: float) -> void:
 # ------------------------------------------------------------------ garage
 
 func car(n: Node3D, _w: float, _d: float) -> void:
-	## A '90s sedan, nose toward +Z (the garage door).
-	var c: Color = [Color(0.38, 0.06, 0.1), Color(0.12, 0.2, 0.35), Color(0.75, 0.75, 0.72), Color(0.15, 0.3, 0.2), Color(0.05, 0.05, 0.06)][rng.randi() % 5]
-	var paint := k.flat("car_%s" % c.to_html(), c, 0.35, 0.4)
-	var body := _b(n, Vector3(1.78, 0.75, 4.7), Vector3(0, 0.55, 0), paint, "car")
-	var glass: Material = k.mat("glass", func(): return k.flat("glass_flat", Color(0.7, 0.8, 0.9)))
-	k.box(Vector3(1.5, 0.5, 2.4), Vector3(0, 0.62, -0.2), glass, "car", 0.0, true, body)
-	var tyre := k.flat("tyre", Color(0.06, 0.06, 0.06))
-	for wx in [-0.85, 0.85]:
-		for wz in [-1.5, 1.5]:
-			var t := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.32
-			cm.bottom_radius = 0.32
-			cm.height = 0.2
-			cm.radial_segments = 10
-			t.mesh = cm
-			t.material_override = tyre
-			t.position = Vector3(wx, 0.32, wz)
-			t.rotation_degrees.z = 90.0
-			n.add_child(t)
+	## Nose toward +Z. Which one depends on the spot (Vehicles.pick); the roll is what
+	## picked a colour before, kept so seeds still give the same maps.
+	rng.randi()
+	Vehicles.park(n)
 
 
 func workbench(n: Node3D, w: float, d: float) -> void:

@@ -37,13 +37,14 @@ def pull(p, x, y, z, w=0.1, col=STEEL, up=False):
         p.tube([a, (a[0], a[1], 0.028), (b[0], b[1], 0.028), b], 0.0055, "metal", col, 6)
 
 
-def shaker(p, x, y, z, w, h, mat, col=None, rail=0.055, t=0.02, handle=None):
-    """A frame-and-panel door or drawer front, centred at (x, y), its back on z."""
+def shaker(p, x, y, z, w, h, mat, col=None, rail=0.055, t=0.02, handle=None, cut=0.42):
+    """A frame-and-panel door or drawer front, centred at (x, y), its back on z.
+    cut: how finely the panel is divided (its shading; paint shows it more than wood)."""
     c = z + t / 2
     for s in (-1, 1):
         p.box((rail, h, t), (x + s * (w - rail) / 2, y, c), mat, col, 0.003, grain=1, cut=0, skip="-z")
         p.box((w - 2 * rail, rail, t), (x, y + s * (h - rail) / 2, c), mat, col, 0.003, grain=0, cut=0, skip="-z")
-    p.box((w - 2 * rail, h - 2 * rail, t * 0.4), (x, y, z + t * 0.2), mat, col, 0, grain=1 if h > w else 0, skip="-z")
+    p.box((w - 2 * rail, h - 2 * rail, t * 0.4), (x, y, z + t * 0.2), mat, col, 0, grain=1 if h > w else 0, skip="-z", cut=cut)
     if handle:
         knob(p, x + handle[0], y + handle[1], z + t, handle[2] if len(handle) > 2 else BRASS)
 
