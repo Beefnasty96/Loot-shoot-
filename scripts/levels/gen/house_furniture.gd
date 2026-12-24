@@ -207,7 +207,7 @@ func dress(r: Dictionary, n: Node3D, fn: String, args: Array) -> void:
 	var w: float = args[1] if args.size() > 1 else 0.0
 	var d: float = args[2] if args.size() > 2 and args[2] is float else 0.0
 	call("_" + fn, r, n, w, d, args.slice(3))
-	if not _none and fn != "car":          # (its door mirrors stick out of its box: let them)
+	if not _none:
 		_fit(n, was, first)
 	n.set_meta("look_box", n.global_transform * was)
 	if not fn in ["rug", "picture", "poster", "ceiling_fan"]:
@@ -693,21 +693,6 @@ func _bench(_r: Dictionary, n: Node3D, w: float, d: float, _a: Array) -> void:
 func _coat_rack(_r: Dictionary, n: Node3D, _w: float, _d: float, _a: Array) -> void:
 	_strip(n)
 	_hang(n, "coat_rack", Vector3.ZERO, 0.0, Vector3(0.85, 1.0, 0.95))
-
-
-func _car(_r: Dictionary, n: Node3D, _w: float, _d: float, _a: Array) -> void:
-	var c := _colour(n, "car_", Color("#5a1420"))
-	_strip(n)
-	_hang(n, "car", Vector3.ZERO, 0.0, Vector3.ONE, {car = HouseKit.tinted("satin", c.lightened(0.06))})
-	# Shaped like the car: a sloping bonnet, windscreen and back window.
-	var body: Array = []
-	for p: Vector2 in [Vector2(-2.30, 0.20), Vector2(2.29, 0.20), Vector2(2.35, 0.46), Vector2(2.29, 0.62), Vector2(2.18, 0.71), Vector2(0.98, 0.90), Vector2(-1.42, 0.93), Vector2(-2.22, 0.88), Vector2(-2.35, 0.46)]:
-		for x in [-0.89, 0.89]:
-			body.append(Vector3(x, p.y, p.x))
-	var cabin: Array = []
-	for x in [-1.0, 1.0]:
-		cabin.append_array([Vector3(x * 0.79, 0.90, -1.62), Vector3(x * 0.79, 0.90, 1.02), Vector3(x * 0.62, 1.42, -0.98), Vector3(x * 0.62, 1.42, 0.22)])
-	_solids(n, [[body, Vector3.ZERO, "car"], [cabin, Vector3.ZERO, "car"]])
 
 
 func _workbench(_r: Dictionary, n: Node3D, w: float, d: float, _a: Array) -> void:

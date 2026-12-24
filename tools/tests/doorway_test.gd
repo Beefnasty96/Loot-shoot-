@@ -71,7 +71,7 @@ func _check_level() -> void:
 	var swept := 0
 	for r: Dictionary in rooms:
 		for o: Dictionary in r.openings:
-			if o.kind in ["window", "rail", "ladder"] or o.w < 0.7:
+			if o.kind in ["window", "rail", "ladder", "shut"] or o.w < 0.7:
 				continue
 			var nrm := _normal(o.side)
 			var line: float = {xmin = r.x0, xmax = r.x1, zmin = r.z0, zmax = r.z1}[o.side]

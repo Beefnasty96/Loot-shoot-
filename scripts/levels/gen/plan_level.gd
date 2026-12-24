@@ -167,10 +167,13 @@ func _inner(r: Dictionary) -> Rect2:
 	return Rect2(r.x0 + 0.08, r.z0 + 0.08, r.x1 - r.x0 - 0.16, r.z1 - r.z0 - 0.16)
 
 
-## Keep-out rects: a door / opening's swing and the walk through it.
-func _keepouts(r: Dictionary) -> Array:
+## Keep-out rects: a door / opening's swing and the walk through it. A "shut" one (a garage
+## door that never opens) only keeps furniture off it: a car parks right up to it.
+func _keepouts(r: Dictionary, parking := false) -> Array:
 	var out: Array = r.get("keepout", []).duplicate()
 	for o: Dictionary in r.openings:
+		if o.kind == "shut" and parking:
+			continue
 		if o.kind == "window":
 			if o.get("sill", 1.0) < 0.3:       # slider
 				out.append(_strip(r, o.side, o.c - o.w / 2.0 - 0.2, o.c + o.w / 2.0 + 0.2, 1.0))
@@ -217,7 +220,7 @@ func _grid_setup(r: Dictionary) -> void:
 	# Doorway cells are always open, even next to the wall (that's where you come in).
 	r.entries = []
 	for o: Dictionary in r.openings:
-		if o.kind == "window":
+		if o.kind in ["window", "shut"]:
 			continue
 		var p: Vector2
 		match o.side:
@@ -373,6 +376,8 @@ var furniture_log: Array = []
 
 ## World-space box round everything a piece drew.
 func _piece_aabb(n: Node3D) -> AABB:
+	if n.has_meta("look_box"):         # drawn some other way than by meshes on it
+		return n.get_meta("look_box")
 	var box := AABB()
 	var first := true
 	for v: Node in n.find_children("*", "VisualInstance3D", true, false):
@@ -390,7 +395,7 @@ func doorway_zones(r: Dictionary) -> Array:
 	var out: Array = []
 	var fy: float = r.floor * storey_h
 	for o: Dictionary in r.openings:
-		if o.kind == "window" or o.kind == "rail":
+		if o.kind in ["window", "rail", "shut"]:
 			continue
 		var a: float = o.c - o.w / 2.0 + 0.05
 		var b: float = o.c + o.w / 2.0 - 0.05
@@ -426,7 +431,7 @@ func _keep_piece(r: Dictionary, n: Node3D, fn: String) -> bool:
 func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictionary:
 	var inner := _inner(r)
 	var tries: int = opts.get("tries", 24)
-	var keep := _keepouts(r)
+	var keep := _keepouts(r, opts.get("parking", false))
 	for _t in tries:
 		var side: String
 		var rot := 0.0

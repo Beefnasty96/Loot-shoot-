@@ -54,7 +54,7 @@ static func part_material(name: String) -> Material:
 			m.uv1_scale = Vector3.ONE * 5.0
 			m.normal_scale = 0.4
 			out = m
-		"wood1", "wood2", "cab", "fab", "fab2", "sheet", "col", "car", "appl", "curtain", "rug":
+		"wood1", "wood2", "cab", "fab", "fab2", "sheet", "col", "appl", "curtain", "rug":
 			out = StandardMaterial3D.new()
 		_:
 			return material(name)

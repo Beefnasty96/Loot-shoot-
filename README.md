@@ -716,6 +716,7 @@ python3 tools/textures/make_cabin_textures.py                          # the cab
 python3 tools/blender/cabin_furniture_build.py .                       # the cabin's furniture and its colliders
 python3 tools/textures/make_house_textures.py                          # the houses' furniture textures
 python3 tools/blender/house_furniture_build.py .                       # the houses' furniture and its sizes
+python3 tools/blender/vehicles_build.py .                              # the parked cars and their collision shapes
 python3 tools/blender/render_icons.py . m4                            # M4, STANAG and furniture icons
 python3 tools/blender/benelli_build.py assets/weapons/benelli          # Benelli M4 (+ benelli_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms benelli      # arms holding the Benelli
@@ -889,6 +890,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest, furniture (merged, no overlaps, everything can be walked up to)
+godot --headless --fixed-fps 60 -s tools/tests/vehicles_test.gd   # parked cars: models, collision against what's drawn, how often each kind and colour turns up, cars in garages, a table in every dining room
 godot --headless --fixed-fps 60 -s tools/tests/house_furniture_test.gd # the houses' modelled furniture: every kind of piece has a look, 8 houses laid out exactly as without it, triangle budget
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
@@ -973,6 +975,15 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank", "Movie theater" and "Mall" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank, movie theater and mall are ready. Capitol building, car shop, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
+### Parked cars (`scripts/levels/vehicles.gd`)
+The cars in every lot, drive-up lane and garage, in the same angular style as the pickup you drive.
+- **Seven 1990s bodies, no brands:** sedan, hatchback, wagon, wagon with wood panels, minivan, SUV and a small pickup, in 11 faded colours. `ODDS` says how often each turns up. Which one stands where depends on the spot, so a seed always has the same cars.
+- **To park one:** put a `Node3D` where it should stand (nose toward +Z) and call `Vehicles.park(node)`, or name a kind and a colour. `LevelKit.batch_meshes()` draws them.
+- **Collision** follows the body: a sloping bonnet and windscreen, a pickup bed you can get into. Bullets stop within about 6 cm of what's drawn.
+- **Cost:** about 2,000 triangles each, 600 past 34 m. A kind is one draw call per 24 m of lot, however many are parked there. One shader does them all (`shaders/vehicle.gdshader`): the paint is a colour per car.
+- **The AI's walking map** sees each car as one plain box (`plain_for_nav()`). Their real shapes cut the ground into so many pieces that path searches in the biggest theater gave up.
+- **The models** come from `tools/blender/vehicles_build.py`, where a car is a table of measurements (`CARS`). It also writes the collision shapes, `scripts/levels/vehicle_shapes.gd`.
+
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
 - **Two kinds of plan:**
@@ -983,20 +994,20 @@ Main menu > Test levels > "Random mission" picks a map type for the level; "Subu
 - **Furniture (`scripts/levels/gen/furniture.gd`):**
   - Living and family rooms: sofas and loveseats, recliners, a coffee table and rug, end tables, a TV stand or entertainment centre, a brick fireplace, an upright piano, bookshelves, plants, floor lamps and ceiling fans.
   - Kitchen: counters with uppers and a sink under the window, fridge, stove, an island or a table.
-  - Dining room: table and chairs, hutch, sideboard.
+  - Dining room: always a table and chairs (a smaller set if the doorways leave little floor), hutch, sideboard.
   - Bedrooms: twin, full, queen or king beds, a crib, nightstands, dressers (mirror or TV on top), built-in closets, desks with beige PCs, toy chests, beanbags and posters.
   - Master suite: armoire and gun safe.
   - Baths: tub or shower, toilet, vanity.
   - Laundry: washer and dryer, utility sink, water heater, shelving.
   - Office: desk, filing cabinet, bookshelves, safe.
   - Foyer: coat rack and bench.
-  - Garage: 0-2 cars, workbench, tool chest, shelving, mower, freezer and boxes.
+  - Garage: 0-2 cars nosed up to the garage door (which never opens), workbench, tool chest, shelving, mower, freezer and boxes.
   - Every piece has a real size and the right ballistic material.
 - **What it looks like (`house_furniture.gd`, `house_kit.gd`):** `furniture.gd` still decides which pieces go where, how big they are and what stops a bullet, with plain boxes. `HouseFurniture.dress()` then takes the boxes' pictures off and hangs modelled pieces on them, stretched to fit. A seed gives the same rooms with or without it.
-  - 116 pieces (`assets/furniture/house/house_furniture.glb`, about 232k triangles), built by `tools/blender/house_furniture_build.py` with the cabin's shape kit. The size of each is in `house_pieces.gd`, written by the build.
-  - Each house picks its own woods, upholstery (one suite a room), bedding, cabinets (wood or painted), brick, shower curtain, and style of sofa, table, chair, lamp and bed frame. It follows what the plain catalogue picked, uploaded woods and fabrics included. The materials named `wood1`, `wood2`, `cab`, `fab`, `fab2`, `sheet`, `appl`, `brick`, `car`, `col` and `rug` in the glb are the ones a house fills in.
+  - 115 pieces (`assets/furniture/house/house_furniture.glb`, about 222k triangles), built by `tools/blender/house_furniture_build.py` with the cabin's shape kit. The size of each is in `house_pieces.gd`, written by the build.
+  - Each house picks its own woods, upholstery (one suite a room), bedding, cabinets (wood or painted), brick, shower curtain, and style of sofa, table, chair, lamp and bed frame. It follows what the plain catalogue picked, uploaded woods and fabrics included. The materials named `wood1`, `wood2`, `cab`, `fab`, `fab2`, `sheet`, `appl`, `brick`, `col` and `rug` in the glb are the ones a house fills in.
   - It rolls its own dice, never the generator's. A model is drawn in to the plain piece's box if it would stick out of it, so doorways stay clear.
-  - Four pieces have their own colliders, to match their shape: the fireplace (open firebox), the car (sloped bonnet and windows), the tool chest and the worktops.
+  - Three pieces have their own colliders, to match their shape: the fireplace (open firebox), the tool chest and the worktops.
   - Pictures aren't hung behind tall furniture, and mirrors aren't hung over windows. Mirrors show a made-up plain room (`shaders/soft_mirror.gdshader`).
   - About half the lamps are on and can be shot out. They don't light the room: its ceiling light does.
   - To add a kind of piece: a builder in `furniture.gd`, a model in the build script, and a `_name()` in `house_furniture.gd`. Without the last it shows as plain boxes.

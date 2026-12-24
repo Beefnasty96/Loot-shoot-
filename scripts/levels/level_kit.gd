@@ -504,6 +504,7 @@ func batch_meshes(cell := -1.0) -> int:
 			out.add_to_group(Settings.DETAIL_GROUP)
 			Settings.detail_range(out)
 		add_child(out)
+	Vehicles.draw(self)
 	matte(self)
 	if is_inside_tree():     # and again once the level has finished building (furniture, the truck...)
 		get_tree().process_frame.connect(func(): matte(self), CONNECT_ONE_SHOT)

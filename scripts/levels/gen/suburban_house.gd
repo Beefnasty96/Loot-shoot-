@@ -875,7 +875,7 @@ func _build_garage() -> void:
 	for o: Dictionary in _ext_open:
 		if o.get("garage", false):
 			gr.openings.append({side = "xmin" if _mirror else "xmax", c = o.c, w = o.w, kind = "door"})
-	gr.openings.append({side = "zmax", c = dc, w = door_w, kind = "open"})
+	gr.openings.append({side = "zmax", c = dc, w = door_w, kind = "shut"})
 	plan.append(gr)
 
 
@@ -964,10 +964,6 @@ var _look: HouseFurniture
 
 func _dress(r: Dictionary, n: Node3D, fn: String, args: Array) -> void:
 	_look.dress(r, n, fn, args)
-
-
-func _piece_aabb(n: Node3D) -> AABB:
-	return n.get_meta("look_box") if n.has_meta("look_box") else super._piece_aabb(n)
 
 
 func batch_fixtures(cell := 12.0) -> int:
@@ -1104,7 +1100,8 @@ func _dining(r: Dictionary) -> void:
 	var short := minf(inner.size.x, inner.size.y)
 	var w := clampf(long - 1.6, 1.4, 2.8)
 	var d := clampf(short - 1.2, 1.7, 2.1)
-	_place(r, "dining_set", w, d, {center = true, rot = 0.0 if inner.size.x >= inner.size.y else 90.0})
+	if _place(r, "dining_set", w, d, {center = true, rot = 0.0 if inner.size.x >= inner.size.y else 90.0}).is_empty():
+		_fit_table(r, w, d)
 	if _rng.randf() < 0.6:
 		_place(r, "hutch", _rng.randf_range(1.2, 1.5), 0.45, {tall = true})
 	if _rng.randf() < 0.5:
@@ -1112,6 +1109,31 @@ func _dining(r: Dictionary) -> void:
 	if _rng.randf() < 0.4:
 		_place(r, "plant", 0.4, 0.4, {corner = true})
 	_hang(r, "picture", _rng.randf_range(0.6, 0.9))
+
+
+## A dining room always gets its table. When the middle of the room won't take the one it
+## should have (doorways all round), look over the whole floor for the spot nearest the
+## middle that will, for that table, then for smaller ones.
+func _fit_table(r: Dictionary, w: float, d: float) -> bool:
+	var inner := _inner(r)
+	var along := 0.0 if inner.size.x >= inner.size.y else 90.0
+	for size: Vector2 in [Vector2(w, d), Vector2(minf(w, 2.3), 1.8), Vector2(minf(w, 1.9), 1.7), Vector2(1.4, 1.7)]:
+		for rot: float in [along, 90.0 - along]:
+			var foot := size if rot == 0.0 else Vector2(size.y, size.x)
+			for gap: float in [0.3, 0.05]:          # room to pull a chair out, if there is any
+				var free := inner.grow_individual(-gap - foot.x / 2.0, -gap - foot.y / 2.0, -gap - foot.x / 2.0, -gap - foot.y / 2.0)
+				if free.size.x < 0.0 or free.size.y < 0.0:
+					continue
+				var spots: Array = []
+				for i in int(free.size.x / 0.15) + 1:
+					for j in int(free.size.y / 0.15) + 1:
+						spots.append(free.position + Vector2(i, j) * 0.15)
+				var mid := inner.get_center()
+				spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(mid) < b.distance_squared_to(mid))
+				for c: Vector2 in spots:
+					if not _place(r, "dining_set", size.x, size.y, {at = Rect2(c - foot / 2.0, foot), rot = rot, tries = 1}).is_empty():
+						return true
+	return false
 
 
 func _bedroom(r: Dictionary) -> void:
@@ -1229,12 +1251,13 @@ func _hall(r: Dictionary) -> void:
 func _garage_stuff(r: Dictionary) -> void:
 	var inner := _inner(r)
 	var cars := _rng.randi_range(0, 2)
-	var lanes: Array = [inner.position.x + inner.size.x * 0.27, inner.position.x + inner.size.x * 0.73]
+	# A bay each side, the one by the house far enough off to walk in at the door.
+	var lanes: Array = [inner.position.x + (1.35 if not _mirror else 2.05), inner.end.x - (1.35 if _mirror else 2.05)]
 	_shuffle(lanes)
 	for i in cars:
 		var cx: float = lanes[i]
 		var rect := Rect2(cx - 0.95, inner.end.y - 4.9 - _rng.randf_range(0.2, 0.6), 1.9, 4.8)
-		_place(r, "car", 1.9, 4.8, {at = rect, rot = 0.0, tries = 1})
+		_place(r, "car", 1.9, 4.8, {at = rect, rot = 0.0, tries = 1, parking = true})
 	_place(r, "workbench", _rng.randf_range(1.8, 2.4), 0.6, {sides = ["zmin"]})
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
 	if _rng.randf() < 0.5:

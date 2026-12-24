@@ -110,7 +110,6 @@ const PIECES := {
 	"gun_safe": AABB(Vector3(-0.375, 0, -0.3), Vector3(0.75, 1.5, 0.648)),
 	"bench_foyer": AABB(Vector3(-0.475, 0, -0.2), Vector3(0.95, 0.484, 0.4)),
 	"coat_rack": AABB(Vector3(-0.276, 0.007, -0.205), Vector3(0.55, 1.757, 0.427)),
-	"car": AABB(Vector3(-0.99, -0, -2.369), Vector3(1.98, 1.55, 4.729)),
 	"workbench": AABB(Vector3(-1.025, 0, -0.359), Vector3(2.05, 1.94, 0.729)),
 	"tool_chest": AABB(Vector3(-0.365, -0, -0.245), Vector3(0.779, 1.298, 0.516)),
 	"water_heater": AABB(Vector3(-0.275, 0, -0.275), Vector3(0.55, 2.44, 0.582)),
