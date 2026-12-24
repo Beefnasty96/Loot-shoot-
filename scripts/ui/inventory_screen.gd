@@ -6,10 +6,13 @@ extends Control
 ## Anything put on the Ground panel is dropped at your feet when you close.
 ##
 ## Controller:  D-pad / left stick move the cursor
-##              A  pick up / put down        Y  rotate (or unload a magazine)
+##              A  pick up / put down (down on another item: swap, and hold that one)
+##              Y  rotate (or unload a magazine)
 ##              X  quick-move to the other side (or equip / take off)
 ##              B or Select  close
 ## Touch/mouse: drag an item and let go where you want it; or tap to pick up, tap to drop.
+##              Drag on empty space (or the wheel) to scroll a column that's taller than the screen;
+##              with a controller the cursor scrolls it.
 ## Drop loose rounds on a magazine to load it; drop rounds on rounds to stack them.
 ##
 ## Weapons: Primary / Holster / Sheath slots under your gear (and on bodies).
@@ -58,6 +61,14 @@ var _repeat := {}
 var _busy_text := "Working on the gun..."
 var _icons := {}
 var _font: Font
+## Each column scrolls on its own when it's taller than the screen (equipment, your
+## storage, the right-hand panel). Layout positions are unscrolled ("base"); the
+## cursor pulls its column along, and the wheel or a drag on empty space scrolls it.
+var _scroll: Array[float] = [0.0, 0.0, 0.0]
+var _content_bottom: Array[float] = [0.0, 0.0, 0.0]
+var _pan_col := -1                 ## Touch/mouse drag on empty space: the column being scrolled.
+var _pan_y := 0.0
+var _panned := false
 
 
 func _ready() -> void:
@@ -84,6 +95,7 @@ func open(target: Node = null, bench := false) -> void:
 	player.sprinting = false
 	_cursor = 0
 	_mod_gun = null
+	_scroll = [0.0, 0.0, 0.0]
 	_layout()
 	queue_redraw()
 
@@ -196,6 +208,94 @@ func _layout() -> void:
 		_label("Put things here to drop them. Items lying nearby show up here.", Vector2(COL_LOOT, TOP - 8), 14, Color(0.55, 0.57, 0.52))
 		_add_grid(_ground, Vector2(COL_LOOT, TOP + 8), "")
 	_cursor = clampi(_cursor, 0, _targets.size() - 1)
+	_scroll_bases()
+
+
+# ------------------------------------------------------------------ scrolling
+
+## Column of something laid out at x: 0 equipment, 1 your storage, 2 the right-hand panel.
+static func _col_of(x: float) -> int:
+	return 0 if x < COL_STORAGE - 10.0 else (1 if x < COL_LOOT - 20.0 else 2)
+
+
+## Lowest y a column may show content at (above the info box, messages and hints).
+func _view_bottom(col: int) -> float:
+	return [size.y - 20.0, 880.0, size.y - 110.0][col]
+
+
+## How far down a column can scroll.
+func _max_scroll(col: int) -> float:
+	return maxf(0.0, _content_bottom[col] + 12.0 - _view_bottom(col))
+
+
+## Remember where everything sits unscrolled, measure each column, then scroll.
+func _scroll_bases() -> void:
+	_content_bottom = [0.0, 0.0, 0.0]
+	for t: Dictionary in _targets:
+		var r: Rect2 = t.rect
+		t.base = r
+		t.col = _col_of(r.position.x)
+		_content_bottom[t.col] = maxf(_content_bottom[t.col], r.end.y)
+	for g: Dictionary in _grid_rects:
+		g.base = g.origin
+		g.col = _col_of((g.origin as Vector2).x)
+	for l: Dictionary in _labels:
+		l.base = l.pos
+		l.col = _col_of((l.pos as Vector2).x)
+		l.fixed = (l.pos as Vector2).y < TOP - 6.0    # column titles and their notes stay put
+		if not l.fixed:
+			_content_bottom[l.col] = maxf(_content_bottom[l.col], (l.pos as Vector2).y + 8.0)
+	_apply_scroll()
+
+
+func _apply_scroll() -> void:
+	for c in 3:
+		_scroll[c] = clampf(_scroll[c], 0.0, _max_scroll(c))
+	for t: Dictionary in _targets:
+		var b: Rect2 = t.base
+		t.rect = Rect2(b.position - Vector2(0, _scroll[t.col]), b.size)
+	for g: Dictionary in _grid_rects:
+		g.origin = (g.base as Vector2) - Vector2(0, _scroll[g.col])
+	for l: Dictionary in _labels:
+		l.pos = l.base if l.fixed else (l.base as Vector2) - Vector2(0, _scroll[l.col])
+	queue_redraw()
+
+
+## Scroll the cursor's column just enough to show the cursor (and the label over it).
+func _follow_cursor() -> void:
+	if _targets.is_empty():
+		return
+	var t: Dictionary = _targets[_cursor]
+	var b: Rect2 = t.base
+	var c: int = t.col
+	var top := b.position.y - 24.0 - (TOP + 4.0)
+	var bottom := b.end.y + 12.0 - _view_bottom(c)
+	var want := _scroll[c]
+	if top - want < 0.0:
+		want = top
+	elif bottom - want > 0.0:
+		want = bottom
+	if want != _scroll[c]:
+		_scroll[c] = want
+		_apply_scroll()
+
+
+## The band of y a column shows content in: below the titles when scrolled, above the
+## info box and hints when there's more below.
+func _band(c: int) -> Vector2:
+	var top := TOP + 2.0 if _scroll[c] > 0.5 else -100000.0
+	var bottom := _view_bottom(c) if _scroll[c] < _max_scroll(c) - 0.5 else 100000.0
+	return Vector2(top, bottom)
+
+
+func _shown(r: Rect2, c: int) -> bool:
+	var b := _band(c)
+	return r.position.y >= b.x - 0.5 and r.end.y <= b.y + 0.5
+
+
+func _scroll_by(col: int, dy: float) -> void:
+	_scroll[col] += dy
+	_apply_scroll()
 
 
 func _layout_slots(eq: Equipment, origin: Vector2, slot_size: Vector2, cols: int, label_size: int) -> void:
@@ -338,16 +438,12 @@ func _draw() -> void:
 	var mule: float = player.free_kg()                      # and so does Pack Mule
 	var head := "INVENTORY      Load %s / %s comfortable, %s max   %s   Storage %d squares" % [
 		Units.pounds(kg), Units.pounds(Encumbrance.COMFORT_KG * str_k + mule), Units.pounds(Encumbrance.OVERWEIGHT_KG * str_k + mule), status, _equipment().storage_cells()]
-	draw_string(_font, Vector2(COL_EQUIP, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
-	if at_bench:
-		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "WORKBENCH: any gun part can come off or go on here", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.9, 1.0))
-	elif _rules_on() and not _bench_here():
-		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "Field: optics, sights, lights and suppressors only (barrels, stocks, handguards... at a workbench)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.62, 0.57))
 	for l in _labels:
-		draw_string(_font, l.pos, l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.size, l.color)
+		if not l.get("fixed", false) and _shown(Rect2(l.pos - Vector2(0, l.size * 0.8), Vector2(1, l.size * 0.8)), l.get("col", 0)):
+			draw_string(_font, l.pos, l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.size, l.color)
 	# Slots.
 	for t in _targets:
-		if t.kind != "slot":
+		if t.kind != "slot" or not _shown(t.rect, t.col):
 			continue
 		draw_rect(t.rect, CELL_BG)
 		draw_rect(t.rect, CELL_LINE, false, 2.0)
@@ -358,7 +454,7 @@ func _draw() -> void:
 		elif GearDB.for_slot(t.slot).is_empty():
 			draw_string(_font, t.rect.position + Vector2(8, t.rect.size.y - 10), "-", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.4, 0.4, 0.38))
 	for t in _targets:
-		if t.kind != "wslot" and t.kind != "mod":
+		if (t.kind != "wslot" and t.kind != "mod") or not _shown(t.rect, t.col):
 			continue
 		draw_rect(t.rect, CELL_BG)
 		draw_rect(t.rect, CELL_LINE if t.kind == "wslot" or t.owner.mods.has(t.slot) else Color(0.45, 0.4, 0.25), false, 2.0)
@@ -371,17 +467,27 @@ func _draw() -> void:
 	for g in _grid_rects:
 		var grid: InvGrid = g.grid
 		var o: Vector2 = g.origin
-		if g.label != "":
+		var band := _band(g.get("col", 0))
+		# Only the rows inside the column's visible band (it may be scrolled).
+		var r0 := clampi(ceili((band.x - o.y) / CELL - 0.01), 0, grid.size.y)
+		var r1 := clampi(floori((band.y - o.y) / CELL + 0.01), 0, grid.size.y)    # one past the last row
+		if r1 <= r0:
+			continue
+		if g.label != "" and r0 == 0 and o.y - 16.0 >= band.x:
 			draw_string(_font, o + Vector2(0, -4), g.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.6, 0.62, 0.57))
-		draw_rect(Rect2(o, Vector2(grid.size) * CELL), CELL_BG)
-		for y in grid.size.y + 1:
+		var top := o + Vector2(0, r0 * CELL)
+		draw_rect(Rect2(top, Vector2(grid.size.x, r1 - r0) * CELL), CELL_BG)
+		for y in range(r0, r1 + 1):
 			draw_line(o + Vector2(0, y * CELL), o + Vector2(grid.size.x * CELL, y * CELL), CELL_LINE, 1.0)
 		for x in grid.size.x + 1:
-			draw_line(o + Vector2(x * CELL, 0), o + Vector2(x * CELL, grid.size.y * CELL), CELL_LINE, 1.0)
+			draw_line(o + Vector2(x * CELL, r0 * CELL), o + Vector2(x * CELL, r1 * CELL), CELL_LINE, 1.0)
 		var tags: bool = _shop() != null and grid == _shop().grid
 		for e in grid.entries:
 			var it: InvItem = e.item
-			var r := Rect2(o + Vector2(e.pos) * CELL, Vector2(it.footprint()) * CELL)
+			var ep: Vector2i = e.pos
+			if ep.y < r0 or ep.y + it.footprint().y > r1:
+				continue
+			var r := Rect2(o + Vector2(ep) * CELL, Vector2(it.footprint()) * CELL)
 			_draw_item_in(it, r, false)
 			if tags:          # the shop's price tag
 				var txt := ("FOR YOU  $%d" if it.get_meta("held", false) else "$%d") % _shop().buy_price(it)
@@ -389,6 +495,22 @@ func _draw() -> void:
 				var tr := Rect2(r.end - Vector2(w + 2, 20), Vector2(w, 18))
 				draw_rect(tr, Color(0.95, 0.88, 0.45, 0.92))
 				draw_string(_font, tr.position + Vector2(4, 14), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.1, 0.08, 0.02))
+	# Scrolled columns: arrows where there's more, then the fixed titles.
+	var col_x1 := [COL_STORAGE - 10.0, COL_LOOT - 20.0, size.x]
+	for c in 3:
+		var x1: float = col_x1[c]
+		if _scroll[c] > 0.5:
+			_scroll_arrow(Vector2(x1 - 40.0, TOP - 12.0), true)
+		if _scroll[c] < _max_scroll(c) - 0.5:
+			_scroll_arrow(Vector2(x1 - 40.0, _view_bottom(c) + 2.0), false)
+	draw_string(_font, Vector2(COL_EQUIP, 44), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+	for l in _labels:
+		if l.get("fixed", false):
+			draw_string(_font, l.pos, l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.size, l.color)
+	if at_bench:
+		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "WORKBENCH: any gun part can come off or go on here", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.9, 1.0))
+	elif _rules_on() and not _bench_here():
+		draw_string(_font, Vector2(COL_STORAGE, size.y - 96), "Field: optics, sights, lights and suppressors only (barrels, stocks, handguards... at a workbench)", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.62, 0.57))
 	# Cursor + held item.
 	if _targets.is_empty():
 		return
@@ -438,6 +560,12 @@ func _draw() -> void:
 	draw_string(_font, Vector2(COL_STORAGE, size.y - 24), hints, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.62, 0.57))
 	if _message_time > 0.0:
 		draw_string(_font, Vector2(COL_STORAGE, size.y - 60), _message, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.7, 0.4))
+
+
+## "More this way": a small triangle at a scrolled column's edge.
+func _scroll_arrow(at: Vector2, up: bool) -> void:
+	var s := 9.0 if up else -9.0
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-12, s * 0.5), at + Vector2(12, s * 0.5), at + Vector2(0, -s)]), ACCENT)
 
 
 func _draw_item_in(it: InvItem, r: Rect2, fit_box: bool, alpha := 1.0) -> void:
@@ -498,8 +626,25 @@ func _input(event: InputEvent) -> void:
 	if busy > 0.0:
 		get_viewport().set_input_as_handled()     # hands full: wait for the swap to finish
 		return
+	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		_scroll_by(_col_of(event.position.x), CELL * (-1.5 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.5))
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var ti := _target_at(event.position)
+		if event.pressed and not _held and (ti < 0 or _item_at_target(_targets[ti]) == null):
+			# Pressed on empty space: a drag scrolls this column (a tap still moves the cursor).
+			_pan_col = _col_of(event.position.x)
+			_pan_y = event.position.y
+			_panned = false
+			if ti >= 0:
+				_cursor = ti
+			get_viewport().set_input_as_handled()
+			return
+		if not event.pressed and _pan_col >= 0:
+			_pan_col = -1
+			get_viewport().set_input_as_handled()
+			return
 		if event.pressed:
 			if ti >= 0:
 				_cursor = ti
@@ -517,6 +662,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion:
+		if _pan_col >= 0:
+			var dy: float = _pan_y - event.position.y
+			if _panned or absf(dy) > 12.0:
+				_panned = true
+				_pan_y = event.position.y
+				_scroll_by(_pan_col, dy)
+			get_viewport().set_input_as_handled()
+			return
 		var ti := _target_at(event.position)
 		if ti >= 0 and (_held or _dragging):
 			_cursor = ti
@@ -576,7 +729,8 @@ func _input(event: InputEvent) -> void:
 
 func _target_at(p: Vector2) -> int:
 	for i in _targets.size():
-		if (_targets[i].rect as Rect2).has_point(p):
+		var r: Rect2 = _targets[i].rect
+		if r.has_point(p) and _shown(r, _targets[i].get("col", 0)):
 			return i
 	return -1
 
@@ -605,6 +759,7 @@ func _move_cursor(action: String) -> void:
 			best = i
 	if best >= 0:
 		_cursor = best
+		_follow_cursor()
 
 
 # ------------------------------------------------------------------ actions
@@ -832,7 +987,25 @@ func _can_drop_at(t: Dictionary) -> bool:
 	var other := grid.item_at(t.cell)
 	if other and _merge_kind(other) != "":
 		return true
-	return grid.fits(_held, t.cell)
+	return grid.fits(_held, t.cell) or _swap_with(grid, t.cell) != null
+
+
+## The one item in the way of putting what you're holding down at `cell`, if moving
+## just that item would make room (it then becomes what you hold). Null otherwise:
+## nothing in the way, two or more things in the way, or it wouldn't fit anyway.
+func _swap_with(grid: InvGrid, cell: Vector2i) -> InvItem:
+	var r := Rect2i(cell, _held.footprint())
+	var in_way: InvItem = null
+	for e: Dictionary in grid.entries:
+		var it: InvItem = e.item
+		if it == _held or not r.intersects(Rect2i(e.pos, it.footprint())):
+			continue
+		if in_way and in_way != it:
+			return null
+		in_way = it
+	if in_way and grid.fits(_held, cell, in_way):
+		return in_way
+	return null
 
 
 func _merge_kind(other: InvItem) -> String:
@@ -995,8 +1168,19 @@ func _drop_any() -> void:
 	if grid.place(_held, t.cell):
 		_held = null
 		_changed()
-	else:
-		_flash("Doesn't fit there.")
+		return
+	# Put down on top of something: yours goes in, and you're holding that one now.
+	var swap := _swap_with(grid, t.cell)
+	if swap:
+		var at := grid.pos_of(swap)
+		grid.remove(swap)
+		if grid.place(_held, t.cell):
+			_held = swap
+			_held_from = {grid = grid, pos = at, rotated = swap.rotated}
+			_changed()
+			return
+		grid.place(swap, at)
+	_flash("Doesn't fit there.")
 
 
 # ------------------------------------------------------------------ trading (a shop's counter)
@@ -1291,6 +1475,7 @@ func _relayout() -> void:
 	var ti := _target_at(keep.get_center())
 	if ti >= 0:
 		_cursor = ti
+	_follow_cursor()
 
 
 func _flash(text: String) -> void:

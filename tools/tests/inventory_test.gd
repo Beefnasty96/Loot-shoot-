@@ -38,6 +38,13 @@ func _initialize() -> void:
 	check(not pack.gear.grids[0].fits(pack, Vector2i.ZERO), "a backpack can't go inside itself")
 	pack.gear.grids[0].place(InvItem.create("gold"), Vector2i.ZERO)
 	check(absf(pack.weight() - 2.8) < 0.01, "backpack weight includes a 1 kg gold bar (1.8 + 1.0 kg)")
+	# Holsters are 2 wide: a pistol goes in as it lies, no turning it on end.
+	for id: String in ["thigh_rig", "gun_belt", "trophy_belt", "shoulder_holster"]:
+		var gi := GearInstance.create(id)
+		var names: Array = GearDB.GRID_NAMES.get(id, [])
+		var hol: InvGrid = gi.grids[names.find("Holster")]
+		var pistol := InvItem.create("m1911")
+		check(hol.place(pistol, Vector2i.ZERO) and not pistol.rotated, "an M1911 lies flat in the %s's holster" % gi.item.display_name.to_lower())
 	range_scene = load("res://scenes/shooting_range.tscn").instantiate()
 	root.add_child(range_scene)
 
@@ -91,6 +98,48 @@ func _process(_d: float) -> bool:
 		inv._cursor = _target(inv, crate.grid, pack_cell)
 		inv._quick_move()
 		check(p.character.equipment.get_slot("back") != null, "quick-move puts the backpack on")
+		# Putting something down on top of one item swaps them: yours goes in, you hold theirs.
+		var sbag: InvGrid = p.character.equipment.get_slot("back").grids[0]
+		inv._relayout()
+		var bottle := InvItem.create("water")             # 1x2
+		sbag.place(bottle, Vector2i.ZERO)
+		var gpu := InvItem.create("gpu")                  # 2x1, over the bottle's top half
+		inv._held = gpu
+		inv._cursor = _target(inv, sbag, Vector2i.ZERO)
+		inv._drop()
+		check(sbag.item_at(Vector2i.ZERO) == gpu and inv._held == bottle, "dropping on an item swaps it: the GPU went in, holding the water now")
+		inv._held = null
+		sbag.remove(gpu)
+		var w1 := InvItem.create("water")
+		var w2 := InvItem.create("water")
+		sbag.place(w1, Vector2i(0, 0))
+		sbag.place(w2, Vector2i(1, 0))
+		inv._held = gpu
+		inv._drop()
+		check(inv._held == gpu and sbag.item_at(Vector2i(0, 0)) == w1 and sbag.item_at(Vector2i(1, 0)) == w2,
+			"two things in the way: no swap, still holding the GPU")
+		inv._held = null
+		sbag.remove(w1)
+		sbag.remove(w2)
+		# Tall inventories scroll: every cell can be reached and is on screen when it is.
+		p.character.equipment.equip(GearInstance.create("hiking_pack"))
+		for id: String in ["assault_carrier", "overcoat", "pants", "ninja_jacket", "hand_warmer", "bandolier"]:
+			p.character.equipment.equip(GearInstance.create(id))
+		inv._relayout()
+		var off := 0
+		var cells := 0
+		for i in inv._targets.size():
+			inv._cursor = i
+			inv._follow_cursor()
+			var r: Rect2 = inv._targets[i].rect
+			cells += 1
+			if r.position.y < inv.TOP - 30.0 or r.end.y > inv._view_bottom(inv._targets[i].col) + 1.0:
+				off += 1
+		print("      storage column: %.0f px of scrolling" % inv._max_scroll(1))
+		check(off == 0, "all %d places on screen when the cursor is on them (%d off)" % [cells, off])
+		check(inv._max_scroll(1) > 0.0, "the roomiest kit makes your storage scroll")
+		p.character.equipment.equip(GearInstance.create("backpack"))
+		inv._relayout()
 		# Fill it with gold until overweight.
 		var kg0: float = p.carried_weight()
 		var bag: InvGrid = p.character.equipment.get_slot("back").grids[0]
