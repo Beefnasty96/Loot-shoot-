@@ -21,6 +21,7 @@ var counts: Array = []
 var stair_seed := 0
 var by_size: Array = []
 var multi := 0
+var fieldhouses := 0
 
 
 func check(cond: bool, what: String) -> void:
@@ -60,6 +61,16 @@ func _check_layout() -> void:
 	var s: int = SEEDS[idx]
 	var tag := "#%d %s" % [s, rs.summary]
 	floors_seen[rs.floors] = true
+	if rs.has.get("fieldhouse", false):
+		fieldhouses += 1
+		var fh = rs.plan.filter(func(r): return r.kind == "fieldhouse")
+		var gym = rs.plan.filter(func(r): return r.kind == "gym")
+		check(fh.size() == 1 and gym.size() == 1, "%s: a fieldhouse past the gym" % tag)
+		if fh.size() == 1:
+			var hoops: Array = rs.furniture_log.filter(func(e): return e.fn == "portable_hoop" and e.room.kind == "fieldhouse")
+			var bl: Array = rs.furniture_log.filter(func(e): return e.fn == "bleachers" and e.room.kind == "fieldhouse")
+			check(fh[0].nb == 3 and fh[0].x1 - fh[0].x0 >= 36.0, "%s: the fieldhouse is three storeys tall and %.0f ft long" % [tag, (fh[0].x1 - fh[0].x0) / 0.3048])
+			check(hoops.size() >= 2 and bl.size() >= 1, "%s: courts with portable hoops (%d) and bleachers (%d) inside the track" % [tag, hoops.size(), bl.size()])
 	if rs.floors >= 2:
 		multi += 1
 	for r in rs.plan:
@@ -69,7 +80,7 @@ func _check_layout() -> void:
 	if rs.floors >= 2 and stair_seed == 0:
 		stair_seed = s
 	check(rs.floors >= 1 and rs.floors <= 3, "%s: %d storeys" % [tag, rs.floors])
-	check(rs.room_total >= 5 and rs.room_total <= 30, "%s: %d rooms" % [tag, rs.room_total])
+	check(rs.room_total >= 5 and rs.room_total <= 30 + (1 if rs.has.get("fieldhouse", false) else 0), "%s: %d rooms" % [tag, rs.room_total])
 	var principal: Array = rs.plan.filter(func(r): return r.kind == "principal")
 	check(principal.size() == 1, "%s: a principal's office" % tag)
 	var bare: Array = []
@@ -137,6 +148,7 @@ func _process(_d: float) -> bool:
 				_next_seed()
 				if idx >= SEEDS.size():
 					counts.sort()
+					check(fieldhouses >= 2 and fieldhouses < SEEDS.size(), "some schools have a fieldhouse (%d of %d)" % [fieldhouses, SEEDS.size()])
 					check(floors_seen.has(1) and floors_seen.has(2) and floors_seen.has(3), "one, two and three storeys all come up (%s)" % str(floors_seen.keys()))
 					check(multi >= SEEDS.size() * 0.7, "most schools have two or three storeys (%d of %d)" % [multi, SEEDS.size()])
 					var want := ["gym", "auditorium", "cafeteria", "kitchen", "natatorium", "locker_room", "classroom", "principal", "main_office", "library", "science_lab", "restroom", "nurse"]
