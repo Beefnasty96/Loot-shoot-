@@ -67,6 +67,22 @@ func _model_checks() -> void:
 	check(g.treat(true) == 1 and g.bleed_rate() == 0.0, "a tourniquet stops the arterial bleed")
 
 
+## A wall of our own `dist` behind the target (along the shot, -Z), so the exit-wound
+## splatter has something to land on. The range's own wall there is 3.24 m back, right
+## at the edge of a .45's splatter reach (1.5 m + 1 m per 150 J left: about 3.26 m), so
+## whether it landed depended on a few joules either way.
+func _wall_behind(at: Vector3, dist: float) -> void:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.0, 3.0, 0.2)
+	cs.shape = box
+	wall.add_child(cs)
+	rs.add_child(wall)
+	wall.global_position = Vector3(at.x, 1.5, at.z - dist - 0.1)
+
+
 func _bone_world(n, bone: String) -> Vector3:
 	var sk = n.model.skeleton
 	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone)).origin
@@ -79,6 +95,7 @@ func _process(_d: float) -> bool:
 		bal.impact.connect(func(info): if info.zone != "": hits.append(info))
 		npcs = get_nodes_in_group("npc")
 		var at := _bone_world(npcs[1], "Spine")
+		_wall_behind(at, 1.5)
 		bal.fire(at + Vector3(0, 0, 5), Vector3(0, 0, -1), AmmoDB.get_ammo("45_1_fmj230"), RID())
 	if f == 6:
 		var n = npcs[1]
