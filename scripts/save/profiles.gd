@@ -211,12 +211,23 @@ func roll_offers(p: Profile) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	p.offers = []
+	# Every kind of place can come up: a random draw from them all, no place twice
+	# on one board while there are enough to go round. (It used to take the list's
+	# first three in order, so the theater and the mall only came up as a fourth job.)
 	var types := MapTypes.available()
+	var deck: Array = []
 	# A different crowd at each one, as far as there are enough to go round.
 	var who := Faction.ALL.duplicate()
 	who.shuffle()
 	for i in (4 if p.perks.has("fourth_option") else 3):
-		var t: Dictionary = types[rng.randi() % types.size()] if i >= types.size() else types[i]
+		if deck.is_empty():
+			deck = types.duplicate()
+			for k in range(deck.size() - 1, 0, -1):          # shuffled with this rng
+				var j := rng.randi_range(0, k)
+				var tmp = deck[k]
+				deck[k] = deck[j]
+				deck[j] = tmp
+		var t: Dictionary = deck.pop_back()
 		p.offers.append(_offer(t.id, rng, who[i % who.size()]))
 	p.offers.shuffle()
 
@@ -236,7 +247,10 @@ func perks_changed() -> void:
 		var types := MapTypes.available()
 		var there := current.offers.map(func(o): return String(o.get("faction", Faction.MERCS)))
 		var others := Faction.ALL.filter(func(x): return not x in there)
-		current.offers.append(_offer(types[rng.randi() % types.size()].id, rng, Faction.pick(rng) if others.is_empty() else others[rng.randi() % others.size()]))
+		var on := current.offers.map(func(o): return String(o.get("type", "")))
+		var fresh := types.filter(func(t): return not String(t.id) in on)
+		var pool: Array = fresh if not fresh.is_empty() else types
+		current.offers.append(_offer(pool[rng.randi() % pool.size()].id, rng, Faction.pick(rng) if others.is_empty() else others[rng.randi() % others.size()]))
 
 
 ## What insuring what you're wearing and carrying costs.
