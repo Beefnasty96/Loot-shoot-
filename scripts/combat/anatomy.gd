@@ -9,7 +9,7 @@ extends RefCounted
 ## blade's path through a hitbox can be checked against the organs inside it.
 ##
 ## Kinds and effects (DamageModel.apply_organs):
-##   cns      brain, brainstem         - dead on the spot
+##   cns      brain, cerebellum, brainstem - dead on the spot
 ##   cord     spinal cord              - neck: everything paralysed and breathing
 ##                                       stops; chest/lower back: legs paralysed
 ##   heart    heart                    - torrential bleed, heart stops within ~10 s
@@ -29,9 +29,14 @@ extends RefCounted
 ## extra: bleed ml/s (vessel/heart/organ/lung), limb (bone/cord), bone gel factor.
 const ORGANS := {
 	# --- head and neck
-	"brain": ["brain", "cns", "head", Vector3(0, 1.745, 0.025), Vector3(0.068, 0.06, 0.085), {}],
-	"brainstem": ["brainstem", "cns", "head", Vector3(0, 1.665, -0.005), Vector3(0.018, 0.03, 0.018), {}],
-	"skull": ["skull", "bone", "head", Vector3(0, 1.75, 0.025), Vector3(0.078, 0.07, 0.095), {gel = 2.5, shell = true}],
+	# The brain fills the cranium from the eyebrows up, the temporal lobes down beside
+	# it, the cerebellum low at the back; the brainstem runs down the middle to the
+	# skull base. A bullet through the skull nearly always reaches one of them: only
+	# the face below the eyes, the jaw and glancing hits miss.
+	"brain": ["brain", "cns", "head", Vector3(0, 1.74, 0.02), Vector3(0.072, 0.07, 0.09), {}],
+	"cerebellum": ["cerebellum", "cns", "head", Vector3(0, 1.665, -0.03), Vector3(0.055, 0.035, 0.042), {}],
+	"brainstem": ["brainstem", "cns", "head", Vector3(0, 1.655, 0.0), Vector3(0.03, 0.04, 0.035), {}],
+	"skull": ["skull", "bone", "head", Vector3(0, 1.735, 0.02), Vector3(0.08, 0.082, 0.098), {gel = 2.5, shell = true}],
 	"cord_neck": ["spinal cord (neck)", "cord", "head", Vector3(0, 1.605, -0.03), Vector3(0.02, 0.045, 0.02), {limb = "all"}],
 	"carotid_l": ["left carotid artery", "vessel", "head", Vector3(0.033, 1.61, 0.03), Vector3(0.012, 0.045, 0.012), {bleed = 45.0}],
 	"carotid_r": ["right carotid artery", "vessel", "head", Vector3(-0.033, 1.61, 0.03), Vector3(0.012, 0.045, 0.012), {bleed = 45.0}],
