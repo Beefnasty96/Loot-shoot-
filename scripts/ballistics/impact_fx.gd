@@ -24,6 +24,17 @@ var _players: Array[AudioStreamPlayer3D] = []
 var _next_player := 0
 
 
+## Wipe the bullet holes and the dust and sparks still in the air (a scene change).
+func clear() -> void:
+	for n: Node in _decals + _particles:
+		if is_instance_valid(n):
+			n.queue_free()
+	_decals.clear()
+	_particles.clear()
+	for p: AudioStreamPlayer3D in _players:
+		p.stop()
+
+
 func _ready() -> void:
 	_hole_tex = _make_hole_texture()
 	for key: String in SOUNDS:

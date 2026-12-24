@@ -152,7 +152,11 @@ static func start_kit(eq: Equipment) -> void:
 	eq.equip(GearInstance.create("pants", 1))
 	eq.equip(GearInstance.create("boots", 0))
 	var pockets: Array = eq.get_slot("legs").grids
+	# Two spare magazines in the front pockets, a car first aid kit (bandages: stops
+	# ordinary bleeding and heals) on its side in a cargo pocket.
 	pockets[0].place(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 7), Vector2i.ZERO)
+	pockets[1].place(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 7), Vector2i.ZERO)
+	pockets[4].auto_place(InvItem.create("medkit"))
 	eq.arm(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
 	eq.arm(InvItem.create("kabar"))
 
