@@ -27,6 +27,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import body_build as bb  # noqa: E402  (rasterizer)
+import drape  # noqa: E402  (makes clothes hang instead of hugging the skin)
 
 BODY = os.path.abspath(sys.argv[1])
 OUT = os.path.abspath(sys.argv[2])
@@ -170,6 +171,13 @@ def smart_uv(ob):
 
 def write_detail(ob, item_id):
     painter = PAINTERS[item_id]
+    if drape.wants(item_id):
+        base, hem = painter, HEMS.get(item_id, 0.0)
+
+        def painter(P, n):
+            out = np.array(base(P, n), dtype=np.float32)
+            out[:, 0] *= drape.folds(P, item_id, hem)
+            return out
     old = bb.paint
     bb.paint = lambda P, n: np.concatenate([painter(P, n), np.zeros((len(P), 6), np.float32)], 1)
     img = bb.rasterize([ob], TEX_SIZE)
@@ -207,14 +215,23 @@ def build_skinned(rig, item_id, regions, zlim, inflate, xlim, keep=None):
     ob.data.name = item_id
     bm = bmesh.new()
     bm.from_mesh(ob.data)
+    loose = drape.wants(item_id)
+    if loose:   # straight hems, waistbands and sleeve ends: cut along planes first
+        zlim = (drape.hem(item_id, zlim), zlim[1])
+        drape.cut(bm, item_id, zlim, xlim)
     kill = [f for f in bm.faces if not (zlim[0] <= f.calc_center_median().z <= zlim[1])
             or (xlim is not None and not (xlim[0] <= abs(f.calc_center_median().x) <= xlim[1]))
             or (keep is not None and not keep(f.calc_center_median()))]
     bmesh.ops.delete(bm, geom=kill, context="FACES")
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    if loose:   # more vertices for the cloth to hang on
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
     bm.normal_update()
     for v in bm.verts:
         v.co += v.normal * inflate
+    if loose:
+        drape.shape(bm, item_id, inflate, zlim, xlim)
+        drape.finish(bm, item_id, inflate)
     if item_id in ("boots", "sneakers", "tac_boots"):
         for v in bm.verts:
             if v.co.z < 0.02:
@@ -315,6 +332,7 @@ def build_carrier(rig, item_id, full):
     bm.normal_update()
     for v in bm.verts:
         v.co += v.normal * 0.018
+    drape.cummerbund(bm)        # over the shirts, which now hang off the chest
     bm.to_mesh(band.data)
     bm.free()
     # Plate bags and pouches: boxes, all on the Chest bone.
@@ -662,28 +680,53 @@ def _hood_roll():
 EXTRAS = {
     "hoodie": lambda: _hood_roll(),
     # Battle belt: two rifle-mag pouches, an IFAK and a dump pouch, on the hips.
-    "battle_belt": lambda: _boxes_on("bb_pouches", "Hips", [
+    "battle_belt": lambda: _boxes_on("bb_pouches", "Hips", _on_belt([
         (0.11, 0.17, -0.16, -0.12, 0.88, 1.03), (0.17, 0.21, -0.12, -0.06, 0.88, 1.03),
-        (-0.12, -0.04, 0.14, 0.19, 0.92, 1.03), (-0.22, -0.17, -0.06, 0.06, 0.9, 1.04)]),
-    "belt": lambda: _boxes_on("buckle", "Hips", [(-0.024, 0.024, -0.152, -0.142, 0.978, 1.027)], 0.002),
+        (-0.12, -0.04, 0.14, 0.19, 0.92, 1.03), (-0.22, -0.17, -0.06, 0.06, 0.9, 1.04)])),
+    "belt": lambda: _boxes_on("buckle", "Hips", _on_belt([(-0.024, 0.024, -0.152, -0.142, 0.978, 1.027)], "belt"), 0.002),
 }
 
+# Where the pouches and buckle were laid out: the belts' old outline (the body's
+# support function plus these pads, centre depth ~0.0).
+_OLD_PAD = {"battle_belt": 0.022, "belt": 0.014}
 
-def _waist_ring(name, z0, z1, pad, n=20):
-    """A belt: a closed band round the waist between z0 and z1, `pad` outside the
-    body (the body's outline sampled at 20 angles), riding the Hips bone."""
+
+def _on_belt(boxes, belt="battle_belt"):
+    """Move each box straight out by however much its belt moved at that angle."""
+    z0, z1, pad, _n, hang = BELTS[belt]
     vs = []
     for nm in ("Body_hips", "Body_torso"):
         o = bpy.data.objects[nm]
         vs += [o.matrix_world @ v.co for v in o.data.vertices if z0 - 0.05 < (o.matrix_world @ v.co).z < z1 + 0.05]
     cy = sum(v.y for v in vs) / len(vs)
-    radii = []
-    for i in range(n):
-        a = 2 * math.pi * i / n
+    out = []
+    for x0, x1, y0, y1, b0, b1 in boxes:
+        cx, cyb = (x0 + x1) / 2, (y0 + y1) / 2 - cy
+        a = math.atan2(cx, -cyb)                       # ring angle: (sin a, -cos a)
         d = Vector((math.sin(a), -math.cos(a), 0.0))
-        best = max((Vector((v.x, v.y - cy, 0.0)).dot(d) for v in vs), default=0.15)
-        radii.append(best)
-    radii = [max(radii[i - 1], radii[i], radii[(i + 1) % n]) for i in range(n)]   # smooth over the facets
+        old = max(Vector((v.x, v.y - cy, 0.0)).dot(d) for v in vs) + _OLD_PAD[belt]
+        new, _c = _belt_radius(z0, z1, pad, hang, a)
+        dx, dy = d.x * (new - old), d.y * (new - old)
+        out.append((x0 + dx, x1 + dx, y0 + dy, y1 + dy, b0, b1))
+    return out
+
+
+def _belt_radius(z0, z1, pad, hang, a):
+    """Belt radius at ring angle a (point = (sin a, cy - cos a) * r): `pad` outside
+    the outline the clothes hang on (drape.py)."""
+    r, c = drape.belt_radius(z0, z1, math.atan2(-math.cos(a), math.sin(a)), hang)
+    return r + pad, float(c[1])
+
+
+def _waist_ring(name, z0, z1, pad, n=20, hang=False):
+    """A belt: a closed band round the waist between z0 and z1, `pad` outside the
+    outline the clothes hang on, riding the Hips bone. A plain belt sits on the pants'
+    waistband, under any jacket; `hang`: a battle belt, cinched over the coat."""
+    radii = []
+    cy = 0.0
+    for i in range(n):
+        r, cy = _belt_radius(z0, z1, 0.0, hang, 2 * math.pi * i / n)
+        radii.append(r)
     bm = bmesh.new()
     rings = []
     for z in (z0, z1):
@@ -706,7 +749,8 @@ def _waist_ring(name, z0, z1, pad, n=20):
     return ob
 
 
-BELTS = {"belt": (0.978, 1.024, 0.014), "battle_belt": (0.955, 1.045, 0.022)}
+BELTS = {"belt": (0.978, 1.024, 0.021, 32, False),           # over the pants' waistband, under jackets
+         "battle_belt": (0.955, 1.045, 0.052, 32, True)}     # over everything, the puffer included
 
 
 def build_more(rig, spec):
@@ -1220,7 +1264,12 @@ def export(objs, item_id, with_rig):
     )
 
 
+HEMS = {}
+
+
 def main():
+    for spec in MORE + [t + (None,) for t in SKINNED]:
+        HEMS[spec[0]] = drape.hem(spec[0], spec[2])
     bpy.ops.wm.open_mainfile(filepath=BODY)
     rig = bpy.data.objects["HumanRig"]
     only = set(sys.argv[3:])

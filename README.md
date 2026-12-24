@@ -271,6 +271,13 @@ Gear (`scripts/character/`):
 
 Most pieces have pockets of their own, from the hoodie's kangaroo pocket to the coveralls' five.
 
+**How clothes fit** (`tools/blender/drape.py`, no cloth physics): shirts, jackets and pants start as the body's own skin pushed out, then get reshaped to hang like cloth.
+- **Bridged, not hugging:** each slice of the body (across the torso, each leg, each arm) is wrapped in its convex outline, so fabric spans the hollows: no pecs, abs, spine or crotch showing through.
+- **Hanging:** below the chest a shirt or coat falls from the widest point above it. Pant legs fall straight from the knee (1.5 cm narrower per metre), and sleeves are loose tubes from the shoulder seam. Ribbed hems and cuffs (hoodie, sweater, bomber, sweatpants) gather back in.
+- **Clean edges:** garments are cut along flat planes for straight hems, waistbands and sleeve ends. Every open edge is turned under so cloth has thickness, and collared shirts and jackets get a standing collar.
+- **Layers stay in order:** shirts tuck 3 in into the pants, pants have a thick waistband, a belt sits on it and under any jacket, and a battle belt cinches over everything. `clothes_fit_test` checks this with rays against the real triangles.
+- **Creases** are painted into the detail texture, not modelled: inside the elbow, behind the knee, at the lap, where pants stack on the shoe and where a tucked shirt blouses.
+
 **Colours and patterns:** every piece has a palette of 3–11 choices. A choice can be a plain colour or a pattern the cloth shader draws (`shaders/cloth.gdshader`):
 - woodland, desert and multi-terrain camo
 - red, blue and green plaid
@@ -894,6 +901,7 @@ godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: b
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
 godot --headless --fixed-fps 60 -s tools/tests/clothing_test.gd   # clothing: 57 new pieces and 7 backpacks (model, texture, icon, size), patterns + rest-pose vertex colours, everything goes on a person, outfit variety by style, level rng draws unchanged, patterns saved
+godot --headless --fixed-fps 60 -s tools/tests/clothes_fit_test.gd   # clothes hang instead of hugging: tucked shirts inside the pants, pants inside the belt, belt under jackets, battle belt over them (rays against the real triangles), jackets hang from the chest, pant legs fall straight
 godot --headless --fixed-fps 60 -s tools/tests/armor_test.gd      # armour: carriers + plate-only pockets, four levels vs each threat, fast rounds through steel, worn plates failing, blunt trauma, spall, wear saved, real shots on the plate-test row (front, back, side), armoured enemies
 godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back
 godot --headless --fixed-fps 60 -s tools/tests/touch_test.gd      # on-screen controller: stick, look, fire, aim toggle, buttons, hides for a gamepad
