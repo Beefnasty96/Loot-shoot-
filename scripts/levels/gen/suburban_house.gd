@@ -131,6 +131,9 @@ func build() -> void:
 ## (planned round x = 0); -1 / +1 for a neighbour, shifted to sit `GAP` past `edge`.
 func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
 	_f = Furniture.new(self, _rng)
+	if _kit == null:
+		_kit = HouseKit.new(self)
+	_look = HouseFurniture.new(_kit, _f, hash([layout_seed, side]), side == 0.0)
 	_materials()
 	if _rng.randf() < 0.5:
 		_plan_ranch()
@@ -952,6 +955,25 @@ func _build_stair() -> void:
 
 func _ext_sides(r: Dictionary) -> Array:
 	return ["xmin", "xmax", "zmin", "zmax"].filter(func(s): return _on_boundary(r, s) and not (r.floor == 0 and not garage.is_empty() and s == ("xmax" if _mirror else "xmin") and r.z0 < garage.z1 and r.z1 > garage.z0))
+
+
+## The furniture's modelled looks (one kit for all three houses, a look for each).
+var _kit: HouseKit
+var _look: HouseFurniture
+
+
+func _dress(r: Dictionary, n: Node3D, fn: String, args: Array) -> void:
+	_look.dress(r, n, fn, args)
+
+
+func _piece_aabb(n: Node3D) -> AABB:
+	return n.get_meta("look_box") if n.has_meta("look_box") else super._piece_aabb(n)
+
+
+func batch_fixtures(cell := 12.0) -> int:
+	if _kit:
+		_kit.batch()
+	return super.batch_fixtures(cell)
 
 
 func _furnish_all() -> void:

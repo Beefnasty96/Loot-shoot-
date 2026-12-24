@@ -28,7 +28,9 @@ from mathutils.bvhtree import BVHTree
 
 ## Metres one repeat of each texture covers (the others map 0-1, or have no texture).
 TILE = {"wood_walnut": 0.9, "wood_oak": 0.9, "wood_pine": 0.9, "leather": 0.5, "weave": 0.24, "plaid_red": 0.34, "plaid_green": 0.42,
-        "butcher": 0.7, "granite": 0.6, "stone": 0.8, "bark": 0.5, "pegboard": 0.1016}
+        "butcher": 0.7, "granite": 0.6, "stone": 0.8, "bark": 0.5, "pegboard": 0.1016,
+        # Parts of the house set whose material is picked per house (HouseFurniture): wood, cabinets, cloth, brick.
+        "wood1": 0.9, "wood2": 0.9, "cab": 0.9, "fab": 0.4, "fab2": 0.4, "sheet": 0.4, "brick": 0.8}
 
 ## Same table as tools/textures/make_cabin_textures.py: px in the 1024 px "print" atlas.
 ATLAS = {
@@ -38,6 +40,16 @@ ATLAS = {
     "screen": (0, 640, 256, 192), "photo1": (384, 512, 128, 96), "photo2": (512, 512, 128, 96), "photo3": (640, 512, 128, 96),
     "dial": (768, 512, 128, 128), "target": (256, 640, 192, 256), "white": (1000, 1000, 24, 24), "paper": (896, 512, 128, 128),
     "topo2": (448, 640, 256, 256), "gauge": (704, 640, 128, 64), "spines": (704, 704, 256, 128), "ops": (0, 832, 256, 160),
+}
+
+## The houses' atlas (tools/textures/make_house_textures.py has the same table).
+HOUSE_ATLAS = {
+    "pic0": (0, 0, 240, 192), "pic1": (240, 0, 240, 192), "pic2": (480, 0, 240, 192), "pic3": (720, 0, 240, 192),
+    "pic4": (0, 192, 240, 192), "pic5": (240, 192, 240, 192), "pic6": (480, 192, 240, 192), "pic7": (720, 192, 240, 192),
+    "post0": (0, 384, 160, 232), "post1": (160, 384, 160, 232), "post2": (320, 384, 160, 232), "post3": (480, 384, 160, 232), "post4": (640, 384, 160, 232), "post5": (800, 384, 160, 232),
+    "draw0": (0, 616, 128, 100), "draw1": (128, 616, 128, 100), "list": (256, 616, 80, 100), "magnet": (336, 616, 100, 100), "cereal0": (436, 616, 90, 128), "cereal1": (526, 616, 90, 128),
+    "soap": (616, 616, 90, 128), "clockd": (706, 616, 128, 128), "sheetm": (834, 616, 128, 100), "plate": (834, 716, 128, 64), "mag0": (0, 716, 96, 128), "mag1": (96, 716, 96, 128),
+    "vhs": (192, 744, 256, 96), "gauge2": (448, 744, 160, 64), "burner": (608, 744, 96, 96), "keysd": (0, 850, 512, 60), "label": (704, 780, 128, 64), "swatch": (960, 0, 64, 64), "gbook": (832, 780, 128, 96),
 }
 
 TAU = math.tau
@@ -113,7 +125,7 @@ class Piece:
         bm.normal_update()
         m = self.mx[-1] @ Matrix.Translation(Vector(at)) @ Euler([math.radians(a) for a in rot], "XYZ").to_matrix().to_4x4()
         c = tint(col)
-        if vary and mat not in ("print", "glow"):
+        if vary and mat not in ("print", "hprint", "glow"):
             k = 1.0 + self.r.uniform(-vary, vary)
             c = tuple(min(1.0, v * k) for v in c)
         tile = TILE.get(mat, 1.0)
@@ -396,7 +408,9 @@ class Piece:
         bm = bmesh.new()
         vs = [bm.verts.new(c) for c in [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)]]
         bm.faces.new(vs)
-        x, y, aw, ah = ATLAS[name] if name else (0, 0, 1024, 1024)
+        if name in HOUSE_ATLAS:
+            mat = "hprint"
+        x, y, aw, ah = (HOUSE_ATLAS.get(name) or ATLAS[name]) if name else (0, 0, 1024, 1024)
 
         def uv(c, _n):
             u, v = c.x / w + 0.5, 0.5 - c.y / h

@@ -406,6 +406,12 @@ func _blocks_doorway(r: Dictionary, box: AABB) -> bool:
 	return false
 
 
+## Called with each piece the moment it's built (args: what its builder was given): a map
+## can put a better-looking one in its place (SuburbanHouse does).
+func _dress(_r: Dictionary, _n: Node3D, _fn: String, _args: Array) -> void:
+	pass
+
+
 ## Keep a piece if it leaves the room's doorways clear (and log it); otherwise remove it.
 func _keep_piece(r: Dictionary, n: Node3D, fn: String) -> bool:
 	var box := _piece_aabb(n)
@@ -489,6 +495,7 @@ func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictio
 		var args: Array = [n, w, d]
 		args.append_array(opts.get("args", []))
 		_f.callv(fn, args)
+		_dress(r, n, fn, args)
 		if not _keep_piece(r, n, fn):      # it reaches into a doorway after all
 			r.items.pop_back()
 			r.grid = before
@@ -523,6 +530,7 @@ func _hang(r: Dictionary, fn: String, w: float, args: Array = []) -> void:
 		var a: Array = [n, w]
 		a.append_array(args)
 		_f.callv(fn, a)
+		_dress(r, n, fn, a)
 		if _keep_piece(r, n, fn):
 			return
 
@@ -535,7 +543,9 @@ func _decor(r: Dictionary, fn: String, rect: Rect2, rot: float) -> void:
 	var along_x := int(rot) % 180 == 0
 	add_child(n)
 	n.rotation_degrees.y = rot
-	_f.callv(fn, [n, rect.size.x if along_x else rect.size.y, rect.size.y if along_x else rect.size.x])
+	var args := [n, rect.size.x if along_x else rect.size.y, rect.size.y if along_x else rect.size.x]
+	_f.callv(fn, args)
+	_dress(r, n, fn, args)
 
 
 ## In front of a placed piece (coffee table before the sofa, rug under it).
@@ -568,6 +578,7 @@ func _fan(r: Dictionary) -> void:
 	n.position = Vector3((r.x0 + r.x1) / 2.0, r.floor * storey_h, (r.z0 + r.z1) / 2.0)
 	add_child(n)
 	_f.ceiling_fan(n)
+	_dress(r, n, "ceiling_fan", [n])
 
 
 ## Free floor spots (for the AI): cells clear of furniture and reachable from the doors.

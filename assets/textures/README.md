@@ -88,3 +88,7 @@ drop them in the matching folder.
 ## cabin/
 
 The home base's own textures (`tools/textures/make_cabin_textures.py`). They aren't part of the pools above: `CabinKit` loads them by name for the furniture, walls and floors.
+
+## house/
+
+The generated houses' furniture textures (`tools/textures/make_house_textures.py`): two more woods, ten upholstery fabrics, bedding, rugs, brick, and `hprint`, one sheet with the pictures, posters, packets and dials. Loaded by name like the cabin's, not part of the pools. To add a wood or fabric of your own to the houses, use `suburban_house/furniture/`.

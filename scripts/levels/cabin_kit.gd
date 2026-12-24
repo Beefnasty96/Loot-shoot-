@@ -10,6 +10,7 @@ extends RefCounted
 
 const SCENE := "res://assets/furniture/cabin/cabin_furniture.glb"
 const TEX := "res://assets/textures/cabin/"
+const HOUSE_TEX := "res://assets/textures/house/"       ## The houses' extra ones (HouseKit).
 const LAMP := "__lamp"
 ## Material -> [texture, roughness, metallic]. No texture: the vertex colour alone.
 const MATS := {
@@ -20,6 +21,9 @@ const MATS := {
 	"quilt": ["quilt", 0.95, 0.0], "rug_lodge": ["rug_lodge", 1.0, 0.0], "rug_braided": ["rug_braided", 1.0, 0.0], "print": ["print", 0.8, 0.0],
 	"paint": ["", 0.9, 0.0], "satin": ["", 0.42, 0.0], "metal": ["", 0.36, 0.55], "leaf": ["", 0.6, 0.0], "screen": ["print", 0.3, 0.0],
 	"glass": ["", 0.1, 0.1],
+	"wood_cherry": ["wood_cherry", 0.5, 0.0], "wood_white": ["wood_white", 0.6, 0.0], "brick": ["brick", 0.95, 0.0], "hprint": ["hprint", 0.8, 0.0],
+	"quilted": ["quilted", 0.95, 0.0], "sheet_stripe": ["sheet_stripe", 0.95, 0.0], "sheet_kid": ["sheet_kid", 0.95, 0.0],
+	"rug_persian": ["rug_persian", 1.0, 0.0], "rug_navy": ["rug_navy", 1.0, 0.0], "rug_geo": ["rug_geo", 1.0, 0.0],
 }
 
 var kit: LevelKit
@@ -49,7 +53,12 @@ static func load_meshes() -> void:
 
 
 static func texture(name: String) -> Texture2D:
-	return load(TEX + name + ".png") as Texture2D
+	return load(_file(name)) as Texture2D
+
+
+static func _file(name: String) -> String:
+	var own := TEX + name + ".png"
+	return own if ResourceLoader.exists(own) else HOUSE_TEX + name + ".png"
 
 
 ## The furniture's materials: UV-mapped, tinted by the vertex colour.
@@ -66,7 +75,7 @@ static func material(name: String) -> Material:
 			sm.set_shader_parameter("view", texture("mirror_bedroom"))
 		out = sm
 	else:
-		var d: Array = MATS.get(name, MATS.paint)
+		var d: Array = MATS.get(name, [name, 0.95, 0.0] if name.begins_with("fab_") else MATS.paint)
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
@@ -79,7 +88,7 @@ static func material(name: String) -> Material:
 		if d[0] != "":
 			m.albedo_texture = texture(d[0])
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			if ResourceLoader.exists(TEX + d[0] + "_normal.png"):
+			if ResourceLoader.exists(_file(d[0] + "_normal")):
 				m.normal_enabled = true
 				m.normal_texture = texture(d[0] + "_normal")
 		if name == "leaf" or name.begins_with("cloth2_"):
@@ -115,7 +124,7 @@ static func surface(name: String, metres: float, rough := 0.85, tint := Color.WH
 		# The joints in the normal maps glittered; only the floors keep a little sheen.
 		m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX if name.begins_with("floor") else BaseMaterial3D.SPECULAR_DISABLED
 		m.metallic_specular = 0.1
-		if ResourceLoader.exists(TEX + name + "_normal.png"):
+		if ResourceLoader.exists(_file(name + "_normal")):
 			m.normal_enabled = true
 			m.normal_texture = texture(name + "_normal")
 		_mats[key] = m
@@ -266,21 +275,33 @@ static func _double(_m: Material) -> Material:
 ## Merge what's been placed: one mesh per material per `cell` metres per storey. Call it
 ## once everything's in, before LevelKit.batch_fixtures().
 func batch(cell := 5.0) -> int:
-	var groups := {}
 	var inv := kit.global_transform.affine_inverse()
-	for e: Array in _placed:
-		var n: Node3D = e[1]
+	var n := merge(_placed.map(func(e: Array) -> Array: return [e[0], inv * (e[1] as Node3D).global_transform, e[2]]), cell)
+	_placed.clear()
+	return n
+
+
+## list: [mesh, transform in the level, how far to lift its contact patch,
+## {material name in the mesh: material to use instead}, how far off it's drawn (detail_k)].
+func merge(list: Array, cell := 5.0) -> int:
+	var groups := {}
+	for e: Array in list:
 		var m: ArrayMesh = e[0]
-		var xf := inv * n.global_transform
+		var xf: Transform3D = e[1]
+		var roles: Dictionary = e[3] if e.size() > 3 else {}
+		var far: float = e[4] if e.size() > 4 else 1.0
+		if xf.basis.determinant() < 0.0:
+			m = _mirrored(m)
 		var c := xf * m.get_aabb().get_center()
 		var indoor := kit.is_indoor_point(c)
 		for s in m.get_surface_count():
 			var mt := m.surface_get_material(s)
-			var key := "%s|%d|%d|%d|%d" % [mt.resource_name, floori(c.x / cell), floori(c.z / cell), floori((xf.origin.y + 0.2) / kit.batch_band), int(indoor)]
+			mt = roles.get(mt.resource_name, mt)
+			var key := "%d|%d|%d|%d|%d|%.2f" % [mt.get_instance_id(), floori(c.x / cell), floori(c.z / cell), floori((xf.origin.y + 0.2) / kit.batch_band), int(indoor), far]
 			if not groups.has(key):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [mt, st, indoor]
+				groups[key] = [mt, st, indoor, far]
 			var at := xf
 			if mt.resource_name == "contact":
 				at.origin.y += e[2]
@@ -288,16 +309,36 @@ func batch(cell := 5.0) -> int:
 	for key: String in groups:
 		var g: Array = groups[key]
 		var out := MeshInstance3D.new()
-		out.name = "Furniture_" + (g[0] as Material).resource_name
+		out.name = "Furniture_" + (g[0] as Material).resource_name.validate_node_name()
 		out.mesh = (g[1] as SurfaceTool).commit()
 		out.material_override = g[0]
 		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if g[2]:
 			out.layers = LevelKit.INDOOR_LAYER
+		if g[3] != 1.0:
+			out.set_meta("detail_k", g[3])
 		out.add_to_group("batched")
 		out.add_to_group("furniture")
 		out.add_to_group(Settings.DETAIL_GROUP)
 		Settings.detail_range(out)
 		kit.add_child(out)
-	_placed.clear()
 	return groups.size()
+
+
+## The same mesh with its triangles turned round, for a transform that mirrors it.
+static func _mirrored(src: ArrayMesh) -> ArrayMesh:
+	var key := "%d|m" % src.get_instance_id()
+	if not _meshes.has(key):
+		var out := ArrayMesh.new()
+		for s in src.get_surface_count():
+			var a := src.surface_get_arrays(s)
+			var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in range(0, ix.size(), 3):
+				var t := ix[i + 1]
+				ix[i + 1] = ix[i + 2]
+				ix[i + 2] = t
+			a[Mesh.ARRAY_INDEX] = ix
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			out.surface_set_material(s, src.surface_get_material(s))
+		_meshes[key] = out
+	return _meshes[key]

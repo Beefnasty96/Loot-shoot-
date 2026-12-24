@@ -714,6 +714,8 @@ python3 tools/blender/arms_build.py assets/viewmodels/arms rifle      # arms hol
 python3 tools/blender/render_fp.py assets/viewmodels/arms/arms_rifle.blend assets/weapons/m4a1/m4a1.blend /tmp/fp 24 rifle
 python3 tools/textures/make_cabin_textures.py                          # the cabin's textures
 python3 tools/blender/cabin_furniture_build.py .                       # the cabin's furniture and its colliders
+python3 tools/textures/make_house_textures.py                          # the houses' furniture textures
+python3 tools/blender/house_furniture_build.py .                       # the houses' furniture and its sizes
 python3 tools/blender/render_icons.py . m4                            # M4, STANAG and furniture icons
 python3 tools/blender/benelli_build.py assets/weapons/benelli          # Benelli M4 (+ benelli_dims.json)
 python3 tools/blender/arms_build.py assets/viewmodels/arms benelli      # arms holding the Benelli
@@ -887,6 +889,7 @@ godot --headless --fixed-fps 60 -s tools/tests/mp5_parts_test.gd  # MP5 parts: A
 godot --headless --fixed-fps 60 -s tools/tests/m4_parts_test.gd   # M4 handguards (light slot or not), muzzle devices (flash position, recoil, loudness, suppressor), stock parts hidden when off
 godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: create (kit, looks, Ironman), save file round trip, player built from the save, saving, delete, menu list + creator
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest, furniture (merged, no overlaps, everything can be walked up to)
+godot --headless --fixed-fps 60 -s tools/tests/house_furniture_test.gd # the houses' modelled furniture: every kind of piece has a look, 8 houses laid out exactly as without it, triangle budget
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
@@ -989,6 +992,14 @@ Main menu > Test levels > "Random mission" picks a map type for the level; "Subu
   - Foyer: coat rack and bench.
   - Garage: 0-2 cars, workbench, tool chest, shelving, mower, freezer and boxes.
   - Every piece has a real size and the right ballistic material.
+- **What it looks like (`house_furniture.gd`, `house_kit.gd`):** `furniture.gd` still decides which pieces go where, how big they are and what stops a bullet, with plain boxes. `HouseFurniture.dress()` then takes the boxes' pictures off and hangs modelled pieces on them, stretched to fit. A seed gives the same rooms with or without it.
+  - 116 pieces (`assets/furniture/house/house_furniture.glb`, about 232k triangles), built by `tools/blender/house_furniture_build.py` with the cabin's shape kit. The size of each is in `house_pieces.gd`, written by the build.
+  - Each house picks its own woods, upholstery (one suite a room), bedding, cabinets (wood or painted), brick, shower curtain, and style of sofa, table, chair, lamp and bed frame. It follows what the plain catalogue picked, uploaded woods and fabrics included. The materials named `wood1`, `wood2`, `cab`, `fab`, `fab2`, `sheet`, `appl`, `brick`, `car`, `col` and `rug` in the glb are the ones a house fills in.
+  - It rolls its own dice, never the generator's. A model is drawn in to the plain piece's box if it would stick out of it, so doorways stay clear.
+  - Four pieces have their own colliders, to match their shape: the fireplace (open firebox), the car (sloped bonnet and windows), the tool chest and the worktops.
+  - Pictures aren't hung behind tall furniture, and mirrors aren't hung over windows. Mirrors show a made-up plain room (`shaders/soft_mirror.gdshader`).
+  - About half the lamps are on and can be shot out. They don't light the room: its ceiling light does.
+  - To add a kind of piece: a builder in `furniture.gd`, a model in the build script, and a `_name()` in `house_furniture.gd`. Without the last it shows as plain boxes.
 - **How it fits together:**
   - The plan is a set of rectangles that tile the footprint. Walls go wherever two rooms meet, with the doors or openings the plan asks for, so every room can be reached from the front door.
   - Furniture stands against walls or in the middle of a room. It stays clear of door swings and windows (tall pieces don't block windows), and a piece is left out if it would cut a room off from one of its doors. This is checked on a 6 in walkability grid.

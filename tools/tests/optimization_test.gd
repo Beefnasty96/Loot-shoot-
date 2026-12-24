@@ -60,12 +60,14 @@ func _process(_d: float) -> bool:
 		f = 0
 	elif stage == 4 and f == 10:
 		var domes := {}
+		var lamps := {}          # table and floor lamps (HouseKit.lit_shade)
 		var worst := 0
 		for fx: LightFixture in rs.find_children("*", "LightFixture", true, false):
-			domes[fx.lamp.mesh.get_instance_id()] = true
+			(domes if fx.lamp.mesh is SphereMesh else lamps)[fx.lamp.mesh.get_instance_id()] = true
 			worst = maxi(worst, _tris(fx.lamp.mesh))
 		check(domes.size() <= 2, "house ceiling domes share one mesh (%d meshes)" % domes.size())
-		check(worst <= 400, "a dome is at most 400 triangles (%d)" % worst)
+		check(lamps.size() <= 3, "lamps of a kind share one mesh (%d meshes)" % lamps.size())
+		check(worst <= 400, "a dome or a lampshade is at most 400 triangles (%d)" % worst)
 		print("%d failure(s)" % fails)
 		quit(1 if fails else 0)
 		return true
