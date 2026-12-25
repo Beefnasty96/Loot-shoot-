@@ -835,6 +835,7 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
 godot --headless --fixed-fps 60 -s tools/tests/interact_test.gd   # A is only what you look at: the door over a body, the body itself, not the wall beside the door, not out of reach
@@ -1118,9 +1119,15 @@ Built on the school's generator, with its own open concourse, walkways, escalato
 - **One level:** a tall concourse with clerestory windows over the store roofs, a skylight down the middle, hung globe lights.
 - **Two levels:** open walkways along both sides of the concourse over a void, glass railings with a white fascia, a ring of walkway round the court, a pair of escalators up from the court (you can ride them) and stairs in the service bays, skylights over the voids, a glass dome over the court. Stores on both levels; the food court is upstairs with a big store under it.
 - **Three kinds of building:** 1980s (white panels, an arched truss over the doors with the name above, two flag poles), modern (stone panels, a glass front, a lit cantilever canopy, palms along the front) or stucco (tan with a brown cap, brick piers, an awning).
-- **Stores:** apparel (racks, rails, tables, mannequins, fitting rooms), shoes, electronics, jewelry, books, toys, sporting goods, snacks, salons, game rooms and vacant units. Each has a glass front (double doors, display windows) or an open front under a rolled-up grille, and a lit name sign. Anchors: cosmetics cases by the mall doors, departments of racks and tables, wall shelving, fitting rooms, registers.
-- **Concourse:** planters with a dozen kinds of plant (palm, fig, ficus, olive, bird of paradise, dracaena, bamboo, snake plant, ferns, boxwood with flowers, a clipped cone, shrubs), all faceted, benches, kiosk carts, directories, a fountain at the court or, in 1 mall in 5, a Christmas tree.
-- **Food court:** 3-6 counters with kitchen lines, menu boards and lit signs, tables with chairs.
+- **Stores:** 23 kinds, each fitted out its own way. Each has a glass front (double doors, display windows) or an open front under a rolled-up grille, and a lit name sign (about 120 made-up names, none repeated in a mall).
+  - Apparel (racks, rails, tables, mannequins, fitting rooms), kids' clothes (short rails, small racks), shoes, jewelry, sporting goods, toys.
+  - Electronics, phones (lit phone walls, a device table), game rooms (arcade cabinets, a claw machine), record stores (LP bins down the middle).
+  - Pharmacies (aisle shelves, the pharmacy counter at the back with its bottle shelves), beauty (lit cosmetics walls, counters, a makeup chair), salons, eyeglasses (lit frame walls), books.
+  - Pet stores (fish tanks down one wall, puppy pens down the other), home goods (tables of lamps, vases and candles, an armchair), hats and sunglasses (cap walls, spinners), candy (pick'n'mix walls), formalwear (bridal gowns or suits on forms, the fitting rooms and a mirror platform), portrait studios (a paper backdrop, softboxes), snacks and vacant units.
+  - Clothing is about one store in six; small units (under 16 ft) get the kinds that fit them.
+- **Anchors:** 16 department store names. Inside: cosmetics cases by the mall doors, departments of racks and tables, wall shelving, fitting rooms, registers.
+- **Concourse:** planters with a dozen kinds of plant (palm, fig, ficus, olive, bird of paradise, dracaena, bamboo, snake plant, ferns, boxwood with flowers, a clipped cone, shrubs), all faceted, benches, directories, a fountain at the court or, in 1 mall in 5, a Christmas tree. Kiosks sell knick-knacks, phone cases, sunglasses, jewelry (with an ear-piercing stool), pretzels and lemonade, or calendars; now and then there's a pair of massage chairs instead.
+- **Food court:** 3-6 counters out of 19 kinds of stall, with kitchen lines, menu boards and lit signs, tables with chairs.
 - **Site:** a big parking lot and a pylon sign with the mall's name and its anchors.
 - **Occupants:** 8 to 18, more in bigger malls.
 - **Textures:** `assets/textures/mall/` has 30 textures made by `tools/textures/make_mall_textures.py`:
@@ -1129,7 +1136,7 @@ Built on the school's generator, with its own open concourse, walkways, escalato
   - Ceilings: smooth gypsum, white 2x2 lay-in, linear metal slats.
   - How often they show up: about 3 malls in 4 get textured concourse walls, most food courts get tile walls, and stores pick from wallpapers, brick and slats as well as paint.
   - New finishes are chosen with their own dice, so the same layout seed still builds the same mall.
-- **Furniture (`scripts/levels/gen/mall_furniture.gd`):** clothing rails, round racks, display tables, mannequins, fitting rooms, cash wraps, wall shelving, shoe walls, try-on benches, jewelry cases, device tables, salon stations, food counters and tables, planters, benches, kiosk carts, directories, a fountain and a Christmas tree. The theater's, bank's and school's pieces are used too.
+- **Furniture (`scripts/levels/gen/mall_furniture.gd`):** clothing rails, round racks, display tables, mannequins, fitting rooms, cash wraps, wall shelving, shoe walls, try-on benches, jewelry cases, device tables, salon stations, aisle shelves (gondolas), a pharmacy counter, record bins, phone walls, puppy pens, eyeglass frame walls, cosmetics walls, home goods tables, cap walls, sunglass spinners, gown forms, a mirror platform, a portrait backdrop, softboxes, massage chairs, food counters and tables, planters, benches, kiosk carts, directories, a fountain and a Christmas tree. The theater's, bank's and school's pieces are used too.
 
 ## Performance (for the Thor)
 
