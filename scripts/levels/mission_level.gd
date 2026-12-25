@@ -392,8 +392,9 @@ func _place_caches() -> void:
 		var c := LootContainer.new("Supply cache", 10, 6)
 		c.name = "SupplyCache%d" % i
 		add_child(c)
-		c.global_position = at + Vector3(rng.randf_range(-0.3, 0.3), 0.0, rng.randf_range(-0.3, 0.3))
-		c.rotation.y = rng.randf() * TAU
+		var spot := _cache_spot(at, rng)
+		c.global_position = spot.at
+		c.rotation.y = spot.yaw
 		var case_mesh := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.95, 0.16, 0.38)
@@ -407,6 +408,29 @@ func _place_caches() -> void:
 		_give_shape(c, bm.size, case_mesh.position)
 		_fill_cache(c, rng)
 		caches.append(c)
+
+
+## Clear floor beside a guard post, 3-5 ft off it. On the post itself the guard stood on
+## the case, and once shot he lay across it: the crosshair found his body, so A searched
+## him and never the case.
+func _cache_spot(post: Vector3, rng: RandomNumberGenerator) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	for k in 48:
+		var ang := rng.randf() * TAU
+		var at := post + Vector3(sin(ang), 0.0, cos(ang)) * rng.randf_range(0.9, 1.5)
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 0.4, 1))
+		if down.is_empty() or absf(down.position.y - post.y) > 0.12:
+			continue
+		at.y = down.position.y
+		var yaw := rng.randf() * TAU
+		# Room for the case, and nothing between it and the post (no wall in the way).
+		if not _clear_box(Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, 0.14, 0)), Vector3(1.05, 0.24, 0.5)):
+			continue
+		var mid := Vector3(0, 0.5, 0)
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(post + mid, at + mid, 1)).is_empty():
+			continue
+		return {at = at, yaw = yaw}
+	return {at = post + Vector3(rng.randf_range(-0.3, 0.3), 0.0, rng.randf_range(-0.3, 0.3)), yaw = rng.randf() * TAU}
 
 
 ## A box collider for a container built from bare meshes: without one the look ray
