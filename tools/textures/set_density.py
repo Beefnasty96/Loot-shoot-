@@ -1,4 +1,6 @@
-"""Give every floor and wall texture the same detail: PX_PER_FT pixels per foot.
+"""Give every floor and wall texture the same detail: PX_PER_FT pixels per foot
+(68 in the game: about a third of the texture memory of the old 512 px everywhere,
+and no visible loss at play distances).
 
 The pools' textures are all 512 px whatever they cover, so a 2 ft wallpaper had
 256 px a foot and an 8 ft stone wall 64. This re-renders each floor, wall and
@@ -8,7 +10,7 @@ PX_PER_FT x its tile size (from the @2ft / @32in tag in the name), so small tile
 come out smaller and big ones bigger. Normal maps go along and are re-normalised.
 Ceilings, counters, roofs, ground, fences and fabrics are left as they are.
 
-Usage: python3 tools/textures/set_density.py [px_per_ft=128] [pool ...]
+Usage: python3 tools/textures/set_density.py [px_per_ft=68] [pool ...]
 Pools: suburban_house school mall bank theater (default: all).
 """
 import os
@@ -22,7 +24,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-PX_PER_FT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 128
+PX_PER_FT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 68
 POOLS = {
     "suburban_house": "make_textures.py",
     "school": "make_school_textures.py",
