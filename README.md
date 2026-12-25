@@ -324,6 +324,22 @@ A carrier protects only with plates in.
   - **Range plate test:** a row of four people in carriers, one per level (front and back plates).
   - **Enemies:** about a third of hostiles wear a carrier, usually the full one, with a random level. Plates come a bit used; the back plate is there 60% of the time. Search their bodies for it.
 
+## Night vision helmets (`scripts/combat/night_vision.gd`)
+
+Three helmets, all a high-cut Level IIIA ballistic shell with side rails and a shroud, carrying night vision goggles (models: `tools/blender/nvg_build.py`).
+
+| Helmet | Goggles | View | Price |
+| --- | --- | --- | --- |
+| Gen 1 | a single tube over the right eye on a J-arm | a small green circle, grainy and soft, lights flare; the other eye sees the dark world beside it | $650 |
+| Gen 2 | one housing, one objective lens, both eyes | a bigger, cleaner green circle, less grain and flare | $1,600 |
+| Gen 3 | dual tubes (white phosphor), a battery pack on the back | two wide overlapping circles, white, sharp, almost no grain; gates itself down in bright light | $3,800 |
+
+- **Hold D-pad up** (half a second) to flip the goggles down or up. A tap still takes meds. The model shows them down or flipped up in front of the helmet.
+- **What they do:** the world is brightened (more ambient light and exposure, like Night Eyes but stronger) and drawn through the tube (`shaders/night_vision.gdshader`): one colour, a soft curve, halos round bright lights, grain and the odd speck, the tube's round edge. Bright light washes Gen 1 and Gen 2 out; Gen 3 stays steady.
+- **Armour:** the shell stops handgun rounds and buckshot (Level IIIA) over the brow, the top, high over the ears and down the back of the head (`Armor.helmet_hit`), and wears like a plate. The face and neck are open, and rifle rounds go through.
+- **Where they come from:** the pawn shop has one about half the time (Gen 3 rarely); about 1 supply cache in 12; on hostiles, none on thugs, about 1 regular in 20, 1 veteran in 7 and 1 leader in 3, better goggles on better men, none in costume (`Enemy.roll_nvg`, `Enemy.nvg_mult` scales it).
+- **Hostiles with them** flip them down when it's dark where they're looking and up in the light. Down, they see you in the dark almost as well as in the light (`NightVision.GENS.ai_sight`), and your dark clothes don't hide you from them.
+
 ## Inventory (grid, Tarkov-style)
 
 Press **Select** (or **A** at a crate). Worn gear on the left, the storage your gear gives you in the middle, an open container on the right.
@@ -907,6 +923,7 @@ godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: b
 godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones: wound paths, heart, brain, femur, spine, lungs, liver, dummies, x-ray
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
 godot --headless --fixed-fps 60 -s tools/tests/clothing_test.gd   # clothing: 57 new pieces and 7 backpacks (model, texture, icon, size), patterns + rest-pose vertex colours, everything goes on a person, outfit variety by style, level rng draws unchanged, patterns saved
+godot --headless --fixed-fps 60 -s tools/tests/nvg_test.gd        # night vision helmets: models down and up, prices, armour, flipping them (hold D-pad up, a tap is still meds), the view and the brightening, a helmet stopping 9 mm (not the face, not a rifle), hostiles and the pawn shop
 godot --headless --fixed-fps 60 -s tools/tests/clothes_fit_test.gd   # clothes hang instead of hugging: tucked shirts inside the pants, pants inside the belt, belt under jackets, battle belt over them (rays against the real triangles), jackets hang from the chest, pant legs fall straight
 godot --headless --fixed-fps 60 -s tools/tests/armor_test.gd      # armour: carriers + plate-only pockets, four levels vs each threat, fast rounds through steel, worn plates failing, blunt trauma, spall, wear saved, real shots on the plate-test row (front, back, side), armoured enemies
 godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back
@@ -1336,7 +1353,7 @@ Hostiles can spawn with any gun in the game. `Enemy.setup(rng, with, role)` take
 
 You have the same hitboxes, DamageModel, wounds and bleeding as everyone else (`Vitals`). Hurt legs slow you and stop you sprinting. Hurt arms, pain and blood loss widen your spread and shake your aim. Losing blood greys out your vision, and at 40% lost you die. The HUD shows a body diagram (bottom left) with your bleed status and blood level.
 
-D-pad up treats you with what you carry, taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
+D-pad up treats you with what you carry (with a night vision helmet on: tap; hold flips the goggles), taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
 
 ## Workbench, field swaps and parts loot
 

@@ -213,7 +213,7 @@ const GRID_NAMES := {
 	money_bag = ["Main", "End pocket"],
 }
 ## Footprint when stored (folded / packed), and the short name on its tile.
-const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
+const STORED := {nvg_helmet_1 = Vector2i(2, 2), nvg_helmet_2 = Vector2i(2, 2), nvg_helmet_3 = Vector2i(2, 2), tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
 	gloves = Vector2i(1, 1), beanie = Vector2i(1, 1), vest = Vector2i(3, 3), cap = Vector2i(2, 1), backpack = Vector2i(4, 4),
 	plate_carrier = Vector2i(3, 3), plate_carrier_lp = Vector2i(3, 3),
 	longsleeve = Vector2i(2, 2), tank_top = Vector2i(1, 2), flannel = Vector2i(2, 2), buttonup = Vector2i(2, 2), combat_shirt = Vector2i(2, 2),
@@ -244,7 +244,7 @@ const STORED := {tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vecto
 	pirate_sash = Vector2i(2, 2), cutlass_baldric = Vector2i(2, 3), parrot = Vector2i(1, 2), treasure_chest = Vector2i(4, 3), boarding_cuirass = Vector2i(3, 3),
 	skull_balaclava = Vector2i(1, 1), aviators = Vector2i(1, 1), silk_shirt = Vector2i(2, 2), gold_chain = Vector2i(1, 1), comms_headset = Vector2i(2, 2),
 	assault_carrier = Vector2i(3, 4), concealed_vest = Vector2i(2, 3), thigh_rig = Vector2i(3, 2), trophy_belt = Vector2i(2, 1), ostrich_boots = Vector2i(2, 2), money_bag = Vector2i(5, 3)}
-const SHORTS := {tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
+const SHORTS := {nvg_helmet_1 = "NVG 1", nvg_helmet_2 = "NVG 2", nvg_helmet_3 = "NVG 3", tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
 	beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack", plate_carrier = "Carrier", plate_carrier_lp = "LP carrier",
 	longsleeve = "Long tee", tank_top = "Tank", flannel = "Flannel", buttonup = "Shirt", combat_shirt = "Combat shirt",
 	hoodie = "Hoodie", windbreaker = "Windbreaker", puffer = "Puffer", softshell = "Softshell", work_jacket = "Work jacket",
@@ -459,6 +459,7 @@ static func _ensure() -> void:
 		h.attach_bone = "Head"
 		if spec[0] in ["hardhat", "sunglasses", "shooting_glasses"]:
 			h.roughness = 0.35
+	_add_nvg_helmets()
 	_add_faction_gear()
 	# Storage. Pockets come only from what you wear.
 	for id: String in GRIDS:
@@ -648,6 +649,30 @@ static func _add_faction_gear() -> void:
 		_items[id].accents = [_items[id].accent] as Array[Color]
 	_items["football_jersey"].numbered = true
 	_items["shoulder_pads"].numbered = true
+
+
+## Night vision helmets (tools/blender/nvg_build.py): a high-cut Level IIIA ballistic
+## helmet carrying goggles of one of three generations (NightVision.GENS). Each has a
+## second model with the goggles flipped up (<id>_up), shown while they're off.
+static func _add_nvg_helmets() -> void:
+	var specs := [
+		["nvg_helmet_1", "Helmet, Gen 1 night vision", 1, 1.6, 650, ["coyote", "olive", "black"],
+			"A high-cut Level IIIA helmet with a single Gen 1 tube on a J-arm. Green, grainy and it flares round lights, but it turns a dark room into a dim green one. Stops handgun rounds to the top and back of the head. Hold D-pad up to flip it down."],
+		["nvg_helmet_2", "Helmet, Gen 2 night vision", 2, 1.8, 1600, ["olive", "coyote", "black", "multicam"],
+			"A Level IIIA helmet with a Gen 2 biocular: one objective lens, both eyes. Clearer, brighter green with less grain and less flare. Stops handgun rounds to the top and back of the head. Hold D-pad up to flip it down."],
+		["nvg_helmet_3", "Helmet, Gen 3 white phosphor", 3, 2.1, 3800, ["black", "coyote", "multicam", "olive"],
+			"A Level IIIA helmet with Gen 3 dual tubes (white phosphor) and a battery pack on the back. Sharp, wide and nearly grain-free; it gates itself down in bright light instead of washing out. Stops handgun rounds to the top and back of the head. Hold D-pad up to flip it down."],
+	]
+	for sp: Array in specs:
+		var h := _add(sp[0], sp[1], "head", GearItem.Kind.RIGID, [], sp[3], 0.0, _c(sp[5]), Color(0.11, 0.11, 0.12), sp[6])
+		h.attach_bone = "Head"
+		h.roughness = 0.6
+		h.trim = Color(0.12, 0.25, 0.18) if sp[2] < 3 else Color(0.2, 0.24, 0.3)   # lens glass
+		h.trim_metal = 0.5
+		h.armor_class = 1
+		h.armor_zones = PackedStringArray(["head"])
+		h.nvg_gen = sp[2]
+		h.value = sp[4]
 
 
 static func _add(id: String, name: String, slot: String, kind: GearItem.Kind, hides: Array, kg: float, litres: float,

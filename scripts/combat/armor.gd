@@ -52,6 +52,40 @@ const PLATES := {
 
 const THREAT_NAMES := ["handgun", "rifle", "steel-core rifle", "armour-piercing"]
 
+## A ballistic helmet (the night vision helmets): Level IIIA aramid over the top, high
+## over the ears and down the back of the head. The face is open.
+const HELMET := {level = "IIIA", material = "aramid", stops = 0, name = "Level IIIA helmet"}
+const HELMET_CENTRE_Z := 0.036            ## The shell's centre, front-back (rig space, +Z front).
+
+
+## Height of the helmet's rim (rig space) at `ang` degrees round from the front
+## (tools/blender/nvg_build.py's _cut).
+static func helmet_rim(ang: float) -> float:
+	if ang < 55.0:
+		return 1.752
+	if ang < 105.0:
+		return 1.745
+	if ang < 125.0:
+		return 1.715
+	return 1.668
+
+
+## The helmet a bullet into the head at `p` meets, if any: {item: GearInstance, side, spec, what}.
+static func helmet_hit(hb: Hitbox, p: Vector3) -> Dictionary:
+	if hb == null or hb.zone != "head":
+		return {}
+	var eq := equipment_of(hb.receiver)
+	if eq == null:
+		return {}
+	var g: GearInstance = eq.get_slot("head")
+	if g == null or g.item.armor_class <= 0 or not ("head" in g.item.armor_zones):
+		return {}
+	var local: Vector3 = hb.to_rig * (hb.global_transform.affine_inverse() * p)
+	var ang := rad_to_deg(atan2(absf(local.x), local.z - HELMET_CENTRE_Z))
+	if local.y < helmet_rim(ang):
+		return {}
+	return {item = g, side = "head", spec = HELMET, what = "helmet", wear = 1.0}
+
 
 ## The round's threat class (see the top).
 static func threat(a: AmmoType) -> int:
@@ -96,6 +130,8 @@ static func plates_of(eq: Equipment) -> Dictionary:
 ## The plate a bullet entering hitbox `hb` at `p` going `dir` meets first, if any:
 ## {item: InvItem, side: "front"/"back"}; empty if it misses the plates.
 static func plate_hit(hb: Hitbox, p: Vector3, dir: Vector3) -> Dictionary:
+	if hb != null and hb.zone == "head":
+		return helmet_hit(hb, p)
 	if hb == null or not hb.has_anatomy or not hb.zone in ZONES:
 		return {}
 	var eq := equipment_of(hb.receiver)
@@ -123,8 +159,8 @@ static func resolve(hit: Dictionary, a: AmmoType, speed_ms: float, energy_j: flo
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
-	var it: InvItem = hit.item
-	var pl: Dictionary = PLATES[it.def.id]
+	var it = hit.item                       # an InvItem plate, or a GearInstance helmet
+	var pl: Dictionary = hit.spec if hit.has("spec") else PLATES[it.def.id]
 	var m: Dictionary = MATERIALS[pl.material]
 	var th := threat(a)
 	var fps := AmmoType.ms_to_fps(speed_ms)
@@ -134,7 +170,7 @@ static func resolve(hit: Dictionary, a: AmmoType, speed_ms: float, energy_j: flo
 		rated = false                       # steel: fast enough to punch through
 	elif th == 2 and int(pl.stops) == 1 and limits.has(2):
 		rated = true                        # steel vs M855 slowed below the limit: stopped
-	var before := it.condition
+	var before: float = it.condition
 	var worn_out := false
 	if rated and before < float(m.fail_below):
 		worn_out = rng.randf() < (float(m.fail_below) - before) / float(m.fail_below)
@@ -142,7 +178,7 @@ static func resolve(hit: Dictionary, a: AmmoType, speed_ms: float, energy_j: flo
 	it.condition = maxf(0.0, before - float(m.wear) * float(hit.get("wear", 1.0)) * pow(maxf(energy_j, 1.0) / 1700.0, 0.7))
 	var out := {
 		stopped = stopped, worn_out = worn_out, level = pl.level, material = pl.material, name = pl.name,
-		side = hit.side, cond_before = before, cond_after = it.condition, threat = th, hard = m.hard, fx = m.fx,
+		side = hit.side, what = hit.get("what", "plate"), cond_before = before, cond_after = it.condition, threat = th, hard = m.hard, fx = m.fx,
 		speed_factor = 0.0 if stopped else float(m.worn_through if worn_out else m.through),
 		blunt = energy_j * float(m.blunt) if stopped else 0.0, spall = {},
 	}
