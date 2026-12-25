@@ -23,6 +23,8 @@ var look_target := Vector3.INF
 ## How many occupants could see where you ended up (0 unless every spot was in view).
 var start_seen_by := 0
 var clear_text := "CLEAR"
+var night := false                 ## A night job (Night): the job says, or Test levels.
+var night_lights := {}             ## Night.apply's count of lights left on / turned off.
 var bonus: MissionBonus             ## This job's bonus objective (on a mission that has one).
 ## What the navmesh is baked from (static colliders on layer 1 in here).
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
@@ -53,12 +55,20 @@ func _ready() -> void:
 		r.randomize()
 		layout_seed = r.randi_range(1, 999999)
 	_pick_faction(String(pr.mission.get("faction", Faction.MERCS)) if on_mission else "")
+	if on_mission:
+		night = bool(pr.mission.get("night", false))
+	elif MapTypes.test_night:
+		night = true
 	DisplayServer.screen_set_keep_on(true)
 	Ballistics.debug_enabled = false
 	await build()
 	await _step(0.8, "Merging meshes")
 	floor_y = 0.0
 	batch_meshes()
+	if night:
+		night_lights = Night.apply(self, layout_seed)
+	else:
+		Night.reset()
 	batch_fixtures()
 	await _step(0.84, "Mapping routes for the AI")
 	_bake_navigation()
@@ -94,6 +104,12 @@ func _ready() -> void:
 		player.vitals.died.connect(func(_c): pr.mission_death(player))
 	is_loaded = true
 	loaded.emit()
+
+
+## Daytime rules again for wherever you go next.
+func _exit_tree() -> void:
+	if night:
+		Night.reset()
 
 
 ## Who's in here: the mission's crowd, else whatever `faction` was set to, else Test levels' pick.

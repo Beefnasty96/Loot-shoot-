@@ -19,6 +19,10 @@ var mm: MultiMesh
 var mm_index := -1
 
 static var _dark: StandardMaterial3D
+## How lit open sky overhead counts (1 by day; Night sets moonlight), and the indoor
+## ambient spill. Every mission level sets both (Night.apply or Night.reset).
+static var sky_light := 1.0
+static var spill := 0.08
 
 
 ## Builds a fixture under `parent` (local position `pos`) from `mesh` drawn with
@@ -154,15 +158,15 @@ func _sparks() -> void:
 
 
 ## How lit a spot is, about 0 (dark) to 1+ (daylight): open sky overhead counts as
-## daylight; indoors it's the working lights in range that can see the spot.
+## daylight (moonlight on a night job); indoors it's the working lights in range that can see the spot.
 static func level_at(world_node: Node3D, pos: Vector3) -> float:
 	if not world_node.is_inside_tree():
 		return 1.0
 	var space := world_node.get_world_3d().direct_space_state
 	var up := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 0.3, 0), pos + Vector3(0, 60.0, 0), 1)
 	if space.intersect_ray(up).is_empty():
-		return 1.0
-	var lit := 0.08                     # ambient spill
+		return sky_light
+	var lit := spill                    # ambient spill
 	for n in world_node.get_tree().get_nodes_in_group(GROUP):
 		var l := n as OmniLight3D
 		if l == null or not l.visible or l.light_energy <= 0.01:

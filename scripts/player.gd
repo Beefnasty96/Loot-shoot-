@@ -711,6 +711,8 @@ func _test_kit() -> void:
 	character.equipment.arm(InvItem.pistol(AmmoDB.get_ammo("45_1_fmj230"), 7, true))
 	character.equipment.arm(InvItem.create("kabar"))
 	character.equipment.arm(InvItem.rifle(AmmoDB.get_ammo("556_1_m193"), 29, true))
+	if MapTypes.test_nvg > 0:
+		character.equipment.equip(GearInstance.create("nvg_helmet_%d" % MapTypes.test_nvg))
 
 
 func _on_died(cause: String) -> void:

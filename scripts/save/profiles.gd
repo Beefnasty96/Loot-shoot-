@@ -238,9 +238,13 @@ func roll_offers(p: Profile) -> void:
 
 ## A job: the kind of place, its layout, who's holding it (Faction) and the gun their leader carries.
 func _offer(type: String, rng: RandomNumberGenerator, faction := Faction.MERCS) -> Dictionary:
-	return {type = type, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(type, 500)), faction = faction,
+	var o := {type = type, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(type, 500)), faction = faction,
 		leader_gun = Faction.roll_gun(faction, rng, true),
 		bonus = MissionBonus.roll(rng)}
+	o.night = rng.randf() < Night.CHANCE
+	if o.night:
+		o.reward = roundi(o.reward * Night.PAY / 10.0) * 10
+	return o
 
 
 ## A perk's just been bought at home: anything that shows straight away.
@@ -316,7 +320,7 @@ func start_mission(offer: Dictionary, player: Node) -> void:
 	current.stats.missions += 1
 	save(current)
 	var t := MapTypes.get_type(String(offer.type))
-	get_node("/root/Loader").go(t.scene, String(t.name).to_lower())
+	get_node("/root/Loader").go(t.scene, String(t.name).to_lower() + (" at night" if offer.get("night", false) else ""))
 
 
 func on_mission() -> bool:

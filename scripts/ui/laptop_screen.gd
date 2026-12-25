@@ -125,14 +125,18 @@ func _fill() -> void:
 			var t := MapTypes.get_type(String(o.type))
 			var b := Button.new()
 			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
-			b.text = "%s   -   %s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), Faction.info(String(o.get("faction", ""))).name,
-				int(o.seed), int(o.reward), pr.PER_KILL]
+			b.text = "%s%s   -   %s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), "  (NIGHT)" if o.get("night", false) else "",
+				Faction.info(String(o.get("faction", ""))).name, int(o.seed), int(o.reward), pr.PER_KILL]
 			if player and player.perks.has("case_the_joint"):
 				b.text += "\n%s" % intel(o)
 			var bl := MissionBonus.board_line(o)
 			if bl != "":
 				b.text += "\n      " + bl
 				b.add_theme_color_override("font_color", Color(0.85, 0.92, 0.95))
+			var nl := Night.board_line(o)
+			if nl != "":
+				b.text += "\n      " + nl
+				b.add_theme_color_override("font_color", Color(0.72, 0.8, 1.0))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(900, 56)
 			b.add_theme_font_size_override("font_size", 24)
