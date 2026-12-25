@@ -265,6 +265,7 @@ func _place_jackpot(rng: RandomNumberGenerator) -> void:
 		mi.material_override = m
 		mi.position = Vector3(0, p[1], 0.235 if (p[0] as Vector3).z < 0.1 else 0.0)
 		jackpot.add_child(mi)
+	_give_shape(jackpot, Vector3(0.92, 0.52, 0.47), Vector3(0, 0.26, 0))
 	if rng.randf() < 0.35:
 		jackpot.add(Armor.plate("plate_iv"))
 		jackpot.add(Armor.plate("plate_iv"))
@@ -403,8 +404,20 @@ func _place_caches() -> void:
 		case_mesh.material_override = m
 		case_mesh.position.y = 0.08
 		c.add_child(case_mesh)
+		_give_shape(c, bm.size, case_mesh.position)
 		_fill_cache(c, rng)
 		caches.append(c)
+
+
+## A box collider for a container built from bare meshes: without one the look ray
+## (Player.look_target) went straight through it and it couldn't be opened.
+func _give_shape(c: LootContainer, size: Vector3, center: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	cs.position = center
+	c.add_child(cs)
 
 
 func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
