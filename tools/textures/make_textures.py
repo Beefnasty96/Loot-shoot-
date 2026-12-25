@@ -7,6 +7,11 @@ assets/textures/suburban_house/<category>/, the folders TexturePool reads.
 
 Usage: python3 tools/textures/make_textures.py [out_root] [--only name,...]
 Re-running gives identical files (fixed seeds).
+
+TEX_N=<pixels> (environment) renders at another size than 512. Patterns are laid
+out relative to the tile, and the blurs and normal-map slopes scale with the size,
+so a bigger render is the same texture with more detail. set_density.py uses this
+to give every floor and wall the same pixels per foot.
 """
 import os
 import sys
@@ -14,7 +19,8 @@ import sys
 import numpy as np
 from PIL import Image
 
-N = 512
+N = int(os.environ.get("TEX_N", "512"))
+SCALE = N / 512.0          # how much bigger than the 512 px the looks were tuned at
 ROOT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "assets/textures/suburban_house"
 ONLY = None
 for a in sys.argv[1:]:
@@ -39,14 +45,23 @@ def fractal(n=N, beta=2.0, seed=0, sx=1.0, sy=1.0, lo=1.0):
     f[0, 0] = 1.0
     amp = 1.0 / np.maximum(f, lo) ** (beta / 2.0)
     amp[0, 0] = 0.0
+    if n > 512:
+        # Grain (chips, speckle, fibres) keeps its real size at a bigger render:
+        # nothing finer than a 512 px render could hold. Edges drawn from the
+        # tile's geometry (grout, joints, seams) still get the extra sharpness.
+        raw_y = np.abs(np.fft.fftfreq(n)[:, None] * n)
+        raw_x = np.abs(np.fft.fftfreq(n)[None, :] * n)
+        amp[(raw_x > 256) | (raw_y > 256)] = 0.0
     out = np.real(np.fft.ifft2(np.fft.fft2(w) * amp))
     out -= out.min()
     return out / max(out.max(), 1e-9)
 
 
 def smooth(a, k=1):
+    """k passes of a small blur at 512 px; more passes at a bigger size so the blur
+    covers the same share of the tile (its width grows with the square root)."""
     out = a.copy()
-    for _ in range(k):
+    for _ in range(max(k, round(k * SCALE * SCALE)) if k > 0 else 0):
         out = (out + np.roll(out, 1, 0) + np.roll(out, -1, 0) + np.roll(out, 1, 1) + np.roll(out, -1, 1)) / 5.0
     return out
 
@@ -68,6 +83,7 @@ def shade(rgb, t):
 
 
 def normal_from(h, strength=2.0):
+    strength *= SCALE          # same slope per inch at any size
     dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * strength
     dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * strength
     nz = np.ones_like(h)
