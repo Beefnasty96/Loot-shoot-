@@ -2,16 +2,23 @@
 (68 in the game: about a third of the texture memory of the old 512 px everywhere,
 and no visible loss at play distances).
 
-The pools' textures are all 512 px whatever they cover, so a 2 ft wallpaper had
-256 px a foot and an 8 ft stone wall 64. This re-renders each floor, wall and
-outside-wall texture (folders floors/, walls/, exterior/) with its generator at a
-bigger size (TEX_N, see make_textures.py), then scales it to exactly
-PX_PER_FT x its tile size (from the @2ft / @32in tag in the name), so small tiles
-come out smaller and big ones bigger. Normal maps go along and are re-normalised.
-Ceilings, counters, roofs, ground, fences and fabrics are left as they are.
+The pools' textures were all 512 px whatever they cover, so a 2 ft wallpaper had
+256 px a foot and an 8 ft stone wall 64. This re-renders every tiled texture in
+the pools (floors, walls, exterior, ceilings, counters, roofs, ground, fences,
+furniture) with its generator at a bigger size (TEX_N, see make_textures.py),
+then scales it to exactly PX_PER_FT x its tile size (from the @2ft / @32in tag
+in the name). Normal maps go along and are re-normalised.
 
-Usage: python3 tools/textures/set_density.py [px_per_ft=68] [pool ...]
-Pools: suburban_house school mall bank theater (default: all).
+The cabin's and the houses' own textures (assets/textures/cabin, /house) have no
+tag: UNTAGGED says what one repeat covers (from cabin_kit.gd's surfaces and
+furniture_kit.py's TILE; rugs and quilts stretch over the whole piece). They are
+only ever made smaller, so they are scaled down from the files as they are.
+Not tiled, so left alone: pictures and prints (atlases), posters, stains, the
+mirror, guns, clothing and icons.
+
+Usage: python3 tools/textures/set_density.py [px_per_ft=68] [pool ...] [--cats=a,b] [--untagged]
+Pools: suburban_house school mall bank theater (default: all). --cats limits the
+pools to those folders; --untagged does only the cabin's and houses' textures.
 """
 import os
 import re
@@ -32,7 +39,20 @@ POOLS = {
     "bank": "make_bank_textures.py",
     "theater": "make_theater_textures.py",
 }
-CATEGORIES = ("floors", "walls", "exterior")
+CATEGORIES = ("floors", "walls", "exterior", "ceilings", "counters", "roofs", "ground", "fences", "furniture")
+for _a in sys.argv[1:]:
+    if _a.startswith("--cats="):
+        CATEGORIES = tuple(_a.split("=", 1)[1].split(","))
+## Metres one repeat covers, for textures without a size tag (smallest use wins).
+UNTAGGED = {
+    "cabin": {"ceiling_board": 1.15, "wood_walnut": 0.9, "wood_pine": 0.9, "wood_oak": 0.9, "stone_wall": 1.5, "log_wall": 1.1,
+              "floor_plank": 1.7, "concrete_wall": 2.4, "concrete_floor": 2.6, "leather": 0.5, "weave": 0.24, "plaid_red": 0.34,
+              "plaid_green": 0.42, "butcher": 0.7, "granite": 0.6, "stone": 0.8, "bark": 0.5, "pegboard": 0.1016,
+              "rug_braided": 2.4, "rug_lodge": 2.4, "quilt": 2.0},
+    "house": {"brick": 0.8, "wood_cherry": 0.9, "wood_white": 0.9, "sheet_kid": 0.4, "sheet_stripe": 0.4, "quilted": 2.0,
+              "rug_geo": 2.4, "rug_navy": 2.4, "rug_persian": 2.4,
+              **{"fab_%s_%s" % (k, c): 0.4 for k in ("floral", "plaid") for c in ("brown", "burgundy", "cream", "green", "navy")}},
+}
 RENDER = 1024                      # render size for anything that ends up at 1024 or less
 
 
@@ -76,7 +96,24 @@ def resize(src: str, dst: str, px: int, normal: bool) -> None:
     im.save(dst)
 
 
+def untagged() -> None:
+    for folder, table in UNTAGGED.items():
+        base = os.path.join(ROOT, "assets", "textures", folder)
+        for stem, metres in sorted(table.items()):
+            px = max(32, target_px(metres / 0.3048))
+            for name, normal in ((stem, False), (stem + "_normal", True)):
+                f = os.path.join(base, name + ".png")
+                if not os.path.exists(f):
+                    continue
+                if Image.open(f).size[0] > px:
+                    resize(f, f, px, normal)
+            print("   %-60s %5.2f ft -> %4d px" % (folder + "/" + stem, metres / 0.3048, px))
+
+
 def main() -> None:
+    if "--untagged" in sys.argv:
+        untagged()
+        return
     pools = [a for a in sys.argv[1:] if a in POOLS] or list(POOLS)
     sys.path.insert(0, HERE)
     for pool in pools:
