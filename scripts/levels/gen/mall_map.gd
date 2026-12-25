@@ -34,21 +34,38 @@ const ESC_W := 1.2               ## Escalator, 40 in step plus balustrades.
 const ESC_RUN := SH / 0.5774     ## Horizontal run at 30 degrees.
 const STYLES := ["classic", "modern", "stucco"]
 const NAMES := ["WILLOW CREEK", "LAKEVIEW", "FAIRVIEW", "CEDAR RIDGE", "MILLBROOK", "SUMMIT PLACE", "HARBOR POINTE", "MAPLE GROVE", "RIVER OAKS", "PINE HOLLOW"]
-const ANCHORS := ["HARTWELL'S", "BRADLEY & CO", "MERIDIAN", "STERLING", "LAWSON'S", "PARKER & VANE", "WHITFIELD'S", "ROWAN"]
+const ANCHORS := ["HARTWELL'S", "BRADLEY & CO", "MERIDIAN", "STERLING", "LAWSON'S", "PARKER & VANE", "WHITFIELD'S", "ROWAN",
+	"CALLOWAY'S", "DUNMORE", "ASHBY & KING", "FENWICK'S", "HOLLIS", "MARCHETTI", "GRANGER BROS", "KESSLER'S"]
+## Store names (all made up), by what the store sells.
 const SHOPS := {
-	apparel = ["THREADS", "URBAN LOOM", "NORTH & PINE", "STITCH", "BLUE DENIM CO", "MODA", "COTTON LANE"],
-	shoes = ["SOLE CITY", "STEP UP", "KICKS", "HEEL & TOE"],
-	electronics = ["GADGET HUB", "CIRCUIT", "PIXEL", "VOLT"],
-	jewelry = ["GOLD & CO", "FACETS", "LUSTRE"],
-	books = ["PAGE TURNER", "BOOKWORM", "CHAPTERS & CO"],
-	toys = ["TOY BOX", "FUN FACTORY", "PLAYTIME"],
-	sporting = ["PRO SPORTS", "OUTFITTERS", "FIELD & STREAM CO"],
-	food = ["PRETZEL TWIST", "SWEET SPOT", "BEAN THERE", "CINNA-ROLL", "SCOOPS"],
-	salon = ["CUT & STYLE", "SHEAR BLISS", "GLOSS"],
-	games = ["GAME ZONE", "LEVEL UP", "ARCADIA"],
+	apparel = ["THREADS", "URBAN LOOM", "NORTH & PINE", "STITCH", "BLUE DENIM CO", "MODA", "COTTON LANE", "HEMLINE", "WOVEN", "SEAMS", "OAK & IVY"],
+	shoes = ["SOLE CITY", "STEP UP", "KICKS", "HEEL & TOE", "LACED", "STRIDE"],
+	electronics = ["GADGET HUB", "CIRCUIT", "PIXEL", "VOLT", "OHM", "MEGAHERTZ"],
+	jewelry = ["GOLD & CO", "FACETS", "LUSTRE", "KARAT", "SOLITAIRE"],
+	books = ["PAGE TURNER", "BOOKWORM", "CHAPTERS & CO", "DOG-EARED", "THE READING NOOK"],
+	toys = ["TOY BOX", "FUN FACTORY", "PLAYTIME", "WIND-UP", "MARBLES"],
+	sporting = ["PRO SPORTS", "OUTFITTERS", "FIELD & STREAM CO", "TEAM LOCKER", "SUMMIT GEAR"],
+	food = ["PRETZEL TWIST", "SWEET SPOT", "BEAN THERE", "CINNA-ROLL", "SCOOPS", "DAILY GRIND", "COOKIE JAR"],
+	salon = ["CUT & STYLE", "SHEAR BLISS", "GLOSS", "MANE STREET", "NAIL IT"],
+	games = ["GAME ZONE", "LEVEL UP", "ARCADIA", "EXTRA LIFE", "PLAYER ONE"],
+	pharmacy = ["CORNER DRUG", "WELLWAY PHARMACY", "MEDI-MART", "APOTHECARY", "GREENLEAF DRUG"],
+	music = ["VINYL VAULT", "B-SIDE", "RECORD ROOM", "SOUND WAVE", "THE GROOVE"],
+	phones = ["CELL ZONE", "TALK MORE", "SIGNAL", "WAVELENGTH", "FIVE BARS"],
+	pets = ["PET PALACE", "PAWS & CLAWS", "FIN & FEATHER", "WAGGING TAILS"],
+	optical = ["CLEAR VIEW", "SPECTACLES", "EYE SPY", "20/20 OPTICAL", "FOCUS"],
+	beauty = ["BLUSH & BLOOM", "VELVET", "PETAL", "LUXE BEAUTY", "SCENT & CO"],
+	home = ["HEARTH & HOME", "WICK & CO", "NESTING", "HOMEWARD", "LINEN & LAMP"],
+	kids = ["LITTLE ONES", "TINY THREADS", "KID CITY", "SPROUTS"],
+	hats = ["TOP HAT", "CAP CITY", "SHADE SHACK", "HAT TRICK"],
+	candy = ["CANDY CORNER", "GUMDROP", "TAFFY TOWN", "SUGAR SHACK", "LOLLIPOP"],
+	formal = ["BLACK TIE", "VOWS BRIDAL", "DAPPER", "ALWAYS & FOREVER", "TUX & TAILS"],
+	photo = ["PICTURE PERFECT", "SNAPSHOT", "SMILE STUDIO", "SAY CHEESE"],
 	vacant = ["COMING SOON", "FOR LEASE"],
 }
-const FOODS := ["WOK EXPRESS", "PIZZA PLACE", "BURGER BARN", "TACO STOP", "CAJUN GRILL", "SUBS & MORE", "SMOOTHIE BAR", "TERIYAKI", "GYRO KING"]
+## Kinds that need a wider store (at least 5 m) for their fixtures.
+const WIDE_SHOPS := ["sporting", "games", "books", "pets", "formal", "home", "photo"]
+const FOODS := ["WOK EXPRESS", "PIZZA PLACE", "BURGER BARN", "TACO STOP", "CAJUN GRILL", "SUBS & MORE", "SMOOTHIE BAR", "TERIYAKI", "GYRO KING",
+	"CURRY HOUSE", "NOODLE BOX", "HOT DOG HUT", "PHILLY STEAKS", "SUSHI ROLL", "FRO-YO", "CHICKEN COOP", "BAGEL BAR", "CREPE CAFE", "BBQ PIT"]
 const OPEN := ["concourse", "court", "walk", "entrance"]
 
 var style := "classic"
@@ -140,7 +157,9 @@ func _widths(total: float, wmin: float, wmax: float) -> Array:
 
 
 func _shop_kind() -> String:
-	var bag := ["apparel", "apparel", "apparel", "apparel", "shoes", "shoes", "electronics", "jewelry", "books", "toys", "sporting", "food", "salon", "games", "vacant"]
+	var bag := ["apparel", "apparel", "apparel", "apparel", "apparel", "shoes", "shoes", "electronics", "jewelry", "books", "toys",
+		"sporting", "food", "food", "salon", "games", "vacant", "pharmacy", "music", "phones", "pets", "optical", "beauty", "beauty",
+		"home", "kids", "hats", "candy", "formal", "photo"]
 	return bag[_rng.randi() % bag.size()]
 
 
@@ -399,8 +418,8 @@ func _store(x0: float, x1: float, z0: float, z1: float, f: int, num: int, kind :
 	var shop := kind if kind != "" else _shop_kind()
 	if shop == "big":
 		shop = ["sporting", "games", "books", "electronics"][_rng.randi() % 4]
-	if x1 - x0 < 5.0 and shop in ["sporting", "games", "books"]:
-		shop = "food"
+	if x1 - x0 < 5.0 and shop in WIDE_SHOPS:
+		shop = ["food", "hats", "candy", "phones", "optical"][_rng.randi() % 5]
 	var names: Array = SHOPS[shop]
 	var nm: String = names[_rng.randi() % names.size()]
 	var tries := 0
@@ -412,7 +431,7 @@ func _store(x0: float, x1: float, z0: float, z1: float, f: int, num: int, kind :
 	r.shop = shop
 	r.sign = nm
 	r.num = num
-	r.open_front = shop in ["food", "games", "toys", "sporting"] or _rng.randf() < 0.3
+	r.open_front = shop in ["food", "games", "toys", "sporting", "candy", "hats", "music"] or _rng.randf() < 0.3
 	stores.append(r)
 	return r
 
@@ -1197,8 +1216,13 @@ func _concourse(r: Dictionary) -> void:
 				for s in [-1.0, 1.0]:
 					_place(r, "mall_bench", 1.8, 0.5, {at = Rect2(x - 0.9, s * 1.6 - 0.25, 1.8, 0.5), rot = 0.0 if s > 0.0 else 180.0, tries = 1})
 			1:
-				if _rng.randf() < 0.6:
-					_place(r, "kiosk_cart", 2.4, 1.2, {at = Rect2(x - 1.2, -0.6, 2.4, 1.2), rot = 0.0, tries = 1})
+				if _rng.randf() < 0.75:
+					if _rng.randf() < 0.15:
+						# A massage chair kiosk: two chairs back to back.
+						for s in [-1.0, 1.0]:
+							_place(r, "massage_chair", 0.9, 1.2, {at = Rect2(x - 0.45 + s * 0.6, -0.6, 0.9, 1.2), rot = 90.0 * s, tries = 1})
+					else:
+						_place(r, "kiosk_cart", 2.4, 1.2, {at = Rect2(x - 1.2, -0.6, 2.4, 1.2), rot = 0.0, tries = 1, args = [_rng.randi() % MallFurniture.KIOSK_GOODS]})
 			2:
 				if _rng.randf() < 0.4:
 					_place(r, "directory", 1.2, 0.3, {at = Rect2(x - 0.6, -0.15, 1.2, 0.3), rot = 90.0, tries = 1})
@@ -1307,6 +1331,94 @@ func _shop(r: Dictionary) -> void:
 			_place(r, "claw_machine", 0.95, 0.95, {sides = [back], tall = true})
 			_place(r, "wall_shelves", maxf(0.8, minf(3.0, w - 2.0)), 0.45, {sides = [back], tall = true, args = [pal]})
 			_place(r, "cash_wrap", 1.8, 0.7, {sides = [front, back]})
+		"pharmacy":
+			# The pharmacy counter across the back, aisles of shelving, the register by the door.
+			_place(r, "pharmacy_counter", maxf(1.6, minf(5.0, w - 1.6)), 1.4, {sides = [back], tall = true})
+			_grid_of(r, front, "gondola", 1.8, 0.9, 2.8, 2.2, 2.2, 3.2, 0.9, [pal])
+			_place(r, "cash_wrap", 1.6, 0.7, {sides = ["xmin", "xmax"]})
+		"music":
+			# Record bins down the middle, CDs and posters on the walls, a listening counter.
+			for side in ["xmin", "xmax"]:
+				_place(r, "wall_shelves", maxf(0.8, minf(3.6, _across_len(r, side) - 1.6)), 0.45, {sides = [side], tall = true, args = [pal]})
+			for i in maxi(2, int(w * (r.z1 - r.z0) / 14.0)):
+				_place(r, "record_bin", 1.4, 0.75, {center = true})
+			_place(r, "cash_wrap", 1.8, 0.7, {sides = [back]})
+		"phones":
+			_place(r, "phone_wall", maxf(0.8, minf(4.0, w - 1.2)), 0.45, {sides = [back], tall = true})
+			for side in ["xmin", "xmax"]:
+				_place(r, "phone_wall", maxf(0.8, minf(3.0, _across_len(r, side) - 2.0)), 0.45, {sides = [side], tall = true})
+			_place(r, "device_table", 2.0, 0.9, {center = true})
+			_place(r, "cash_wrap", 1.4, 0.6, {sides = ["xmin", "xmax", front]})
+		"pets":
+			# Fish tanks down one wall, puppy pens down the other, food on the back wall.
+			for i in 2:
+				_place(r, "aquarium", 1.6, 0.6, {sides = ["xmin"]})
+			_place(r, "pet_pens", maxf(1.8, minf(4.5, _across_len(r, "xmax") - 2.0)), 0.9, {sides = ["xmax"]})
+			_place(r, "wall_shelves", maxf(0.8, minf(4.0, w - 2.0)), 0.45, {sides = [back], tall = true, args = [pal]})
+			_place(r, "gondola", 1.8, 0.9, {center = true, args = [pal]})
+			_place(r, "cash_wrap", 1.8, 0.7, {sides = [front]})
+		"optical":
+			for side in ["xmin", "xmax"]:
+				_place(r, "frame_wall", maxf(0.8, minf(3.6, _across_len(r, side) - 1.6)), 0.4, {sides = [side], tall = true})
+			_place(r, "frame_wall", maxf(0.8, minf(2.4, w - 2.0)), 0.4, {sides = [back], tall = true})
+			_place(r, "display_table", 1.2, 0.7, {center = true})
+			_place(r, "waiting_chairs", 1.6, 0.55, {sides = [front]})
+			_place(r, "cash_wrap", 1.4, 0.6, {sides = [back, "xmin", "xmax"]})
+		"beauty":
+			for side in ["xmin", "xmax", back]:
+				_place(r, "cosmetics_wall", maxf(0.8, minf(3.6, _across_len(r, side) - 1.4)), 0.45, {sides = [side], tall = true})
+			for i in maxi(1, int(w * (r.z1 - r.z0) / 30.0)):
+				_place(r, "jewelry_case", 1.6, 0.6, {center = true})
+			_place(r, "salon_station", 1.2, 1.2, {sides = ["xmin", "xmax"]})
+			_place(r, "cash_wrap", 1.6, 0.7, {sides = [back, front]})
+		"home":
+			for side in ["xmin", "xmax"]:
+				_place(r, "wall_shelves", maxf(0.8, minf(3.6, _across_len(r, side) - 1.6)), 0.45, {sides = [side], tall = true, args = [pal]})
+			for i in maxi(2, int(w * (r.z1 - r.z0) / 16.0)):
+				_place(r, "home_display", 1.6, 0.9, {center = true})
+			_place(r, "recliner", 0.9, 0.9, {sides = [back]})
+			_place(r, "cash_wrap", 1.8, 0.7, {sides = [back, front]})
+		"kids":
+			_place(r, "wall_shelves", maxf(0.8, minf(4.0, w - 1.5)), 0.45, {sides = [back], tall = true, args = [pal]})
+			for side in ["xmin", "xmax"]:
+				_place(r, "clothing_rail", 1.6, 0.5, {sides = [side]})
+				_place(r, "clothing_rail", 1.6, 0.5, {sides = [side]})
+			for i in int(w * (r.z1 - r.z0) / 22.0):
+				_place(r, "round_rack" if _rng.randf() < 0.6 else "display_table", 0.9, 0.9, {center = true})
+			_place(r, "display_table", 1.2, 0.8, {sides = [front]})
+			_place(r, "cash_wrap", 1.6, 0.7, {sides = [back, "xmin", "xmax"]})
+		"hats":
+			for side in ["xmin", "xmax", back]:
+				_place(r, "hat_wall", maxf(0.8, minf(3.6, _across_len(r, side) - 1.4)), 0.4, {sides = [side], tall = true})
+			_place(r, "sunglass_spinner", 0.6, 0.6, {center = true})
+			_place(r, "sunglass_spinner", 0.6, 0.6, {center = true})
+			_place(r, "cash_wrap", 1.4, 0.6, {sides = [front, back]})
+		"candy":
+			_place(r, "pick_n_mix", maxf(1.2, minf(3.6, w - 1.6)), 0.6, {sides = [back], tall = true})
+			for side in ["xmin", "xmax"]:
+				_place(r, "pick_n_mix", maxf(1.2, minf(3.0, _across_len(r, side) - 1.8)), 0.6, {sides = [side], tall = true})
+			_place(r, "display_table", 1.2, 0.8, {center = true})
+			_place(r, "cash_wrap", 1.4, 0.6, {sides = [front]})
+		"formal":
+			# Gowns or suits on forms by the window, rails round the walls, the
+			# fitting rooms and the mirror platform at the back.
+			var bridal := _rng.randf() < 0.5
+			for i in 2:
+				_place(r, "gown_form" if bridal else "mannequin", 0.9 if bridal else 0.5, 0.9 if bridal else 0.5, {sides = [front]})
+			for side in ["xmin", "xmax"]:
+				_place(r, "clothing_rail", 2.4, 0.6, {sides = [side]})
+			_place(r, "fitting_rooms", maxf(0.8, minf(3.4, w - 3.4)), 1.3, {sides = [back], tall = true})
+			_place(r, "mirror_platform", 2.0, 2.0, {sides = [back, "xmin", "xmax"]})
+			_place(r, "waiting_chairs", 1.6, 0.55, {sides = ["xmin", "xmax"]})
+			_place(r, "cash_wrap", 1.6, 0.7, {sides = [front, "xmin", "xmax"]})
+		"photo":
+			# The shooting area at the back (backdrop, two softboxes), a counter and
+			# chairs up front.
+			_place(r, "photo_backdrop", minf(3.0, w - 1.4), 2.4, {sides = [back], tall = true})
+			_place(r, "softbox", 0.6, 0.6, {center = true})
+			_place(r, "softbox", 0.6, 0.6, {center = true})
+			_place(r, "waiting_chairs", 1.6, 0.55, {sides = ["xmin", "xmax"]})
+			_place(r, "cash_wrap", 1.4, 0.6, {sides = [front]})
 		_:
 			for i in _rng.randi_range(2, 5):
 				_place(r, "boxes", 0.6, 0.5)
