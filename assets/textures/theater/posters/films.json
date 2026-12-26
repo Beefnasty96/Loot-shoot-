@@ -1,0 +1,530 @@
+[
+ {
+  "title": "THE HOLLOW HOUR",
+  "genre": "horror",
+  "rating": "R",
+  "poster": "00_horror",
+  "glow": [
+   0.427,
+   0.365,
+   0.345
+  ]
+ },
+ {
+  "title": "BLUE HOUR",
+  "genre": "crime",
+  "rating": "PG-13",
+  "poster": "01_heist",
+  "glow": [
+   0.098,
+   0.173,
+   0.267
+  ]
+ },
+ {
+  "title": "SKYBREAKER",
+  "genre": "sci-fi",
+  "rating": "PG-13",
+  "poster": "02_space",
+  "glow": [
+   0.435,
+   0.247,
+   0.153
+  ]
+ },
+ {
+  "title": "HIGH DESERT",
+  "genre": "western",
+  "rating": "PG-13",
+  "poster": "03_western",
+  "glow": [
+   0.718,
+   0.506,
+   0.318
+  ]
+ },
+ {
+  "title": "THE LONG RECOIL",
+  "genre": "action",
+  "rating": "R",
+  "poster": "04_action",
+  "glow": [
+   0.651,
+   0.341,
+   0.188
+  ]
+ },
+ {
+  "title": "TITAN OF THE BAY",
+  "genre": "monster",
+  "rating": "PG-13",
+  "poster": "05_monster",
+  "glow": [
+   0.204,
+   0.263,
+   0.216
+  ]
+ },
+ {
+  "title": "PAPER MOONLIGHT",
+  "genre": "romance",
+  "rating": "PG-13",
+  "poster": "06_romance",
+  "glow": [
+   0.635,
+   0.396,
+   0.424
+  ]
+ },
+ {
+  "title": "DOUBLE PARKED",
+  "genre": "comedy",
+  "rating": "PG",
+  "poster": "07_comedy",
+  "glow": [
+   0.929,
+   0.796,
+   0.341
+  ]
+ },
+ {
+  "title": "THE QUIET FLOOR",
+  "genre": "thriller",
+  "rating": "R",
+  "poster": "08_thriller",
+  "glow": [
+   0.294,
+   0.31,
+   0.318
+  ]
+ },
+ {
+  "title": "COLD HARBOR LIGHTS",
+  "genre": "war",
+  "rating": "R",
+  "poster": "09_war",
+  "glow": [
+   0.208,
+   0.204,
+   0.188
+  ]
+ },
+ {
+  "title": "PIP & THE POCKET COMET",
+  "genre": "family",
+  "rating": "G",
+  "poster": "10_family",
+  "glow": [
+   0.769,
+   0.765,
+   0.914
+  ]
+ },
+ {
+  "title": "SALT AND THUNDER",
+  "genre": "drama",
+  "rating": "PG-13",
+  "poster": "11_lighthouse",
+  "glow": [
+   0.149,
+   0.173,
+   0.224
+  ]
+ },
+ {
+  "title": "CROSSFIRE LANE",
+  "genre": "crime",
+  "rating": "R",
+  "poster": "12_noir",
+  "glow": [
+   0.392,
+   0.38,
+   0.353
+  ]
+ },
+ {
+  "title": "SUMMER OF THE COMET",
+  "genre": "drama",
+  "rating": "PG",
+  "poster": "13_comet",
+  "glow": [
+   0.467,
+   0.239,
+   0.267
+  ]
+ },
+ {
+  "title": "NEON WOLVES",
+  "genre": "action",
+  "rating": "R",
+  "poster": "14_neon",
+  "glow": [
+   0.235,
+   0.129,
+   0.129
+  ]
+ },
+ {
+  "title": "DEAD CALM COUNTY",
+  "genre": "thriller",
+  "rating": "R",
+  "poster": "15_county",
+  "glow": [
+   0.486,
+   0.451,
+   0.376
+  ]
+ },
+ {
+  "title": "GRAVEL SAINTS",
+  "genre": "drama",
+  "rating": "R",
+  "poster": "16_gravel_saints",
+  "glow": [
+   0.404,
+   0.29,
+   0.247
+  ]
+ },
+ {
+  "title": "THE TIN ORCHARD",
+  "genre": "family",
+  "rating": "PG",
+  "poster": "17_tin_orchard",
+  "glow": [
+   0.522,
+   0.584,
+   0.518
+  ]
+ },
+ {
+  "title": "BENEATH THE KELP",
+  "genre": "thriller",
+  "rating": "PG-13",
+  "poster": "18_beneath_kelp",
+  "glow": [
+   0.082,
+   0.29,
+   0.325
+  ]
+ },
+ {
+  "title": "SNOWBLIND PASS",
+  "genre": "thriller",
+  "rating": "R",
+  "poster": "19_snowblind_pass",
+  "glow": [
+   0.345,
+   0.392,
+   0.494
+  ]
+ },
+ {
+  "title": "BACKLOT BANDITS",
+  "genre": "comedy",
+  "rating": "PG",
+  "poster": "20_backlot_bandits",
+  "glow": [
+   0.467,
+   0.627,
+   0.745
+  ]
+ },
+ {
+  "title": "HEX & HOLLER",
+  "genre": "horror",
+  "rating": "R",
+  "poster": "21_hex_holler",
+  "glow": [
+   0.031,
+   0.055,
+   0.031
+  ]
+ },
+ {
+  "title": "ORBITAL DRIFT",
+  "genre": "sci-fi",
+  "rating": "PG-13",
+  "poster": "22_orbital_drift",
+  "glow": [
+   0.247,
+   0.345,
+   0.502
+  ]
+ },
+ {
+  "title": "THE COPPER CROWN",
+  "genre": "adventure",
+  "rating": "PG-13",
+  "poster": "23_copper_crown",
+  "glow": [
+   0.447,
+   0.439,
+   0.212
+  ]
+ },
+ {
+  "title": "FOURTH DOWN FOREVER",
+  "genre": "sports",
+  "rating": "PG",
+  "poster": "24_fourth_down",
+  "glow": [
+   0.18,
+   0.38,
+   0.388
+  ]
+ },
+ {
+  "title": "WHISKER PATROL",
+  "genre": "family",
+  "rating": "G",
+  "poster": "25_whisker_patrol",
+  "glow": [
+   0.745,
+   0.749,
+   0.651
+  ]
+ },
+ {
+  "title": "MARQUEE HEARTS",
+  "genre": "musical",
+  "rating": "PG",
+  "poster": "26_marquee_hearts",
+  "glow": [
+   0.376,
+   0.145,
+   0.208
+  ]
+ },
+ {
+  "title": "VOLCANO SEASON",
+  "genre": "disaster",
+  "rating": "PG-13",
+  "poster": "27_volcano_season",
+  "glow": [
+   0.494,
+   0.212,
+   0.098
+  ]
+ },
+ {
+  "title": "THE GLASS AGENT",
+  "genre": "spy",
+  "rating": "PG-13",
+  "poster": "28_glass_agent",
+  "glow": [
+   0.184,
+   0.043,
+   0.071
+  ]
+ },
+ {
+  "title": "STATIC ON CHANNEL 9",
+  "genre": "horror",
+  "rating": "R",
+  "poster": "29_static_channel",
+  "glow": [
+   0.051,
+   0.082,
+   0.075
+  ]
+ },
+ {
+  "title": "RED MESA RUN",
+  "genre": "action",
+  "rating": "R",
+  "poster": "30_red_mesa_run",
+  "glow": [
+   0.953,
+   0.651,
+   0.435
+  ]
+ },
+ {
+  "title": "THE LAST LIFEGUARD",
+  "genre": "comedy",
+  "rating": "PG-13",
+  "poster": "31_last_lifeguard",
+  "glow": [
+   0.647,
+   0.71,
+   0.694
+  ]
+ },
+ {
+  "title": "IRONCLAD HEARTS",
+  "genre": "war",
+  "rating": "R",
+  "poster": "32_ironclad_hearts",
+  "glow": [
+   0.353,
+   0.329,
+   0.322
+  ]
+ },
+ {
+  "title": "MOONLIGHT DINER",
+  "genre": "romance",
+  "rating": "PG-13",
+  "poster": "33_moonlight_diner",
+  "glow": [
+   0.231,
+   0.094,
+   0.231
+  ]
+ },
+ {
+  "title": "PROJECT HALCYON",
+  "genre": "sci-fi",
+  "rating": "PG-13",
+  "poster": "34_project_halcyon",
+  "glow": [
+   0.051,
+   0.153,
+   0.216
+  ]
+ },
+ {
+  "title": "THE WOLVES OF MILL CREEK",
+  "genre": "thriller",
+  "rating": "R",
+  "poster": "35_wolves_mill_creek",
+  "glow": [
+   0.075,
+   0.106,
+   0.133
+  ]
+ },
+ {
+  "title": "DEEP FREEZE PROTOCOL",
+  "genre": "spy",
+  "rating": "PG-13",
+  "poster": "36_deep_freeze",
+  "glow": [
+   0.165,
+   0.216,
+   0.275
+  ]
+ },
+ {
+  "title": "SAND DOLLAR SUMMER",
+  "genre": "family",
+  "rating": "PG",
+  "poster": "37_sand_dollar",
+  "glow": [
+   0.651,
+   0.729,
+   0.678
+  ]
+ },
+ {
+  "title": "STORM CHASERS CLUB",
+  "genre": "comedy",
+  "rating": "PG",
+  "poster": "38_storm_chasers",
+  "glow": [
+   0.565,
+   0.541,
+   0.376
+  ]
+ },
+ {
+  "title": "KINGS OF THE CUL-DE-SAC",
+  "genre": "comedy",
+  "rating": "PG-13",
+  "poster": "39_cul_de_sac",
+  "glow": [
+   0.553,
+   0.686,
+   0.647
+  ]
+ },
+ {
+  "title": "THE ASTRONAUT'S DAUGHTER",
+  "genre": "drama",
+  "rating": "PG",
+  "poster": "40_astronauts_daughter",
+  "glow": [
+   0.345,
+   0.259,
+   0.314
+  ]
+ },
+ {
+  "title": "BOLT & BARNABY",
+  "genre": "family",
+  "rating": "G",
+  "poster": "41_bolt_barnaby",
+  "glow": [
+   0.686,
+   0.541,
+   0.376
+  ]
+ },
+ {
+  "title": "THE MARBLE THRONE",
+  "genre": "fantasy",
+  "rating": "PG-13",
+  "poster": "42_marble_throne",
+  "glow": [
+   0.227,
+   0.18,
+   0.29
+  ]
+ },
+ {
+  "title": "NINE LIVES LEFT",
+  "genre": "action",
+  "rating": "R",
+  "poster": "43_nine_lives_left",
+  "glow": [
+   0.341,
+   0.075,
+   0.071
+  ]
+ },
+ {
+  "title": "HARBOR OF GHOSTS",
+  "genre": "horror",
+  "rating": "R",
+  "poster": "44_harbor_ghosts",
+  "glow": [
+   0.09,
+   0.145,
+   0.153
+  ]
+ },
+ {
+  "title": "THE VELVET STAGE",
+  "genre": "musical",
+  "rating": "PG-13",
+  "poster": "45_velvet_stage",
+  "glow": [
+   0.243,
+   0.153,
+   0.325
+  ]
+ },
+ {
+  "title": "MIDNIGHT ALTITUDE",
+  "genre": "thriller",
+  "rating": "PG-13",
+  "poster": "46_midnight_altitude",
+  "glow": [
+   0.067,
+   0.09,
+   0.145
+  ]
+ },
+ {
+  "title": "SECOND STRING",
+  "genre": "sports",
+  "rating": "PG",
+  "poster": "47_second_string",
+  "glow": [
+   0.388,
+   0.325,
+   0.188
+  ]
+ }
+]
