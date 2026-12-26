@@ -81,7 +81,8 @@ func _check_layout() -> void:
 	if rs.floors >= 2:
 		check(kinds.get("patient_room", 0) >= 3 * (rs.floors - 1), "%s: patient rooms upstairs (%d)" % [tag, kinds.get("patient_room", 0)])
 		check(kinds.get("nurse_station", 0) == rs.floors - 1, "%s: a nurses' station on every floor upstairs" % tag)
-		check(_pieces("hospital_bed", "patient_room").size() >= kinds.get("patient_room", 0) - 1, "%s: a bed in the patient rooms (%d beds, %d rooms)" % [tag, _pieces("hospital_bed", "patient_room").size(), kinds.get("patient_room", 0)])
+		var beds := _pieces("hospital_bed", "patient_room").size() + _pieces("peds_crib", "patient_room").size()      # (a children's room has a crib)
+		check(beds >= kinds.get("patient_room", 0) - 1, "%s: a bed in the patient rooms (%d beds, %d rooms)" % [tag, beds, kinds.get("patient_room", 0)])
 		check(_pieces("nurse_station", "nurse_station").size() == rs.floors - 1, "%s: each station has its counter" % tag)
 	check(_pieces("hospital_bed", "emergency").size() >= 3, "%s: ER bays with beds (%d)" % [tag, _pieces("hospital_bed", "emergency").size()])
 	check(_pieces("operating_table", "operating_room").size() == kinds.get("operating_room", 0), "%s: an operating table in each OR" % tag)

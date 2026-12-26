@@ -860,6 +860,7 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital variety over 18 hospitals: physical therapy, MRI, morgue, records, on-call, dialysis, newborn nursery with their pieces; private, semi-private, children's and maternity rooms with the right beds; the lab always stays
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
@@ -1083,6 +1084,21 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
 - **Textures:** `assets/textures/school/` ships with 150 original textures made by `tools/textures/make_school_textures.py`. The third set adds 6 more block paints, split-face, stack-bond and glazed blue and green block, painted brick, old plaster, yellow, blue and grey wall tile, green subway, aqua and navy pool mosaics, Roman, grey, dark red and painted brick, 4 VCTs and marbled sheet vinyl, 3 terrazzos, beige, blue and penny-round ceramic, tan quarry, tan epoxy, a blue pool deck, a worn gym floor and a pine stage, burgundy loop, berber and blue carpet tile, grey disc and blue speckle rubber, 3 more ceilings, a dark ballast roof and a grey membrane, counters, walnut and cherry laminates, white formica, green and maroon velour, blue tweed, exposed aggregate and cracked asphalt. The first two sets: painted and glazed block in 15 colours, drywall, glazed and subway wall tile, pool mosaic, 9 bricks, 10 VCT patterns, 5 terrazzos, hex, quarry, ceramic and epoxy floors, pool-deck tile, 3 gym maples and a stage floor, 6 carpets, rubber stair treads, 6 lay-in ceilings (the water-stained one isn't used as a whole ceiling: stains are rare decals, about one room in six), 4 flat roofs, lot asphalt, sidewalks, a worn lawn, counters, desk laminates and auditorium velour. Each kind of room gets what it would really have: hex or ceramic tile in restrooms, quarry tile in the kitchen, epoxy in locker rooms, mosaic round the pool, and the school colours (maroon, navy, gold) only in the halls. Drop more in to add to the pools (`assets/textures/README.md`).
 - **Roof access:** every school has a steel ladder up an outside wall (round the back when it can be, on a stretch kept clear of windows), with the rails bending over the parapet. On the roof is a small brick access room (9 ft square, steel door). Inside it, a roof hatch with a guard rail opens onto a ladder down into the top-floor hall, through a lined shaft in the ceiling. The lockers leave that bit of wall clear.
 - **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
+
+### Hospital (`scripts/levels/gen/hospital_map.gd`)
+
+A community hospital on the school's plan: the ER wing on one end, the main lobby, imaging, the lab and surgery downstairs, patient floors upstairs (sometimes an ICU floor), and a parking lot out front.
+
+- **Departments in spare rooms** (`HospitalMap.DEPARTMENTS`, own dice once the rows are laid out, so the building doesn't change):
+  - physical therapy (parallel bars, treatment tables, exercise bikes, practice stairs);
+  - MRI (sometimes in place of the X-ray room, next to CT);
+  - the morgue (a wall of body drawers, an autopsy table; in a spare back-row room or the sterile supply room);
+  - medical records (shelves of colour-tabbed charts);
+  - an on-call room (a narrow bed, a desk);
+  - dialysis (treatment recliners with their machines, in a family lounge);
+  - the newborn nursery (bassinets and a baby warmer, on a maternity floor).
+- **Patient rooms** (`r.variant`): private, semi-private (two beds and a curtain between), a children's floor (railed cribs, toy boxes, a mural on the wall) and, in some hospitals of three storeys or more, a labor and delivery floor (the bed, a baby warmer, a bassinet).
+- The pieces are in `scripts/levels/gen/hospital_extras.gd`.
 
 ### Bank (`scripts/levels/gen/bank_map.gd`)
 
