@@ -86,6 +86,8 @@ func _check_layout() -> void:
 	var bare: Array = []
 	for r in rs.plan:
 		var want := {classroom = 10, corridor = 1, science_lab = 3, cafeteria = 3, auditorium = 6, library = 3, restroom = 2, locker_room = 2}
+		if r.kind == "classroom":            # a pod is four desks, a pair table two
+			want.classroom = {rows = 10, pods = 5, pairs = 7}.get(r.get("layout", "rows"), 10)
 		if want.has(r.kind) and r.items.size() < want[r.kind]:
 			bare.append("%s (%d)" % [r.name, r.items.size()])
 	check(bare.is_empty(), "%s: rooms are furnished (desks, lockers, benches, seats) %s" % [tag, "" if bare.is_empty() else str(bare)])

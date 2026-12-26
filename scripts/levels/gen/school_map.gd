@@ -42,6 +42,13 @@ const POOL_DEPTH := 1.4
 const NAT_L := POOL_L + 2.0 * 4.57   ## 15 ft deck at the ends,
 const NAT_W := POOL_W + 2.0 * 3.05   ## 10 ft at the sides.
 const STRETCH := ["classroom", "science_lab", "library", "art_room", "music_room", "computer_lab", "teachers_lounge"]
+## What some classrooms are instead (decided on their own dice once the plan is laid out,
+## so the building comes out the same): label, and whether it needs the school to have a gym.
+const SPECIALS := {wood_shop = "Wood shop", home_ec = "Home ec", robotics_lab = "Robotics lab", tv_studio = "TV studio",
+	detention = "Detention", kindergarten = "Kindergarten", weight_room = "Weight room"}
+const CLASS_LIKE := ["classroom", "wood_shop", "home_ec", "robotics_lab", "tv_studio", "detention", "kindergarten", "weight_room"]
+## How an ordinary classroom is set out (r.layout, for tests).
+const LAYOUTS := {rows = 50, pods = 30, pairs = 20}
 const OFFICES := ["principal", "main_office", "nurse", "counselor", "teachers_lounge", "library"]
 
 var floors := 1
@@ -82,7 +89,7 @@ func build() -> void:
 	clear_text = "SCHOOL CLEAR"
 	if textures == null:
 		textures = TexturePool.new(MAP_ID)
-	_f = SchoolFurniture.new(self, _rng)
+	_f = SchoolExtras.new(self, _rng)
 	_environment()
 	_materials()
 	_f.set("flag_mat", _m.flag)
@@ -187,6 +194,36 @@ func _program(R: int) -> Array:
 	return items
 
 
+## Some classrooms become something else: a wood shop, home ec, a robotics lab, a TV
+## studio, detention, a kindergarten, a weight room (with a gym). Same size and place;
+## own dice. At least two stay classrooms.
+func _special_classrooms(order: Dictionary, keys: Array) -> void:
+	var cr := RandomNumberGenerator.new()
+	cr.seed = layout_seed * 53 + 11
+	var cls: Array = []
+	for k: String in keys:
+		for it: Dictionary in order[k]:
+			if it.kind == "classroom":
+				cls.append(it)
+	var pool: Array = SPECIALS.keys().filter(func(s): return s != "weight_room" or has.get("gym", false))
+	for i in range(pool.size() - 1, 0, -1):
+		var j := cr.randi() % (i + 1)
+		var t = pool[i]
+		pool[i] = pool[j]
+		pool[j] = t
+	var n := mini(roundi(cls.size() * cr.randf_range(0.2, 0.45)), maxi(0, cls.size() - 2))
+	n = mini(n, pool.size())
+	var pick: Array = cls.duplicate()
+	for i in range(pick.size() - 1, 0, -1):
+		var j := cr.randi() % (i + 1)
+		var t = pick[i]
+		pick[i] = pick[j]
+		pick[j] = t
+	for i in n:
+		pick[i].kind = pool[i]
+		pick[i].label = SPECIALS[pool[i]]
+
+
 # ================================================================== plan
 
 func _plan() -> void:
@@ -280,6 +317,7 @@ func _plan() -> void:
 	for f in floors:
 		var h := _room_of("Hall (floor %d)" % (f + 1), "corridor", f, X0, X1, -CW / 2.0, CW / 2.0)
 		halls.append(h)
+	_special_classrooms(order, keys)
 	var counters := {}
 	for k: String in keys:
 		var f := int(k.split(":")[0])
@@ -704,7 +742,8 @@ func _exterior_openings() -> void:
 		var r: Dictionary = p.room
 		var rel: int = p.band - r.floor
 		match r.kind:
-			"classroom", "science_lab", "art_room", "music_room", "computer_lab", "library", "teachers_lounge", "storage":
+			"classroom", "science_lab", "art_room", "music_room", "computer_lab", "library", "teachers_lounge", "storage", \
+					"wood_shop", "home_ec", "robotics_lab", "tv_studio", "detention", "kindergarten", "weight_room":
 				if rel == 0:
 					_bank(p, 1.8, 0.85, 2.35, 2.7)
 			"principal", "main_office", "nurse", "counselor":
@@ -1704,6 +1743,13 @@ func _furnish_room(r: Dictionary) -> void:
 		"corridor": _hall(r)
 		"lobby": _lobby(r)
 		"classroom": _classroom(r)
+		"wood_shop": _wood_shop(r)
+		"home_ec": _home_ec(r)
+		"robotics_lab": _robotics(r)
+		"tv_studio": _tv_studio(r)
+		"detention": _detention(r)
+		"kindergarten": _kindergarten(r)
+		"weight_room": _weight_room(r)
 		"science_lab": _lab(r)
 		"art_room": _art(r)
 		"computer_lab": _computers(r)
@@ -1919,7 +1965,19 @@ func _classroom(r: Dictionary) -> void:
 	_hang_on(r, _opposite(board), "clock", 0.4, mid)
 	var off := _rng.randf_range(1.2, 2.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
 	_at(r, board, "teacher_desk", 1.5, 1.25, 1.1, mid + off, true)
-	_grid_of(r, board, "student_desk", 0.62, 0.9, 1.25, 1.35, 2.6, 1.0, 0.8)
+	var lr := RandomNumberGenerator.new()
+	lr.seed = hash([layout_seed, r.name, "layout"])
+	var roll := lr.randi() % 100
+	r.layout = "rows" if roll < LAYOUTS.rows else ("pods" if roll < LAYOUTS.rows + LAYOUTS.pods else "pairs")
+	match r.layout:
+		"pods":
+			if _grid_of(r, board, "desk_pod", 1.24, 1.8, 2.2, 2.6, 2.6, 1.0, 0.9) == 0:
+				_grid_of(r, board, "student_desk", 0.62, 0.9, 1.25, 1.35, 2.6, 1.0, 0.8)
+		"pairs":
+			if _grid_of(r, board, "pair_table", 1.3, 0.95, 1.75, 1.45, 2.6, 1.0, 0.8) == 0:
+				_grid_of(r, board, "student_desk", 0.62, 0.9, 1.25, 1.35, 2.6, 1.0, 0.8)
+		_:
+			_grid_of(r, board, "student_desk", 0.62, 0.9, 1.25, 1.35, 2.6, 1.0, 0.8)
 	_place(r, "bookshelf", 1.2, 0.35, {sides = [_opposite(board)], tall = true})
 	_classroom_extras(r, board)
 
@@ -1968,6 +2026,108 @@ func _classroom_extras(r: Dictionary, board: String) -> void:
 		var ms: String = ["xmin", "xmax", "zmin", "zmax"].filter(func(sd): return sd != board and sd != back)[_rng.randi() % 2]
 		var msp := _side_span(r, ms)
 		_hang_on(r, ms, "map_rack", 1.4, (msp.x + msp.y) / 2.0)
+
+
+func _wood_shop(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(2.4, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	_grid_of(r, board, "shop_bench", 2.1, 1.7, 2.9, 2.5, 2.4, 1.6, 0.9)
+	var back := _opposite(board)
+	_place(r, "table_saw", 1.0, 0.8)
+	_place(r, "drill_press", 0.45, 0.55, {tall = true})
+	_place(r, "band_saw", 0.5, 0.5, {tall = true})
+	_place(r, "lumber_rack", 2.4, 0.55, {sides = [back], tall = true})
+	_place(r, "dust_collector", 0.6, 0.6, {corner = true, tall = true})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	_hang_on(r, back, "school_poster", 0.6, (_side_span(r, back).x + _side_span(r, back).y) / 2.0)
+
+
+func _home_ec(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(2.6, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	for side: String in ["xmin", "xmax", "zmin", "zmax"]:
+		if side == board:
+			continue
+		for i in 2:
+			_place(r, "kitchen_station", 2.4, 0.65, {sides = [side], tall = true})
+	_place(r, "round_table", 1.4, 1.4, {center = true})
+	for i in _rng.randi_range(2, 3):
+		_place(r, "sewing_table", 1.1, 0.95)
+	_place(r, "stand_mixer", 0.4, 0.4)
+	_place(r, "microwave", 0.5, 0.4)
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	_hang_on(r, board, "school_poster", 0.55, _side_span(r, board).x + 1.0)
+
+
+func _robotics(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	_place(r, "robot_arena", 3.6, 3.6, {center = true})
+	for i in _rng.randi_range(2, 4):
+		_place(r, "robotics_table", 1.8, 1.25)
+	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	_hang_on(r, _opposite(board), "banner", 2.0, _across_mid(r, _opposite(board)))
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+
+
+func _tv_studio(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "green_screen", minf(4.0, _across_len(r, board) - 1.6), _across_mid(r, board))
+	_at(r, board, "news_desk", 2.0, 1.4, 1.4, _across_mid(r, board), false)
+	for i in 2:
+		_place(r, "studio_camera", 0.5, 0.5, {tall = true})
+	for i in 2:
+		_place(r, "studio_light", 0.45, 0.45, {tall = true})
+	_place(r, "sound_desk", 1.6, 0.8)
+	_place(r, "computer_desk", 1.0, 1.1)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	_hang_on(r, _opposite(board), "wall_tv", 0.6, _across_mid(r, _opposite(board)))
+
+
+## Detention: desks in rows, a long way apart, facing a blank wall; the clock where you can see it.
+func _detention(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	var mid := _across_mid(r, board)
+	_hang_on(r, board, "clock", 0.4, mid)
+	_at(r, _opposite(board), "teacher_desk", 1.5, 1.25, 1.1, mid, true)
+	_grid_of(r, board, "student_desk", 0.62, 0.9, 2.0, 1.9, 2.0, 2.4, 1.2)
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	_hang_on(r, board, "school_poster", 0.55, mid + 1.6)
+
+
+func _kindergarten(r: Dictionary) -> void:
+	var board := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	_hang_on(r, board, "chalkboard", minf(3.0, _across_len(r, board) - 2.0), _across_mid(r, board), [true])
+	_decor(r, "rug", _inner(r).grow(-2.2), 0.0)
+	for i in _rng.randi_range(3, 5):
+		_place(r, "kid_table", 1.5, 1.5)
+	_place(r, "toy_shelf", 1.5, 0.4, {sides = [_opposite(board)]})
+	_place(r, "toy_shelf", 1.2, 0.4)
+	_place(r, "cubbies", 1.8, 0.4, {tall = true})
+	_place(r, "reading_chair", 0.8, 0.8, {corner = true})
+	_place(r, "teacher_desk", 1.5, 1.25, {corner = true})
+	if _rng.randf() < 0.4:
+		_place(r, "piano_upright", 1.4, 0.6, {tall = true})
+	for side in ["xmin", "xmax", "zmin", "zmax"]:
+		var sp := _side_span(r, side)
+		_hang_on(r, side, "school_poster", 0.55, _rng.randf_range(sp.x + 1.0, sp.y - 1.0))
+
+
+func _weight_room(r: Dictionary) -> void:
+	for i in _rng.randi_range(2, 3):
+		_place(r, "power_rack", 1.3, 1.3, {tall = true})
+	for i in _rng.randi_range(2, 3):
+		_place(r, "weight_bench", 0.6, 1.4)
+	_place(r, "dumbbell_rack", 1.6, 0.5)
+	_place(r, "cable_machine", 1.2, 1.3, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "gym_mats", 2.0, 1.2)
+	_place(r, "water_cooler", 0.4, 0.4, {corner = true})
+	var sp := _side_span(r, "zmin")
+	_hang_on(r, "zmin", "banner", 2.0, (sp.x + sp.y) / 2.0)
 
 
 func _lab(r: Dictionary) -> void:
