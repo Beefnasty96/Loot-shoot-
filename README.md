@@ -324,6 +324,15 @@ A carrier protects only with plates in.
   - **Range plate test:** a row of four people in carriers, one per level (front and back plates).
   - **Enemies:** about a third of hostiles wear a carrier, usually the full one, with a random level. Plates come a bit used; the back plate is there 60% of the time. Search their bodies for it.
 
+## Night missions (`scripts/levels/night.gd`)
+
+About 3 in 10 laptop jobs are at night: the board marks them NIGHT, and they pay 25% more.
+
+- The sun becomes a dim blue moon and the sky goes dark with stars (`shaders/night_sky.gdshader`, drawn once).
+- About a quarter of the rooms keep their lights on (the crew is using them), and so do most porch and parking lights. Everything else is off, with dark fixtures; big halls go on or off in 16 ft patches.
+- The AI judges open ground by moonlight (`LightFixture.sky_light`), so the dark hides you outside too. Hostiles are three times as likely to wear night vision, and with goggles down they see in the dark almost as well as by day.
+- Test levels: the "Time" button goes round Day, Night, then Night with a Gen 1, 2 or 3 night vision helmet in the test kit.
+
 ## Night vision helmets (`scripts/combat/night_vision.gd`)
 
 Three helmets, all a high-cut Level IIIA ballistic shell with side rails and a shroud, carrying night vision goggles (models: `tools/blender/nvg_build.py`).
@@ -924,6 +933,7 @@ godot --headless --fixed-fps 60 -s tools/tests/anatomy_test.gd    # organs/bones
 godot --headless --fixed-fps 60 -s tools/tests/hit_cam_test.gd    # hit camera: only your hits open it, path and organs drawn in, it closes after a few seconds
 godot --headless --fixed-fps 60 -s tools/tests/clothing_test.gd   # clothing: 57 new pieces and 7 backpacks (model, texture, icon, size), patterns + rest-pose vertex colours, everything goes on a person, outfit variety by style, level rng draws unchanged, patterns saved
 godot --headless --fixed-fps 60 -s tools/tests/nvg_test.gd        # night vision helmets: models down and up, prices, armour, flipping them (hold D-pad up, a tap is still meds), the view and the brightening, a helmet stopping 9 mm (not the face, not a rifle), hostiles and the pawn shop
+godot --headless --fixed-fps 60 -s tools/tests/night_test.gd      # night missions: 3 in 10 jobs, 25% more pay, the board line, moon and night sky, most rooms dark (fixtures too), moonlight for the AI, more goggles, daylight again after
 godot --headless --fixed-fps 60 -s tools/tests/clothes_fit_test.gd   # clothes hang instead of hugging: tucked shirts inside the pants, pants inside the belt, belt under jackets, battle belt over them (rays against the real triangles), jackets hang from the chest, pant legs fall straight
 godot --headless --fixed-fps 60 -s tools/tests/armor_test.gd      # armour: carriers + plate-only pockets, four levels vs each threat, fast rounds through steel, worn plates failing, blunt trauma, spall, wear saved, real shots on the plate-test row (front, back, side), armoured enemies
 godot --headless --fixed-fps 60 -s tools/tests/hit_log_test.gd    # hit log: your hits logged (camera on or off), pause button, newest first, replays held up, B back

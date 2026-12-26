@@ -5,6 +5,10 @@ extends RefCounted
 ## random seed, or a given one to rebuild a layout). Only "ready" types are
 ## picked; the rest are planned and show as coming soon.
 
+## Test levels: a night version, and the night vision helmet to try it with (0 = none).
+static var test_night := false
+static var test_nvg := 0
+
 const TYPES := [
 	{id = "suburban_house", name = "Suburban house", scene = "res://scenes/suburban_house.tscn", ready = true},
 	{id = "bank", name = "Bank", scene = "res://scenes/bank.tscn", ready = true},

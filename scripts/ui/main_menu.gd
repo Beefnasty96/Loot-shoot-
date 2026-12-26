@@ -214,6 +214,21 @@ func _page_tests() -> Control:
 		_test_who = order[(order.find(_test_who) + 1) % order.size()]
 		show_who.call())
 	show_who.call()
+	# Day or night, and which night vision helmet the test kit has. Press to go round.
+	var when := _button(box, "", func(): pass)
+	when.name = "When"
+	var show_when := func(): when.text = "Time: " + ("Day" if not MapTypes.test_night else ("Night, no night vision" if MapTypes.test_nvg == 0 else "Night, Gen %d night vision" % MapTypes.test_nvg))
+	when.pressed.connect(func():
+		if not MapTypes.test_night:
+			MapTypes.test_night = true
+			MapTypes.test_nvg = 0
+		elif MapTypes.test_nvg < 3:
+			MapTypes.test_nvg += 1
+		else:
+			MapTypes.test_night = false
+			MapTypes.test_nvg = 0
+		show_when.call())
+	show_when.call()
 	_button(box, "Range", func(): go.call(RANGE_SCENE, "the range"))
 	_button(box, "Random mission", func():
 		var t: Dictionary = MapTypes.pick()
