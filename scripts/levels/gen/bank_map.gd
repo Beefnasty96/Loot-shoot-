@@ -36,6 +36,10 @@ const COUNTER_D := 0.75
 const CLASSIC_NAMES := ["FIRST NATIONAL BANK", "MERCHANTS SAVINGS BANK", "CITIZENS BANK & TRUST", "FARMERS STATE BANK", "UNION TRUST COMPANY", "PEOPLES SAVINGS BANK"]
 const MODERN_NAMES := ["COMMUNITY BANK", "HERITAGE BANK", "SUMMIT BANK", "RIVERSIDE BANK", "KEYSTONE BANK", "PIONEER BANK"]
 
+## Rooms some spare ones become (own dice after the rows are laid out: the building is the same).
+const BACK_ROOMS := {security_office = "Security office", coin_room = "Coin room", viewing_room = "Safe-deposit viewing",
+	wealth_office = "Wealth management", mail_room = "Mail room"}
+const VAULTS := {gold = 45, cash = 25, art = 15, coins = 15}
 var classic := false
 var bank_name := ""
 var drive_lanes := 0             ## 0: no drive-up.
@@ -64,7 +68,7 @@ func build() -> void:
 	classic = _rng.randf() < (0.3 if floors == 1 else 0.55)
 	ground_y = -PLINTH if classic else 0.0
 	bank_name = (CLASSIC_NAMES if classic else MODERN_NAMES)[_rng.randi() % 6]
-	_f = BankFurniture.new(self, _rng)
+	_f = BankExtras.new(self, _rng)
 	(_f as BankFurniture).classic = classic
 	_environment()
 	_materials()
@@ -230,6 +234,7 @@ func _plan() -> void:
 				it.x1 = -a
 	X0 = -L / 2.0
 	X1 = L / 2.0
+	_back_rooms(rows, keys)
 	var DF := _rng.randf_range(11.0, 13.5) if classic else _rng.randf_range(9.0, 11.0)
 	var DB := _rng.randf_range(6.4, 8.0)
 	Z1 = CW / 2.0 + DF
@@ -253,6 +258,8 @@ func _plan() -> void:
 			elif it.kind in ["restroom", "stair", "storage", "records", "break_room"] and floors > 1:
 				nm = "%s (floor %d)" % [it.label, f + 1]
 			var r := _room_of(nm, it.kind, f, it.x0, it.x1, CW / 2.0 if front else Z0, Z1 if front else -CW / 2.0)
+			if it.has("variant"):
+				r.variant = it.variant
 			if it.kind == "stair":
 				r.end = it.end
 			if it.kind == "lobby":
@@ -282,7 +289,7 @@ func _plan() -> void:
 			"vault":
 				# The doorway near one end, so the round door swings flat against the vault's own wall.
 				_connect(r, corr, "open", 0.9, {head = 2.0}, r.x0 + 1.4 if _rng.randf() < 0.5 else r.x1 - 1.4)
-			"restroom", "janitor", "it_room", "storage", "cash_room":
+			"restroom", "janitor", "it_room", "storage", "cash_room", "security_office", "coin_room", "viewing_room", "mail_room":
 				_connect(r, corr, "door", 0.95, _door("steel"))
 			_:
 				_connect(r, corr, "door", 0.95, wood)
@@ -298,6 +305,68 @@ func _plan() -> void:
 
 ## Rooms to fill a..b exactly: the wanted ones that fit (taken off the list),
 ## then offices, the leftover shared out; a sliver becomes a storeroom.
+## Spare rooms become a security office, a coin room, safe-deposit viewing booths, a
+## wealth-management office or the mail room; the open office upstairs may be a trading
+## floor or a call centre; the vault keeps gold, cash, art or coin. Own dice.
+func _back_rooms(rows: Dictionary, keys: Array) -> void:
+	var br := RandomNumberGenerator.new()
+	br.seed = hash([layout_seed, "bank rooms"])      # (seeds a step apart give similar first rolls)
+	var used := {}
+	var loans := 0
+	for k: String in keys:
+		var f := int(k.split(":")[0])
+		for it: Dictionary in rows[k]:
+			var w: float = it.x1 - it.x0 if it.has("x1") else it.w
+			var take := func(kind: String) -> bool:
+				if used.has(kind):
+					return false
+				used[kind] = true
+				it.kind = kind
+				it.label = BACK_ROOMS[kind]
+				return true
+			match it.kind:
+				"storage", "records", "office":
+					if f == 0 and not k.ends_with("front"):
+						var opts: Array = ["security_office", "coin_room", "viewing_room"] if w >= 2.8 else ["viewing_room"]
+						for i in range(opts.size() - 1, 0, -1):
+							var j := br.randi() % (i + 1)
+							var t = opts[i]
+							opts[i] = opts[j]
+							opts[j] = t
+						if br.randf() < 0.75:
+							for o: String in opts:
+								if take.call(o):
+									break
+					elif f > 0 and it.kind in ["records", "storage"] and br.randf() < 0.45:
+						take.call("mail_room")
+					elif f > 0 and it.kind == "office" and w >= 3.6 and br.randf() < 0.3:
+						take.call("wealth_office")
+				"loan_office":
+					loans += 1
+					if loans > 1 and br.randf() < 0.4:
+						take.call("wealth_office")
+				"open_office":
+					var roll := br.randf()
+					it.variant = "trading" if roll < 0.3 else ("call_center" if roll < 0.6 else "cubicles")
+				"vault":
+					var total := 0
+					for v: String in VAULTS:
+						total += VAULTS[v]
+					var roll := br.randi() % total
+					for v: String in VAULTS:
+						roll -= VAULTS[v]
+						if roll < 0:
+							it.variant = v
+							break
+	# A security office every bank should have, if there's a spare room anywhere on the ground floor's back row.
+	if not used.has("security_office"):
+		for it: Dictionary in rows.get("0:back", []):
+			if it.kind in ["storage", "records", "office", "it_room"] and (it.x1 - it.x0) >= 2.2 and br.randf() < 0.6:
+				it.kind = "security_office"
+				it.label = BACK_ROOMS.security_office
+				break
+
+
 func _fill_span(a: float, b: float, wanted: Array) -> Array:
 	var out: Array = []
 	var room := b - a
@@ -950,6 +1019,11 @@ func _furnish_room(r: Dictionary) -> void:
 		"drive_teller": _drive_teller(r)
 		"restroom": _restroom(r)
 		"janitor", "storage": _closet(r)
+		"security_office": _security_office(r)
+		"coin_room": _coin_room(r)
+		"viewing_room": _viewing_room(r)
+		"wealth_office": _wealth_office(r)
+		"mail_room": _mail_room(r)
 
 
 func _bank_corridor(r: Dictionary) -> void:
@@ -994,6 +1068,10 @@ func _banking_hall(r: Dictionary) -> void:
 	_place(r, "shredder", 0.4, 0.3, {sides = ["zmin"]})
 	var bsp := _side_span(r, "zmin")
 	_hang_on(r, "zmin", "rate_board", 1.6, (bsp.x + bsp.y) / 2.0 + _rng.randf_range(-1.5, 1.5))
+	# Modern branches: a self-service kiosk or two on the side walls, out front of the line.
+	if not classic and _rng.randf() < 0.6:
+		for k in _rng.randi_range(1, 2):
+			_place(r, "self_kiosk", 0.55, 0.45, {sides = ["xmin", "xmax"], tall = true})
 	# The queue: a stanchion line out from the counter, toward the gate end.
 	var qz := counter_z + COUNTER_D + 1.5
 	var qL := minf(5.0, (a1 - a0) * 0.4)
@@ -1088,7 +1166,14 @@ func _conference(r: Dictionary) -> void:
 
 func _open_office(r: Dictionary) -> void:
 	var board := _board_side(r, ["zmin", "zmax"])
-	_grid_of(r, board, "cubicle", 1.8, 1.8, 2.0, 2.6, 1.2, 1.2, 0.7)
+	match r.get("variant", "cubicles"):
+		"trading":
+			_grid_of(r, board, "trading_desk", 1.6, 1.2, 1.8, 1.7, 1.2, 1.0, 0.7)
+			_hang_on(r, board, "rate_board", minf(4.0, _across_len(r, board) - 1.0), _across_mid(r, board))
+		"call_center":
+			_grid_of(r, board, "headset_desk", 3.3, 1.2, 3.6, 1.7, 1.0, 1.0, 0.6)
+		_:
+			_grid_of(r, board, "cubicle", 1.8, 1.8, 2.0, 2.6, 1.2, 1.2, 0.7)
 	_place(r, "copier", 0.9, 0.65)
 	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true})
 	_place(r, "plant", 0.5, 0.5, {corner = true})
@@ -1125,13 +1210,83 @@ func _vault(r: Dictionary) -> void:
 				run.y = minf(run.y, i.end.y - 0.05)
 			if run.y - run.x >= 0.8:
 				_place(r, "sdb_wall", run.y - run.x, 0.5, {at = _against(r, side, run.x, run.y, 0.5), rot = ROT[side], tries = 1})
-	_place(r, "gold_pallet", 1.2, 1.0, {center = true})
-	_place(r, "cash_cart", 0.9, 0.6, {center = true})
-	_place(r, "cash_cart", 0.9, 0.6, {center = true})
-	_place(r, "money_bags", 1.0, 0.8, {center = true})
-	_place(r, "money_bags", 1.0, 0.8, {center = true})
+	match r.get("variant", "gold"):
+		"cash":
+			for k in 2:
+				_place(r, "cash_pallet", 1.2, 1.0, {center = true})
+			_place(r, "cash_cart", 0.9, 0.6, {center = true})
+			_place(r, "money_bags", 1.0, 0.8, {center = true})
+		"art":
+			for k in _rng.randi_range(2, 3):
+				_place(r, "art_crate", 1.2, 0.2, {center = true})
+			_place(r, "jewelry_case", 1.2, 0.55, {center = true})
+			_place(r, "cash_cart", 0.9, 0.6, {center = true})
+		"coins":
+			for k in 3:
+				_place(r, "coin_bags", 1.0, 0.8, {center = true})
+			_place(r, "cash_cart", 0.9, 0.6, {center = true})
+		_:
+			_place(r, "gold_pallet", 1.2, 1.0, {center = true})
+			_place(r, "cash_cart", 0.9, 0.6, {center = true})
+			_place(r, "cash_cart", 0.9, 0.6, {center = true})
+			_place(r, "money_bags", 1.0, 0.8, {center = true})
+			_place(r, "money_bags", 1.0, 0.8, {center = true})
 	var sp := _side_span(r, "zmax")
 	_hang_on(r, "zmax", "security_camera", 0.3, sp.x + 0.5)
+
+
+func _security_office(r: Dictionary) -> void:
+	var side := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	var sp := _side_span(r, side)
+	_hang_on(r, side, "cctv_wall", minf(2.4, sp.y - sp.x - 0.4), (sp.x + sp.y) / 2.0)
+	_at(r, side, "security_desk", minf(1.8, sp.y - sp.x - 0.4), 1.2, 0.9, (sp.x + sp.y) / 2.0, false)
+	_place(r, "gun_locker", 0.9, 0.5, {tall = true, corner = true})
+	var o := _opposite(side)
+	var osp := _side_span(r, o)
+	_hang_on(r, o, "key_cabinet", 0.6, (osp.x + osp.y) / 2.0)
+	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true})
+
+
+func _coin_room(r: Dictionary) -> void:
+	_place(r, "coin_sorter", 0.7, 0.6)
+	_place(r, "coin_sorter", 0.7, 0.6)
+	_place(r, "count_table", 1.6, 0.75)
+	for i in 2:
+		_place(r, "coin_bags", 1.0, 0.7)
+	_place(r, "cash_cart", 0.9, 0.6)
+	var sp := _side_span(r, "zmin")
+	_hang_on(r, "zmin", "security_camera", 0.3, sp.x + 0.4)
+
+
+func _viewing_room(r: Dictionary) -> void:
+	var side := _board_side(r, ["xmin", "xmax", "zmin", "zmax"])
+	var sp := _side_span(r, side)
+	var n := clampi(int((sp.y - sp.x) / 1.15), 1, 4)
+	for i in n:
+		var c := sp.x + (i + 0.5) * (sp.y - sp.x) / n
+		_place(r, "viewing_booth", 1.05, 1.3, {at = _against(r, side, c - 0.525, c + 0.525, 1.3), rot = ROT[side], tries = 1})
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+
+
+func _wealth_office(r: Dictionary) -> void:
+	_place(r, "executive_desk", 1.9, 1.6)
+	_place(r, "chesterfield", 1.9, 0.9)
+	_place(r, "bar_cart", 0.8, 0.45)
+	_place(r, "globe_bar", 0.6, 0.6, {corner = true})
+	_place(r, "credenza", 1.6, 0.5)
+	_place(r, "plant", 0.5, 0.5, {corner = true})
+	for side in ["xmin", "xmax"]:
+		var sp := _side_span(r, side)
+		_hang_on(r, side, "wall_art", 1.0, (sp.x + sp.y) / 2.0)
+
+
+func _mail_room(r: Dictionary) -> void:
+	_place(r, "mail_sorter", 2.0, 0.7)
+	for i in 2:
+		_place(r, "mail_cart", 0.9, 0.6)
+	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	_place(r, "boxes", 0.6, 0.5)
+	_place(r, "copier", 0.9, 0.65)
 
 
 func _cash_room(r: Dictionary) -> void:
