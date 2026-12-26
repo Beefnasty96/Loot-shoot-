@@ -515,9 +515,9 @@ func _on_impact(info: Dictionary) -> void:
 		"disintegrated":
 			line += " -> turned to dust"
 		"plate":
-			line += " -> STOPPED by the %s plate (blunt)" % info.armor.level
+			line += " -> STOPPED by the %s %s (blunt)" % [info.armor.level, info.armor.get("what", "plate")]
 	if info.has("armor") and not info.armor.stopped:
-		line += " [through the %s plate]" % info.armor.level
+		line += " [through the %s %s]" % [info.armor.level, info.armor.get("what", "plate")]
 	if info.expanded:
 		line += " [expanded]"
 	elif info.clogged:

@@ -337,8 +337,14 @@ func _build_visual(g: GearInstance) -> Array[Node]:
 		mat.set_shader_parameter("digits", DIGITS)
 		mat.set_shader_parameter("number", g.number)
 		mat.set_shader_parameter("number_color", g.accent())
-	if ResourceLoader.exists(item.texture_path):
-		mat.set_shader_parameter("detail", load(item.texture_path))
+	# Night vision helmets: the goggles flipped up (their own model) while they're off.
+	var scene_path := item.scene_path
+	var tex_path := item.texture_path
+	if item.nvg_gen > 0 and not g.nvg_on:
+		scene_path = "res://assets/gear/%s_up/%s_up.glb" % [item.id, item.id]
+		tex_path = "res://assets/gear/%s_up/%s_up_detail.png" % [item.id, item.id]
+	if ResourceLoader.exists(tex_path):
+		mat.set_shader_parameter("detail", load(tex_path))
 	mat.set_shader_parameter("main_color", g.color())
 	var pat := g.pattern()
 	if pat != "":
@@ -352,7 +358,7 @@ func _build_visual(g: GearInstance) -> Array[Node]:
 		mat.set_shader_parameter("trim_metal", item.trim_metal)
 	mat.set_shader_parameter("roughness", item.roughness)
 	var out: Array[Node] = []
-	var scene: Node = (load(item.scene_path) as PackedScene).instantiate()
+	var scene: Node = (load(scene_path) as PackedScene).instantiate()
 	if item.kind == GearItem.Kind.SKINNED:
 		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			mi.get_parent().remove_child(mi)

@@ -176,6 +176,12 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 	arng.seed = hash(str(rng.state) + "armour")
 	if arng.randf() < float(EnemyRank.info(rank).armor) * (1.0 if rank == "leader" else float(Faction.info(faction).armour)):
 		Faction.armour(model.equipment, faction, arng, EnemyRank.plate(rank, arng))
+	# A few wear a night vision helmet (own dice, so nothing else they draw changes).
+	var nrng := RandomNumberGenerator.new()
+	nrng.seed = hash(str(rng.state) + "nvg")
+	var nvg := roll_nvg(rank, faction, nrng)
+	if nvg != "":
+		model.equipment.equip(GearInstance.create(nvg, nrng.randi() % GearDB.get_item(nvg).colors.size()))
 	if with != "knife":
 		if knife_man:
 			# (He'd have drawn nothing from the level's generator: leave it where it was.)
@@ -214,6 +220,21 @@ func setup(rng: RandomNumberGenerator, with: String, as_role: String, as_rank :=
 		model.equipment.store(InvItem.create(Faction.throwable(faction)))
 	if patrol.size() > 0:
 		state = State.PATROL
+
+
+## Night vision helmets on hostiles: none on thugs or in costume (cowboys, pirates...),
+## more on better men, better goggles too. NVG_MULT scales it (night missions).
+const NVG_CHANCE := {thug = 0.0, regular = 0.05, veteran = 0.14, leader = 0.3}
+const NVG_GENS := {thug = [60, 35, 5], regular = [60, 35, 5], veteran = [35, 45, 20], leader = [15, 40, 45]}
+static var nvg_mult := 1.0
+
+
+static func roll_nvg(r: String, f: String, nrng: RandomNumberGenerator) -> String:
+	if Faction.themed(f) or nrng.randf() >= float(NVG_CHANCE.get(r, 0.0)) * nvg_mult:
+		return ""
+	var w: Array = NVG_GENS.get(r, NVG_GENS.regular)
+	var roll := nrng.randi() % (int(w[0]) + int(w[1]) + int(w[2]))
+	return "nvg_helmet_1" if roll < int(w[0]) else ("nvg_helmet_2" if roll < int(w[0]) + int(w[1]) else "nvg_helmet_3")
 
 
 func _take_rank(r: String, srng: RandomNumberGenerator) -> void:
@@ -437,8 +458,16 @@ func _perceive(dt: float) -> void:
 		_target_lit = LightFixture.level_at(self, target.global_position + Vector3(0, 1.0, 0))
 		if "firearm" in target and target.firearm and "light_on" in target.firearm and target.firearm.light_on:
 			_target_lit += 0.8           # your weapon light gives you away
+		# Night vision: goggles down when it's dark where they're looking, up in the light.
+		var nv := NightVision.helmet_of(model.equipment)
+		if nv and nv.nvg_on != (_target_lit < 0.35 if not nv.nvg_on else _target_lit < 0.8):
+			nv.nvg_on = not nv.nvg_on
+			model.refresh_slot("head")
 	var seen := clampf(_target_lit, 0.0, 1.0)
-	var hide: float = target.hidden_mult(_target_lit) if target.has_method("hidden_mult") else 1.0     # dark clothes in the dark
+	var ngen := NightVision.active_gen(model.equipment)
+	if ngen > 0:
+		seen = maxf(seen, float(NightVision.GENS[ngen].ai_sight))
+	var hide: float = target.hidden_mult(_target_lit) if target.has_method("hidden_mult") and ngen == 0 else 1.0     # dark clothes in the dark (not through night vision)
 	var reach := VIEW_RANGE * lerpf(0.25, 1.0, seen) * hide
 	if dist < maxf(reach, 2.5) and (fwd.dot(to_t.normalized()) > cone or dist < 1.2):
 		for pt in _target_points():

@@ -786,6 +786,13 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	if crng.randf() < 0.3:
 		for i in crng.randi_range(1, 3):
 			items.append(InvItem.create("m67"))
+	# A night vision helmet about half the time; Gen 3 rarely (dice of its own).
+	var nrng := RandomNumberGenerator.new()
+	nrng.seed = hash(str(rng.state) + "nvg")
+	if nrng.randf() < 0.5:
+		var roll := nrng.randf()
+		var nid := "nvg_helmet_1" if roll < 0.6 else ("nvg_helmet_2" if roll < 0.9 else "nvg_helmet_3")
+		items.append(InvItem.from_gear(GearInstance.create(nid, nrng.randi() % GearDB.get_item(nid).colors.size())))
 	var drng := RandomNumberGenerator.new()        # dynamite: dice of its own, the rest of the stock as it was
 	drng.seed = hash(str(rng.state) + "dynamite")
 	if drng.randf() < 0.3:

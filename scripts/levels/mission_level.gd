@@ -421,6 +421,13 @@ func _give_shape(c: LootContainer, size: Vector3, center: Vector3) -> void:
 
 
 func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
+	# Now and then a night vision helmet (its own dice: the rest of the cache as it was).
+	var nrng := RandomNumberGenerator.new()
+	nrng.seed = hash(str(rng.state) + "nvg")
+	if nrng.randf() < 0.08:
+		var roll := nrng.randf()
+		var nid := "nvg_helmet_1" if roll < 0.55 else ("nvg_helmet_2" if roll < 0.9 else "nvg_helmet_3")
+		c.add(InvItem.from_gear(GearInstance.create(nid, nrng.randi() % GearDB.get_item(nid).colors.size())))
 	if rng.randf() < 0.4:
 		var gun := WeaponDB.loot_long_gun(rng)
 		c.add(gun)

@@ -32,7 +32,7 @@ static func _ensure() -> void:
 	var C := ItemDef.Category
 	# Wearables: footprint when stored (folded / packed) and short names are in GearDB.
 	for g: GearItem in GearDB.all():
-		var d := _add(g.id, g.display_name, GearDB.SHORTS.get(g.id, _short(g.display_name)), C.GEAR, GearDB.STORED.get(g.id, Vector2i(2, 2)), g.weight_kg, 1, 40, g.description)
+		var d := _add(g.id, g.display_name, GearDB.SHORTS.get(g.id, _short(g.display_name)), C.GEAR, GearDB.STORED.get(g.id, Vector2i(2, 2)), g.weight_kg, 1, g.value, g.description)
 		d.gear_id = g.id
 	# Armour plates (10 x 12 in), one per NIJ level: they go in a carrier's plate pockets.
 	for pid: String in Armor.PLATES:

@@ -5,7 +5,8 @@ extends RefCounted
 var item: GearItem
 var color_index := 0
 var number := 0                   ## The number on a football jersey (1 to 99; 0 on everything else).
-var condition := 1.0              ## 0..1, for wear and armour damage later.
+var condition := 1.0              ## 0..1, for wear and armour damage (a helmet wears like a plate).
+var nvg_on := false               ## Night vision goggles flipped down and on (not saved: off when you load).
 var grids: Array = []             ## InvGrid per pocket / pouch / compartment.
 
 

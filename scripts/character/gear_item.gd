@@ -30,3 +30,5 @@ enum Kind { SKINNED, RIGID }
 # Reserved for the armour step: protection class and which body zones it covers.
 @export var armor_class := 0
 @export var armor_zones: PackedStringArray = []
+@export var nvg_gen := 0                     ## Night vision goggles on it: 1-3 (NightVision.GENS), 0 none.
+@export var value := 40                      ## What it's worth ($): shop prices start from this.

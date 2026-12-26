@@ -74,6 +74,7 @@ var knife: Knife
 var detonator: Detonator              ## The clacker, in your hands while C4 of yours waits on it.
 var _clacker_grip: Node3D
 var keyhole: Keyhole                  ## Peeking through a door's keyhole (crouched, L2 at the door).
+var night_vision: NightVision         ## The view through a night vision helmet's goggles (hold D-pad up).
 var grenade: GrenadeHand              ## An M67 in your hand (Y, when you carry one).
 var _grenade_grip: Node3D
 var dynamite: DynamiteHand            ## A stick of dynamite in your hand (Y, when you carry one).
@@ -205,6 +206,9 @@ func _build() -> void:
 	keyhole = Keyhole.new()
 	keyhole.player = self
 	add_child(keyhole)
+	night_vision = NightVision.new()
+	night_vision.player = self
+	add_child(night_vision)
 	grenade = GrenadeHand.new()
 	grenade.player = self
 	add_child(grenade)
@@ -278,7 +282,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("crouch") and Settings.toggle_crouch:
 		_set_crouch(not crouching)
 	elif event.is_action_pressed("use_meds"):
-		_med_note(vitals.use_meds())
+		# With a night vision helmet on: tap = meds (on release), hold = goggles up/down.
+		if NightVision.helmet_of(character.equipment) != null:
+			_meds_hold = 0.0
+		else:
+			_med_note(vitals.use_meds())
 	elif event.is_action_pressed("toggle_light"):
 		_light_hold = 0.0
 	elif event.is_action_pressed("interact") and moves.let_go():
@@ -549,6 +557,8 @@ func carried_weight() -> float:
 
 
 var _light_hold := -1.0
+var _meds_hold := -1.0                 ## Holding D-pad up with a night vision helmet on (s).
+const NVG_HOLD := 0.5                  ## s to hold for the goggles
 
 
 ## Something went into or out of a weapon slot (inventory, pickup, swap).
@@ -921,6 +931,18 @@ func _process(delta: float) -> void:
 					_med_note("No light on this gun")
 			_light_hold = -1.0
 
+	# D-pad up with a night vision helmet: tap = meds, hold = flip the goggles down / up.
+	if _meds_hold >= 0.0:
+		if Input.is_action_pressed("use_meds"):
+			_meds_hold += delta
+			if _meds_hold >= NVG_HOLD:
+				toggle_nvg()
+				_meds_hold = -1.0
+		else:
+			if not ui_locked:
+				_med_note(vitals.use_meds())
+			_meds_hold = -1.0
+
 	# Y: tap = next weapon (on release), hold = fire selector.
 	if Input.is_action_just_pressed("switch_weapon") and not ui_locked:
 		_y_hold = 0.0
@@ -1119,17 +1141,30 @@ var _dark_t := 0.0
 var _dark := 0.0                  ## 0 lit .. 1 in the dark (Night Eyes, smoothed).
 var _dark_goal := 0.0
 var _env: Environment
+var _lit_here := 1.0                   ## The light where you stand (LightFixture.level_at), every 0.25 s.
 var _env_base := 0.0
 var _env_exposure := 1.0
 var _glare := 0.0
 var _glare_goal := 0.0
 
 
+## Flip the night vision goggles down (on) or up (off), if a night vision helmet is on.
+func toggle_nvg() -> bool:
+	var g := NightVision.helmet_of(character.equipment)
+	if g == null:
+		return false
+	g.nvg_on = not g.nvg_on
+	character.refresh_slot("head")
+	_med_note("%s %s" % [NightVision.GENS[g.item.nvg_gen].name, "night vision on" if g.nvg_on else "night vision off"])
+	return true
+
+
 ## Night Eyes: when you're standing somewhere dark, the ambient light comes up (your eyes
 ## getting used to it), and goes back down in the light.
 func _night_eyes(delta: float) -> void:
 	var owl := perks.has("night_owl")
-	if not owl and not perks.has("night_eyes"):
+	var nvg := night_vision != null and night_vision.gen > 0
+	if not owl and not perks.has("night_eyes") and not nvg:
 		if _env:                         # (a quirk just dropped: eyes back to normal)
 			_env.ambient_light_energy = _env_base
 			_env.tonemap_exposure = _env_exposure
@@ -1143,14 +1178,16 @@ func _night_eyes(delta: float) -> void:
 			_env_base = _env.ambient_light_energy if _env else 0.0
 			_env_exposure = _env.tonemap_exposure if _env else 1.0
 		var lit := LightFixture.level_at(self, global_position + Vector3(0, 1.4, 0))
-		_dark_goal = 1.0 - smoothstep(0.15, 0.55, lit)
+		_lit_here = lit
+		_dark_goal = 1.0 - smoothstep(0.15, 0.55, lit) if (owl or perks.has("night_eyes")) else 0.0
 		_glare_goal = smoothstep(0.6, 1.0, lit) if owl else 0.0
 	_dark = move_toward(_dark, _dark_goal, delta * 0.8)
 	if _env:
-		_env.ambient_light_energy = _env_base + (0.7 if owl else 0.45) * _dark
+		var nb: Dictionary = night_vision.boost(_lit_here) if night_vision else {ambient = 0.0, exposure = 1.0}
+		_env.ambient_light_energy = _env_base + (0.7 if owl else 0.45) * _dark + float(nb.ambient)
 		if owl:                          # Night Owl: anywhere bright is washed out
 			_glare = move_toward(_glare, _glare_goal, delta * 0.6)
-			_env.tonemap_exposure = _env_exposure * (1.0 + 1.6 * _glare)
+		_env.tonemap_exposure = _env_exposure * (1.0 + 1.6 * _glare) * float(nb.exposure)
 
 
 
