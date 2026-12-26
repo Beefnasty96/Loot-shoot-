@@ -13,13 +13,17 @@ extends RefCounted
 ##   pirates    pump shotguns, revolvers, old 1911s; beards, a parrot for the captain
 ##   cartel     AKMs, M4s, FALs, Glock 18s, in heavy plate carriers; the boss's gun is
 ##              gold-plated and his armour's under his shirt
+##   nazis      WWII Germans in field grey (plain uniforms, no insignia): Kar98ks, MP40s,
+##              StG44s; steel helmets and lame breastplates
+##   us_army    WWII GIs in olive drab: Garands, Thompsons, trench guns and 1911s; M1
+##              helmets and flak vests
 ##
 ## MissionLevel.faction picks one for a level: the job on the laptop says who's there, and
 ## Test levels has a "Hostiles" button. To add a faction: an entry in FACTIONS and one in
 ## LOOKS (its gear goes in GearDB).
 
 const MERCS := "mercs"
-const ALL := ["mercs", "gangsters", "cowboys", "ninjas", "football", "pirates", "cartel"]
+const ALL := ["mercs", "gangsters", "cowboys", "ninjas", "football", "pirates", "cartel", "nazis", "us_army"]
 ## How many teams the football players could be (the colour choices of the team clothes).
 const TEAMS := 6
 
@@ -74,6 +78,18 @@ const FACTIONS := {
 		leader_guns = {akm = 50, m1911 = 30, glock18 = 20},
 		suppressed = 0.0, optics = true, carrier = "assault_carrier", armour = 1.3, pockets = ["thigh_rig", "money_bag"], frags = 1.2,
 		leader_carrier = "concealed_vest", finish = "gold"},
+	nazis = {name = "Nazis", one = "Nazi", count = "Nazis",
+		ranks = {thug = "Grenadier", regular = "Gefreiter", veteran = "Feldwebel", leader = "Hauptmann"},
+		mix = {thug = 25, regular = 50, veteran = 25},
+		guns = {k98k = 45, mp40 = 30, stg44 = 25},
+		leader_guns = {mp40 = 55, stg44 = 45},
+		suppressed = 0.0, optics = false, carrier = "sappenpanzer", armour = 1.0, pockets = ["k98_belt", "tornister"], frags = 1.2},
+	us_army = {name = "US Army", one = "GI", count = "GIs",
+		ranks = {thug = "Private", regular = "Private first class", veteran = "Sergeant", leader = "Lieutenant"},
+		mix = {thug = 25, regular = 50, veteran = 25},
+		guns = {garand = 50, thompson = 25, m1897 = 12, m1911 = 13},
+		leader_guns = {thompson = 60, garand = 40},
+		suppressed = 0.0, optics = false, carrier = "flak_vest", armour = 1.0, pockets = ["cartridge_belt", "musette_bag"], frags = 1.3},
 }
 
 ## What might be in these besides what they put there: item -> chance, one entry a roll.
@@ -199,6 +215,41 @@ const LOOKS := {
 			wear = {face = [["aviators", 100, ["smoke"]]], torso_inner = [["silk_shirt", 100, ["silk_gold", "silk_red", "silk_white"]]], accessory = [["gold_chain", 100]],
 				legs = [["dress_pants", 50, ["black"]], ["jeans", 50, ["black", "dark_denim"]]], belt = [["trophy_belt", 100]], feet = [["ostrich_boots", 100]], back = [["money_bag", 100]]},
 			chance = {back = 0.35}},
+	],
+	nazis = [
+		{weight = 55, match = [["torso_outer", "legs"]],
+			wear = {head = [["stahlhelm", 85, ["feldgrau", "steingrau", "feldgrau"]], ["field_cap", 15, ["feldgrau", "steingrau"]]],
+				torso_outer = [["field_tunic", 100, ["feldgrau", "feldgrau", "steingrau"]]], legs = [["field_trousers", 100]], feet = [["jackboots", 100, ["black"]]],
+				belt = [["k98_belt", 70], ["mp40_belt", 30]], back = [["tornister", 100]]},
+			chance = {back = 0.3}},
+		{weight = 30, match = [],
+			wear = {head = [["stahlhelm", 90, ["feldgrau", "steingrau"]], ["field_cap", 10, ["feldgrau"]]],
+				torso_outer = [["greatcoat", 100, ["feldgrau", "steingrau"]]], legs = [["field_trousers", 100, ["feldgrau", "steingrau"]]], feet = [["jackboots", 100, ["black"]]],
+				belt = [["k98_belt", 75], ["mp40_belt", 25]]},
+			chance = {belt = 0.9}},
+		{weight = 15, match = [["torso_outer", "legs"]],              # a whitewashed helmet
+			wear = {head = [["stahlhelm", 100, ["white"]]], torso_outer = [["field_tunic", 100, ["feldgrau", "steingrau"]]], legs = [["field_trousers", 100]],
+				feet = [["jackboots", 100]], belt = [["k98_belt", 60], ["mp40_belt", 40]], back = [["tornister", 100]]},
+			chance = {back = 0.5}},
+		{weight = 100, leader = true, match = [],
+			wear = {head = [["officer_cap", 70, ["feldgrau", "steingrau"]], ["stahlhelm", 30, ["feldgrau"]]],
+				torso_outer = [["field_tunic", 65, ["feldgrau", "steingrau"]], ["greatcoat", 35, ["feldgrau", "steingrau"]]], legs = [["field_trousers", 100, ["feldgrau", "charcoal"]]],
+				feet = [["jackboots", 100, ["black"]]], belt = [["mp40_belt", 100, ["olive", "feldgrau"]]], accessory = [["binoculars", 100]]},
+			chance = {accessory = 0.8}},
+	],
+	us_army = [
+		{weight = 60, match = [],
+			wear = {head = [["m1_helmet", 90, ["od7", "olive"]], ["garrison_cap", 10, ["od_wool", "khaki"]]], torso_outer = [["m41_jacket", 100]],
+				legs = [["field_trousers", 100, ["od_wool"]]], feet = [["leggings", 100, ["brown", "saddle"]]], belt = [["cartridge_belt", 100]], back = [["musette_bag", 100]]},
+			chance = {back = 0.4}},
+		{weight = 40, match = [],                                    # in shirt sleeves
+			wear = {head = [["m1_helmet", 100, ["od7", "olive"]]], torso_inner = [["flannel", 100, ["olive"]]],
+				legs = [["field_trousers", 100, ["od_wool"]]], feet = [["leggings", 100, ["brown", "saddle"]]], belt = [["cartridge_belt", 100]], back = [["musette_bag", 100]]},
+			chance = {back = 0.5}},
+		{weight = 100, leader = true, match = [],
+			wear = {head = [["m1_helmet", 80, ["od7"]], ["garrison_cap", 20, ["od_wool"]]], torso_outer = [["m41_jacket", 100, ["od3", "khaki"]]],
+				legs = [["field_trousers", 100, ["od_wool"]]], feet = [["leggings", 100, ["brown"]]], belt = [["cartridge_belt", 100]], accessory = [["binoculars", 100, ["black"]]]},
+			chance = {accessory = 0.85}},
 	],
 }
 
