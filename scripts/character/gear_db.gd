@@ -22,6 +22,9 @@ const COLOR_NAMES := {
 	"saddle": Color(0.45, 0.27, 0.14), "rust": Color(0.42, 0.25, 0.17), "iron": Color(0.36, 0.36, 0.38), "ink": Color(0.07, 0.075, 0.1),
 	"lacquer_red": Color(0.42, 0.05, 0.05), "lacquer_black": Color(0.06, 0.055, 0.06), "dust": Color(0.6, 0.5, 0.36), "mustard": Color(0.7, 0.5, 0.12),
 	"scarlet": Color(0.6, 0.07, 0.08), "gold": Color(0.86, 0.62, 0.14), "steel": Color(0.6, 0.61, 0.64),
+	# WWII
+	"feldgrau": Color(0.33, 0.35, 0.29), "steingrau": Color(0.4, 0.4, 0.36), "od_wool": Color(0.33, 0.28, 0.2),
+	"od3": Color(0.5, 0.47, 0.33), "od7": Color(0.27, 0.27, 0.18),
 }
 
 ## Patterns, drawn by the cloth shader (shaders/cloth.gdshader): a palette entry can
@@ -133,6 +136,17 @@ const GRIDS := {
 	thigh_rig = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 1), Vector2i(2, 1)],
 	trophy_belt = [Vector2i(2, 1), Vector2i(1, 1)],
 	money_bag = [Vector2i(5, 4), Vector2i(2, 1)],
+	field_tunic = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 2)],
+	greatcoat = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 2)],
+	field_trousers = [Vector2i(1, 1), Vector2i(1, 1)],
+	k98_belt = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 2)],
+	mp40_belt = [Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 2), Vector2i(2, 2)],
+	tornister = [Vector2i(3, 3), Vector2i(2, 1)],
+	sappenpanzer = [Vector2i(2, 3), Vector2i(2, 3)],
+	m41_jacket = [Vector2i(1, 2), Vector2i(1, 2)],
+	cartridge_belt = [Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 1), Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 1)],
+	musette_bag = [Vector2i(3, 3), Vector2i(2, 1)],
+	flak_vest = [Vector2i(2, 3), Vector2i(2, 3)],
 }
 const GRID_NAMES := {
 	pants = ["Front L", "Front R", "Back L", "Back R", "Cargo L", "Cargo R"],
@@ -211,6 +225,17 @@ const GRID_NAMES := {
 	thigh_rig = ["Mag", "Mag", "Holster", "Dump"],
 	trophy_belt = ["Holster", "Pouch"],
 	money_bag = ["Main", "End pocket"],
+	field_tunic = ["Chest L", "Chest R", "Hip L", "Hip R"],
+	greatcoat = ["Hand L", "Hand R", "Inside"],
+	field_trousers = ["Front L", "Front R"],
+	k98_belt = ["Pouches L", "Pouches R", "Bread bag", "Gas mask can"],
+	mp40_belt = ["Mag", "Mag", "Mag", "Mag", "Mag", "Mag", "Bread bag"],
+	tornister = ["Main", "Mess tin"],
+	sappenpanzer = ["Front plate", "Back plate"],
+	m41_jacket = ["Hand L", "Hand R"],
+	cartridge_belt = ["Pocket", "Pocket", "Pocket", "Pocket", "Pocket", "Pocket", "Pocket", "Pocket", "First aid"],
+	musette_bag = ["Main", "Flap"],
+	flak_vest = ["Front plate", "Back plate"],
 }
 ## Footprint when stored (folded / packed), and the short name on its tile.
 const STORED := {nvg_helmet_1 = Vector2i(2, 2), nvg_helmet_2 = Vector2i(2, 2), nvg_helmet_3 = Vector2i(2, 2), tshirt = Vector2i(2, 2), jacket = Vector2i(3, 3), pants = Vector2i(2, 3), boots = Vector2i(2, 2),
@@ -243,7 +268,11 @@ const STORED := {nvg_helmet_1 = Vector2i(2, 2), nvg_helmet_2 = Vector2i(2, 2), n
 	sailor_vest = Vector2i(2, 2), sea_coat = Vector2i(3, 4), breeches = Vector2i(2, 2), bucket_boots = Vector2i(2, 3), buckle_shoes = Vector2i(2, 2),
 	pirate_sash = Vector2i(2, 2), cutlass_baldric = Vector2i(2, 3), parrot = Vector2i(1, 2), treasure_chest = Vector2i(4, 3), boarding_cuirass = Vector2i(3, 3),
 	skull_balaclava = Vector2i(1, 1), aviators = Vector2i(1, 1), silk_shirt = Vector2i(2, 2), gold_chain = Vector2i(1, 1), comms_headset = Vector2i(2, 2),
-	assault_carrier = Vector2i(3, 4), concealed_vest = Vector2i(2, 3), thigh_rig = Vector2i(3, 2), trophy_belt = Vector2i(2, 1), ostrich_boots = Vector2i(2, 2), money_bag = Vector2i(5, 3)}
+	assault_carrier = Vector2i(3, 4), concealed_vest = Vector2i(2, 3), thigh_rig = Vector2i(3, 2), trophy_belt = Vector2i(2, 1), ostrich_boots = Vector2i(2, 2), money_bag = Vector2i(5, 3),
+	stahlhelm = Vector2i(2, 2), field_cap = Vector2i(2, 1), officer_cap = Vector2i(2, 2), field_tunic = Vector2i(3, 3), greatcoat = Vector2i(3, 4),
+	field_trousers = Vector2i(2, 3), jackboots = Vector2i(2, 3), k98_belt = Vector2i(3, 2), mp40_belt = Vector2i(3, 2), tornister = Vector2i(3, 3),
+	sappenpanzer = Vector2i(3, 3), m1_helmet = Vector2i(2, 2), garrison_cap = Vector2i(2, 1), m41_jacket = Vector2i(3, 3), leggings = Vector2i(2, 2),
+	cartridge_belt = Vector2i(3, 2), musette_bag = Vector2i(3, 3), flak_vest = Vector2i(3, 3), binoculars = Vector2i(2, 1)}
 const SHORTS := {nvg_helmet_1 = "NVG 1", nvg_helmet_2 = "NVG 2", nvg_helmet_3 = "NVG 3", tshirt = "T-shirt", jacket = "Jacket", pants = "Cargo", boots = "Boots", gloves = "Gloves",
 	beanie = "Beanie", vest = "Chest rig", cap = "Cap", backpack = "Daypack", plate_carrier = "Carrier", plate_carrier_lp = "LP carrier",
 	longsleeve = "Long tee", tank_top = "Tank", flannel = "Flannel", buttonup = "Shirt", combat_shirt = "Combat shirt",
@@ -271,7 +300,11 @@ const SHORTS := {nvg_helmet_1 = "NVG 1", nvg_helmet_2 = "NVG 2", nvg_helmet_3 = 
 	sailor_vest = "Sea vest", sea_coat = "Sea coat", breeches = "Breeches", bucket_boots = "Sea boots", buckle_shoes = "Buckles",
 	pirate_sash = "Pirate sash", cutlass_baldric = "Cutlass", parrot = "Parrot", treasure_chest = "Chest", boarding_cuirass = "Cuirass",
 	skull_balaclava = "Skull", aviators = "Aviators", silk_shirt = "Silk shirt", gold_chain = "Chain", comms_headset = "Headset",
-	assault_carrier = "Aslt carrier", concealed_vest = "Slim vest", thigh_rig = "Thigh rig", trophy_belt = "Buckle belt", ostrich_boots = "Ostrich", money_bag = "Money bag"}
+	assault_carrier = "Aslt carrier", concealed_vest = "Slim vest", thigh_rig = "Thigh rig", trophy_belt = "Buckle belt", ostrich_boots = "Ostrich", money_bag = "Money bag",
+	stahlhelm = "Stahlhelm", field_cap = "Field cap", officer_cap = "Peaked cap", field_tunic = "Tunic", greatcoat = "Greatcoat",
+	field_trousers = "Wool pants", jackboots = "Jackboots", k98_belt = "Rifle belt", mp40_belt = "MP40 belt", tornister = "Tornister",
+	sappenpanzer = "Lame plate", m1_helmet = "M1 helmet", garrison_cap = "Garrison cap", m41_jacket = "M41 jacket", leggings = "Leggings",
+	cartridge_belt = "Cart. belt", musette_bag = "Musette", flak_vest = "Flak vest", binoculars = "Binoculars"}
 ## Pockets that take only one kind of thing (by grid index).
 const GRID_ACCEPTS := {
 	plate_carrier = {0: "plate", 1: "plate"},
@@ -283,6 +316,8 @@ const GRID_ACCEPTS := {
 	boarding_cuirass = {0: "plate", 1: "plate"},
 	assault_carrier = {0: "plate", 1: "plate"},
 	concealed_vest = {0: "plate", 1: "plate"},
+	sappenpanzer = {0: "plate", 1: "plate"},
+	flak_vest = {0: "plate", 1: "plate"},
 }
 
 
@@ -461,6 +496,7 @@ static func _ensure() -> void:
 			h.roughness = 0.35
 	_add_nvg_helmets()
 	_add_faction_gear()
+	_add_ww2_gear()
 	# Storage. Pockets come only from what you wear.
 	for id: String in GRIDS:
 		var layout: Array[Vector2i] = []
@@ -649,6 +685,70 @@ static func _add_faction_gear() -> void:
 		_items[id].accents = [_items[id].accent] as Array[Color]
 	_items["football_jersey"].numbered = true
 	_items["shoulder_pads"].numbered = true
+
+
+## The WWII factions' gear (tools/blender/ww2_gear_build.py): the Germans in field grey
+## (plain: no insignia) and the US Army in olive drab. The steel helmets stop handgun
+## rounds like the night vision helmets do; the breastplate and the flak vest take plates.
+static func _add_ww2_gear() -> void:
+	const DARK_GREEN := Color(0.13, 0.17, 0.13)
+	const GREY_BUTTON := Color(0.38, 0.4, 0.36)
+	const STEEL := Color(0.36, 0.37, 0.37)
+	var body3 := ["torso", "upper_arms", "forearms"]
+	var legs3 := ["hips", "thighs", "shins"]
+	# id, name, slot, attach bone ("" = skinned), hides, kg, litres, palette, accent, trim, trim metal, roughness, description
+	for g: Array in [
+		# --- the Germans
+		["stahlhelm", "M35 steel helmet", "head", "Head", [], 1.0, 0.0, ["feldgrau", "steingrau", "olive", "white"], Color(0.12, 0.12, 0.11), Color(0.3, 0.3, 0.3), 0.6, 0.7,
+			"Deep pressed steel: a short visor over the brow and a skirt flared over the ears and the back of the neck. Stops handgun rounds and buckshot to the top, sides and back of the head."],
+		["field_cap", "M43 field cap", "head", "Head", [], 0.12, 0.0, ["feldgrau", "steingrau", "olive"], Color(0.1, 0.1, 0.1), GREY_BUTTON, 0.3, 0.95,
+			"Soft wool with a long peak and flaps that button down over the ears in the cold."],
+		["officer_cap", "Officer's peaked cap", "head", "Head", [], 0.2, 0.0, ["feldgrau", "steingrau", "charcoal"], DARK_GREEN, Color(0.75, 0.76, 0.78), 0.8, 0.9,
+			"A high-fronted crown, a dark green band, a black visor and a silver chin cord."],
+		["field_tunic", "M36 field tunic", "torso_outer", "", body3, 1.0, 1.0, ["feldgrau", "steingrau", "olive"], DARK_GREEN, GREY_BUTTON, 0.3, 0.95,
+			"Wool, buttoned to the throat: four pleated pockets with scalloped flaps and a dark green collar."],
+		["greatcoat", "Wool greatcoat", "torso_outer", "", body3, 2.6, 3.0, ["feldgrau", "steingrau", "charcoal"], DARK_GREEN, GREY_BUTTON, 0.3, 0.95,
+			"Double-breasted, down to the calf, with a big dark collar and a half belt at the back."],
+		["field_trousers", "Wool field trousers", "legs", "", legs3, 0.7, 0.5, ["feldgrau", "steingrau", "olive", "od_wool", "charcoal"], Color(0.1, 0.1, 0.1), GREY_BUTTON, 0.3, 0.95,
+			"Roomy in the seat and thigh, narrowing at the ankle to go into boots or leggings."],
+		["jackboots", "Marching boots", "feet", "", ["feet"], 1.9, 0.0, ["black", "brown"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 0.55,
+			"Tall, straight-shafted leather boots with hobnails in the soles."],
+		["k98_belt", "Rifleman's belt kit", "belt", "", [], 2.4, 4.0, ["black", "brown"], Color(0.42, 0.42, 0.36), STEEL, 0.6, 0.7,
+			"Leather belt and Y-straps with two triple cartridge pouches, a bread bag, a canteen, the gas-mask can, a spade and a bayonet."],
+		["mp40_belt", "MP40 belt kit", "belt", "", [], 1.8, 3.0, ["olive", "feldgrau", "tan"], Color(0.08, 0.07, 0.06), STEEL, 0.6, 0.95,
+			"Canvas pouches for six long magazines, three each side, on a belt and Y-straps, with a canteen and a bread bag."],
+		["tornister", "Cowhide pack", "back", "UpperChest", [], 2.2, 20.0, ["feldgrau", "olive", "tan"], Color(0.36, 0.24, 0.15), Color(0.32, 0.34, 0.3), 0.4, 0.9,
+			"A canvas box with a hair-on cowhide flap, a mess tin strapped on and a rolled coat round the top."],
+		["sappenpanzer", "Steel lame breastplate", "vest", "", [], 3.4, 0.0, ["feldgrau", "steingrau", "olive"], Color(0.25, 0.15, 0.08), Color(0.6, 0.6, 0.62), 0.8, 0.7,
+			"Overlapping steel lames painted field grey, hung on leather straps, with a plate for the back. It takes 10 x 12 in plates behind the steel, front and back, and it only protects with plates in."],
+		# --- the US Army
+		["m1_helmet", "M1 steel helmet", "head", "Head", [], 1.4, 0.0, ["od7", "olive", "sand"], Color(0.38, 0.34, 0.22), Color(0.3, 0.32, 0.26), 0.5, 0.8,
+			"A round steel pot with a liner, netting over the top and the chin strap hanging loose. Stops handgun rounds and buckshot to the top, sides and back of the head."],
+		["garrison_cap", "Garrison cap", "head", "Head", [], 0.08, 0.0, ["od_wool", "khaki", "olive"], Color(0.1, 0.1, 0.1), Color(0, 0, 0, 0), 0.0, 0.95,
+			"A folded wool cap worn on the top of the head. It goes flat in a pocket."],
+		["m41_jacket", "M41 field jacket", "torso_outer", "", body3, 1.2, 1.5, ["od3", "khaki", "olive"], Color(0.1, 0.1, 0.1), Color(0.15, 0.15, 0.12), 0.2, 0.95,
+			"Light olive poplin lined with flannel: a zip under a buttoned flap, slanted hand pockets and tabs at the waist."],
+		["leggings", "Leggings and service shoes", "feet", "", ["feet"], 1.5, 0.0, ["brown", "saddle", "black"], Color(0.55, 0.5, 0.36), Color(0.15, 0.15, 0.14), 0.6, 0.65,
+			"Rough-side-out brown shoes and canvas leggings laced up the outside to the calf."],
+		["cartridge_belt", "M1923 cartridge belt", "belt", "", [], 1.6, 3.0, ["od7", "khaki", "olive"], Color(0.36, 0.36, 0.24), Color(0.2, 0.2, 0.18), 0.6, 0.95,
+			"Web belt with ten pockets for rifle clips, suspenders over the shoulders, a canteen and a first aid pouch."],
+		["musette_bag", "Musette bag", "back", "UpperChest", [], 1.2, 14.0, ["od7", "khaki", "olive"], Color(0.3, 0.3, 0.2), Color(0.22, 0.22, 0.2), 0.6, 0.95,
+			"A canvas bag high on the back, an entrenching tool strapped under it."],
+		["flak_vest", "M12 flak vest", "vest", "", [], 3.0, 0.0, ["od7", "olive", "khaki"], Color(0.6, 0.1, 0.08), Color(0.22, 0.22, 0.2), 0.6, 0.95,
+			"Olive canvas over overlapping steel, quilted where the plates sit, with a red quick-release tab. It takes 10 x 12 in plates, front and back, and it only protects with plates in."],
+		# --- either side
+		["binoculars", "Binoculars", "accessory", "UpperChest", [], 0.9, 0.0, ["black", "od7"], Color(0.3, 0.18, 0.1), Color(0.3, 0.35, 0.4), 0.5, 0.6,
+			"6 x 30 field glasses on a leather neck strap. For show: they don't focus any more."],
+	]:
+		var it := _add(g[0], g[1], g[2], GearItem.Kind.SKINNED if g[3] == "" else GearItem.Kind.RIGID, g[4], g[5], g[6], g[7], g[8], g[12])
+		it.attach_bone = g[3]
+		it.trim = g[9]
+		it.trim_metal = g[10]
+		it.roughness = g[11]
+	for id: String in ["stahlhelm", "m1_helmet"]:
+		_items[id].armor_class = 1
+		_items[id].armor_zones = PackedStringArray(["head"])
+		_items[id].value = 120
 
 
 ## Night vision helmets (tools/blender/nvg_build.py): a high-cut Level IIIA ballistic

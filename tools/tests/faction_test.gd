@@ -1,6 +1,6 @@
 extends SceneTree
-## Factions (gangsters, cowboys, ninjas, football players, pirates, the cartel and the old
-## mercenaries): the gear exists, everyone
+## Factions (gangsters, cowboys, ninjas, football players, pirates, the cartel, the WWII
+## Germans and US Army, and the old mercenaries): the gear exists, everyone
 ## in a themed faction wears its clothes and carries one of its guns (never just a knife)
 ## with ammunition for it, the ninjas are suppressed, plates go in the faction's own armour,
 ## leaders dress the part, and the mercenaries haven't changed. One team and a number each
@@ -16,6 +16,8 @@ const GEAR := {
 	football = ["football_helmet", "football_jersey", "football_pants", "cleats", "receiver_gloves", "eye_black", "hand_warmer", "shoulder_pads", "varsity_jacket", "team_duffel"],
 	pirates = ["tricorn", "captain_hat", "head_scarf", "eyepatch", "pirate_shirt", "sailor_vest", "sea_coat", "breeches", "bucket_boots", "buckle_shoes", "pirate_sash", "cutlass_baldric", "parrot", "treasure_chest", "boarding_cuirass"],
 	cartel = ["skull_balaclava", "aviators", "silk_shirt", "gold_chain", "comms_headset", "assault_carrier", "concealed_vest", "thigh_rig", "trophy_belt", "ostrich_boots", "money_bag"],
+	nazis = ["stahlhelm", "field_cap", "officer_cap", "field_tunic", "greatcoat", "field_trousers", "jackboots", "k98_belt", "mp40_belt", "tornister", "sappenpanzer", "binoculars"],
+	us_army = ["m1_helmet", "garrison_cap", "m41_jacket", "field_trousers", "leggings", "cartridge_belt", "musette_bag", "flak_vest", "binoculars"],
 }
 const N := 60
 

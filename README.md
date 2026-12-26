@@ -1312,7 +1312,7 @@ Hostiles come in ranks. Each rank rolls the same four stats you have (Strength, 
 
 ## Factions (`scripts/ai/faction.gd`)
 
-Every building is held by somebody. The laptop's mission board says who (three jobs, three different crowds), and Main menu > Test levels has a "Hostiles" button that goes round Random, Mercenaries, Gangsters, Cowboys, Ninjas, Football players, Pirates and Cartel.
+Every building is held by somebody. The laptop's mission board says who (three jobs, three different crowds), and Main menu > Test levels has a "Hostiles" button that goes round Random, Mercenaries, Gangsters, Cowboys, Ninjas, Football players, Pirates, Cartel, Nazis and US Army.
 
 | Faction | Guns | Leader's gun | Thug / regular / veteran / leader | Mix | Armour goes in |
 |---|---|---|---|---|---|
@@ -1323,6 +1323,8 @@ Every building is held by somebody. The laptop's mission board says who (three j
 | Football players | shotguns 52% (Benelli M4, Mossberg, Saiga-12K), pistols 48% (M9, Glock 30, 1911 Tactical, Glock 18): the two formations | Benelli M4 40%, Saiga-12K 40%, 1911 Tactical 20% | Rookie, Starter, All-star, Team captain | 30 / 50 / 20 | shoulder pads |
 | Pirates | Mossberg 36%, Python 26%, WWI M1911 20%, Marlin 1894 18% | Python 55%, Mossberg 45% | Deckhand, Buccaneer, Corsair, Captain | 35 / 45 / 20 | boarding cuirass (the captain: a concealed vest) |
 | Cartel | AKM 38%, M4A1 16%, Glock 18 16%, Saiga-12K 12%, FN FAL 10%, Government Model 8% | AKM 50%, Government Model 30%, Glock 18 20%, gold-plated | Lookout, Gunman, Hitman, Kingpin | 30 / 45 / 25 | assault carrier (the kingpin: a concealed vest) |
+| Nazis (WWII Germans) | Kar98k 45%, MP40 30%, StG 44 25% | MP40 55%, StG 44 45% | Grenadier, Gefreiter, Feldwebel, Hauptmann | 25 / 50 / 25 | steel lame breastplate |
+| US Army (WWII) | M1 Garand 50%, Thompson 25%, Government Model 13%, M1897 12% | Thompson 60%, M1 Garand 40% | Private, Private first class, Sergeant, Lieutenant | 25 / 50 / 25 | M12 flak vest |
 
 - **Everyone in the themed factions carries a gun.** The spot a level gives its knife man goes to another gunman.
 - **Same people underneath:** ranks, stats and AI are the ones in Enemy ranks. What changes is the mix, the clothes, the guns, the names (on the body, the XP line and the "Gangsters: 5" counter) and a few odds: gangsters and cowboys wear plates 0.6 times as often as their rank usually does, ninjas 0.8 times (leaders always do), cowboys don't carry grenades, and only ninjas (and mercenaries) put optics on. Football players and pirates wear plates 0.6 times as often, the cartel 1.3 times; football players carry 2.2 times the usual grenades, pirates 1.6, the cartel 1.2; football players and the cartel use optics.
@@ -1338,10 +1340,13 @@ Every building is held by somebody. The laptop's mission board says who (three j
   - **Football players (10):** helmet with a cage (a costume: it stops nothing), jersey, pants and team socks, cleats, receiver gloves, eye black, hand warmer (holds magazines), shoulder pads, varsity jacket, team bag.
   - **Pirates (15):** tricorn, captain's hat, head scarf, eyepatch (you can see fine), sea shirt, waistcoat, captain's coat, canvas breeches, sea boots, buckle shoes, sash with two seized flintlocks, cutlass on a baldric (worn, not drawn), parrot, treasure chest, boarding cuirass.
   - **Cartel (11):** skull balaclava, gold aviators, printed silk shirt, gold chains, radio headset, assault carrier (plates and four magazine pouches), concealed vest (goes under a shirt), thigh rig, trophy buckle belt, ostrich boots, duffel of cash. They mix it with combat clothes, jeans, polos and caps.
+  - **Nazis (11, plus the shared two):** in field grey, with plain uniforms and no insignia. M35 steel helmet (sometimes whitewashed), M43 field cap, officer's peaked cap, M36 field tunic (dark green collar), greatcoat, marching boots, rifleman's belt kit (two triple pouches, Y-straps, bread bag, canteen, gas-mask can, spade, bayonet), MP40 belt kit, cowhide pack, steel lame breastplate (Sappenpanzer style, takes plates).
+  - **US Army (7, plus the shared two):** in olive drab. M1 helmet with netting, garrison cap, M41 field jacket, leggings and service shoes, M1923 cartridge belt with suspenders and canteen, musette bag with an e-tool, M12 flak vest (canvas over steel, takes plates). Some are in olive flannel shirtsleeves.
+  - **Both:** wool field trousers and binoculars (leaders). The steel helmets stop handgun rounds and buckshot to the head, like the night vision helmets.
 - **Looking them over:** Main menu > Model viewer has a regular and a leader of each at the end of the list (LB from the top). X dresses them again; what they're wearing is listed by name.
 - **Layouts don't change:** the level's generator makes the same draws whoever's in the building, so a layout has its people in the same places.
 - **Adding a faction:** an entry in `Faction.FACTIONS`, its looks in `LOOKS`, its gear in `GearDB`.
-- **The models:** `python3 tools/blender/faction_gear_build.py assets/characters/base/body.blend assets/gear [ids]` (gangsters, cowboys, ninjas) and `faction_gear_more.py` the same way (football players, pirates, cartel), icons with `render_icons.py . gear [ids]`. Clothes are cut along planes for clean hems and lapels, coats have skirts that swing with the thighs, and the detail texture's blue channel is a third colour (`GearItem.trim`: brass, steel, pearl). The cloth shader gained pinstripes, serape stripes and printed silk. The jersey numerals: `python3 tools/textures/make_digits.py .`
+- **The models:** `python3 tools/blender/faction_gear_build.py assets/characters/base/body.blend assets/gear [ids]` (gangsters, cowboys, ninjas) and `faction_gear_more.py` the same way (football players, pirates, cartel), `ww2_gear_build.py` too (the WWII pair), icons with `render_icons.py . gear [ids]`. Clothes are cut along planes for clean hems and lapels, coats have skirts that swing with the thighs, and the detail texture's blue channel is a third colour (`GearItem.trim`: brass, steel, pearl). The cloth shader gained pinstripes, serape stripes and printed silk. The jersey numerals: `python3 tools/textures/make_digits.py .`
 
 ## Enemy weapons (`scripts/ai/enemy_arms.gd`)
 
