@@ -852,7 +852,10 @@ func look_target() -> Node3D:
 		# A body is searched by looking at it; a living person isn't an A target here.
 		var r: Node = (c as Hitbox).receiver
 		if r is Npc and (r as Npc).dead and r.is_in_group("interactable"):
-			return r as Node3D
+			# Unless he's lying across a crate: the crate under the crosshair comes first
+			# (the rest of him can still be searched).
+			var under := _container_behind(eye, to)
+			return under if under else r as Node3D
 		if r and r.has_meta("interact_as") and not (r is Npc and (r as Npc).dead):
 			return r.get_meta("interact_as") as Node3D      # the pawnbroker: you trade at his counter
 		return null
@@ -860,6 +863,16 @@ func look_target() -> Node3D:
 	if o2 and not o2 is Npc and _same_floor(o2):
 		return o2
 	return null
+
+
+## A container on the same line of sight once bodies are ignored (walls still count).
+func _container_behind(eye: Vector3, to: Vector3) -> Node3D:
+	var q := PhysicsRayQueryParameters3D.create(eye, to, 1 | Door.LAYER, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return null
+	var o := Interact.owner_of(hit.collider) as Node3D
+	return o if o is LootContainer and _same_floor(o) else null
 
 
 ## Same floor only: use points sit 0-1 m above their floor (a door 1.0, a ladder end
