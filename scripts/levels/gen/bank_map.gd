@@ -331,7 +331,7 @@ const BANK_SHAPES := [["none", 35], ["L", 35], ["T", 15], ["U", 15]]
 ## records and the back-office rooms; one storey, or two on a bank that has them.
 func _plan_bank_wings(rows: Dictionary) -> void:
 	wings = []
-	court = {}
+	wing_court = {}
 	shape = "none"
 	_wrng = RandomNumberGenerator.new()
 	_wrng.seed = hash([layout_seed, "bank wings"])
