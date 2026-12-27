@@ -860,6 +860,7 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/house_uses_test.gd   # house variety over 32 houses: every room use comes up (spare-room gym, nursery, craft, music, library, junk; teen, bunks; game room, home theater, playroom; gaming den; garage workshop, gym, band, hoard) with its signature piece; the small touches turn up
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/films_test.gd        # theater films: 48 with posters and screen frames; a different film in every auditorium, its title over the door, its frame on the screen; marquee, road sign and posters from the same lineup
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
@@ -1040,6 +1041,13 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - Foyer: coat rack and bench.
   - Garage: 0-2 cars nosed up to the garage door (which never opens), workbench, tool chest, shelving, mower, freezer and boxes.
   - Every piece has a real size and the right ballistic material.
+- **Rooms put to other uses** (`SuburbanHouse.USES`, own dice; each room's `use`):
+  - Bedrooms: a kid's room, a teenager's (gaming desk with two screens, guitar and amp, posters), an adult's, or two kids sharing bunk beds. The smallest bedroom in a house with two or more is the spare room: a bedroom, a nursery (crib, changing table, rocking chair), a guest room (luggage), a home gym (treadmill, weight bench, dumbbells, punching bag), a craft room (sewing table, dress form), a music room (drum kit, amps, a piano), a library (shelves, an armchair and lamp) or a junk room (boxes everywhere).
+  - Family room: a family room, a game room (pool table, arcade cabinets, foosball, a dartboard), a home theater (a big flat screen, sofa and recliners) or a playroom (play kitchen, play tent, toy chests).
+  - Office: an office, a gaming den or a library.
+  - Garage: a garage, a workshop (table saw, a second bench), a gym (squat rack), a band space (drum kit, amps, an old sofa) or a hoarder's; a garage with a hobby parks one car at most.
+  - Small touches: a shoe rack and a console table with a mirror in the foyer or hall, an ironing board, drying rack and hamper in the laundry, a hamper in the baths, an armchair or an aquarium in the living room.
+  - The new pieces are in `scripts/levels/gen/house_extras.gd` (plain modelled boxes, like the mall's).
 - **What it looks like (`house_furniture.gd`, `house_kit.gd`):** `furniture.gd` still decides which pieces go where, how big they are and what stops a bullet, with plain boxes. `HouseFurniture.dress()` then takes the boxes' pictures off and hangs modelled pieces on them, stretched to fit. A seed gives the same rooms with or without it.
   - 115 pieces (`assets/furniture/house/house_furniture.glb`, about 222k triangles), built by `tools/blender/house_furniture_build.py` with the cabin's shape kit. The size of each is in `house_pieces.gd`, written by the build.
   - Each house picks its own woods, upholstery (one suite a room), bedding, cabinets (wood or painted), brick, shower curtain, and style of sofa, table, chair, lamp and bed frame. It follows what the plain catalogue picked, uploaded woods and fabrics included. The materials named `wood1`, `wood2`, `cab`, `fab`, `fab2`, `sheet`, `appl`, `brick`, `col` and `rug` in the glb are the ones a house fills in.

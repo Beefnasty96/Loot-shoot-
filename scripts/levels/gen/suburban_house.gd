@@ -130,7 +130,7 @@ func build() -> void:
 ## One whole house: plan, walls, stairs, furniture. side = 0 for the mission house
 ## (planned round x = 0); -1 / +1 for a neighbour, shifted to sit `GAP` past `edge`.
 func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
-	_f = Furniture.new(self, _rng)
+	_f = HouseExtras.new(self, _rng)
 	if _kit == null:
 		_kit = HouseKit.new(self)
 	_look = HouseFurniture.new(_kit, _f, hash([layout_seed, side]), side == 0.0)
@@ -972,7 +972,60 @@ func batch_fixtures(cell := 12.0) -> int:
 	return super.batch_fixtures(cell)
 
 
+## What a room is used for, past its kind: a spare bedroom that's a home gym, a
+## family room that's a game room, a garage workshop... (RoomUses; r.use, for tests).
+const USES := {
+	bedroom = {kid = 30, teen = 20, adult = 25, shared = 10},
+	spare = {bedroom = 25, nursery = 10, guest = 15, gym = 12, craft = 10, music = 10, library = 8, junk = 10},
+	family = {family = 50, game_room = 20, home_theater = 15, playroom = 15},
+	office = {office = 55, gaming = 25, library = 20},
+	garage = {garage = 45, workshop = 25, gym = 15, band = 10, hoard = 5},
+}
+
+
+func _pick_use(table: Dictionary, rng: RandomNumberGenerator) -> String:
+	var total := 0
+	for k: String in table:
+		total += int(table[k])
+	var roll := rng.randi() % total
+	for k: String in table:
+		roll -= int(table[k])
+		if roll < 0:
+			return k
+	return table.keys()[0]
+
+
+func _assign_uses() -> void:
+	# Its own dice, so the plan and the other rooms don't shift with it.
+	var ur := RandomNumberGenerator.new()
+	ur.seed = hash([layout_seed, fx0, "uses"])
+	var beds: Array = plan.filter(func(r): return r.kind == "bedroom")
+	beds.sort_custom(func(a, b): return (a.x1 - a.x0) * (a.z1 - a.z0) < (b.x1 - b.x0) * (b.z1 - b.z0))
+	for i in beds.size():
+		var r: Dictionary = beds[i]
+		r.use = _pick_use(USES.spare if (i == 0 and beds.size() >= 2) else USES.bedroom, ur)
+		if r.use == "bedroom":
+			r.use = _pick_use(USES.bedroom, ur)
+	for r: Dictionary in plan:
+		if r.has("use"):
+			continue
+		var inner := _inner(r)
+		var short := minf(inner.size.x, inner.size.y)
+		match r.kind:
+			"family":
+				r.use = _pick_use(USES.family, ur)
+				if r.use == "game_room" and short < 3.7:
+					r.use = "family"
+			"office":
+				r.use = _pick_use(USES.office, ur)
+			"garage":
+				r.use = _pick_use(USES.garage, ur)
+			_:
+				r.use = r.kind
+
+
 func _furnish_all() -> void:
+	_assign_uses()
 	for r: Dictionary in plan:
 		if r.kind == "void":
 			continue
@@ -980,15 +1033,35 @@ func _furnish_all() -> void:
 		floor_y = r.floor * FH
 		match r.kind:
 			"living": _living(r)
-			"family": _family(r)
+			"family":
+				match r.use:
+					"game_room": _game_room(r)
+					"home_theater": _home_theater(r)
+					"playroom": _playroom(r)
+					_: _family(r)
 			"kitchen": _kitchen(r)
 			"dining": _dining(r)
-			"bedroom": _bedroom(r)
+			"bedroom":
+				match r.use:
+					"nursery": _nursery(r)
+					"guest": _guest(r)
+					"gym": _gym(r)
+					"craft": _craft(r)
+					"music": _music(r)
+					"library": _library(r)
+					"junk": _junk(r)
+					"teen": _teen(r)
+					"shared": _bunk_room(r)
+					_: _bedroom(r, r.use == "kid")
 			"master": _master(r)
 			"master_closet": _walk_in(r)
 			"bath", "master_bath", "powder": _bath(r)
 			"laundry": _laundry(r)
-			"office": _office(r)
+			"office":
+				match r.use:
+					"gaming": _gaming_den(r)
+					"library": _library(r)
+					_: _office(r)
 			"foyer": _foyer(r)
 			"hall": _hall(r)
 			"garage": _garage_stuff(r)
@@ -1019,6 +1092,10 @@ func _living(r: Dictionary) -> void:
 		_place(r, "fireplace", 1.8, 0.55, {sides = _ext_sides(r), tall = true})
 	if _rng.randf() < 0.2:
 		_place(r, "piano", 1.5, 0.6, {tall = true})
+	if _rng.randf() < 0.3:
+		_place(r, "armchair", 0.85, 0.85)
+	if _rng.randf() < 0.15:
+		_place(r, "aquarium", 1.0, 0.4)
 	if _rng.randf() < 0.5:
 		_place(r, "bookshelf", _rng.randf_range(0.8, 1.2), 0.32, {tall = true})
 	if _rng.randf() < 0.6:
@@ -1136,10 +1213,9 @@ func _fit_table(r: Dictionary, w: float, d: float) -> bool:
 	return false
 
 
-func _bedroom(r: Dictionary) -> void:
+func _bedroom(r: Dictionary, kid := false) -> void:
 	var inner := _inner(r)
 	var small := minf(inner.size.x, inner.size.y) < 3.1
-	var kid := _rng.randf() < 0.5
 	var bed_w := 0.99 if small or (kid and _rng.randf() < 0.6) else 1.37
 	if _rng.randf() < 0.12 and kid:
 		_place(r, "crib", 0.75, 1.35)
@@ -1164,6 +1240,180 @@ func _bedroom(r: Dictionary) -> void:
 		if _rng.randf() < 0.4:
 			_place(r, "bookshelf", 0.8, 0.3, {tall = true})
 		_hang(r, "picture", 0.6)
+
+
+## A teenager's room: a full bed, a gaming desk with two screens, posters, a guitar.
+func _teen(r: Dictionary) -> void:
+	var bed := _place(r, "bed", 1.37, 1.95)
+	if not bed.is_empty():
+		var b := _beside(bed, 0.45, 0.4, -1.0 if _rng.randf() < 0.5 else 1.0)
+		_place(r, "nightstand", 0.45, 0.4, {at = b.rect, rot = b.rot, tries = 1})
+	_place(r, "gaming_desk", 1.4, 1.0)
+	_place(r, "dresser", _rng.randf_range(0.9, 1.2), 0.48)
+	if _rng.randf() < 0.45:
+		_place(r, "guitar_amp", 0.5, 0.3)
+	if _rng.randf() < 0.5:
+		_place(r, "beanbag", 0.75, 0.75)
+	if _rng.randf() < 0.5:
+		_place(r, "closet", _rng.randf_range(1.5, 2.0), 0.65, {tall = true})
+	_place(r, "hamper", 0.4, 0.4, {corner = true})
+	for i in _rng.randi_range(2, 4):
+		_hang(r, "poster", 0.55, [Color.from_hsv(_rng.randf(), 0.75, 0.75)])
+
+
+## Two kids in one room: bunk beds, a toy chest, a little desk.
+func _bunk_room(r: Dictionary) -> void:
+	_place(r, "bunk_bed", 0.99, 1.95, {tall = true})
+	_place(r, "dresser", _rng.randf_range(0.9, 1.2), 0.48)
+	_place(r, "toy_chest", 0.8, 0.45)
+	if _rng.randf() < 0.5:
+		_place(r, "play_tent", 1.1, 1.1)
+	if _rng.randf() < 0.5:
+		_place(r, "desk", 1.0, 0.95)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.5, [Color.from_hsv(_rng.randf(), 0.7, 0.85)])
+
+
+func _nursery(r: Dictionary) -> void:
+	_place(r, "crib", 0.75, 1.35)
+	_place(r, "changing_table", 0.9, 0.5)
+	_place(r, "rocking_chair", 0.7, 0.9, {corner = true})
+	_place(r, "dresser", 1.0, 0.48)
+	if _rng.randf() < 0.6:
+		_place(r, "toy_chest", 0.8, 0.45)
+	_decor(r, "rug", _inner(r).grow(-0.9), 0.0)
+	for i in 2:
+		_hang(r, "picture", 0.4)
+
+
+func _guest(r: Dictionary) -> void:
+	var bed := _place(r, "bed", 1.37, 1.95)
+	if not bed.is_empty():
+		for s in [-1.0, 1.0]:
+			var b := _beside(bed, 0.45, 0.4, s)
+			_place(r, "nightstand", 0.45, 0.4, {at = b.rect, rot = b.rot, tries = 1})
+	_place(r, "luggage", 0.5, 0.3)
+	_place(r, "dresser", 1.1, 0.48)
+	if _rng.randf() < 0.5:
+		_place(r, "armchair", 0.85, 0.85)
+	if _rng.randf() < 0.5:
+		_place(r, "boxes", 0.5, 0.4)
+	_hang(r, "picture", 0.6)
+
+
+func _gym(r: Dictionary) -> void:
+	_place(r, "treadmill", 0.8, 1.8)
+	_place(r, "weight_bench", 0.6, 1.4)
+	_place(r, "dumbbell_rack", 1.1, 0.45)
+	if _rng.randf() < 0.5:
+		_place(r, "punching_bag", 0.5, 0.6)
+	if r.kind == "garage" or _rng.randf() < 0.3:
+		_place(r, "squat_rack", 1.3, 1.2, {tall = true})
+	_hang(r, "poster", 0.6, [Color(0.85, 0.15, 0.1)])
+
+
+func _craft(r: Dictionary) -> void:
+	_place(r, "sewing_table", 1.2, 0.95)
+	_place(r, "dress_form", 0.45, 0.45, {corner = true})
+	_place(r, "shelving", 0.9, 0.4, {tall = true})
+	_place(r, "boxes", 0.5, 0.4)
+	if _rng.randf() < 0.5:
+		_place(r, "ironing_board", 1.3, 0.4)
+	if _rng.randf() < 0.5:
+		_place(r, "bookshelf", 0.8, 0.3, {tall = true})
+	_hang(r, "picture", 0.5)
+
+
+func _music(r: Dictionary) -> void:
+	_place(r, "drum_kit", 1.6, 1.4)
+	_place(r, "guitar_amp", 0.6, 0.35)
+	if _rng.randf() < 0.5:
+		_place(r, "piano", 1.5, 0.6, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "guitar_amp", 0.5, 0.3)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.6, 0.6)])
+
+
+func _library(r: Dictionary) -> void:
+	for i in _rng.randi_range(2, 4):
+		_place(r, "bookshelf", _rng.randf_range(0.8, 1.2), 0.32, {tall = true})
+	var ch := _place(r, "armchair", 0.9, 0.9)
+	if not ch.is_empty():
+		var b := _beside(ch, 0.5, 0.5, 1.0)
+		_place(r, "end_table", 0.5, 0.5, {at = b.rect, rot = b.rot, tries = 1})
+	_place(r, "floor_lamp", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "desk", 1.2, 0.95)
+	_decor(r, "rug", _inner(r).grow(-0.8), 0.0)
+	_hang(r, "picture", 0.6)
+
+
+## Where everything goes that has nowhere else: boxes to the ceiling, an old mattress.
+func _junk(r: Dictionary) -> void:
+	for i in _rng.randi_range(5, 9):
+		_place(r, "boxes", _rng.randf_range(0.4, 0.6), _rng.randf_range(0.35, 0.5))
+	_place(r, "shelving", 0.9, 0.4, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "luggage", 0.5, 0.3)
+	if _rng.randf() < 0.4:
+		_place(r, "treadmill", 0.8, 1.8)
+	if _rng.randf() < 0.4:
+		_place(r, "armchair", 0.85, 0.85)
+
+
+func _game_room(r: Dictionary) -> void:
+	_place(r, "pool_table", 2.3, 1.3, {center = true})
+	_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	if _rng.randf() < 0.6:
+		_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "foosball", 1.4, 0.75)
+	_place(r, "sofa", _rng.randf_range(1.6, 2.0), 0.9)
+	_hang(r, "dartboard", 0.6)
+	if _rng.randf() < 0.5:
+		_place(r, "aquarium", 1.0, 0.4)
+	_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.6, 0.6)])
+
+
+func _home_theater(r: Dictionary) -> void:
+	var tv := _place(r, "flat_tv", _rng.randf_range(1.8, 2.2), 0.45, {tall = true})
+	var opp := _opposite(tv.side) if not tv.is_empty() else ""
+	var sofa := _place(r, "sofa", _rng.randf_range(2.0, 2.4), 0.95, {sides = [opp]} if opp != "" else {})
+	if not sofa.is_empty():
+		var ct := _front_of(sofa, 0.45, 1.1, 0.6)
+		_place(r, "coffee_table", 1.1, 0.6, {at = ct, rot = sofa.rot, tries = 1})
+	for i in 2:
+		_place(r, "recliner", 0.9, 0.95)
+	if _rng.randf() < 0.5:
+		_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.6, 0.6)])
+
+
+func _playroom(r: Dictionary) -> void:
+	_place(r, "play_kitchen", 0.9, 0.35)
+	_place(r, "play_tent", 1.1, 1.1)
+	for i in 2:
+		_place(r, "toy_chest", 0.8, 0.45)
+	_place(r, "beanbag", 0.75, 0.75)
+	_place(r, "tv_stand", 1.2, 0.45)
+	_place(r, "bookshelf", 0.8, 0.3, {tall = true})
+	_decor(r, "rug", _inner(r).grow(-0.9), 0.0)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.5, [Color.from_hsv(_rng.randf(), 0.7, 0.9)])
+
+
+func _gaming_den(r: Dictionary) -> void:
+	_place(r, "gaming_desk", _rng.randf_range(1.4, 1.7), 1.0)
+	_place(r, "bookshelf", 0.8, 0.32, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "beanbag", 0.75, 0.75)
+	if _rng.randf() < 0.4:
+		_place(r, "aquarium", 1.0, 0.4)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.7, 0.7)])
 
 
 func _master(r: Dictionary) -> void:
@@ -1208,6 +1458,8 @@ func _bath(r: Dictionary) -> void:
 	_place(r, "toilet", 0.5, 0.7)
 	var vw := 1.5 if r.kind == "master_bath" and maxf(inner.size.x, inner.size.y) > 2.6 else (0.6 if r.kind == "powder" else 0.9)
 	_place(r, "vanity", vw, 0.55)
+	if r.kind != "powder" and _rng.randf() < 0.4:
+		_place(r, "hamper", 0.4, 0.4, {corner = true})
 
 
 func _laundry(r: Dictionary) -> void:
@@ -1221,6 +1473,12 @@ func _laundry(r: Dictionary) -> void:
 		_place(r, "water_heater", 0.6, 0.6, {tall = true, corner = true})
 	if _rng.randf() < 0.5:
 		_place(r, "shelving", 0.9, 0.4, {tall = true})
+	if _rng.randf() < 0.4:
+		_place(r, "ironing_board", 1.3, 0.4)
+	if _rng.randf() < 0.4:
+		_place(r, "drying_rack", 0.8, 0.5)
+	if _rng.randf() < 0.5:
+		_place(r, "hamper", 0.4, 0.4, {corner = true})
 
 
 func _office(r: Dictionary) -> void:
@@ -1240,10 +1498,16 @@ func _foyer(r: Dictionary) -> void:
 		_place(r, ["bench", "sideboard"][_rng.randi() % 2], _rng.randf_range(0.8, 1.1), 0.4)
 	if _rng.randf() < 0.3:
 		_place(r, "plant", 0.4, 0.4, {corner = true})
+	if _rng.randf() < 0.45:
+		_place(r, "shoe_rack", 0.8, 0.3)
+	if _rng.randf() < 0.35:
+		_place(r, "console_table", 1.0, 0.35)
 	_hang(r, "picture", 0.5)
 
 
 func _hall(r: Dictionary) -> void:
+	if _rng.randf() < 0.3 and minf(_inner(r).size.x, _inner(r).size.y) > 1.3:
+		_place(r, "console_table", 0.9, 0.3)
 	for i in _rng.randi_range(0, 2):
 		_hang(r, "picture", _rng.randf_range(0.4, 0.6))
 
@@ -1251,6 +1515,8 @@ func _hall(r: Dictionary) -> void:
 func _garage_stuff(r: Dictionary) -> void:
 	var inner := _inner(r)
 	var cars := _rng.randi_range(0, 2)
+	if r.get("use", "garage") in ["workshop", "gym", "band"]:
+		cars = mini(cars, 1)        # the other bay is the hobby's
 	# A bay each side, the one by the house far enough off to walk in at the door.
 	var lanes: Array = [inner.position.x + (1.35 if not _mirror else 2.05), inner.end.x - (1.35 if _mirror else 2.05)]
 	_shuffle(lanes)
@@ -1260,6 +1526,24 @@ func _garage_stuff(r: Dictionary) -> void:
 		_place(r, "car", 1.9, 4.8, {at = rect, rot = 0.0, tries = 1, parking = true})
 	_place(r, "workbench", _rng.randf_range(1.8, 2.4), 0.6, {sides = ["zmin"]})
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	match r.get("use", "garage"):
+		"workshop":
+			_place(r, "table_saw", 1.0, 0.8)
+			_place(r, "workbench", _rng.randf_range(1.5, 2.0), 0.6)
+			_place(r, "tool_chest", 0.7, 0.45)
+		"gym":
+			_place(r, "squat_rack", 1.3, 1.2, {tall = true})
+			_place(r, "weight_bench", 0.6, 1.4)
+			_place(r, "dumbbell_rack", 1.1, 0.45)
+			_place(r, "punching_bag", 0.5, 0.6)
+		"band":
+			_place(r, "drum_kit", 1.6, 1.4)
+			_place(r, "guitar_amp", 0.6, 0.35)
+			_place(r, "guitar_amp", 0.5, 0.3)
+			_place(r, "sofa", 1.8, 0.9)
+		"hoard":
+			for i in _rng.randi_range(6, 10):
+				_place(r, "boxes", _rng.randf_range(0.45, 0.6), _rng.randf_range(0.4, 0.5))
 	if _rng.randf() < 0.5:
 		_place(r, "tool_chest", 0.7, 0.45)
 	if _rng.randf() < 0.6:
