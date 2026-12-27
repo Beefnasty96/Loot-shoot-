@@ -137,6 +137,11 @@ func _ready() -> void:
 	agent.radius = RADIUS
 	agent.height = HEIGHT
 	agent.max_speed = RUN
+	# A path search gives up after 4096 navmesh polygons by default and hands back a
+	# part-way path; the biggest buildings (a four-storey hospital with wings) have
+	# 10,000+, so across one of them nobody would find the way.
+	if "path_search_max_polygons" in agent:
+		agent.set("path_search_max_polygons", 16384)
 	agent.link_reached.connect(_on_link)
 	add_child(agent)
 	aim = Node3D.new()

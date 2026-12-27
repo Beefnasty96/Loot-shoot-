@@ -862,6 +862,7 @@ godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / cli
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/school_wings_test.gd  # school shapes over 40 schools: one block, L, T, U, three wings and courtyard all come up; no overlaps; every room can be walked to; wing halls join the main hall, go outside at the far end; the lot clears front wings
 godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 18 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
+godot --headless --fixed-fps 60 -s tools/tests/hospital_wings_test.gd # hospital shapes over 30 hospitals: one block, L, T, U, three wings and courtyard come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing patient rooms get beds
 godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital variety over 18 hospitals: physical therapy, MRI, morgue, records, on-call, dialysis, newborn nursery with their pieces; private, semi-private, children's and maternity rooms with the right beds; the lab always stays
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
@@ -1112,8 +1113,11 @@ A community hospital on the school's plan: the ER wing on one end, the main lobb
   - the newborn nursery (bassinets and a baby warmer, on a maternity floor).
 - **Patient rooms** (`r.variant`): private, semi-private (two beds and a curtain between), a children's floor (railed cribs, toy boxes, a mural on the wall) and, in some hospitals of three storeys or more, a labor and delivery floor (the bed, a baby warmer, a bassinet).
 - The pieces are in `scripts/levels/gen/hospital_extras.gd`.
-
-### Bank (`scripts/levels/gen/bank_map.gd`)
+- **Shapes (`HospitalMap.shape`, own dice):** about 3 in 10 stay one block. The rest have wings out the back (the ER and the drive are out the front):
+  - **L:** one wing at an end. **T:** one from the middle. **U:** both ends. **Three wings:** both ends and the middle (one or two storeys only). **Courtyard:** both ends, closed by a one-storey block across their far ends.
+  - Each wing has its own corridor off the main one and is one or two storeys. Upstairs it's a patient wing, whose rooms get the floor's kind (children's, maternity and so on). The ground floor has patient rooms, offices, storage and the odd lab, and spare rooms there can become departments too. Ground-floor wing corridors have double doors out at the far end.
+  - **Wing width:** a wing is double- or single-loaded (patient rooms down one side, a corridor of windows down the other). Single-loaded wings keep their rooms away from the cafeteria. Where the cafeteria would be in the way, the back row gets extra offices or storage to keep a wing clear of it.
+  - **Pathfinding:** a big hospital's navmesh has over 10,000 polygons, so the AI's path search budget is raised to 16,384 (Godot's default of 4,096 gave up part way across). (`scripts/levels/gen/bank_map.gd`)
 
 Built on the school's generator (same storey height, staff corridor, stairs, roof ladder and hatch), with its own rooms, facade and site.
 

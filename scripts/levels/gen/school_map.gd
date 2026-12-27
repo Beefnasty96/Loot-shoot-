@@ -703,6 +703,12 @@ func _wing_classroom() -> Dictionary:
 	return {kind = "classroom", label = "Room", w = _wrng.randf_range(7.6, 9.2), where = "any", fl = 0, stretch = true}
 
 
+## A room to fill the back row where a wing needs keeping clear of an annex (the
+## hospital and the others give their own).
+func _wing_filler() -> Dictionary:
+	return _wing_classroom()
+
+
 ## Where the slots go in the ground floor's back row: an end wing far enough in that its
 ## rooms clear the pool's locker rooms or the cafeteria, a middle one halfway along.
 ## Upstairs they go anywhere for now (_pin_wings lines them up over the ground floor's).
@@ -759,7 +765,7 @@ func _slot_wings(mid: Array, slots: Array, west: Array, east: Array, f: int) -> 
 			out.insert(ad[0], {kind = "storage", label = "Storage", w = maxf(short, 2.4), where = "any", stretch = true, filler = true})
 			continue
 		while short > 0.01:
-			var c := _wing_classroom()
+			var c := _wing_filler()
 			c.filler = true
 			out.insert(ad[0], c)
 			short -= c.w
@@ -919,12 +925,16 @@ func _lay_pinned(row: Array, L: float, here: Array) -> bool:
 			return false
 		var flex: Array = items.filter(func(i): return i.stretch)
 		var slack := length - _row_len(items)
-		if flex.is_empty() and slack > 0.5:
+		if flex.is_empty() and slack > 1.8:
+			# Room for a storeroom (wide enough for its door).
 			var st := {kind = "storage", label = "Storage", w = 0.0, where = "any", stretch = true, auto = true}
 			items.insert(items.size() if k == 0 else (0 if k == segs.size() - 1 else items.size() / 2), st)
 			flex = [st]
 		elif flex.is_empty():
-			flex = items.filter(func(i): return i.kind != "stair")
+			# A little over or short: the rooms that aren't stairs or stations take it up.
+			flex = items.filter(func(i): return i.kind not in ["stair", "nurse_station"])
+			if flex.is_empty():
+				flex = items.filter(func(i): return i.kind != "stair")
 			if flex.is_empty() and absf(slack) > 0.05:
 				return false
 		if slack < 0.0:
@@ -949,6 +959,27 @@ func _lay_pinned(row: Array, L: float, here: Array) -> bool:
 	return true
 
 
+## How long each wing is (its longest side; round a courtyard, both the same) and where
+## its rooms come along it (x0 / x1 along the wing). Returns the longest.
+func _lay_wings() -> float:
+	var longest := 0.0
+	for w: Dictionary in wings:
+		w.length = 12.0
+		for f in w.floors:
+			for side in 2:
+				w.length = maxf(w.length, _row_len(w.rows[f][side]))
+		longest = maxf(longest, w.length)
+	if not court.is_empty():
+		for w: Dictionary in wings:
+			w.length = longest
+	for w: Dictionary in wings:
+		for f in w.floors:
+			for side in 2:
+				if not w.rows[f][side].is_empty():
+					_lay_row(w.rows[f][side], w.length)
+	return longest
+
+
 func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
 	var nm: String = it.label
 	if it.kind in ["classroom", "science_lab"]:
@@ -964,16 +995,7 @@ func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
 func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 	if wings.is_empty():
 		return
-	var longest := 0.0
-	for w: Dictionary in wings:
-		w.length = 12.0
-		for f in w.floors:
-			for side in 2:
-				w.length = maxf(w.length, _row_len(w.rows[f][side]))
-		longest = maxf(longest, w.length)
-	if not court.is_empty():
-		for w: Dictionary in wings:
-			w.length = longest
+	var longest := _lay_wings()
 	for w: Dictionary in wings:
 		var sx0: float = w.slot.x0
 		var sx1: float = w.slot.x1
@@ -986,9 +1008,6 @@ func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 			_connect(h, halls[f], "open", CW - 0.4, {head = 2.6, edge = true}, (sx0 + sx1) / 2.0)
 			for side in 2:
 				var row: Array = w.rows[f][side]
-				if row.is_empty():
-					continue
-				_lay_row(row, L)
 				for it: Dictionary in row:
 					var x0: float = sx0 - w.dw if side == 0 else sx1
 					var x1: float = sx0 if side == 0 else sx1 + w.de
@@ -997,6 +1016,8 @@ func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 					var r := _room_of(_wing_label(it, f, counters), it.kind, f, x0, x1, z0, z1)
 					r.hall = h
 					r.wing = w.i
+					if it.has("variant"):
+						r.variant = it.variant
 					it.room = r
 	if court.is_empty() or wings.size() < 2:
 		court = {}
@@ -1017,13 +1038,15 @@ func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 		for w: Dictionary in [A, B]:
 			_connect(h, w.halls[f], "open", CW - 0.4, {head = 2.6, edge = true}, (w.slot.x0 + w.slot.x1) / 2.0)
 		var row: Array = court.rows[f]
-		while span / row.size() > 11.0:
-			row.append(_wing_classroom())
+		while row.is_empty() or span / row.size() > 11.0:
+			row.append(_wing_filler())
 		_lay_row(row, span)
 		for it: Dictionary in row:
 			var r := _room_of(_wing_label(it, f, counters), it.kind, f, (cx0 + cx1) / 2.0 + it.x0, (cx0 + cx1) / 2.0 + it.x1, zc - CW - court.depth, zc - CW)
 			r.hall = h
 			r.wing = -1
+			if it.has("variant"):
+				r.variant = it.variant
 			it.room = r
 
 

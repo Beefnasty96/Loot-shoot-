@@ -121,7 +121,7 @@ func _check_layout() -> void:
 	var bad: Array = []
 	for name in rs.rooms:
 		var target: Vector3 = rs.rooms[name]
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, lot, target, true)
+		var path: PackedVector3Array = _path(map, lot, target)
 		var end: Vector3 = path[path.size() - 1] if path.size() > 0 else Vector3(INF, INF, INF)
 		if Vector2(end.x - target.x, end.z - target.z).length() > 0.6 or absf(end.y - target.y) > 0.6:
 			bad.append(name)
@@ -141,6 +141,19 @@ func _check_layout() -> void:
 		check(up >= 3 and upstairs >= 1, "%s: %d rooms and %d occupants upstairs" % [tag, up, upstairs])
 	for e in rs.enemies:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## A path with no cap on how many navmesh polygons it searches (the default gives up
+## after 4096 and hands back a part-way path, too few for the biggest buildings).
+func _path(map: RID, a: Vector3, b: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = a
+	q.target_position = b
+	q.path_search_max_polygons = 0
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
 
 
 func _nav_ready() -> bool:
