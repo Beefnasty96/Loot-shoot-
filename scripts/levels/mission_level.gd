@@ -71,7 +71,9 @@ func _ready() -> void:
 		Night.reset()
 	batch_fixtures()
 	await _step(0.84, "Mapping routes for the AI")
+	var nav_it := NavigationServer3D.map_get_iteration_id(get_world_3d().navigation_map)
 	_bake_navigation()
+	await _nav_synced(nav_it)
 	await _step(0.97, "Placing people")
 
 	player = Player.new()
@@ -135,6 +137,18 @@ func _step(fraction: float, text: String) -> void:
 		return
 	ld.level_progress(fraction, text)
 	await get_tree().process_frame
+
+
+## On the loading screen, wait for the navigation map to take in the new navmesh: a
+## big building's takes the server a second or two, and until then nobody can find a
+## path (everyone would stand still at the start). Tests don't wait.
+func _nav_synced(before: int) -> void:
+	if not _loading():
+		return
+	var map := get_world_3d().navigation_map
+	var t0 := Time.get_ticks_msec()
+	while NavigationServer3D.map_get_iteration_id(map) == before and Time.get_ticks_msec() - t0 < 8000:
+		await get_tree().process_frame
 
 
 func _loading() -> bool:

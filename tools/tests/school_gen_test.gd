@@ -80,12 +80,17 @@ func _check_layout() -> void:
 	if rs.floors >= 2 and stair_seed == 0:
 		stair_seed = s
 	check(rs.floors >= 1 and rs.floors <= 3, "%s: %d storeys" % [tag, rs.floors])
-	check(rs.room_total >= 5 and rs.room_total <= 30 + (1 if rs.has.get("fieldhouse", false) else 0), "%s: %d rooms" % [tag, rs.room_total])
+	# Up to 30 in the block (and a fieldhouse); wings add their own rooms and the classrooms
+	# that keep them apart along the back.
+	var added: int = rs.plan.filter(func(r): return r.has("hall") or r.get("filler", false)).size()
+	check(rs.room_total >= 5 and rs.room_total <= 30 + (1 if rs.has.get("fieldhouse", false) else 0) + added, "%s: %d rooms (%d with the wings)" % [tag, rs.room_total, added])
 	var principal: Array = rs.plan.filter(func(r): return r.kind == "principal")
 	check(principal.size() == 1, "%s: a principal's office" % tag)
 	var bare: Array = []
 	for r in rs.plan:
 		var want := {classroom = 10, corridor = 1, science_lab = 3, cafeteria = 3, auditorium = 6, library = 3, restroom = 2, locker_room = 2}
+		if r.kind == "classroom":            # a pod is four desks, a pair table two
+			want.classroom = {rows = 10, pods = 5, pairs = 7}.get(r.get("layout", "rows"), 10)
 		if want.has(r.kind) and r.items.size() < want[r.kind]:
 			bare.append("%s (%d)" % [r.name, r.items.size()])
 	check(bare.is_empty(), "%s: rooms are furnished (desks, lockers, benches, seats) %s" % [tag, "" if bare.is_empty() else str(bare)])
@@ -116,7 +121,7 @@ func _check_layout() -> void:
 	var bad: Array = []
 	for name in rs.rooms:
 		var target: Vector3 = rs.rooms[name]
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, lot, target, true)
+		var path: PackedVector3Array = _path(map, lot, target)
 		var end: Vector3 = path[path.size() - 1] if path.size() > 0 else Vector3(INF, INF, INF)
 		if Vector2(end.x - target.x, end.z - target.z).length() > 0.6 or absf(end.y - target.y) > 0.6:
 			bad.append(name)
@@ -138,12 +143,33 @@ func _check_layout() -> void:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 
 
+## A path with no cap on how many navmesh polygons it searches (the default gives up
+## after 4096 and hands back a part-way path, too few for the biggest buildings).
+func _path(map: RID, a: Vector3, b: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = a
+	q.target_position = b
+	q.path_search_max_polygons = 0
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
+
+
+func _nav_ready() -> bool:
+	var map: RID = rs.get_world_3d().navigation_map
+	var lot := Vector3(rs.entry.x, 0, rs.lot_z + 1.0)
+	return NavigationServer3D.map_get_closest_point(map, lot).distance_to(lot) < 1.0
+
+
 func _process(_d: float) -> bool:
 	f += 1
 	wait += 1
 	match phase:
 		"seeds":
-			if wait == 30:      # a navmesh this big takes a few frames to sync
+			# A navmesh this big takes the server a while to take in (the biggest, with
+			# wings, a few seconds): wait till the lot is on it.
+			if wait >= 30 and (_nav_ready() or wait >= 900):
 				_check_layout()
 				_next_seed()
 				if idx >= SEEDS.size():

@@ -62,6 +62,17 @@ func _pieces(fn: String, kind := "") -> Array:
 	return rs.furniture_log.filter(func(e): return e.fn == fn and (kind == "" or e.room.kind == kind))
 
 
+func _path(map: RID, a: Vector3, b: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = a
+	q.target_position = b
+	q.path_search_max_polygons = 0
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
+
+
 func _check_layout() -> void:
 	var s: int = SEEDS[idx]
 	var tag := "#%d %s" % [s, rs.summary]
@@ -81,11 +92,12 @@ func _check_layout() -> void:
 	for k in ["concourse", "court", "entrance", "store", "food_court", "service", "restroom"]:
 		check(kinds.has(k), "%s: has a %s" % [tag, k])
 	var ground_anchors: Array = rs.anchors.filter(func(a): return a.floor == 0)
-	check(ground_anchors.size() == (3 if rs.anchor3 else 2) and rs.anchors.size() == ground_anchors.size() * rs.floors, "%s: %d anchors, %d floor(s) each" % [tag, ground_anchors.size(), rs.floors])
+	# (The anchor at the end of a T is one tall room, whatever the mall's levels.)
+	var want_all: int = 2 * rs.floors + (1 if not rs.tee.is_empty() else (rs.floors if rs.anchor3 else 0))
+	check(ground_anchors.size() == (3 if rs.anchor3 else 2) and rs.anchors.size() == want_all, "%s: %d anchors, %d floor(s) each" % [tag, ground_anchors.size(), rs.floors])
 	var bad: Array = []
 	for st in rs.stores:
-		var front: bool = st.z0 > 0.0
-		var side := "zmin" if front else "zmax"
+		var side: String = rs._store_front(st)      # (a store down a T faces across it)
 		if not st.openings.any(func(o): return o.side == side and o.kind in ["door", "open"]):
 			bad.append(st.name)
 	check(bad.is_empty() and rs.stores.size() >= 10, "%s: all %d stores open onto the concourse %s" % [tag, rs.stores.size(), str(bad)])
@@ -117,7 +129,7 @@ func _check_layout() -> void:
 	var unreached: Array = []
 	for name in rs.rooms:
 		var target: Vector3 = rs.rooms[name]
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, lot, target, true)
+		var path: PackedVector3Array = _path(map, lot, target)
 		var end: Vector3 = path[path.size() - 1] if path.size() > 0 else Vector3(INF, INF, INF)
 		if Vector2(end.x - target.x, end.z - target.z).length() > 0.6 or absf(end.y - target.y) > 0.6:
 			unreached.append(name)

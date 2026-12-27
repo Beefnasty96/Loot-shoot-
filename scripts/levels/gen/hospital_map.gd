@@ -28,6 +28,10 @@ const HOSP_ID := "hospital"
 const NAMES := ["MERCY GENERAL HOSPITAL", "ST. LUKE'S HOSPITAL", "COUNTY GENERAL HOSPITAL", "RIVERSIDE MEDICAL CENTER",
 	"VALLEY REGIONAL HOSPITAL", "MEMORIAL HOSPITAL", "GOOD SAMARITAN HOSPITAL", "LAKESIDE COMMUNITY HOSPITAL"]
 const BAY := 3.0                 ## An ER bay along the wall, 10 ft.
+## Departments some spare rooms become (own dice, after the plan: the building is the same).
+const DEPARTMENTS := {physical_therapy = "Physical therapy", mri = "MRI", morgue = "Morgue", records = "Medical records",
+	on_call = "On-call room", dialysis = "Dialysis", newborn_nursery = "Newborn nursery"}
+var maternity_floor := -1        ## A floor of labor and delivery rooms (and the newborn nursery).
 
 var modern := true               ## White panels and ribbon windows; false: tan brick, punched windows.
 var hospital_name := ""
@@ -54,7 +58,7 @@ func build() -> void:
 	modern = _rng.randf() < 0.6
 	hospital_name = NAMES[_rng.randi() % NAMES.size()]
 	helipad = floors >= 3 and _rng.randf() < 0.6
-	_f = HospitalFurniture.new(self, _rng)
+	_f = HospitalExtras.new(self, _rng)
 	_environment()
 	_materials()
 	_f.set("flag_mat", _m.flag)
@@ -166,7 +170,7 @@ func _plan() -> void:
 	for g: Array in groups:
 		back0.append_array(g)
 	if has.cafeteria:
-		back0.append({kind = "passage", label = "Cafeteria passage", w = CW, where = "fixed", stretch = false, annex = "cafeteria"})
+		back0.append({kind = "passage", label = "Cafeteria passage", w = CW, where = "fixed", stretch = false, annex = "cafeteria", end = 1.0})
 	rows["0:back"] = back0
 	# Upstairs: patient rooms; the nurses' station in the middle of the back row.
 	for f in range(1, floors):
@@ -194,6 +198,8 @@ func _plan() -> void:
 		for f in floors:
 			rows["%d:back" % f].push_front({kind = "stair", label = "West stair", w = STAIR_W, where = "fixed", stretch = false, end = -1.0})
 			rows["%d:back" % f].push_back({kind = "stair", label = "East stair", w = STAIR_W, where = "fixed", stretch = false, end = 1.0})
+	# Wings out the back (own dice): patient wings upstairs, clinics and offices below.
+	_plan_hosp_wings(rows)
 	# Even the rows out: the longest sets the length; short rows get more rooms.
 	var L := 24.0
 	for k: String in keys:
@@ -214,14 +220,31 @@ func _plan() -> void:
 			var at := row.size() / 2 if k.ends_with("front") else 1 + _rng.randi_range(0, maxi(0, row.size() - 2))
 			row.insert(clampi(at, 0, row.size()), it)
 		_lay_row(row, L)
+	L = _settle_wings(rows, keys, L)
 	if _mirror:
 		for k: String in keys:
 			for it: Dictionary in rows[k]:
 				var a: float = it.x0
 				it.x0 = -it.x1
 				it.x1 = -a
+		_mirror_wings()
 	X0 = -L / 2.0
 	X1 = L / 2.0
+	# Departments and patient-room kinds for the wings' rooms too.
+	_lay_wings()
+	var all_rows := rows.duplicate()
+	var all_keys := keys.duplicate()
+	for w: Dictionary in wings:
+		for f in w.floors:
+			for side in 2:
+				var wk := "%d:wing%d%d" % [f, w.i, side]
+				all_rows[wk] = w.rows[f][side]
+				all_keys.append(wk)
+	if not wing_court.is_empty():
+		for f in wing_court.floors:
+			all_rows["%d:court" % f] = wing_court.rows[f]
+			all_keys.append("%d:court" % f)
+	_departments(all_rows, all_keys)
 	var DF := _rng.randf_range(7.0, 8.5)
 	var DB := _rng.randf_range(7.0, 8.5)
 	Z1 = CW / 2.0 + DF
@@ -236,6 +259,8 @@ func _plan() -> void:
 		var f := int(k.split(":")[0])
 		var front := k.ends_with("front")
 		for it: Dictionary in rows[k]:
+			if it.kind == "wing":
+				continue
 			var nm: String = it.label
 			if it.kind == "patient_room":
 				numbers[f] = numbers.get(f, 0) + 1
@@ -243,6 +268,8 @@ func _plan() -> void:
 			elif it.kind in ["restroom", "stair", "storage", "nurse_station", "clean_utility", "soiled_utility", "staff_lounge", "family_lounge", "office"] and floors > 1:
 				nm = "%s (floor %d)" % [it.label, f + 1]
 			var r := _room_of(nm, it.kind, f, it.x0, it.x1, CW / 2.0 if front else Z0, Z1 if front else -CW / 2.0)
+			if it.has("variant"):
+				r.variant = it.variant
 			if it.kind == "stair":
 				r.end = it.end
 			if it.has("annex"):
@@ -252,6 +279,7 @@ func _plan() -> void:
 				lobby_room = r
 			if it.kind == "er_waiting":
 				waiting = r
+	_wing_rooms(halls, numbers)
 	# The emergency department, on the end, the block's full depth.
 	var ew := _rng.randf_range(15.0, 19.0)
 	var ex0: float = X0 - ew if er_end < 0.0 else X1
@@ -266,7 +294,7 @@ func _plan() -> void:
 	for r: Dictionary in plan:
 		if r.kind == "corridor" or r.get("special", false):
 			continue
-		var corr: Dictionary = halls[r.floor]
+		var corr: Dictionary = r.get("hall", halls[r.floor])
 		match r.kind:
 			"lobby":
 				_connect(r, corr, "open", minf(r.x1 - r.x0 - 1.2, 4.5), {head = 2.6}, (r.x0 + r.x1) / 2.0)
@@ -280,8 +308,10 @@ func _plan() -> void:
 				_connect(r, corr, "open", CW - 0.4, {head = 2.6, edge = true}, (r.x0 + r.x1) / 2.0)
 			"operating_room", "icu", "pacu":
 				_connect(r, corr, "door", 1.6, _door("steel", true))
-			"imaging", "xray":
+			"imaging", "xray", "mri", "morgue":
 				_connect(r, corr, "door", 1.2, _door("steel"))
+			"physical_therapy", "dialysis", "newborn_nursery":
+				_connect(r, corr, "door", 1.2, _door("wood", true))
 			"restroom", "janitor", "storage", "sterile", "clean_utility", "soiled_utility", "lab":
 				_connect(r, corr, "door", 0.95, _door("steel"))
 			"patient_room":
@@ -293,6 +323,190 @@ func _plan() -> void:
 	for r: Dictionary in plan:
 		var rc := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
 		_bounds = rc if _bounds.size == Vector2.ZERO else _bounds.merge(rc)
+
+
+# ================================================================== wings
+
+const HOSP_SHAPES := [["none", 30], ["L", 25], ["T", 15], ["U", 15], ["E", 5], ["courtyard", 10]]
+
+
+## Wings out the back of the block (the ER and the drive are out the front): L at an
+## end, T from the middle, U at both ends, three, or a courtyard closed by a block
+## across their ends. Patient wings upstairs; clinics, offices and storage on the ground.
+func _plan_hosp_wings(rows: Dictionary) -> void:
+	wings = []
+	wing_court = {}
+	shape = "none"
+	_wrng = RandomNumberGenerator.new()
+	_wrng.seed = hash([layout_seed, "hospital wings"])
+	var wr := _wrng
+	var roll := wr.randi_range(0, 99)
+	var acc := 0
+	for e: Array in HOSP_SHAPES:
+		acc += e[1]
+		if roll < acc:
+			shape = e[0]
+			break
+	if shape == "E" and floors > 2:
+		shape = "U"               # three wings on a tall hospital would nearly double it
+	if shape == "none":
+		return
+	# (Before mirroring: the ER is at -x, the cafeteria passage at +x.)
+	var annex_e: bool = has.cafeteria
+	var fracs: Array = {L = [0.0 if (annex_e or wr.randf() < 0.5) else 1.0], T = [0.5], U = [0.0, 1.0], E = [0.0, 1.0, 0.5], courtyard = [0.0, 1.0]}[shape]
+	# Two storeys at most, like the school's, so a big hospital doesn't double.
+	var top := mini(floors, 2)
+	var tall := wr.randi_range(maxi(1, top - 1), top)
+	var single := wr.randf() < (0.35 if fracs.size() == 1 else 0.7)
+	for i in fracs.size():
+		var wf: int = tall if (shape == "courtyard" or wr.randf() < 0.7) else wr.randi_range(1, top)
+		var fr: float = fracs[i]
+		var w := {i = i, frac = fr, front = false, floors = wf, dw = wr.randf_range(7.0, 8.5), de = wr.randf_range(7.0, 8.5), rows = {}, halls = [], length = 0.0, slot = {}}
+		if single:
+			var keep_west: bool = (fr == 0.0) or (fr == 1.0 and annex_e) or (fr == 0.5 and wr.randf() < 0.5)
+			if keep_west:
+				w.de = 0.0
+			else:
+				w.dw = 0.0
+		for f in wf:
+			w.rows[f] = [[], []]
+			for side in 2:
+				if (w.dw if side == 0 else w.de) <= 0.0:
+					continue
+				var row: Array = w.rows[f][side]
+				for n in (wr.randi_range(3, 4) if f > 0 else wr.randi_range(2, 3)):
+					row.append(_wing_room(f))
+		wings.append(w)
+	if shape == "courtyard":
+		wing_court = {floors = 1, halls = [], rows = {0: []}, depth = wr.randf_range(7.0, 8.5)}
+	# The slots: the ground floor's back row keeps each wing clear of the cafeteria.
+	var back0: Array = rows["0:back"]
+	var stairs_w: Array = back0.filter(func(i): return i.kind == "stair" and i.end < 0.0)
+	var stairs_e: Array = back0.filter(func(i): return i.kind == "stair" and i.end > 0.0)
+	var east: Array = back0.filter(func(i): return i.kind == "passage")
+	var mid: Array = back0.filter(func(i): return not (i in stairs_w or i in stairs_e or i in east))
+	var slots: Array = []
+	for w: Dictionary in wings:
+		slots.append({kind = "wing", label = "", w = CW, where = "fixed", stretch = false, wing = w.i})
+	rows["0:back"] = stairs_w + _slot_wings(mid, slots, [], east, 0) + east + stairs_e
+	for w: Dictionary in wings:
+		for f in range(1, w.floors):
+			var row: Array = rows["%d:back" % f]
+			row.insert(maxi(0, row.size() - 1), {kind = "wing", label = "", w = CW, where = "fixed", stretch = false, wing = w.i})
+
+
+## A room for a wing: patient rooms upstairs; downstairs a mix of patient rooms,
+## offices, storage and the odd lab.
+func _wing_room(f: int) -> Dictionary:
+	var wr := _wrng
+	if f > 0:
+		if wr.randf() < 0.12:
+			return {kind = "clean_utility", label = "Clean utility", w = wr.randf_range(2.8, 3.4), where = "any", stretch = false}
+		return {kind = "patient_room", label = "Room", w = wr.randf_range(4.0, 4.6), where = "any", stretch = false}
+	var roll := wr.randf()
+	if roll < 0.4:
+		return {kind = "patient_room", label = "Room", w = wr.randf_range(4.0, 4.6), where = "any", stretch = false}
+	if roll < 0.7:
+		return {kind = "office", label = "Office", w = wr.randf_range(3.6, 4.4), where = "any", stretch = false}
+	if roll < 0.85:
+		return {kind = "storage", label = "Storage", w = wr.randf_range(2.6, 3.4), where = "any", stretch = false}
+	return {kind = "lab", label = "Laboratory", w = wr.randf_range(6.0, 7.0), where = "any", stretch = true}
+
+
+func _wing_filler() -> Dictionary:
+	var it := _wing_room(0)
+	while it.kind == "patient_room":
+		it = _wing_room(0)
+	return it
+
+
+func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
+	if it.kind == "patient_room":
+		counters[f] = counters.get(f, 0) + 1
+		return "Room %d%02d" % [f + 1, counters[f]]
+	if it.kind in ["restroom", "storage", "clean_utility", "office"] and floors > 1:
+		return "%s (floor %d)" % [it.label, f + 1]
+	return it.label
+
+
+## Some spare rooms become departments, and patient rooms get their kind: private, a
+## semi-private with two beds, a children's room, or (on a maternity floor) labor and
+## delivery. Own dice, after the rows are laid out, so the building doesn't change.
+func _departments(rows: Dictionary, keys: Array) -> void:
+	var dr := RandomNumberGenerator.new()
+	dr.seed = layout_seed * 71 + 5
+	var used := {}
+	var labs := 0
+	for it: Dictionary in rows.get("0:back", []):
+		labs += int(it.kind == "lab")
+	var floors_up: Array = range(1, floors).filter(func(f): return f != icu_floor)
+	maternity_floor = floors_up[dr.randi() % floors_up.size()] if floors >= 3 and not floors_up.is_empty() and dr.randf() < 0.4 else -1
+	var peds_floor: int = floors_up[dr.randi() % floors_up.size()] if not floors_up.is_empty() and dr.randf() < 0.35 else -1
+	if peds_floor == maternity_floor:
+		peds_floor = -1
+	for k: String in keys:
+		var f := int(k.split(":")[0])
+		for it: Dictionary in rows[k]:
+			var w: float = it.x1 - it.x0
+			var take := func(kind: String) -> bool:
+				if used.has(kind):
+					return false
+				used[kind] = true
+				it.kind = kind
+				it.label = DEPARTMENTS[kind]
+				return true
+			match it.kind:
+				"lab":
+					if f == 0 and labs > 1 and w >= 6.0 and dr.randf() < 0.7:
+						var opts: Array = ["physical_therapy", "mri", "morgue"]
+						for i in range(opts.size() - 1, 0, -1):
+							var j := dr.randi() % (i + 1)
+							var t = opts[i]
+							opts[i] = opts[j]
+							opts[j] = t
+						for o: String in opts:
+							if take.call(o):
+								labs -= 1
+								break
+				"storage", "office":
+					if dr.randf() < 0.65:
+						# (Rooms here are 23-28 ft deep: a 12 ft 6 in wide one takes an MRI or the parallel bars.)
+						var opts: Array = []
+						if f == 0 and not k.ends_with("front") and w >= 3.8:
+							opts = ["morgue", "mri", "records", "on_call"]
+						elif f == 0 and w >= 3.8:
+							opts = ["physical_therapy", "records", "on_call"]
+						else:
+							opts = ["records", "on_call"]
+						if opts[0] != "morgue":          # the back row offers the morgue first (it has nowhere else)
+							for i in range(opts.size() - 1, 0, -1):
+								var j := dr.randi() % (i + 1)
+								var t = opts[i]
+								opts[i] = opts[j]
+								opts[j] = t
+						for o: String in opts:
+							if take.call(o):
+								break
+				"sterile":
+					if w >= 3.3 and dr.randf() < 0.4:
+						take.call("morgue")     # down the back corridor from surgery
+				"xray":
+					if dr.randf() < 0.35:
+						take.call("mri")        # next to CT, the same steel door
+				"family_lounge":
+					if f == maternity_floor:
+						take.call("newborn_nursery")
+					elif dr.randf() < 0.35:
+						take.call("dialysis")
+				"patient_room":
+					if f == maternity_floor:
+						it.variant = "maternity"
+					elif f == peds_floor:
+						it.variant = "pediatric"
+					elif w >= 4.3 and dr.randf() < 0.3:
+						it.variant = "semi"
+					else:
+						it.variant = "private"
 
 
 func _count_rooms() -> void:
@@ -321,7 +535,11 @@ func _exterior_openings() -> void:
 				for p: Dictionary in _pieces_of(r, "zmin"):
 					_add_op(p, (p.lo + p.hi) / 2.0, 0.95, "door", {door = _door("steel"), head = DOOR_HEAD})
 			"corridor":
-				if r.floor == 0:
+				if r.floor == 0 and r.has("wing"):
+					for side: String in ["xmin", "xmax", "zmin", "zmax"]:
+						for p: Dictionary in _pieces_of(r, side):
+							_add_op(p, (p.lo + p.hi) / 2.0, 1.6, "door", {door = _door("steel", true), head = DOOR_HEAD})
+				elif r.floor == 0:
 					for side: String in ["xmin", "xmax"]:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 0.95, "door", {door = _door("steel"), head = DOOR_HEAD})
@@ -329,7 +547,8 @@ func _exterior_openings() -> void:
 	for p: Dictionary in _pieces:
 		var r: Dictionary = p.room
 		match r.kind:
-			"patient_room", "icu", "family_lounge", "staff_lounge", "office", "admitting", "chapel", "gift_shop", "pharmacy", "er_waiting":
+			"patient_room", "icu", "family_lounge", "staff_lounge", "office", "admitting", "chapel", "gift_shop", "pharmacy", "er_waiting", \
+					"physical_therapy", "dialysis", "newborn_nursery", "on_call":
 				if modern:
 					_bank(p, 1.7, 0.75, 2.45, 1.85, 12)        # ribbon windows
 				else:
@@ -349,7 +568,15 @@ func _exterior_openings() -> void:
 			"stair":
 				_add_op(p, (p.lo + p.hi) / 2.0, 1.0, "window", {sill = 2.3, head = 3.2})
 			"corridor":
-				if p.side in ["xmin", "xmax"]:
+				if r.has("wing"):
+					if p.hi - p.lo > 6.0:
+						if modern:
+							_bank(p, 1.7, 0.75, 2.45, 1.85, 12)
+						else:
+							_bank(p, 1.2, 0.85, 2.4, 2.4, 6)
+					else:
+						_add_op(p, (p.lo + p.hi) / 2.0, 1.2, "window", {sill = 0.9, head = 2.4})
+				elif p.side in ["xmin", "xmax"]:
 					_add_op(p, 0.0, 1.2, "window", {sill = 0.9, head = 2.4})
 			"restroom", "kitchen":
 				_bank(p, 0.9, 1.9, 2.4, 3.0, 1)
@@ -713,6 +940,13 @@ func _furnish_room(r: Dictionary) -> void:
 		"er_waiting": _er_waiting(r)
 		"emergency": _emergency(r)
 		"patient_room": _patient_room(r)
+		"physical_therapy": _physical_therapy(r)
+		"mri": _mri_room(r)
+		"morgue": _morgue(r)
+		"records": _records(r)
+		"on_call": _on_call(r)
+		"dialysis": _dialysis(r)
+		"newborn_nursery": _newborn_nursery(r)
 		"icu": _icu(r)
 		"nurse_station": _station(r)
 		"operating_room": _operating_room(r)
@@ -740,20 +974,27 @@ func _door_side(r: Dictionary) -> String:
 
 
 func _hosp_corridor(r: Dictionary) -> void:
+	# A wing's corridor runs along z; the block's (and the courtyard block's) along x.
+	var along_z: bool = (r.z1 - r.z0) > (r.x1 - r.x0)
+	var sides: Array = ["xmin", "xmax"] if along_z else ["zmin", "zmax"]
+	var ends: Array = ["zmin", "zmax"] if along_z else ["xmin", "xmax"]
+	var lo: float = r.z0 if along_z else r.x0
+	var hi: float = r.z1 if along_z else r.x1
+	var mid: float = (r.x0 + r.x1) / 2.0 if along_z else (r.z0 + r.z1) / 2.0
 	for o: Dictionary in r.openings:
 		if o.kind == "open" and o.w < 2.5 and o.w > 1.5:
 			_hang_on(r, o.side, "exit_sign", 0.4, o.c, [], true)
-	for side in ["xmin", "xmax"]:
+	for side in ends:
 		if not _doors_on(r, side).is_empty():
-			_hang_on(r, side, "exit_sign", 0.4, 0.0, [], true)
-	var x: float = r.x0 + _rng.randf_range(2.0, 4.0)
-	while x < r.x1 - 2.0:
-		var side := "zmin" if _rng.randf() < 0.5 else "zmax"
+			_hang_on(r, side, "exit_sign", 0.4, mid, [], true)
+	var x: float = lo + _rng.randf_range(2.0, 4.0)
+	while x < hi - 2.0:
+		var side: String = sides[0] if _rng.randf() < 0.5 else sides[1]
 		if not _hang_on(r, side, "hand_sanitizer", 0.2, x):
 			_hang_on(r, _opposite(side), "fire_extinguisher", 0.35, x)
 		x += _rng.randf_range(6.0, 10.0)
-	_hang_on(r, "zmax", "clock", 0.4, _rng.randf_range(r.x0 + 2.0, r.x1 - 2.0))
-	if r.floor > 0 or floors == 1:
+	_hang_on(r, sides[1], "clock", 0.4, _rng.randf_range(lo + 2.0, hi - 2.0))
+	if (r.floor > 0 or floors == 1) and not r.has("wing"):
 		for _t in 2:
 			if _hang_on(r, "zmin", "elevator_doors", 1.1, _rng.randf_range(r.x0 + 3.0, r.x1 - 3.0)):
 				break
@@ -763,7 +1004,7 @@ func _hosp_corridor(r: Dictionary) -> void:
 	for fn: String in parked.slice(0, _rng.randi_range(2, 4)):
 		var dims: Vector2 = {"wheelchair": Vector2(0.65, 0.75), "gurney": Vector2(2.0, 0.75), "med_cart": Vector2(0.8, 0.55),
 			"iv_pole": Vector2(0.35, 0.35), "crash_cart": Vector2(0.75, 0.55)}[fn]
-		_place(r, fn, dims.x, dims.y, {sides = ["zmin", "zmax"]})
+		_place(r, fn, dims.x, dims.y, {sides = sides})
 
 
 func _hosp_lobby(r: Dictionary) -> void:
@@ -835,6 +1076,16 @@ func _emergency(r: Dictionary) -> void:
 
 
 func _patient_room(r: Dictionary) -> void:
+	match r.get("variant", "private"):
+		"semi":
+			_semi_private(r)
+			return
+		"pediatric":
+			_peds_room(r)
+			return
+		"maternity":
+			_maternity_room(r)
+			return
 	var door := _door_side(r)
 	# The bed's head against a side wall (not the door's, not the window's).
 	var sides: Array = ["xmin", "xmax"] if door in ["zmin", "zmax"] else ["zmin", "zmax"]
@@ -855,6 +1106,135 @@ func _patient_room(r: Dictionary) -> void:
 	_hang_on(r, _opposite(side), "wall_tv", 1.0, t)
 	_hang_on(r, door, "hand_sanitizer", 0.2, (_side_span(r, door).x + _side_span(r, door).y) / 2.0 + 1.0)
 	_hang_on(r, _opposite(side), "whiteboard_small", 0.9, t + 1.4)
+
+
+## Two beds along the wall away from the door, a curtain between them.
+func _semi_private(r: Dictionary) -> void:
+	var door := _door_side(r)
+	var back := _opposite(door)
+	var sp := _side_span(r, back)
+	var mid := (sp.x + sp.y) / 2.0
+	for s in [-1.0, 1.0]:
+		var c: float = mid + s * 1.05
+		_place(r, "hospital_bed", 1.0, 2.2, {at = _against(r, back, c - 0.5, c + 0.5, 2.2), rot = ROT[back], tries = 1})
+		_hang_on(r, back, "headwall", 1.0, c, [], true)
+		_place(r, "iv_pole", 0.35, 0.35, {at = _against(r, back, c + s * 0.75 - 0.175, c + s * 0.75 + 0.175, 0.35), rot = ROT[back], tries = 1})
+	var inner := _inner(r)
+	var cl: Rect2
+	match back:
+		"zmin": cl = Rect2(mid - 0.025, inner.position.y + 0.1, 0.05, 2.4)
+		"zmax": cl = Rect2(mid - 0.025, inner.end.y - 2.5, 0.05, 2.4)
+		"xmin": cl = Rect2(inner.position.x + 0.1, mid - 0.025, 2.4, 0.05)
+		_: cl = Rect2(inner.end.x - 2.5, mid - 0.025, 2.4, 0.05)
+	_place(r, "privacy_curtain", 2.4, 0.05, {at = cl, rot = 90.0 if back in ["zmin", "zmax"] else 0.0, tries = 1})
+	_place(r, "vitals_monitor", 0.45, 0.45)
+	for i in 2:
+		_place(r, "visitor_chair", 0.65, 0.7)
+	_place(r, "wardrobe", 0.9, 0.6, {sides = [door], tall = true})
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	_hang_on(r, door, "hand_sanitizer", 0.2, (_side_span(r, door).x + _side_span(r, door).y) / 2.0 + 1.0)
+
+
+func _peds_room(r: Dictionary) -> void:
+	var door := _door_side(r)
+	var sides: Array = ["xmin", "xmax"] if door in ["zmin", "zmax"] else ["zmin", "zmax"]
+	var side: String = sides[_rng.randi() % 2]
+	var sp := _side_span(r, side)
+	var t := (sp.x + sp.y) / 2.0
+	if _place(r, "peds_crib", 0.9, 1.6, {at = _against(r, side, t - 0.45, t + 0.45, 1.6), rot = ROT[side], tries = 1}).is_empty():
+		_place(r, "peds_crib", 0.9, 1.6, {sides = [side, _opposite(side)]})
+	_hang_on(r, side, "headwall", 1.0, t, [], true)
+	_place(r, "iv_pole", 0.35, 0.35)
+	_place(r, "visitor_chair", 0.65, 0.7)
+	_place(r, "toy_box", 0.7, 0.4)
+	_hang_on(r, _opposite(side), "mural", minf(2.4, sp.y - sp.x - 0.8), t)
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.6:
+		_place(r, "balloons", 0.4, 0.3, {corner = true})
+
+
+## Labor and delivery: the bed, the baby warmer, a bassinet, the monitor, a chair for the partner.
+func _maternity_room(r: Dictionary) -> void:
+	var door := _door_side(r)
+	var sides: Array = ["xmin", "xmax"] if door in ["zmin", "zmax"] else ["zmin", "zmax"]
+	var side: String = sides[_rng.randi() % 2]
+	var sp := _side_span(r, side)
+	var t := (sp.x + sp.y) / 2.0
+	if _place(r, "hospital_bed", 1.0, 2.2, {at = _against(r, side, t - 0.5, t + 0.5, 2.2), rot = ROT[side], tries = 1}).is_empty():
+		_place(r, "hospital_bed", 1.0, 2.2, {sides = [side, _opposite(side)]})
+	_hang_on(r, side, "headwall", 1.2, t, [], true)
+	_place(r, "infant_warmer", 0.8, 0.6, {tall = true})
+	_place(r, "bassinet", 0.5, 0.8)
+	_place(r, "vitals_monitor", 0.45, 0.45)
+	_place(r, "visitor_chair", 0.65, 0.7)
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "balloons", 0.4, 0.3, {corner = true})
+
+
+func _physical_therapy(r: Dictionary) -> void:
+	if _place(r, "parallel_bars", 3.0, 0.9, {center = true}).is_empty():
+		_place(r, "parallel_bars", 3.0, 0.9)
+	for i in _rng.randi_range(2, 3):
+		_place(r, "treatment_table", 1.9, 0.75)
+	for i in _rng.randi_range(1, 2):
+		_place(r, "exercise_bike", 0.5, 1.1)
+	if _inner(r).get_area() > 30.0:
+		_place(r, "therapy_stairs", 2.4, 0.9)
+	_place(r, "wheelchair", 0.65, 0.95)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+
+
+func _mri_room(r: Dictionary) -> void:
+	var door := _door_side(r)
+	_place(r, "mri_machine", 2.0, 3.6, {sides = [_opposite(door)]})
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	_place(r, "gurney", 0.75, 2.0)
+	_hang_on(r, door, "hand_sanitizer", 0.2, (_side_span(r, door).x + _side_span(r, door).y) / 2.0 + 1.0)
+
+
+func _morgue(r: Dictionary) -> void:
+	var door := _door_side(r)
+	_place(r, "morgue_cooler", minf(3.2, maxf(_side_span(r, _opposite(door)).y - _side_span(r, _opposite(door)).x - 0.8, 1.6)), 0.9, {sides = [_opposite(door)], tall = true})
+	_place(r, "autopsy_table", 2.1, 0.8, {center = true})
+	_place(r, "gurney", 0.75, 2.0)
+	_place(r, "instrument_table", 0.8, 0.5)
+	_place(r, "wastebasket", 0.35, 0.35, {corner = true})
+
+
+func _records(r: Dictionary) -> void:
+	for i in _rng.randi_range(3, 5):
+		_place(r, "chart_shelves", _rng.randf_range(1.2, 1.8), 0.4, {tall = true})
+	_place(r, "filing_cabinet", 0.5, 0.65, {tall = true, corner = true})
+	_place(r, "teacher_desk", 1.4, 1.2)
+	_place(r, "copier", 0.9, 0.65)
+
+
+func _on_call(r: Dictionary) -> void:
+	_place(r, "on_call_bed", 0.95, 2.0, {corner = true})
+	_place(r, "teacher_desk", 1.2, 1.1)
+	_place(r, "wardrobe", 0.9, 0.6, {tall = true})
+	_place(r, "microwave", 0.5, 0.4)
+	_hang_on(r, _door_side(r), "clock", 0.4, (_side_span(r, _door_side(r)).x + _side_span(r, _door_side(r)).y) / 2.0)
+
+
+func _dialysis(r: Dictionary) -> void:
+	for i in _rng.randi_range(3, 5):
+		_place(r, "dialysis_chair", 1.4, 1.0)
+	_place(r, "med_cart", 0.8, 0.55)
+	_place(r, "crash_cart", 0.75, 0.55, {corner = true})
+
+
+func _newborn_nursery(r: Dictionary) -> void:
+	var inner := _inner(r)
+	var n := clampi(int(inner.get_area() / 3.0), 4, 10)
+	for i in n:
+		_place(r, "bassinet", 0.5, 0.8)
+	_place(r, "infant_warmer", 0.8, 0.6, {tall = true})
+	_place(r, "visitor_chair", 0.65, 0.7)
+	_place(r, "storage_cabinet", 0.9, 0.45, {tall = true, corner = true})
+	_hang_on(r, _opposite(_door_side(r)), "mural", minf(2.4, inner.size.x - 1.0), inner.get_center().x)
 
 
 func _icu(r: Dictionary) -> void:

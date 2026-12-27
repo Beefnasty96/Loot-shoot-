@@ -61,12 +61,24 @@ func _pieces(fn: String, kind := "") -> Array:
 	return rs.furniture_log.filter(func(e): return e.fn == fn and (kind == "" or e.room.kind == kind))
 
 
+func _path(map: RID, a: Vector3, b: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = a
+	q.target_position = b
+	q.path_search_max_polygons = 0
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
+
+
 func _check_layout() -> void:
 	var s: int = SEEDS[idx]
 	var tag := "#%d %s" % [s, rs.summary]
 	styles[rs.style] = true
 	var lim := {multiplex = [8, 16], rotunda = [8, 14], marquee = [2, 6], strip = [4, 9]}
-	check(rs.screens >= lim[rs.style][0] and rs.screens <= lim[rs.style][1] and rs.cinemas.size() == rs.screens, "%s: %d screens" % [tag, rs.cinemas.size()])
+	var extra: int = rs.back_block.get("widths", []).size()      # a back block's screens
+	check(rs.screens - extra >= lim[rs.style][0] and rs.screens - extra <= lim[rs.style][1] and rs.cinemas.size() == rs.screens, "%s: %d screens" % [tag, rs.cinemas.size()])
 	var len_x: float = rs.X1 - rs.X0
 	check(len_x >= 25.0 and len_x <= 150.0, "%s: %.0f ft long" % [tag, len_x / 0.3048])
 	var kinds := {}
@@ -74,7 +86,7 @@ func _check_layout() -> void:
 		kinds[r.kind] = kinds.get(r.kind, 0) + 1
 	for k in ["foyer", "restroom", "stair", "stock", "break_room", "corridor"]:
 		check(kinds.has(k), "%s: has a %s" % [tag, k])
-	var booth = rs.plan.filter(func(r): return r.get("booth", false))
+	var booth = rs.plan.filter(func(r): return r.get("booth", false) and not r.has("wing"))
 	check(booth.size() == 1 and booth[0].floor == 1, "%s: the projection booth upstairs over the corridor" % tag)
 	var bad_aud: Array = []
 	var projectors := _pieces("projector").size()
@@ -115,7 +127,7 @@ func _check_layout() -> void:
 	var bad: Array = []
 	for name in rs.rooms:
 		var target: Vector3 = rs.rooms[name]
-		var path: PackedVector3Array = NavigationServer3D.map_get_path(map, lot, target, true)
+		var path: PackedVector3Array = _path(map, lot, target)
 		var end: Vector3 = path[path.size() - 1] if path.size() > 0 else Vector3(INF, INF, INF)
 		if Vector2(end.x - target.x, end.z - target.z).length() > 0.6 or absf(end.y - target.y) > 0.6:
 			bad.append(name)

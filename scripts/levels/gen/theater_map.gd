@@ -58,6 +58,10 @@ var theater_name := ""
 var seating := "stadium"         ## The house's usual seats (some auditoriums differ).
 var foyer: Dictionary = {}
 var cinemas: Array = []          ## Auditorium rooms, in screen order.
+## More screens behind the back row, off a corridor of their own: {place ("middle",
+## "west", "east"), widths [], depth, offset} or {} (own dice).
+var back_block := {}
+var main_booth: Dictionary = {}
 var seat_total := 0
 var concession_at := "back"      ## back: the stand across the back of the lobby; side: along a side wall.
 var stand := Rect2()             ## Where the concession stand goes.
@@ -111,7 +115,7 @@ func build() -> void:
 	player_start = Vector3(entry.x, 0.05, lot_rect.end.y - 3.0)
 	player_yaw = 0.0
 	look_target = entry + Vector3(0, 1.5, 0)
-	summary = "%s, %d screens, %d seats" % [style, screens, seat_total]
+	summary = "%s, %d screens, %d seats%s" % [style, screens, seat_total, (", a back block (%s)" % shape) if not back_block.is_empty() else ""]
 	label3d("THEATER  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.6, front_line + 1.5), 40)
 
 
@@ -163,6 +167,11 @@ func _plan() -> void:
 	for w: float in bay_w:
 		front_len += w
 	var back_len: float = staff * (STAIR_W + STAFF_B)
+	# A back block of more screens behind the back row (own dice): the corridor through
+	# to it takes a slot in the back row.
+	_plan_back_block()
+	if not back_block.is_empty():
+		back_len += CW
 	var fa: Array = []
 	var ba: Array = []
 	for w: float in widths:
@@ -209,6 +218,21 @@ func _plan() -> void:
 		back.append({kind = "fill", w = f})
 	if staff == 2 or staff_end > 0.0:
 		back.append({kind = "staff", w = STAIR_W + STAFF_B, end = 1.0})
+	if not back_block.is_empty():
+		# The way through to the back block: in the middle of the back row's screens
+		# (a T), or one in from an end (the block then runs off toward the other end).
+		var cins: Array = []
+		for i in back.size():
+			if back[i].kind == "cinema":
+				cins.append(i)
+		var at: int
+		if cins.is_empty():
+			at = back.size() / 2
+		elif back_block.place == "middle":
+			at = cins[cins.size() / 2]
+		else:
+			at = cins[0] + 1 if back_block.place == "west" else cins[cins.size() - 1]
+		back.insert(clampi(at, 0, back.size()), {kind = "link", w = CW})
 	X0 = -L / 2.0
 	X1 = L / 2.0
 	for row: Array in [front, back]:
@@ -222,6 +246,7 @@ func _plan() -> void:
 	var corr := _room_of("Corridor", "corridor", 0, X0, X1, -CW / 2.0, CW / 2.0)
 	var booth := _room_of("Projection booth", "corridor", 1, X0, X1, -CW / 2.0, CW / 2.0)
 	booth.booth = true
+	main_booth = booth
 	var num := 0
 	var house: Array = []
 	for it: Dictionary in front:
@@ -237,8 +262,11 @@ func _plan() -> void:
 				var st := _room_of("Storage", "storage", 0, it.x0, it.x1, CW / 2.0, Z1)
 				_connect(st, corr, "door", 0.95, _door("steel"))
 	var back_cin: Array = []
+	var link: Dictionary = {}
 	for it: Dictionary in back:
 		match it.kind:
+			"link":
+				link = it
 			"cinema":
 				back_cin.append(it)
 			"staff":
@@ -251,6 +279,8 @@ func _plan() -> void:
 	for it: Dictionary in back_cin:
 		num += 1
 		house.append(_cinema(num, it.x0, it.x1, Z0, -CW / 2.0))
+	if not link.is_empty():
+		num = _build_back_block(link, corr, booth, house, num)
 	cinemas = house
 	# Bay rooms open off the lobby.
 	for it: Dictionary in front:
@@ -298,7 +328,7 @@ func _stretch(row: Array, slack: float) -> Array:
 	return fill
 
 
-func _cinema(num: int, x0: float, x1: float, z0: float, z1: float) -> Dictionary:
+func _cinema(num: int, x0: float, x1: float, z0: float, z1: float, hall: Dictionary = {}) -> Dictionary:
 	var r := _room_of("Auditorium %d" % num, "cinema", 0, x0, x1, z0, z1, 2)
 	r.num = num
 	var other := {stadium = "recliner", recliner = "stadium", sloped = "recliner"}
@@ -308,9 +338,99 @@ func _cinema(num: int, x0: float, x1: float, z0: float, z1: float) -> Dictionary
 	r.pass_side = "xmin" if _rng.randf() < 0.5 else "xmax"
 	r.pass_x = (x0 + 0.16 + PASS_W / 2.0) if r.pass_side == "xmin" else (x1 - 0.16 - PASS_W / 2.0)
 	r.wall_mat = _m.drapes[_rng.randi() % _m.drapes.size()] if _rng.randf() < 0.6 else _m.acoustic[_rng.randi() % _m.acoustic.size()]
-	var corr: Dictionary = plan[0]
+	var corr: Dictionary = plan[0] if hall.is_empty() else hall
+	r.hall = corr
 	_connect(r, corr, "door", 0.95, {ballistic = "solid_door", color = Color(0.16, 0.14, 0.14), label = "auditorium door"}, r.pass_x)
 	return r
+
+
+# ================================================================== back block
+
+## Multiplexes sometimes have more screens in a block behind the back row: a corridor
+## of its own along the back, reached through a corridor between two auditoriums,
+## with its auditoriums beyond it (screens on the far wall). In the middle it makes a
+## T; one in from an end, the block runs off toward the other end and past it (an L,
+## or a Z). Upstairs the booth carries on over both corridors.
+func _plan_back_block() -> void:
+	back_block = {}
+	shape = "none"
+	_wrng = RandomNumberGenerator.new()
+	_wrng.seed = hash([layout_seed, "theater back block"])
+	var wr := _wrng
+	# A downtown house or a strip-mall cinema sometimes has an added annex of a screen or two.
+	var small: bool = style in ["marquee", "strip"]
+	if wr.randf() >= (0.35 if small else 0.6):
+		return
+	var n := wr.randi_range(1, 2) if small else wr.randi_range(2, 5)
+	var widths: Array = []
+	for i in n:
+		match style:
+			"strip": widths.append(wr.randf_range(9.5, 12.5))
+			"marquee": widths.append(wr.randf_range(11.0, 16.0))
+			_: widths.append(wr.randf_range(16.0, 20.0) if wr.randf() < 0.2 else wr.randf_range(11.5, 15.5))
+	var roll := wr.randf()
+	var place := "middle" if roll < 0.5 else ("west" if roll < 0.75 else "east")
+	var depth: float = wr.randf_range(14.0, 17.0) if small else wr.randf_range(17.0, 22.0)
+	back_block = {place = place, widths = widths, depth = depth, lead = wr.randf_range(1.5, 6.0), shift = wr.randf_range(-0.3, 0.3)}
+	shape = "T" if place == "middle" else "L"
+
+
+## The back block's rooms, once the main rows are laid: its corridor and booth, the
+## corridor and booth bridge through to them, its auditoriums. Returns the last screen number.
+func _build_back_block(link: Dictionary, corr: Dictionary, booth: Dictionary, house: Array, num: int) -> int:
+	var widths: Array = back_block.widths
+	var span := 0.0
+	for w: float in widths:
+		span += w
+	var lx0: float = link.x0
+	var lx1: float = link.x1
+	var bx0: float
+	match back_block.place:
+		"middle":
+			bx0 = (lx0 + lx1) / 2.0 - span / 2.0 + back_block.shift * span * 0.5
+		"west":
+			bx0 = lx0 - back_block.lead          # runs off east
+		_:
+			bx0 = lx1 + back_block.lead - span   # runs off west
+	bx0 = minf(bx0, lx0 - 1.0)
+	var bx1: float = maxf(bx0 + span, lx1 + 1.0)
+	var zc: float = Z0 - CW
+	var G: float = back_block.depth
+	# The way through, and the booth's bridge over it.
+	var lk := _room_of("Corridor to the back", "corridor", 0, lx0, lx1, Z0, -CW / 2.0)
+	lk.wing = 0
+	lk.link = true
+	var bridge := _room_of("Booth bridge", "corridor", 1, lx0, lx1, Z0, -CW / 2.0)
+	bridge.wing = 0
+	bridge.link = true
+	bridge.booth = true
+	var bc := _room_of("Back corridor", "corridor", 0, bx0, bx1, zc, Z0)
+	bc.wing = 0
+	var bb := _room_of("Projection booth (back)", "corridor", 1, bx0, bx1, zc, Z0)
+	bb.wing = 0
+	bb.booth = true
+	_connect(lk, corr, "open", CW - 0.4, {head = 2.6, edge = true}, (lx0 + lx1) / 2.0)
+	_connect(lk, bc, "open", CW - 0.4, {head = 2.6, edge = true}, (lx0 + lx1) / 2.0)
+	_connect(bridge, booth, "open", CW - 0.4, {head = 2.4, edge = true}, (lx0 + lx1) / 2.0)
+	_connect(bridge, bb, "open", CW - 0.4, {head = 2.4, edge = true}, (lx0 + lx1) / 2.0)
+	# The back row's screens behind it: their exits open onto the back corridor now.
+	for c: Dictionary in house:
+		if c.z1 <= 0.01 and minf(c.x1, bx1) - maxf(c.x0, bx0) > 1.6:
+			_connect(c, bc, "door", 0.95, _door("steel"), clampf(c.pass_x, maxf(c.x0, bx0) + 0.8, minf(c.x1, bx1) - 0.8))
+	# Its auditoriums, numbered on round (west to east along the back).
+	var x := bx0
+	var k := 0
+	for w: float in widths:
+		var x1: float = x + w if k < widths.size() - 1 else bx1
+		num += 1
+		var c := _cinema(num, x, x1, zc - G, zc, bc)
+		c.booth_room = bb
+		c.wing = 0
+		house.append(c)
+		x = x1
+		k += 1
+	screens += widths.size()
+	return num
 
 
 ## Restrooms off the corridor, a party room or the manager's office behind them (off the lobby).
@@ -400,7 +520,13 @@ func _exterior_openings() -> void:
 								_add_op(p, cx + (i - 0.5) * 4.4, 1.9, "door", {door = _door("glass", true), head = DOOR_HEAD})
 							entry = Vector3(cx, 0, Z1)
 			"corridor":
-				if r.floor == 0:
+				if r.floor == 0 and r.has("wing"):
+					# The back block's corridor: out at both ends.
+					if not r.has("link"):
+						for side in ["xmin", "xmax"]:
+							for p: Dictionary in _pieces_of(r, side):
+								_add_op(p, (p.lo + p.hi) / 2.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+				elif r.floor == 0:
 					for side in ["xmin", "xmax"]:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
@@ -1384,8 +1510,12 @@ func _tf() -> TheaterFurniture:
 
 
 func _theater_corridor(r: Dictionary) -> void:
+	if r.has("link"):
+		return          # the way through to the back block: bare
 	# Each auditorium's number over its door, poster cases between the doors.
 	for c: Dictionary in cinemas:
+		if c.get("hall", plan[0]) != r:
+			continue
 		var side := "zmax" if c.z0 > 0.0 else "zmin"
 		_hang_on(r, side, "screen_number", 1.0, c.pass_x, [c.num, Color(1, 1, 1), String(film_in(int(c.num)).get("title", ""))], true)
 	for side in ["xmin", "xmax"]:
@@ -1408,8 +1538,10 @@ func _theater_corridor(r: Dictionary) -> void:
 
 ## The projection booth: a projector at each port, server racks, the old film platters.
 func _booth(r: Dictionary) -> void:
+	if r.has("link"):
+		return
 	for c: Dictionary in cinemas:
-		if not c.has("port"):
+		if not c.has("port") or c.get("booth_room", main_booth) != r:
 			continue
 		var side := "zmax" if c.z0 > 0.0 else "zmin"
 		var px: float = c.port.x

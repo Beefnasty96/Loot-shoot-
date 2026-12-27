@@ -860,9 +860,17 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/school_wings_test.gd  # school shapes over 40 schools: one block, L, T, U, three wings and courtyard all come up; no overlaps; every room can be walked to; wing halls join the main hall, go outside at the far end; the lot clears front wings
+godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 18 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
+godot --headless --fixed-fps 60 -s tools/tests/hospital_wings_test.gd # hospital shapes over 30 hospitals: one block, L, T, U, three wings and courtyard come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing patient rooms get beds
+godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital variety over 18 hospitals: physical therapy, MRI, morgue, records, on-call, dialysis, newborn nursery with their pieces; private, semi-private, children's and maternity rooms with the right beds; the lab always stays
+godot --headless --fixed-fps 60 -s tools/tests/bank_wings_test.gd    # bank shapes over 30 banks: one block, L, T, U come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing rooms furnished; clear of the drive-up
+godot --headless --fixed-fps 60 -s tools/tests/bank_rooms_test.gd    # bank variety over 20 banks: security office, coin room, viewing booths, wealth office, mail room with their pieces; cubicles, trading floor, call centre; gold, cash, art and coin in the vault; kiosks
+godot --headless --fixed-fps 60 -s tools/tests/mall_tee_test.gd     # mall shapes over 16 malls: dumbbell and T come up; no overlaps; every room can be walked to; stores down the T face it, have a service door and are stocked; the T's anchor
 godot --headless --fixed-fps 60 -s tools/tests/house_annex_test.gd  # house outlines over 90 houses (30 blocks): plain, front wing, rear addition and side wing come up; no overlaps; off the garage and out of the sidewalk; it opens onto the house, has windows and is furnished
 godot --headless --fixed-fps 60 -s tools/tests/house_uses_test.gd   # house variety over 32 houses: every room use comes up (spare-room gym, nursery, craft, music, library, junk; teen, bunks; game room, home theater, playroom; gaming den; garage workshop, gym, band, hoard) with its signature piece; the small touches turn up
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
+godot --headless --fixed-fps 60 -s tools/tests/theater_wings_test.gd # theater back blocks over 28 theaters: none, T and L come up; no overlaps; every room can be walked to; back-block auditoriums have seats, screen, port, projector, door and exit; the back row exits onto the back corridor
 godot --headless --fixed-fps 60 -s tools/tests/films_test.gd        # theater films: 48 with posters and screen frames; a different film in every auditorium, its title over the door, its frame on the screen; marquee, road sign and posters from the same lineup
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
@@ -1075,7 +1083,7 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
 
 ### School (`scripts/levels/gen/school_map.gd`)
 
-- **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
+- **Size:** 1 to 3 storeys and 5 to 30 rooms in the main block, picked fresh every load (wings add more, up to about 50 in all). Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
 - **Plan:** a double-loaded corridor (10 ft wide, metal lockers down both walls) on every floor, with a row of rooms on each side.
   - **Ground floor front:** the lobby with glass double doors and a canopy, the main office, the principal's office (through the main office), the nurse and the counselor.
   - **Two-storey lobby:** in most schools with more than one storey (about 6 in 10), the lobby is two storeys tall. It has a wall of glass up the front, a school banner and a flag, and lamps hung from the ceiling. The hall upstairs runs along a railing that looks down into it, so someone up there can watch the front doors.
@@ -1083,9 +1091,20 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - **Ends:** the gym (a 50 x 84 ft court, bleachers, hoops) and the auditorium (a stage with a curtain and steps, rows of seats). Both are two storeys tall.
   - **Behind:** the cafeteria and kitchen, and the pool: a 25 yd, 6-lane natatorium with starting blocks, a lifeguard chair and steps out of the shallow corner, reached past the boys' and girls' locker rooms.
   - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
+- **Shapes (`SchoolMap.shape`, own dice):** about 3 schools in 10 are one long block. The rest have wings, each with its own corridor and rooms off the main hall, one or two storeys tall:
+  - **L:** one wing at an end, out the back or out the front.
+  - **T:** one wing out the back from the middle.
+  - **U:** two wings out the front, making a forecourt round the main doors (the walk runs up it from the lot). Out the back instead when neither end of the back row has the pool or the cafeteria on it.
+  - **Three wings:** the front pair and one out the back from the middle.
+  - **Courtyard:** two wings out the back, joined across their far ends by a one-storey block. Its hall has doors out at both ends and a door into the court.
+  - **Wing width:** a wing is double-loaded (rooms both sides) or single-loaded (rooms down one side, a hall of windows down the other). Single-loaded wings are narrower, so they're the usual choice between two wings. Out the back, a single-loaded wing's rooms stay on the side away from the pool or the cafeteria.
+  - **Rooms:** wings take some of the block's classrooms and labs and add classrooms of their own. Each ground-floor wing hall has a door out at its far end.
+  - **Limits:** where the pool or the cafeteria is in the way, the back row gets extra classrooms to keep a wing clear of it. A wing that would stretch the block much past what its own rooms need is dropped.
+  - **Parking lot:** it moves out past the ends of any front wings.
 - **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Each flight also has a navigation link from foot to head, so the AI always finds the stairs. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
 - **Furniture (`scripts/levels/gen/school_furniture.gd`):**
-  - Classrooms: student desk-chairs in rows facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf, a flag on the wall, a CRT on a wall bracket or an AV cart, a pull-down screen, a bulletin board, posters, cubbies or coat hooks, a globe, a filing cabinet, a pencil sharpener, a wastebasket and a recycling bin.
+  - Classrooms: student desk-chairs in rows, in pods of four or at tables for two (`r.layout`), facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf, a flag on the wall, a CRT on a wall bracket or an AV cart, a pull-down screen, a bulletin board, posters, cubbies or coat hooks, a globe, a filing cabinet, a pencil sharpener, a wastebasket and a recycling bin.
+  - Some classrooms are other rooms (`SchoolMap.SPECIALS`, own dice once the plan is laid out, so the building doesn't change; two always stay classrooms): a wood shop (maple benches with vises and stools, table saw, drill press, band saw, lumber rack, dust collector), home ec (kitchen stations with ranges and sinks, sewing tables, a round table), a robotics lab (a fenced field with robots and game cubes, build tables), a TV studio (green screen, news desk, cameras, softbox lights, sound desk), detention (desks spread out facing a blank wall), a kindergarten (little round tables, a big rug, toy shelves, cubbies, a reading chair) and, where there's a gym, a weight room (power racks, benches, dumbbells, a cable machine). The pieces are in `scripts/levels/gen/school_extras.gd`.
   - Labs: black-top benches with sinks and stools, a counter, a fume hood, a skeleton, a display case, a periodic table and sometimes an aquarium. The art room has big tables, easels, a kiln and a drying rack. The computer lab has beige PCs and a copier. The music room has chairs with stands, a piano, a drum kit and a podium.
   - Library: book stacks, tables, the circulation desk, a card catalogue, a magazine rack, reading chairs, computers, a globe and a copier.
   - Offices: a reception counter, desks, filing cabinets, teachers' mailboxes, a copier, waiting chairs, a water cooler and bulletin boards. The nurse has cots, a scale and a sink counter. The teachers' lounge has a vending machine, a copier and mailboxes.
@@ -1101,7 +1120,25 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
 - **Roof access:** every school has a steel ladder up an outside wall (round the back when it can be, on a stretch kept clear of windows), with the rails bending over the parapet. On the roof is a small brick access room (9 ft square, steel door). Inside it, a roof hatch with a guard rail opens onto a ladder down into the top-floor hall, through a lined shaft in the ceiling. The lockers leave that bit of wall clear.
 - **Seeds:** the seed and a summary are on the sign over the front doors. `layout_seed` rebuilds that exact school.
 
-### Bank (`scripts/levels/gen/bank_map.gd`)
+### Hospital (`scripts/levels/gen/hospital_map.gd`)
+
+A community hospital on the school's plan: the ER wing on one end, the main lobby, imaging, the lab and surgery downstairs, patient floors upstairs (sometimes an ICU floor), and a parking lot out front.
+
+- **Departments in spare rooms** (`HospitalMap.DEPARTMENTS`, own dice once the rows are laid out, so the building doesn't change):
+  - physical therapy (parallel bars, treatment tables, exercise bikes, practice stairs);
+  - MRI (sometimes in place of the X-ray room, next to CT);
+  - the morgue (a wall of body drawers, an autopsy table; in a spare back-row room or the sterile supply room);
+  - medical records (shelves of colour-tabbed charts);
+  - an on-call room (a narrow bed, a desk);
+  - dialysis (treatment recliners with their machines, in a family lounge);
+  - the newborn nursery (bassinets and a baby warmer, on a maternity floor).
+- **Patient rooms** (`r.variant`): private, semi-private (two beds and a curtain between), a children's floor (railed cribs, toy boxes, a mural on the wall) and, in some hospitals of three storeys or more, a labor and delivery floor (the bed, a baby warmer, a bassinet).
+- The pieces are in `scripts/levels/gen/hospital_extras.gd`.
+- **Shapes (`HospitalMap.shape`, own dice):** about 3 in 10 stay one block. The rest have wings out the back (the ER and the drive are out the front):
+  - **L:** one wing at an end. **T:** one from the middle. **U:** both ends. **Three wings:** both ends and the middle (one or two storeys only). **Courtyard:** both ends, closed by a one-storey block across their far ends.
+  - Each wing has its own corridor off the main one and is one or two storeys. Upstairs it's a patient wing, whose rooms get the floor's kind (children's, maternity and so on). The ground floor has patient rooms, offices, storage and the odd lab, and spare rooms there can become departments too. Ground-floor wing corridors have double doors out at the far end.
+  - **Wing width:** a wing is double- or single-loaded (patient rooms down one side, a corridor of windows down the other). Single-loaded wings keep their rooms away from the cafeteria. Where the cafeteria would be in the way, the back row gets extra offices or storage to keep a wing clear of it.
+  - **Pathfinding:** a big hospital's navmesh has over 10,000 polygons, so the AI's path search budget is raised to 16,384 (Godot's default of 4,096 gave up part way across). (`scripts/levels/gen/bank_map.gd`)
 
 Built on the school's generator (same storey height, staff corridor, stairs, roof ladder and hatch), with its own rooms, facade and site.
 
@@ -1112,7 +1149,14 @@ Built on the school's generator (same storey height, staff corridor, stairs, roo
 - **Drive-up:** most modern branches (and a few old ones) have 1 to 3 lanes under a canopy on one end. The first lane is at the drive-up teller's window (with a drawer). The others have tube pedestals on curbed islands, and an ATM in the last one. The lanes run on round the back of the building.
 - **Ground floor:** the banking hall in the middle of the front, offices either side (manager, loan officers, conference room) and the drive-up teller on the drive end. The teller line runs across the back of the hall with a gate at one end, and the staff door to the corridor is behind it. Out front: a queue of stanchions, check desks, seats, a coffee bar or the officers' platform behind a low rail, an ATM in the vestibule. Behind the corridor: the teller work room, the vault, the cash room, restrooms, a break room (one-storey banks), IT and the janitor's closet.
 - **The vault:** concrete-lined, safe-deposit boxes floor to 7 ft round three walls, cash carts, money bags and a pallet of gold bars. Its round steel door (7 ft 6 in across, locking bolts round the edge, a handle wheel) stands open flat against the vault's wall beside its frame.
-- **Upper floors:** offices, a conference room or boardroom, an open office of cubicles, records rooms, a staff lounge, restrooms.
+- **Upper floors:** offices, a conference room or boardroom, an open office (cubicles, a trading floor of six-screen desks, or a call centre of headset stations), records rooms, a staff lounge, restrooms.
+- **More rooms** (`BankMap.BACK_ROOMS`, own dice once the rows are laid out, so the building doesn't change): a security office (a wall of camera monitors, a desk, a gun locker, a key cabinet), a coin room (coin sorters, piles of coin bags), safe-deposit viewing booths, a wealth-management office (a chesterfield, a bar cart, a globe bar), a mail room (a sorting rack, mail carts).
+- **What's in the vault** (`r.variant`): gold (as before), shrink-wrapped pallets of cash, crated paintings and a jewellery case, or piles of coin bags. Modern halls get a self-service kiosk or two. The pieces are in `scripts/levels/gen/bank_extras.gd`.
+- **Shapes (`BankMap.shape`, own dice):** about a third stay one block. The rest have wings out the back, since the hall, portico or vestibule is out the front:
+  - **L:** a wing at the end away from the drive-up. **T:** a wing from the middle. **U:** both ends, on classic or two-storey banks.
+  - **Rooms:** each wing is one or two storeys of offices, storage, records, a break room and, upstairs, a conference room or open office. The back-office rooms (security office, coin room, viewing booths, mail room, wealth office) can land in a wing too.
+  - **Wing width:** a wing at the drive-up end keeps its rooms on the inside, clear of the lanes. A U is always single-loaded.
+  - **Outside:** wing halls have a door out at the far end. A classic bank's plinth runs under each wing, not across the open corner, with steps down from each door. The drive-up strip round the back is left off when wings are in the way.
 - **Site:** a parking lot with two rows of stalls (the accessible stall by the doors), lot lights, a flag, and a monument sign by the lot with the bank's name.
 - **Occupants:** 5 to 14, more in bigger banks. One watches the front doors from the hall, and one guards the vault.
 - **Furniture (`scripts/levels/gen/bank_furniture.gd`):** teller counters (42 in, a 34 in ADA position, brass cages in old banks), counter gates, stanchions, check desks, ATMs, coin machines, brochure racks, coffee bars, lobby seats, executive desks, credenzas, board tables, cubicles, safe-deposit walls, cash carts, gold pallets, money bags, count tables, coin sorters, cash recyclers, server racks, tube terminals, lane pedestals, officers' rails, rate boards, wall art, security cameras and chandeliers. Most of the school's pieces are used too.
@@ -1154,6 +1198,13 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
   - **What's playing** (`scripts/levels/gen/films.gd`): each theater takes a lineup from its layout number, one film per auditorium and the rest coming soon. Each auditorium's screen shows its film, the title glows under the number over its door, the marquee and the road sign carry what's playing, and the poster cases and standees show what's playing first, then a few coming soon.
   - How often they show up: about 2 lobbies in 3 get one of the new wall finishes, 1 in 3 gets terrazzo or concrete instead of carpet, half get the coffered or black ceiling, and 3 in 10 auditoriums get stars.
   - The theater also uses the school's and the bank's textures.
+- **Back block (`TheaterMap.back_block`, own dice):**
+  - **Where:** 6 multiplexes in 10 have more screens in a block behind the back row, reached by a corridor that takes a slot between two of the back row's auditoriums. About 1 downtown or strip-mall theater in 3 has an annex of a screen or two the same way.
+  - **Shape:** with the corridor through the middle, the block makes a T. One in from an end, it runs off toward the other end and often past it, making an L or a Z.
+  - **Layout:** the block's auditoriums face away from its own corridor (screens on the far wall, an exit by each screen). The back row's auditoriums behind that corridor now exit onto it.
+  - **Booth:** upstairs, the projection booth carries on over the corridor through (a bridge) and along the back corridor, with a projector at every new port.
+  - **Exits:** the back corridor has doors out at both ends.
+  - Screens are numbered on round, and the lineup, signs and summary count them.
 
 ### Mall (`scripts/levels/gen/mall_map.gd`)
 
@@ -1161,6 +1212,12 @@ Built on the school's generator, with its own open concourse, walkways, escalato
 
 - **New layout every load:** wing lengths, store sizes and what each store sells, one or two levels, the building style, how many anchors, side entrances, the court size, where the food court is and whether an anchor has closed all change with the seed.
 - **Plan:** a department store anchor at each end of a long concourse lined with stores, a center court in the middle with the main entrance off the lot in front of it and the food court behind it. About a third of big malls have a third anchor behind the court (the food court moves into a wing). Some wings have a side entrance off the lot. Service corridors run behind both rows of stores (a back door from every store, exit doors outside). A service bay in each wing has the restrooms and the stairs (or the mall office on one level). Now and then an anchor has closed ("FOR LEASE", a few boxes left).
+- **A T (`MallMap.tee`, own dice):** about 4 in 10 malls with a wing long enough to take the food court get a third concourse running back from the court.
+  - **Stores:** down both sides, facing across it. Each kind of store is fitted out the same way on any side, and the sign and storefront go on whichever side faces the concourse. There's a small unit either side by the court.
+  - **Back of house:** service corridors behind the stores join the back row's.
+  - **Anchor:** the third anchor runs across the end of the T, and the food court moves into a wing.
+  - **Height:** the T is one storey, tall with clerestory windows and a skylight in a one-level mall.
+  - **Fixes:** a service bay squeezed at the end of a wing no longer leaves a restroom too narrow for its door. A big mall that runs out of names for a kind of store picks another kind rather than repeat a name.
 - **One level:** a tall concourse with clerestory windows over the store roofs, a skylight down the middle, hung globe lights.
 - **Two levels:** open walkways along both sides of the concourse over a void, glass railings with a white fascia, a ring of walkway round the court, a pair of escalators up from the court (you can ride them) and stairs in the service bays, skylights over the voids, a glass dome over the court. Stores on both levels; the food court is upstairs with a big store under it.
 - **Three kinds of building:** 1980s (white panels, an arched truss over the doors with the name above, two flag poles), modern (stone panels, a glass front, a lit cantilever canopy, palms along the front) or stucco (tan with a brown cap, brick piers, an awning).
