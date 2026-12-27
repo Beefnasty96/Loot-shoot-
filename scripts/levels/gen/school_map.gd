@@ -70,7 +70,7 @@ var shape := "none"
 ## slot (the back-row item it comes through), halls [], length}.
 var wings: Array = []
 ## The back block that closes a courtyard: {floors, halls []} or {}.
-var court := {}
+var wing_court := {}
 
 var _budget := 0
 var _mirror := false
@@ -590,7 +590,7 @@ func _wing(i: int) -> Dictionary:
 ## row they go up through.
 func _plan_wings(loose: Array, rows: Dictionary) -> void:
 	wings = []
-	court = {}
+	wing_court = {}
 	shape = "none"
 	_wrng = RandomNumberGenerator.new()
 	_wrng.seed = hash([layout_seed, "school wings"])
@@ -660,9 +660,9 @@ func _plan_wings(loose: Array, rows: Dictionary) -> void:
 		wings.append(w)
 	if shape == "courtyard":
 		# The back block across the wings' ends is one storey (it closes the court, no more).
-		court = {floors = 1, halls = [], rows = {}, depth = wr.randf_range(8.2, 9.5)}
+		wing_court = {floors = 1, halls = [], rows = {}, depth = wr.randf_range(8.2, 9.5)}
 		for f in 1:
-			court.rows[f] = []
+			wing_court.rows[f] = []
 	# A two-storey lobby and wings out the front upstairs don't mix: an ordinary lobby.
 	if atrium and not wings.filter(func(w): return w.front and w.floors > 1).is_empty():
 		atrium = false
@@ -676,9 +676,9 @@ func _plan_wings(loose: Array, rows: Dictionary) -> void:
 				bins.append(w.rows[f][0])
 			if w.de > 0.0:
 				bins.append(w.rows[f][1])
-	if not court.is_empty():
-		for f in court.floors:
-			bins.append(court.rows[f])
+	if not wing_court.is_empty():
+		for f in wing_court.floors:
+			bins.append(wing_court.rows[f])
 	var keep := 2 * (2 * floors - 1)
 	var movable: Array = loose.filter(func(i): return i.kind in WING_ROOMS)
 	_shuffle(movable, wr)
@@ -848,7 +848,7 @@ func _drop_wing(w: Dictionary, order: Dictionary) -> void:
 		for it in order[k].filter(func(i): return i.kind == "wing" and i.wing == w.i):
 			order[k].erase(it)
 	wings.erase(w)
-	court = {}
+	wing_court = {}
 	match wings.size():
 		0: shape = "none"
 		1: shape = "T" if wings[0].frac == 0.5 else "L"
@@ -873,8 +873,8 @@ func _pin_wings(order: Dictionary, L: float) -> void:
 			continue
 		for w: Dictionary in wings:
 			w.floors = mini(w.floors, f)
-		if not court.is_empty():
-			court.floors = mini(court.floors, f)
+		if not wing_court.is_empty():
+			wing_court.floors = mini(wing_court.floors, f)
 		for g in range(f, floors):
 			for fam in ["back", "front"]:
 				var row: Array = order["%d:%s" % [g, fam]]
@@ -969,7 +969,7 @@ func _lay_wings() -> float:
 			for side in 2:
 				w.length = maxf(w.length, _row_len(w.rows[f][side]))
 		longest = maxf(longest, w.length)
-	if not court.is_empty():
+	if not wing_court.is_empty():
 		for w: Dictionary in wings:
 			w.length = longest
 	for w: Dictionary in wings:
@@ -1019,8 +1019,8 @@ func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 					if it.has("variant"):
 						r.variant = it.variant
 					it.room = r
-	if court.is_empty() or wings.size() < 2:
-		court = {}
+	if wing_court.is_empty() or wings.size() < 2:
+		wing_court = {}
 		return
 	var ws := wings.duplicate()
 	ws.sort_custom(func(p, q): return p.slot.x0 < q.slot.x0)
@@ -1030,19 +1030,19 @@ func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 	var cx0: float = A.slot.x0 - A.dw
 	var cx1: float = B.slot.x1 + B.de
 	var span := cx1 - cx0
-	for f in court.floors:
+	for f in wing_court.floors:
 		var h := _room_of("Hall, back (floor %d)" % (f + 1), "corridor", f, cx0, cx1, zc - CW, zc)
 		h.wing = -1
 		h.court = true
-		court.halls.append(h)
+		wing_court.halls.append(h)
 		for w: Dictionary in [A, B]:
 			_connect(h, w.halls[f], "open", CW - 0.4, {head = 2.6, edge = true}, (w.slot.x0 + w.slot.x1) / 2.0)
-		var row: Array = court.rows[f]
+		var row: Array = wing_court.rows[f]
 		while row.is_empty() or span / row.size() > 11.0:
 			row.append(_wing_filler())
 		_lay_row(row, span)
 		for it: Dictionary in row:
-			var r := _room_of(_wing_label(it, f, counters), it.kind, f, (cx0 + cx1) / 2.0 + it.x0, (cx0 + cx1) / 2.0 + it.x1, zc - CW - court.depth, zc - CW)
+			var r := _room_of(_wing_label(it, f, counters), it.kind, f, (cx0 + cx1) / 2.0 + it.x0, (cx0 + cx1) / 2.0 + it.x1, zc - CW - wing_court.depth, zc - CW)
 			r.hall = h
 			r.wing = -1
 			if it.has("variant"):
