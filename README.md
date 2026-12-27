@@ -867,6 +867,8 @@ godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital
 godot --headless --fixed-fps 60 -s tools/tests/bank_wings_test.gd    # bank shapes over 30 banks: one block, L, T, U come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing rooms furnished; clear of the drive-up
 godot --headless --fixed-fps 60 -s tools/tests/bank_rooms_test.gd    # bank variety over 20 banks: security office, coin room, viewing booths, wealth office, mail room with their pieces; cubicles, trading floor, call centre; gold, cash, art and coin in the vault; kiosks
 godot --headless --fixed-fps 60 -s tools/tests/mall_tee_test.gd     # mall shapes over 16 malls: dumbbell and T come up; no overlaps; every room can be walked to; stores down the T face it, have a service door and are stocked; the T's anchor
+godot --headless --fixed-fps 60 -s tools/tests/house_annex_test.gd  # house outlines over 90 houses (30 blocks): plain, front wing, rear addition and side wing come up; no overlaps; off the garage and out of the sidewalk; it opens onto the house, has windows and is furnished
+godot --headless --fixed-fps 60 -s tools/tests/house_uses_test.gd   # house variety over 32 houses: every room use comes up (spare-room gym, nursery, craft, music, library, junk; teen, bunks; game room, home theater, playroom; gaming den; garage workshop, gym, band, hoard) with its signature piece; the small touches turn up
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/theater_wings_test.gd # theater back blocks over 28 theaters: none, T and L come up; no overlaps; every room can be walked to; back-block auditoriums have seats, screen, port, projector, door and exit; the back row exits onto the back corridor
 godot --headless --fixed-fps 60 -s tools/tests/films_test.gd        # theater films: 48 with posters and screen frames; a different film in every auditorium, its title over the door, its frame on the screen; marquee, road sign and posters from the same lineup
@@ -1035,6 +1037,13 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - **Ranch:** one storey, 54-70 ft wide. A public wing (foyer, living, kitchen, dining, family) and a hallway to the private wing (2-3 bedrooms, hall bath, sometimes laundry or an office, and a master suite with its own bath and walk-in closet).
   - **Colonial:** two storeys, 35-44 ft wide. A two-storey foyer with a straight 14-step stair (7.7 in rise, 10 in tread) and a railing round the open landing. Downstairs: living room, dining room or office, kitchen, family room, powder room and maybe a laundry. Upstairs: bedrooms, hall bath and the master suite.
   - Either plan can have an attached two-car garage with a door into the house, and either can be mirrored.
+- **Additions (`SuburbanHouse.annexes`, own dice):** 6 houses in 10 get a one-storey addition that changes the outline:
+  - **Ranch:** its front room pushed out toward the street (an L with a front gable), or a family room built on out the back.
+  - **Colonial:** a family room out the back, or a den or family room off the end away from the garage.
+  - **Inside:** the addition opens onto the room it's built off (a den gets a door) and is furnished like any room of its kind.
+  - **Roof:** its own gable, the ridge running out from the house: a cross gable under the ranch's roof, or up against the colonial's wall.
+  - **Walls:** outside walls are now worked out from the wall that's actually exposed, not the footprint's edges, so corners close inside and out. Windows, the back slider, shutters, hedges and the deck follow the real walls.
+  - **Yard:** the deck keeps off an addition out the back, and the fences, trees and side yards allow for it.
 - **What changes every time:** the plan, room sizes, which rooms there are, where every door and window goes, which doors are open, paint, carpet and siding colours, shutters, the front door colour, roof pitch, yard, trees, neighbours and every piece of furniture. The occupants change too: 4-6 in a ranch and 5-7 in a colonial. One always covers the front door, and a colonial always has at least two upstairs.
 - **Furniture (`scripts/levels/gen/furniture.gd`):**
   - Living and family rooms: sofas and loveseats, recliners, a coffee table and rug, end tables, a TV stand or entertainment centre, a brick fireplace, an upright piano, bookshelves, plants, floor lamps and ceiling fans.
@@ -1048,6 +1057,13 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - Foyer: coat rack and bench.
   - Garage: 0-2 cars nosed up to the garage door (which never opens), workbench, tool chest, shelving, mower, freezer and boxes.
   - Every piece has a real size and the right ballistic material.
+- **Rooms put to other uses** (`SuburbanHouse.USES`, own dice; each room's `use`):
+  - Bedrooms: a kid's room, a teenager's (gaming desk with two screens, guitar and amp, posters), an adult's, or two kids sharing bunk beds. The smallest bedroom in a house with two or more is the spare room: a bedroom, a nursery (crib, changing table, rocking chair), a guest room (luggage), a home gym (treadmill, weight bench, dumbbells, punching bag), a craft room (sewing table, dress form), a music room (drum kit, amps, a piano), a library (shelves, an armchair and lamp) or a junk room (boxes everywhere).
+  - Family room: a family room, a game room (pool table, arcade cabinets, foosball, a dartboard), a home theater (a big flat screen, sofa and recliners) or a playroom (play kitchen, play tent, toy chests).
+  - Office: an office, a gaming den or a library.
+  - Garage: a garage, a workshop (table saw, a second bench), a gym (squat rack), a band space (drum kit, amps, an old sofa) or a hoarder's; a garage with a hobby parks one car at most.
+  - Small touches: a shoe rack and a console table with a mirror in the foyer or hall, an ironing board, drying rack and hamper in the laundry, a hamper in the baths, an armchair or an aquarium in the living room.
+  - The new pieces are in `scripts/levels/gen/house_extras.gd` (plain modelled boxes, like the mall's).
 - **What it looks like (`house_furniture.gd`, `house_kit.gd`):** `furniture.gd` still decides which pieces go where, how big they are and what stops a bullet, with plain boxes. `HouseFurniture.dress()` then takes the boxes' pictures off and hangs modelled pieces on them, stretched to fit. A seed gives the same rooms with or without it.
   - 115 pieces (`assets/furniture/house/house_furniture.glb`, about 222k triangles), built by `tools/blender/house_furniture_build.py` with the cabin's shape kit. The size of each is in `house_pieces.gd`, written by the build.
   - Each house picks its own woods, upholstery (one suite a room), bedding, cabinets (wood or painted), brick, shower curtain, and style of sofa, table, chair, lamp and bed frame. It follows what the plain catalogue picked, uploaded woods and fabrics included. The materials named `wood1`, `wood2`, `cab`, `fab`, `fab2`, `sheet`, `appl`, `brick`, `col` and `rug` in the glb are the ones a house fills in.

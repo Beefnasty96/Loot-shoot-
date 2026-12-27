@@ -58,6 +58,10 @@ var _plain_paint: Material
 var _siding: StandardMaterial3D
 var _trim_col := Color.WHITE
 var _counts := {}
+## One-storey additions that change the house's outline: {rect (Rect2), axis (the
+## ridge: "z" for one out the front or back, "x" for one off the end), attach (its
+## side against the house), room, where ("front", "rear", "side")}.
+var annexes: Array = []
 
 
 func _register_spot(r: Dictionary, best: Vector3) -> void:
@@ -81,9 +85,11 @@ func build() -> void:
 	await _step(0.02, "Building the house")
 	await _build_house(0.0, 0.0, 0.02, 0.3)
 	var main := _save_house()
-	var lo := minf(fx0, garage.get("x0", fx0))
-	var hi := maxf(fx1, garage.get("x1", fx1))
+	var lo := _x_lo()
+	var hi := _x_hi()
 	_house_rects.append(Rect2(lo - 0.6, fz0 - 0.6, hi - lo + 1.2, fz1 - fz0 + 1.2))
+	for a: Dictionary in annexes:
+		_house_rects.append((a.rect as Rect2).grow(0.6))
 	_is_main = false
 	neighbours.clear()
 	for side in [-1.0, 1.0]:
@@ -91,9 +97,11 @@ func build() -> void:
 		var base := 0.32 if side < 0.0 else 0.54
 		await _step(base, "Building the house next door")
 		await _build_house(side, lo if side < 0 else hi, base, 0.22)
-		var nlo := minf(fx0, garage.get("x0", fx0))
-		var nhi := maxf(fx1, garage.get("x1", fx1))
+		var nlo := _x_lo()
+		var nhi := _x_hi()
 		_house_rects.append(Rect2(nlo - 0.6, fz0 - 0.6, nhi - nlo + 1.2, fz1 - fz0 + 1.2))
+		for a: Dictionary in annexes:
+			_house_rects.append((a.rect as Rect2).grow(0.6))
 		neighbours.append(_save_house())
 	_load_house(main)
 	_is_main = true
@@ -104,17 +112,16 @@ func build() -> void:
 		_yard()
 	_load_house(main)
 	floor_y = 0.0
-	var gx0: float = garage.get("x0", fx0)
-	var gx1: float = garage.get("x1", fx1)
-	var ax0 := minf(fx0, gx0) - 4.0
-	var ax1 := maxf(fx1, gx1) + 4.0
+	var ax0 := _x_lo() - 4.0
+	var ax1 := _x_hi() + 4.0
+	var az0 := _z_lo()
 	if bake_neighbours:
 		for h: Dictionary in neighbours:
-			ax0 = minf(ax0, minf(h.fx0, h.garage.get("x0", h.fx0)) - 4.0)
-			ax1 = maxf(ax1, maxf(h.fx1, h.garage.get("x1", h.fx1)) + 4.0)
-	var az0 := fz0
-	for h: Dictionary in neighbours:
-		az0 = minf(az0, h.fz0) if bake_neighbours else az0
+			_load_house(h)
+			ax0 = minf(ax0, _x_lo() - 4.0)
+			ax1 = maxf(ax1, _x_hi() + 4.0)
+			az0 = minf(az0, _z_lo())
+		_load_house(main)
 	nav_aabb = AABB(Vector3(ax0, -1.0, az0 - 4.0), Vector3(ax1 - ax0, 2.0 * FH + 2.0, 15.0 - az0 + 4.0))
 	player_start = Vector3(front_door_pos.x, 0.05, 15.0)
 	player_yaw = 0.0
@@ -123,14 +130,17 @@ func build() -> void:
 	for r: Dictionary in plan:
 		if r.kind in ["bedroom", "master"] and r.group != "master_b":
 			beds += 1
-	summary = "%s, %d bed%s%s" % ["Two-storey colonial" if stories == 2 else "Ranch", beds, "s" if beds != 1 else "", ", attached garage" if not garage.is_empty() else ""]
+	var add := ""
+	if not annexes.is_empty():
+		add = {front = ", a wing out the front", rear = ", an addition out the back", side = ", a wing off the end"}[annexes[0].where]
+	summary = "%s, %d bed%s%s%s" % ["Two-storey colonial" if stories == 2 else "Ranch", beds, "s" if beds != 1 else "", ", attached garage" if not garage.is_empty() else "", add]
 	label3d("SUBURBAN HOUSE  #%d\n%s" % [layout_seed, summary], Vector3(front_door_pos.x, 2.4, 12.4), 40)
 
 
 ## One whole house: plan, walls, stairs, furniture. side = 0 for the mission house
 ## (planned round x = 0); -1 / +1 for a neighbour, shifted to sit `GAP` past `edge`.
 func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
-	_f = Furniture.new(self, _rng)
+	_f = HouseExtras.new(self, _rng)
 	if _kit == null:
 		_kit = HouseKit.new(self)
 	_look = HouseFurniture.new(_kit, _f, hash([layout_seed, side]), side == 0.0)
@@ -139,9 +149,10 @@ func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
 		_plan_ranch()
 	else:
 		_plan_colonial()
+	_plan_annex()
 	if side != 0.0:
-		var lo := minf(fx0, garage.get("x0", fx0))
-		var hi := maxf(fx1, garage.get("x1", fx1))
+		var lo := _x_lo()
+		var hi := _x_hi()
 		var gap := _rng.randf_range(GAP_MIN, GAP_MAX)
 		_shift_house((edge - gap - hi) if side < 0.0 else (edge + gap - lo))
 	_resolve_connections()
@@ -155,7 +166,7 @@ func _build_house(side := 0.0, edge := 0.0, base := 0.0, span := 0.0) -> void:
 
 const GAP_MIN := 10.0       ## Side yards between houses (wall to wall), m.
 const GAP_MAX := 13.0
-const HOUSE_KEYS := ["plan", "fx0", "fx1", "fz0", "fz1", "garage", "stair", "front_door_pos", "style", "stories", "_mirror", "_conns", "_ext_open", "_counts", "_paint", "_plain_paint", "_siding"]
+const HOUSE_KEYS := ["plan", "fx0", "fx1", "fz0", "fz1", "garage", "stair", "front_door_pos", "style", "stories", "_mirror", "_conns", "_ext_open", "_counts", "_paint", "_plain_paint", "_siding", "annexes"]
 
 
 func _all_rooms() -> Array:
@@ -189,6 +200,7 @@ func _reset_house() -> void:
 	front_door_pos = Vector3.ZERO
 	_counts = {}
 	_paint = []
+	annexes = []
 
 
 ## Slide a freshly planned house along the street by dx (before its openings are resolved).
@@ -209,6 +221,8 @@ func _shift_house(dx: float) -> void:
 	for o: Dictionary in _ext_open:
 		if o.side in ["zmin", "zmax"]:
 			o.c += dx
+	for a: Dictionary in annexes:
+		a.rect = Rect2(a.rect.position + Vector2(dx, 0.0), a.rect.size)
 	for cn: Dictionary in _conns:
 		if not is_nan(cn.at):
 			cn.at += dx          # only set on openings in walls that run along x
@@ -607,12 +621,133 @@ func _ext_door_from_garage(r: Dictionary) -> void:
 
 
 func _on_boundary(r: Dictionary, side: String) -> bool:
-	match side:
-		"xmin": return absf(r.x0 - fx0) < EPS
-		"xmax": return absf(r.x1 - fx1) < EPS
-		"zmin": return absf(r.z0 - fz0) < EPS
-		"zmax": return absf(r.z1 - fz1) < EPS
+	return not _free_spans(r, side).is_empty()
+
+
+## The stretches of a room's side that are outside wall (no other room on the same
+## floor against them): the whole side, unless an addition or a neighbour shares part.
+func _free_spans(r: Dictionary, side: String) -> Array:
+	var span := _side_span(r, side)
+	var cut: Array = []
+	for q: Dictionary in plan:
+		if q == r or q.floor != r.floor:
+			continue
+		var e := _shared(r, q)
+		if not e.is_empty() and e.side_a == side:
+			cut.append(Vector2(e.lo, e.hi))
+	cut.sort_custom(func(a, b): return a.x < b.x)
+	var out: Array = []
+	var cur: float = span.x
+	for c: Vector2 in cut:
+		if c.x > cur + 0.05:
+			out.append(Vector2(cur, c.x))
+		cur = maxf(cur, c.y)
+	if span.y > cur + 0.05:
+		out.append(Vector2(cur, span.y))
+	return out
+
+
+## Does another room's outside wall carry on along the same line past `p` (toward `dir`)?
+func _continues(r: Dictionary, side: String, line: float, p: float, dir: float) -> bool:
+	for q: Dictionary in plan:
+		if q == r or q.floor != r.floor:
+			continue
+		var ql: float = {xmin = q.x0, xmax = q.x1, zmin = q.z0, zmax = q.z1}[side]
+		if absf(ql - line) > EPS:
+			continue
+		for sp: Vector2 in _free_spans(q, side):
+			if p + dir * 0.05 > sp.x and p + dir * 0.05 < sp.y:
+				return true
 	return false
+
+
+## [side, span] for every stretch of outside wall a room has.
+func _side_spans(r: Dictionary) -> Array:
+	var out: Array = []
+	for side: String in ["xmin", "xmax", "zmin", "zmax"]:
+		for sp: Vector2 in _free_spans(r, side):
+			out.append([side, sp])
+	return out
+
+
+func _line_of(r: Dictionary, side: String) -> float:
+	return {xmin = r.x0, xmax = r.x1, zmin = r.z0, zmax = r.z1}[side]
+
+
+## The house's extents along the street and at the back, with the garage and additions.
+func _x_lo() -> float:
+	var v := minf(fx0, garage.get("x0", fx0))
+	for a: Dictionary in annexes:
+		v = minf(v, a.rect.position.x)
+	return v
+
+
+func _x_hi() -> float:
+	var v := maxf(fx1, garage.get("x1", fx1))
+	for a: Dictionary in annexes:
+		v = maxf(v, a.rect.end.x)
+	return v
+
+
+func _z_lo() -> float:
+	var v := fz0
+	for a: Dictionary in annexes:
+		v = minf(v, a.rect.position.y)
+	return v
+
+
+## Now and then (own dice) a one-storey addition that changes the outline: a ranch's
+## front room pushed out toward the street (an L), a family room built on out the back,
+## or a colonial's den or family room off the end away from the garage.
+func _plan_annex() -> void:
+	annexes = []
+	var ar := RandomNumberGenerator.new()
+	ar.seed = hash([layout_seed, style, snappedf(fx0, 0.01), snappedf(fz0, 0.01), "annex"])
+	if ar.randf() < 0.4:
+		return
+	var where: String = (["front", "front", "rear"] if style == "ranch" else ["rear", "side", "side"])[ar.randi() % 3]
+	var pub := ["living", "dining", "kitchen", "family", "office"]
+	var hosts: Array = []
+	var far_side := "xmin" if _mirror else "xmax"       # away from the garage
+	for r: Dictionary in plan:
+		if r.floor != 0 or r.kind not in pub:
+			continue
+		match where:
+			"front":
+				if absf(r.z1 - fz1) < EPS and r.x1 - r.x0 >= 3.2:
+					hosts.append(r)
+			"rear":
+				if absf(r.z0 - fz0) < EPS and r.x1 - r.x0 >= 3.2:
+					hosts.append(r)
+			"side":
+				if absf(_line_of(r, far_side) - (fx0 if far_side == "xmin" else fx1)) < EPS and r.z1 - r.z0 >= 3.2:
+					hosts.append(r)
+	if hosts.is_empty():
+		return
+	var h: Dictionary = hosts[ar.randi() % hosts.size()]
+	var rc: Rect2
+	var attach: String
+	if where in ["front", "rear"]:
+		var w: float = minf(h.x1 - h.x0, ar.randf_range(3.2, 5.2))
+		var x0: float = ar.randf_range(h.x0, h.x1 - w)
+		var d := ar.randf_range(3.0, 4.0) if where == "front" else ar.randf_range(3.4, 4.6)
+		rc = Rect2(x0, fz1, w, d) if where == "front" else Rect2(x0, fz0 - d, w, d)
+		attach = "zmin" if where == "front" else "zmax"
+	else:
+		var dz: float = minf(h.z1 - h.z0, ar.randf_range(3.4, 5.0))
+		var z0: float = ar.randf_range(h.z0, h.z1 - dz)
+		var wx := ar.randf_range(3.4, 4.6)
+		rc = Rect2(fx1, z0, wx, dz) if far_side == "xmax" else Rect2(fx0 - wx, z0, wx, dz)
+		attach = "xmin" if far_side == "xmax" else "xmax"
+	var kind := "family" if h.kind != "family" else "office"
+	var r := {name = _name(kind), kind = kind, floor = 0, x0 = rc.position.x, x1 = rc.end.x, z0 = rc.position.y, z1 = rc.end.y, group = "", openings = [], spots = [], items = [], annex = where}
+	plan.append(r)
+	var along: float = (rc.size.x if where in ["front", "rear"] else rc.size.y)
+	if kind == "office":
+		_connect(h, r, "door", 0.81, {label = "door"})
+	else:
+		_connect(h, r, "open", minf(along - 0.6, ar.randf_range(1.8, 2.6)))
+	annexes.append({rect = rc, axis = "z" if where in ["front", "rear"] else "x", attach = attach, room = r, where = where})
 
 
 ## Windows in every outside wall, plus the sliding door to the back yard.
@@ -621,12 +756,16 @@ func _windows() -> void:
 	if true:
 		var cands: Array = []
 		for r: Dictionary in plan:
-			if r.floor == 0 and r.kind in ["kitchen", "family", "dining"] and _on_boundary(r, "zmin") and r.x1 - r.x0 > 2.6:
-				cands.append(r)
+			if r.floor == 0 and r.kind in ["kitchen", "family", "dining"]:
+				for sp: Vector2 in _free_spans(r, "zmin"):
+					if sp.y - sp.x > 2.6:
+						cands.append([r, sp])
 		if not cands.is_empty():
-			var r: Dictionary = cands[_rng.randi() % cands.size()]
-			var c := _rng.randf_range(r.x0 + 1.2, r.x1 - 1.2)
-			_ext_open.append({room = r, side = "zmin", c = c, w = 1.8, kind = "window", sill = 0.0, head = DOOR_H, slider = true})
+			var pick: Array = cands[_rng.randi() % cands.size()]
+			var r: Dictionary = pick[0]
+			var sp: Vector2 = pick[1]
+			var c := _rng.randf_range(sp.x + 1.2, sp.y - 1.2)
+			_ext_open.append({room = r, side = "zmin", c = c, w = 1.8, kind = "window", sill = 0.0, head = DOOR_H, slider = true, line = r.z0})
 	if front_door_pos == Vector3.ZERO:
 		for r: Dictionary in plan:
 			if r.kind == "foyer":
@@ -634,10 +773,9 @@ func _windows() -> void:
 				front_door_pos = Vector3(c, 0, fz1)
 				_ext_open.append({room = r, side = "zmax", c = c, w = 0.97, kind = "door", door = _front_door()})
 	for r: Dictionary in plan:
-		for side: String in ["xmin", "xmax", "zmin", "zmax"]:
-			if not _on_boundary(r, side):
-				continue
-			var span := _side_span(r, side)
+		for pair: Array in _side_spans(r):
+			var side: String = pair[0]
+			var span: Vector2 = pair[1]
 			var lo := span.x + 0.35
 			var hi := span.y - 0.35
 			var taken: Array = []
@@ -698,7 +836,7 @@ func _windows() -> void:
 							clash = c - ww / 2.0 < span.x + 0.15 or c + ww / 2.0 > span.y - 0.15
 				if clash or ww < 0.3:
 					continue
-				_ext_open.append({room = r, side = side, c = c, w = ww, kind = "window", sill = sill, head = head})
+				_ext_open.append({room = r, side = side, c = c, w = ww, kind = "window", sill = sill, head = head, line = _line_of(r, side)})
 	for o: Dictionary in _ext_open:
 		o.room.openings.append({side = o.side, c = o.c, w = o.w, kind = o.kind, sill = o.get("sill", 0.0)})
 
@@ -791,37 +929,87 @@ func _build_structure() -> void:
 					_railing(s, ops)
 					continue
 				_wall_along(s.axis, s.c, s.lo, s.hi, _int_layers(a), 1.0, ops)
-		# Outside walls.
+		# Outside walls: every stretch of a room's side with nothing against it. Where a
+		# run ends at a corner (not carried on by the next room's), walls along x run out
+		# over the corner and walls along z stop short of it, so corners close, in or out.
 		for r: Dictionary in here:
-			for side: String in ["xmin", "xmax", "zmin", "zmax"]:
-				if not _on_boundary(r, side):
-					continue
-				var span := _side_span(r, side)
+			for pair: Array in _side_spans(r):
+				var side: String = pair[0]
+				var span: Vector2 = pair[1]
 				var lo := span.x
 				var hi := span.y
 				var t := EXT_WALL / 2.0
-				if side in ["zmin", "zmax"]:
-					if absf(lo - fx0) < EPS: lo -= t
-					if absf(hi - fx1) < EPS: hi += t
-				else:
-					if absf(lo - fz0) < EPS: lo += t
-					if absf(hi - fz1) < EPS: hi -= t
+				var line := _line_of(r, side)
+				var zwall: bool = side in ["zmin", "zmax"]
+				if not _continues(r, side, line, lo, -1.0):
+					lo += -t if zwall else t
+				if not _continues(r, side, line, hi, 1.0):
+					hi += t if zwall else -t
 				var ops: Array = []
 				for o: Dictionary in _ext_open:
-					if o.room == r and o.side == side:
+					if o.room == r and o.side == side and o.c > span.x and o.c < span.y:
 						ops.append(o)
 				var inside := 1.0 if side in ["xmin", "zmin"] else -1.0
-				var line: float = {xmin = fx0, xmax = fx1, zmin = fz0, zmax = fz1}[side]
-				var h := FH if (stories == 2 and fl == 0) else CEILING
-				_wall_along("z" if side in ["zmin", "zmax"] else "x", line, lo, hi, _ext_layers(r), inside, ops, h)
+				# Up to the floor above where there is one; an addition is one storey.
+				var h := FH if (stories == 2 and fl == 0 and not r.has("annex")) else CEILING
+				_wall_along("z" if zwall else "x", line, lo, hi, _ext_layers(r), inside, ops, h)
 	floor_y = 0.0
 	# Ceiling slab and roof over the top storey.
 	var top := (stories - 1) * FH + CEILING
 	box(Vector3(fx1 - fx0, 0.05, fz1 - fz0), Vector3((fx0 + fx1) / 2.0, top + 0.045, (fz0 + fz1) / 2.0), _plain_paint, "drywall")
 	gable_roof(fx0, fz0, fx1, fz1, top + 0.07, _rng.randf_range(22.0, 32.0), _mats["shingles"])
+	for a: Dictionary in annexes:
+		var rc: Rect2 = a.rect
+		box(Vector3(rc.size.x, 0.02, rc.size.y), Vector3(rc.get_center().x, 0.0, rc.get_center().y), concrete, "concrete", 0.0, false)
+		box(Vector3(rc.size.x, 0.05, rc.size.y), Vector3(rc.get_center().x, CEILING + 0.045, rc.get_center().y), _plain_paint, "drywall")
+		_annex_roof(a)
 	_shutters()
 	if not garage.is_empty():
 		_build_garage()
+
+
+## An addition's own gable roof, its ridge running out from the house: one gable end at
+## the far end; the near end runs in under the house's roof (a ranch) or up to its wall.
+func _annex_roof(a: Dictionary) -> void:
+	var rc: Rect2 = a.rect
+	var p := deg_to_rad(_rng.randf_range(24.0, 32.0))
+	var base := CEILING + 0.07
+	var ov := 0.4
+	var into := 1.4 if stories == 1 else 0.0
+	var m: Material = _mats["shingles"]
+	var siding: Material = _mats["siding"] if _mats.has("siding") else flat("siding_flat", Color(0.85, 0.83, 0.75))
+	var along_z: bool = a.axis == "z"
+	var span: float = rc.size.x if along_z else rc.size.y          # across the ridge
+	var half := span / 2.0
+	var depth := half + ov
+	var rise := tan(p) * half
+	var slope_len := depth / cos(p)
+	# Along the ridge: from inside the house (or its wall) to the far end plus the overhang.
+	var lo: float = (rc.position.y if along_z else rc.position.x)
+	var hi: float = (rc.end.y if along_z else rc.end.x)
+	var far_hi: bool = a.attach in ["zmin", "xmin"]           # the house is at the low end
+	if far_hi:
+		lo -= into
+		hi += ov
+	else:
+		lo -= ov
+		hi += into
+	var c := rc.get_center()
+	for sd in [-1.0, 1.0]:
+		if along_z:
+			var b := box(Vector3(slope_len, 0.12, hi - lo), Vector3(c.x + sd * depth / 2.0, base + rise / 2.0, (lo + hi) / 2.0), m, "exterior_sheathing")
+			b.rotation_degrees.z = -sd * rad_to_deg(p)
+		else:
+			var b := box(Vector3(hi - lo, 0.12, slope_len), Vector3((lo + hi) / 2.0, base + rise / 2.0, c.y + sd * depth / 2.0), m, "exterior_sheathing")
+			b.rotation_degrees.x = sd * rad_to_deg(p)
+	var lift := tan(p) * ov / 2.0 - 0.06 / cos(p) - 0.01
+	var poly := PackedVector2Array([Vector2(-half, -0.07), Vector2(half, -0.07), Vector2(half, lift), Vector2(0.0, rise + lift), Vector2(-half, lift)])
+	var end_at: float = (rc.end.y if along_z else rc.end.x) if far_hi else (rc.position.y if along_z else rc.position.x)
+	if along_z:
+		_gable_end(poly, Vector3(c.x, floor_y + base, end_at), 0.15, siding)
+		(get_child(get_child_count() - 1) as Node3D).rotation_degrees.y = 90.0      # its triangle across x
+	else:
+		_gable_end(poly, Vector3(end_at, floor_y + base, c.y), 0.15, siding)
 
 
 func _shutters() -> void:
@@ -833,7 +1021,7 @@ func _shutters() -> void:
 			continue
 		var y: float = o.room.floor * FH + (o.sill + o.head) / 2.0
 		for side in [-1.0, 1.0]:
-			box(Vector3(0.38, o.head - o.sill, 0.03), Vector3(o.c + side * (o.w / 2.0 + 0.24), y, fz1 + EXT_WALL / 2.0 + 0.02), shutter, "wood", 0.0, false)
+			box(Vector3(0.38, o.head - o.sill, 0.03), Vector3(o.c + side * (o.w / 2.0 + 0.24), y, o.get("line", fz1) + EXT_WALL / 2.0 + 0.02), shutter, "wood", 0.0, false)
 	var porch := OmniLight3D.new()
 	porch.position = Vector3(front_door_pos.x + 0.65, 2.0, fz1 + 0.3)
 	porch.light_color = Color(1, 0.85, 0.6)
@@ -972,7 +1160,60 @@ func batch_fixtures(cell := 12.0) -> int:
 	return super.batch_fixtures(cell)
 
 
+## What a room is used for, past its kind: a spare bedroom that's a home gym, a
+## family room that's a game room, a garage workshop... (RoomUses; r.use, for tests).
+const USES := {
+	bedroom = {kid = 30, teen = 20, adult = 25, shared = 10},
+	spare = {bedroom = 25, nursery = 10, guest = 15, gym = 12, craft = 10, music = 10, library = 8, junk = 10},
+	family = {family = 50, game_room = 20, home_theater = 15, playroom = 15},
+	office = {office = 55, gaming = 25, library = 20},
+	garage = {garage = 45, workshop = 25, gym = 15, band = 10, hoard = 5},
+}
+
+
+func _pick_use(table: Dictionary, rng: RandomNumberGenerator) -> String:
+	var total := 0
+	for k: String in table:
+		total += int(table[k])
+	var roll := rng.randi() % total
+	for k: String in table:
+		roll -= int(table[k])
+		if roll < 0:
+			return k
+	return table.keys()[0]
+
+
+func _assign_uses() -> void:
+	# Its own dice, so the plan and the other rooms don't shift with it.
+	var ur := RandomNumberGenerator.new()
+	ur.seed = hash([layout_seed, fx0, "uses"])
+	var beds: Array = plan.filter(func(r): return r.kind == "bedroom")
+	beds.sort_custom(func(a, b): return (a.x1 - a.x0) * (a.z1 - a.z0) < (b.x1 - b.x0) * (b.z1 - b.z0))
+	for i in beds.size():
+		var r: Dictionary = beds[i]
+		r.use = _pick_use(USES.spare if (i == 0 and beds.size() >= 2) else USES.bedroom, ur)
+		if r.use == "bedroom":
+			r.use = _pick_use(USES.bedroom, ur)
+	for r: Dictionary in plan:
+		if r.has("use"):
+			continue
+		var inner := _inner(r)
+		var short := minf(inner.size.x, inner.size.y)
+		match r.kind:
+			"family":
+				r.use = _pick_use(USES.family, ur)
+				if r.use == "game_room" and short < 3.7:
+					r.use = "family"
+			"office":
+				r.use = _pick_use(USES.office, ur)
+			"garage":
+				r.use = _pick_use(USES.garage, ur)
+			_:
+				r.use = r.kind
+
+
 func _furnish_all() -> void:
+	_assign_uses()
 	for r: Dictionary in plan:
 		if r.kind == "void":
 			continue
@@ -980,15 +1221,35 @@ func _furnish_all() -> void:
 		floor_y = r.floor * FH
 		match r.kind:
 			"living": _living(r)
-			"family": _family(r)
+			"family":
+				match r.use:
+					"game_room": _game_room(r)
+					"home_theater": _home_theater(r)
+					"playroom": _playroom(r)
+					_: _family(r)
 			"kitchen": _kitchen(r)
 			"dining": _dining(r)
-			"bedroom": _bedroom(r)
+			"bedroom":
+				match r.use:
+					"nursery": _nursery(r)
+					"guest": _guest(r)
+					"gym": _gym(r)
+					"craft": _craft(r)
+					"music": _music(r)
+					"library": _library(r)
+					"junk": _junk(r)
+					"teen": _teen(r)
+					"shared": _bunk_room(r)
+					_: _bedroom(r, r.use == "kid")
 			"master": _master(r)
 			"master_closet": _walk_in(r)
 			"bath", "master_bath", "powder": _bath(r)
 			"laundry": _laundry(r)
-			"office": _office(r)
+			"office":
+				match r.use:
+					"gaming": _gaming_den(r)
+					"library": _library(r)
+					_: _office(r)
 			"foyer": _foyer(r)
 			"hall": _hall(r)
 			"garage": _garage_stuff(r)
@@ -1019,6 +1280,10 @@ func _living(r: Dictionary) -> void:
 		_place(r, "fireplace", 1.8, 0.55, {sides = _ext_sides(r), tall = true})
 	if _rng.randf() < 0.2:
 		_place(r, "piano", 1.5, 0.6, {tall = true})
+	if _rng.randf() < 0.3:
+		_place(r, "armchair", 0.85, 0.85)
+	if _rng.randf() < 0.15:
+		_place(r, "aquarium", 1.0, 0.4)
 	if _rng.randf() < 0.5:
 		_place(r, "bookshelf", _rng.randf_range(0.8, 1.2), 0.32, {tall = true})
 	if _rng.randf() < 0.6:
@@ -1136,10 +1401,9 @@ func _fit_table(r: Dictionary, w: float, d: float) -> bool:
 	return false
 
 
-func _bedroom(r: Dictionary) -> void:
+func _bedroom(r: Dictionary, kid := false) -> void:
 	var inner := _inner(r)
 	var small := minf(inner.size.x, inner.size.y) < 3.1
-	var kid := _rng.randf() < 0.5
 	var bed_w := 0.99 if small or (kid and _rng.randf() < 0.6) else 1.37
 	if _rng.randf() < 0.12 and kid:
 		_place(r, "crib", 0.75, 1.35)
@@ -1164,6 +1428,180 @@ func _bedroom(r: Dictionary) -> void:
 		if _rng.randf() < 0.4:
 			_place(r, "bookshelf", 0.8, 0.3, {tall = true})
 		_hang(r, "picture", 0.6)
+
+
+## A teenager's room: a full bed, a gaming desk with two screens, posters, a guitar.
+func _teen(r: Dictionary) -> void:
+	var bed := _place(r, "bed", 1.37, 1.95)
+	if not bed.is_empty():
+		var b := _beside(bed, 0.45, 0.4, -1.0 if _rng.randf() < 0.5 else 1.0)
+		_place(r, "nightstand", 0.45, 0.4, {at = b.rect, rot = b.rot, tries = 1})
+	_place(r, "gaming_desk", 1.4, 1.0)
+	_place(r, "dresser", _rng.randf_range(0.9, 1.2), 0.48)
+	if _rng.randf() < 0.45:
+		_place(r, "guitar_amp", 0.5, 0.3)
+	if _rng.randf() < 0.5:
+		_place(r, "beanbag", 0.75, 0.75)
+	if _rng.randf() < 0.5:
+		_place(r, "closet", _rng.randf_range(1.5, 2.0), 0.65, {tall = true})
+	_place(r, "hamper", 0.4, 0.4, {corner = true})
+	for i in _rng.randi_range(2, 4):
+		_hang(r, "poster", 0.55, [Color.from_hsv(_rng.randf(), 0.75, 0.75)])
+
+
+## Two kids in one room: bunk beds, a toy chest, a little desk.
+func _bunk_room(r: Dictionary) -> void:
+	_place(r, "bunk_bed", 0.99, 1.95, {tall = true})
+	_place(r, "dresser", _rng.randf_range(0.9, 1.2), 0.48)
+	_place(r, "toy_chest", 0.8, 0.45)
+	if _rng.randf() < 0.5:
+		_place(r, "play_tent", 1.1, 1.1)
+	if _rng.randf() < 0.5:
+		_place(r, "desk", 1.0, 0.95)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.5, [Color.from_hsv(_rng.randf(), 0.7, 0.85)])
+
+
+func _nursery(r: Dictionary) -> void:
+	_place(r, "crib", 0.75, 1.35)
+	_place(r, "changing_table", 0.9, 0.5)
+	_place(r, "rocking_chair", 0.7, 0.9, {corner = true})
+	_place(r, "dresser", 1.0, 0.48)
+	if _rng.randf() < 0.6:
+		_place(r, "toy_chest", 0.8, 0.45)
+	_decor(r, "rug", _inner(r).grow(-0.9), 0.0)
+	for i in 2:
+		_hang(r, "picture", 0.4)
+
+
+func _guest(r: Dictionary) -> void:
+	var bed := _place(r, "bed", 1.37, 1.95)
+	if not bed.is_empty():
+		for s in [-1.0, 1.0]:
+			var b := _beside(bed, 0.45, 0.4, s)
+			_place(r, "nightstand", 0.45, 0.4, {at = b.rect, rot = b.rot, tries = 1})
+	_place(r, "luggage", 0.5, 0.3)
+	_place(r, "dresser", 1.1, 0.48)
+	if _rng.randf() < 0.5:
+		_place(r, "armchair", 0.85, 0.85)
+	if _rng.randf() < 0.5:
+		_place(r, "boxes", 0.5, 0.4)
+	_hang(r, "picture", 0.6)
+
+
+func _gym(r: Dictionary) -> void:
+	_place(r, "treadmill", 0.8, 1.8)
+	_place(r, "weight_bench", 0.6, 1.4)
+	_place(r, "dumbbell_rack", 1.1, 0.45)
+	if _rng.randf() < 0.5:
+		_place(r, "punching_bag", 0.5, 0.6)
+	if r.kind == "garage" or _rng.randf() < 0.3:
+		_place(r, "squat_rack", 1.3, 1.2, {tall = true})
+	_hang(r, "poster", 0.6, [Color(0.85, 0.15, 0.1)])
+
+
+func _craft(r: Dictionary) -> void:
+	_place(r, "sewing_table", 1.2, 0.95)
+	_place(r, "dress_form", 0.45, 0.45, {corner = true})
+	_place(r, "shelving", 0.9, 0.4, {tall = true})
+	_place(r, "boxes", 0.5, 0.4)
+	if _rng.randf() < 0.5:
+		_place(r, "ironing_board", 1.3, 0.4)
+	if _rng.randf() < 0.5:
+		_place(r, "bookshelf", 0.8, 0.3, {tall = true})
+	_hang(r, "picture", 0.5)
+
+
+func _music(r: Dictionary) -> void:
+	_place(r, "drum_kit", 1.6, 1.4)
+	_place(r, "guitar_amp", 0.6, 0.35)
+	if _rng.randf() < 0.5:
+		_place(r, "piano", 1.5, 0.6, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "guitar_amp", 0.5, 0.3)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.6, 0.6)])
+
+
+func _library(r: Dictionary) -> void:
+	for i in _rng.randi_range(2, 4):
+		_place(r, "bookshelf", _rng.randf_range(0.8, 1.2), 0.32, {tall = true})
+	var ch := _place(r, "armchair", 0.9, 0.9)
+	if not ch.is_empty():
+		var b := _beside(ch, 0.5, 0.5, 1.0)
+		_place(r, "end_table", 0.5, 0.5, {at = b.rect, rot = b.rot, tries = 1})
+	_place(r, "floor_lamp", 0.35, 0.35, {corner = true})
+	if _rng.randf() < 0.5:
+		_place(r, "desk", 1.2, 0.95)
+	_decor(r, "rug", _inner(r).grow(-0.8), 0.0)
+	_hang(r, "picture", 0.6)
+
+
+## Where everything goes that has nowhere else: boxes to the ceiling, an old mattress.
+func _junk(r: Dictionary) -> void:
+	for i in _rng.randi_range(5, 9):
+		_place(r, "boxes", _rng.randf_range(0.4, 0.6), _rng.randf_range(0.35, 0.5))
+	_place(r, "shelving", 0.9, 0.4, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "luggage", 0.5, 0.3)
+	if _rng.randf() < 0.4:
+		_place(r, "treadmill", 0.8, 1.8)
+	if _rng.randf() < 0.4:
+		_place(r, "armchair", 0.85, 0.85)
+
+
+func _game_room(r: Dictionary) -> void:
+	_place(r, "pool_table", 2.3, 1.3, {center = true})
+	_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	if _rng.randf() < 0.6:
+		_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "foosball", 1.4, 0.75)
+	_place(r, "sofa", _rng.randf_range(1.6, 2.0), 0.9)
+	_hang(r, "dartboard", 0.6)
+	if _rng.randf() < 0.5:
+		_place(r, "aquarium", 1.0, 0.4)
+	_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.6, 0.6)])
+
+
+func _home_theater(r: Dictionary) -> void:
+	var tv := _place(r, "flat_tv", _rng.randf_range(1.8, 2.2), 0.45, {tall = true})
+	var opp := _opposite(tv.side) if not tv.is_empty() else ""
+	var sofa := _place(r, "sofa", _rng.randf_range(2.0, 2.4), 0.95, {sides = [opp]} if opp != "" else {})
+	if not sofa.is_empty():
+		var ct := _front_of(sofa, 0.45, 1.1, 0.6)
+		_place(r, "coffee_table", 1.1, 0.6, {at = ct, rot = sofa.rot, tries = 1})
+	for i in 2:
+		_place(r, "recliner", 0.9, 0.95)
+	if _rng.randf() < 0.5:
+		_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.6, 0.6)])
+
+
+func _playroom(r: Dictionary) -> void:
+	_place(r, "play_kitchen", 0.9, 0.35)
+	_place(r, "play_tent", 1.1, 1.1)
+	for i in 2:
+		_place(r, "toy_chest", 0.8, 0.45)
+	_place(r, "beanbag", 0.75, 0.75)
+	_place(r, "tv_stand", 1.2, 0.45)
+	_place(r, "bookshelf", 0.8, 0.3, {tall = true})
+	_decor(r, "rug", _inner(r).grow(-0.9), 0.0)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.5, [Color.from_hsv(_rng.randf(), 0.7, 0.9)])
+
+
+func _gaming_den(r: Dictionary) -> void:
+	_place(r, "gaming_desk", _rng.randf_range(1.4, 1.7), 1.0)
+	_place(r, "bookshelf", 0.8, 0.32, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "arcade_cabinet", 0.7, 0.8, {tall = true})
+	if _rng.randf() < 0.5:
+		_place(r, "beanbag", 0.75, 0.75)
+	if _rng.randf() < 0.4:
+		_place(r, "aquarium", 1.0, 0.4)
+	for i in _rng.randi_range(1, 3):
+		_hang(r, "poster", 0.6, [Color.from_hsv(_rng.randf(), 0.7, 0.7)])
 
 
 func _master(r: Dictionary) -> void:
@@ -1208,6 +1646,8 @@ func _bath(r: Dictionary) -> void:
 	_place(r, "toilet", 0.5, 0.7)
 	var vw := 1.5 if r.kind == "master_bath" and maxf(inner.size.x, inner.size.y) > 2.6 else (0.6 if r.kind == "powder" else 0.9)
 	_place(r, "vanity", vw, 0.55)
+	if r.kind != "powder" and _rng.randf() < 0.4:
+		_place(r, "hamper", 0.4, 0.4, {corner = true})
 
 
 func _laundry(r: Dictionary) -> void:
@@ -1221,6 +1661,12 @@ func _laundry(r: Dictionary) -> void:
 		_place(r, "water_heater", 0.6, 0.6, {tall = true, corner = true})
 	if _rng.randf() < 0.5:
 		_place(r, "shelving", 0.9, 0.4, {tall = true})
+	if _rng.randf() < 0.4:
+		_place(r, "ironing_board", 1.3, 0.4)
+	if _rng.randf() < 0.4:
+		_place(r, "drying_rack", 0.8, 0.5)
+	if _rng.randf() < 0.5:
+		_place(r, "hamper", 0.4, 0.4, {corner = true})
 
 
 func _office(r: Dictionary) -> void:
@@ -1240,10 +1686,16 @@ func _foyer(r: Dictionary) -> void:
 		_place(r, ["bench", "sideboard"][_rng.randi() % 2], _rng.randf_range(0.8, 1.1), 0.4)
 	if _rng.randf() < 0.3:
 		_place(r, "plant", 0.4, 0.4, {corner = true})
+	if _rng.randf() < 0.45:
+		_place(r, "shoe_rack", 0.8, 0.3)
+	if _rng.randf() < 0.35:
+		_place(r, "console_table", 1.0, 0.35)
 	_hang(r, "picture", 0.5)
 
 
 func _hall(r: Dictionary) -> void:
+	if _rng.randf() < 0.3 and minf(_inner(r).size.x, _inner(r).size.y) > 1.3:
+		_place(r, "console_table", 0.9, 0.3)
 	for i in _rng.randi_range(0, 2):
 		_hang(r, "picture", _rng.randf_range(0.4, 0.6))
 
@@ -1251,6 +1703,8 @@ func _hall(r: Dictionary) -> void:
 func _garage_stuff(r: Dictionary) -> void:
 	var inner := _inner(r)
 	var cars := _rng.randi_range(0, 2)
+	if r.get("use", "garage") in ["workshop", "gym", "band"]:
+		cars = mini(cars, 1)        # the other bay is the hobby's
 	# A bay each side, the one by the house far enough off to walk in at the door.
 	var lanes: Array = [inner.position.x + (1.35 if not _mirror else 2.05), inner.end.x - (1.35 if _mirror else 2.05)]
 	_shuffle(lanes)
@@ -1260,6 +1714,24 @@ func _garage_stuff(r: Dictionary) -> void:
 		_place(r, "car", 1.9, 4.8, {at = rect, rot = 0.0, tries = 1, parking = true})
 	_place(r, "workbench", _rng.randf_range(1.8, 2.4), 0.6, {sides = ["zmin"]})
 	_place(r, "shelving", 1.2, 0.45, {tall = true})
+	match r.get("use", "garage"):
+		"workshop":
+			_place(r, "table_saw", 1.0, 0.8)
+			_place(r, "workbench", _rng.randf_range(1.5, 2.0), 0.6)
+			_place(r, "tool_chest", 0.7, 0.45)
+		"gym":
+			_place(r, "squat_rack", 1.3, 1.2, {tall = true})
+			_place(r, "weight_bench", 0.6, 1.4)
+			_place(r, "dumbbell_rack", 1.1, 0.45)
+			_place(r, "punching_bag", 0.5, 0.6)
+		"band":
+			_place(r, "drum_kit", 1.6, 1.4)
+			_place(r, "guitar_amp", 0.6, 0.35)
+			_place(r, "guitar_amp", 0.5, 0.3)
+			_place(r, "sofa", 1.8, 0.9)
+		"hoard":
+			for i in _rng.randi_range(6, 10):
+				_place(r, "boxes", _rng.randf_range(0.45, 0.6), _rng.randf_range(0.4, 0.5))
 	if _rng.randf() < 0.5:
 		_place(r, "tool_chest", 0.7, 0.45)
 	if _rng.randf() < 0.6:
@@ -1324,19 +1796,28 @@ func _yard() -> void:
 	box(Vector3(1.0, 0.02, 12.0 - fz1 - 0.75), Vector3(fdx, 0.02, (fz1 + 11.25) / 2.0), concrete, "concrete", 0.0, false)
 	box(Vector3(1.6, 0.03, 1.4), Vector3(fdx, 0.025, fz1 + 0.7), concrete, "concrete", 0.0, false)
 	# Back yard: privacy fence, deck off the slider.
-	var lx0 := minf(fx0, garage.get("x0", fx0)) - 2.0
-	var lx1 := maxf(fx1, garage.get("x1", fx1)) + 2.0
+	var lx0 := _x_lo() - 2.0
+	var lx1 := _x_hi() + 2.0
 	var fence: Material = textures.pick("fences", [textured("fence", img_boards(Color(0.6, 0.48, 0.32), Color(0.4, 0.3, 0.2), 8, true), 1.2)], _rng)
 	var fy := 6.0 * FT
-	var back := fz0 - _rng.randf_range(7.0, 10.0)
+	var back := minf(fz0 - _rng.randf_range(7.0, 10.0), _z_lo() - 3.0)
 	box(Vector3(lx1 - lx0, fy, 0.05), Vector3((lx0 + lx1) / 2.0, fy / 2.0, back), fence, "wood")
 	for x in [lx0, lx1]:
 		box(Vector3(0.05, fy, fz0 - back + 1.0), Vector3(x, fy / 2.0, (back + fz0 + 1.0) / 2.0), fence, "wood")
 	var deck := textured("deck", img_boards(Color(0.55, 0.42, 0.28), Color(0.35, 0.25, 0.15), 8, true), 0.9)
 	for o: Dictionary in _ext_open:
 		if o.get("slider", false):
-			box(Vector3(_rng.randf_range(4.0, 5.5), 0.04, 3.2), Vector3(o.c, 0.02, fz0 - 1.6), deck, "wood", 0.0, false)
-			cylinder(0.3, 0.6, Vector3(o.c + 1.6, 0.6, fz0 - 2.4), flat("grill", Color(0.08, 0.08, 0.08), 0.4, 0.3), "sheet_metal")
+			var dz: float = o.get("line", fz0)
+			var dw := _rng.randf_range(4.0, 5.5)
+			# Keep the deck off an addition built on out the back.
+			for a: Dictionary in annexes:
+				var ar: Rect2 = a.rect
+				if Rect2(o.c - dw / 2.0, dz - 3.2, dw, 3.2).intersects(ar.grow(0.1)):
+					dw = 2.4 if not Rect2(o.c - 1.2, dz - 3.2, 2.4, 3.2).intersects(ar.grow(0.1)) else 0.0
+			if dw > 0.0:
+				box(Vector3(dw, 0.04, 3.2), Vector3(o.c, 0.02, dz - 1.6), deck, "wood", 0.0, false)
+				if dw > 3.0:
+					cylinder(0.3, 0.6, Vector3(o.c + 1.6, 0.6, dz - 2.4), flat("grill", Color(0.08, 0.08, 0.08), 0.4, 0.3), "sheet_metal")
 	var bark := flat("bark", Color(0.3, 0.22, 0.15))
 	var leaves := flat("leaves", Color(0.2, 0.38, 0.16), 1.0)
 	for i in _rng.randi_range(2, 4):
@@ -1367,7 +1848,7 @@ func _yard() -> void:
 	var hedge := flat("hedge", Color(0.16, 0.32, 0.14), 1.0)
 	for o: Dictionary in _ext_open:
 		if o.side == "zmax" and o.kind == "window" and o.room.floor == 0 and o.w > 0.8:
-			box(Vector3(o.w + 0.6, 0.8, 0.7), Vector3(o.c, 0.4, fz1 + 0.55), hedge, "upholstery")
+			box(Vector3(o.w + 0.6, 0.8, 0.7), Vector3(o.c, 0.4, o.get("line", fz1) + 0.55), hedge, "upholstery")
 
 
 # ================================================================== occupants
@@ -1376,8 +1857,8 @@ func _yard() -> void:
 ## and in the side yards between this house and the neighbours. MissionLevel
 ## picks the one no occupant can see that's nearest the front walk.
 func spawn_candidates() -> Array[Vector3]:
-	var lx0 := minf(fx0, garage.get("x0", fx0)) - 2.0
-	var lx1 := maxf(fx1, garage.get("x1", fx1)) + 2.0
+	var lx0 := _x_lo() - 2.0
+	var lx1 := _x_hi() + 2.0
 	var out: Array[Vector3] = []
 	var x := lx0 - 8.0
 	while x <= lx1 + 8.0:

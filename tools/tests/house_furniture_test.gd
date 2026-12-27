@@ -71,7 +71,9 @@ func _process(_d: float) -> bool:
 				tris += mi.mesh.surface_get_array_index_len(i) / 3
 		check(meshes > 50 and tris < MAX_TRIS, "house %d: %d meshes, %d triangles of furniture, built in %d ms" % [s, meshes, tris, ms])
 		lv.free()
-	var bare: Array = kinds.keys().filter(func(k: String) -> bool: return k != "car" and not ("_" + k) in has)      # cars: Vehicles
+	# Cars are Vehicles; the extras (HouseExtras: home gym, game room...) are built detailed in the catalogue itself.
+	var extras := (load("res://scripts/levels/gen/house_extras.gd") as Script).get_script_method_list().map(func(m): return m.name)
+	var bare: Array = kinds.keys().filter(func(k: String) -> bool: return k != "car" and not k in extras and not ("_" + k) in has)
 	check(bare.is_empty(), "every kind of piece seen (%d) has a look %s" % [kinds.size(), bare])
 	print("%d failure(s)" % fails)
 	quit(1 if fails else 0)
