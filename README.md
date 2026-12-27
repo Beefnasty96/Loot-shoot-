@@ -860,7 +860,8 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
-godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 14 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
+godot --headless --fixed-fps 60 -s tools/tests/school_wings_test.gd  # school shapes over 40 schools: one block, L, T, U, three wings and courtyard all come up; no overlaps; every room can be walked to; wing halls join the main hall, go outside at the far end; the lot clears front wings
+godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 18 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
@@ -1059,7 +1060,7 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
 
 ### School (`scripts/levels/gen/school_map.gd`)
 
-- **Size:** 1 to 3 storeys and 5 to 30 rooms, picked fresh every load. Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
+- **Size:** 1 to 3 storeys and 5 to 30 rooms in the main block, picked fresh every load (wings add more, up to about 50 in all). Most schools are two or three storeys (about 12% one, 45% two, 43% three). Bigger schools get more of the special rooms.
 - **Plan:** a double-loaded corridor (10 ft wide, metal lockers down both walls) on every floor, with a row of rooms on each side.
   - **Ground floor front:** the lobby with glass double doors and a canopy, the main office, the principal's office (through the main office), the nurse and the counselor.
   - **Two-storey lobby:** in most schools with more than one storey (about 6 in 10), the lobby is two storeys tall. It has a wall of glass up the front, a school banner and a flag, and lamps hung from the ceiling. The hall upstairs runs along a railing that looks down into it, so someone up there can watch the front doors.
@@ -1067,6 +1068,16 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - **Ends:** the gym (a 50 x 84 ft court, bleachers, hoops) and the auditorium (a stage with a curtain and steps, rows of seats). Both are two storeys tall.
   - **Behind:** the cafeteria and kitchen, and the pool: a 25 yd, 6-lane natatorium with starting blocks, a lifeguard chair and steps out of the shallow corner, reached past the boys' and girls' locker rooms.
   - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
+- **Shapes (`SchoolMap.shape`, own dice):** about 3 schools in 10 are one long block. The rest have wings, each with its own corridor and rooms off the main hall, one or two storeys tall:
+  - **L:** one wing at an end, out the back or out the front.
+  - **T:** one wing out the back from the middle.
+  - **U:** two wings out the front, making a forecourt round the main doors (the walk runs up it from the lot). Out the back instead when neither end of the back row has the pool or the cafeteria on it.
+  - **Three wings:** the front pair and one out the back from the middle.
+  - **Courtyard:** two wings out the back, joined across their far ends by a one-storey block. Its hall has doors out at both ends and a door into the court.
+  - **Wing width:** a wing is double-loaded (rooms both sides) or single-loaded (rooms down one side, a hall of windows down the other). Single-loaded wings are narrower, so they're the usual choice between two wings. Out the back, a single-loaded wing's rooms stay on the side away from the pool or the cafeteria.
+  - **Rooms:** wings take some of the block's classrooms and labs and add classrooms of their own. Each ground-floor wing hall has a door out at its far end.
+  - **Limits:** where the pool or the cafeteria is in the way, the back row gets extra classrooms to keep a wing clear of it. A wing that would stretch the block much past what its own rooms need is dropped.
+  - **Parking lot:** it moves out past the ends of any front wings.
 - **Construction:** painted 8 in concrete block inside, brick outside, VCT or terrazzo corridors, 2 x 4 ft lay-in ceilings at 9 ft 6 in with fluorescent troffers, flat roofs with parapets. Storeys are 11 ft 10 in floor to floor. The stairs are two flights a storey (7 in risers, 11 in treads) with a half landing. Each flight also has a navigation link from foot to head, so the AI always finds the stairs. Concrete block has its own ballistic material (`cmu`), and so do hollow steel doors and lockers.
 - **Furniture (`scripts/levels/gen/school_furniture.gd`):**
   - Classrooms: student desk-chairs in rows, in pods of four or at tables for two (`r.layout`), facing a chalkboard or whiteboard, the teacher's steel desk, a clock and a bookshelf, a flag on the wall, a CRT on a wall bracket or an AV cart, a pull-down screen, a bulletin board, posters, cubbies or coat hooks, a globe, a filing cabinet, a pencil sharpener, a wastebasket and a recycling bin.

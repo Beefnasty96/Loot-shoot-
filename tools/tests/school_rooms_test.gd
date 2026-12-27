@@ -6,7 +6,7 @@ extends SceneTree
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd
 
 const SCENE := "res://scenes/school.tscn"
-const SEEDS := [3, 5, 8, 11, 14, 17, 21, 26, 29, 33, 38, 41, 47, 52]
+const SEEDS := [3, 5, 8, 11, 14, 17, 21, 26, 29, 33, 38, 41, 47, 52, 57, 63, 68, 74]
 const SIGNATURE := {
 	wood_shop = ["shop_bench", "table_saw"], home_ec = ["kitchen_station"], robotics_lab = ["robot_arena", "robotics_table"],
 	tv_studio = ["news_desk", "studio_camera"], detention = ["student_desk"], kindergarten = ["kid_table"], weight_room = ["power_rack", "weight_bench"],

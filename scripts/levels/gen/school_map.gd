@@ -64,6 +64,13 @@ var lot_rect := Rect2()
 var entry := Vector3.ZERO        ## The front doors.
 var pool_rect := Rect2()
 var summary := ""
+## The building's shape: "none" (one long block), "L", "T", "U", "E" or "courtyard".
+var shape := "none"
+## Wings off the back of the block: {i, frac, floors, dw, de, rows {floor -> [west items, east items]},
+## slot (the back-row item it comes through), halls [], length}.
+var wings: Array = []
+## The back block that closes a courtyard: {floors, halls []} or {}.
+var court := {}
 
 var _budget := 0
 var _mirror := false
@@ -123,6 +130,8 @@ func build() -> void:
 	for k in ["gym", "fieldhouse", "auditorium", "cafeteria", "pool"]:
 		if has.get(k, false):
 			extras.append(k)
+	if shape != "none":
+		extras.push_front({L = "L-shaped", T = "T-shaped", U = "U-shaped", E = "three wings", courtyard = "courtyard"}[shape])
 	summary = "%d-storey, %d rooms%s" % [floors, room_total, (", " + ", ".join(extras)) if not extras.is_empty() else ""]
 	label3d("SCHOOL  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.9, Z1 + 1.2), 40)
 
@@ -274,6 +283,8 @@ func _plan() -> void:
 			"back0": rows["0:back"].append(it)
 			"back": rows["%d:back" % it.fl].append(it)
 			_: loose.append(it)
+	# Wings off the back (own dice): they take some of the rooms that could go anywhere.
+	_plan_wings(loose, rows)
 	# The rest go wherever the row is shortest, biggest first, so the rows come out even.
 	loose.sort_custom(func(a, b): return a.w > b.w)
 	var keys: Array = rows.keys()
@@ -286,13 +297,22 @@ func _plan() -> void:
 	var order := {}
 	for k: String in keys:
 		order[k] = _order(k, rows[k])
+	# Wings that would stretch the block far past what its own rooms need (the classrooms
+	# that keep them apart along the back) go, the middle one first.
+	var l_cap := _wing_cap(order)
+	while not wings.is_empty() and _longest(order) > l_cap:
+		_drop_wing(wings.back(), rows)
+		for k: String in keys:
+			if k.ends_with("back"):
+				order[k] = _order(k, rows[k])
+		l_cap = _wing_cap(order)
 	# Block length: the longest row (the others stretch their rooms to match), long
 	# enough that the pool's and the cafeteria's annexes don't collide.
 	var L := 0.0
 	for k: String in keys:
 		L = maxf(L, _row_len(order[k]))
 	L = maxf(L, 18.0)
-	for _i in 4:
+	for _i in 14:
 		for k: String in keys:
 			_lay_row(order[k], L)
 		if atrium and not _lay_split(order["1:front"], L, lobby.x0, lobby.x1):
@@ -303,9 +323,15 @@ func _plan() -> void:
 				order["1:front"].erase(it)
 			_lay_row(order["1:front"], L)
 		var gap := _annex_gap(order["0:back"])
-		if gap >= 1.0:
+		var clash := _wing_clash(order["0:back"], order["0:front"])
+		if gap >= 1.0 and clash <= 0.0:
 			break
-		L += 1.0 - gap + 0.3
+		if clash > 0.0 and (_i >= 6 or L + clash > l_cap):
+			# The wings won't spread out however long the block gets: drop the last one.
+			_drop_wing(wings.back(), order)
+			continue
+		L += maxf(1.0 - gap, clash) + 0.3
+	_pin_wings(order, L)
 	X0 = -L / 2.0
 	X1 = L / 2.0
 	var DF := _rng.randf_range(8.2, 9.5)
@@ -323,7 +349,7 @@ func _plan() -> void:
 		var f := int(k.split(":")[0])
 		var front := k.ends_with("front")
 		for it: Dictionary in order[k]:
-			if it.kind == "atrium":
+			if it.kind in ["atrium", "wing"]:
 				continue
 			var nm: String = it.label
 			if it.kind in ["classroom", "science_lab"]:
@@ -333,6 +359,8 @@ func _plan() -> void:
 				nm = "%s (floor %d)" % [it.label, f + 1]
 			var r := _room_of(nm, it.kind, f, it.x0, it.x1, CW / 2.0 if front else Z0, Z1 if front else -CW / 2.0)
 			it.room = r
+			if it.get("filler", false):
+				r.filler = true
 			if it.has("annex"):
 				r.annex = it.annex
 				r.end = it.end
@@ -340,6 +368,7 @@ func _plan() -> void:
 				r.end = it.end
 			if it.kind == "lobby" and atrium:
 				r.nb = 2
+	_wing_rooms(halls, counters)
 	_count_rooms()
 	_specials(halls[0])
 	# Doors.
@@ -353,7 +382,7 @@ func _plan() -> void:
 	for r: Dictionary in plan:
 		if r.floor >= floors or r.get("special", false):
 			continue
-		var hall: Dictionary = halls[r.floor]
+		var hall: Dictionary = r.get("hall", halls[r.floor])
 		match r.kind:
 			"corridor":
 				pass
@@ -399,7 +428,7 @@ func _order(k: String, row: Array) -> Array:
 		var lobby: Dictionary = row.filter(func(i): return i.kind == "lobby")[0]
 		var left: Array = row.filter(func(i): return i.kind == "principal") + row.filter(func(i): return i.kind == "main_office")
 		var right: Array = row.filter(func(i): return i.kind in ["nurse", "counselor"])
-		var rest: Array = row.filter(func(i): return not (i in left or i in right or i == lobby))
+		var rest: Array = row.filter(func(i): return not (i in left or i in right or i == lobby or i.kind == "wing"))
 		_shuffle(rest)
 		var lo: Array = []
 		var hi: Array = []
@@ -411,20 +440,29 @@ func _order(k: String, row: Array) -> Array:
 		out = lo + left + [lobby] + right + hi
 		if _rng.randf() < 0.5:
 			out.reverse()
+		var slots: Array = row.filter(func(i): return i.kind == "wing")
+		if not slots.is_empty():
+			# Wings out the front go at the ends, either side of the offices and the lobby.
+			for sl: Dictionary in slots:
+				if _wing(sl.wing).frac == 0.0:
+					out.push_front(sl)
+				else:
+					out.push_back(sl)
 		return out
 	if k.ends_with("front"):
-		out = row.duplicate()
+		out = row.filter(func(i): return i.kind != "wing")
 		_shuffle(out)
-		return out
+		return out + row.filter(func(i): return i.kind == "wing")
 	# Back rows: stairs at the ends, the annex passages next to them (the pool's
 	# locker rooms in the block go by the gym, at the west end).
 	var west: Array = []
 	var east: Array = []
 	var mid: Array = []
+	var slots: Array = row.filter(func(i): return i.kind == "wing")
 	var stairs_w := row.filter(func(i): return i.kind == "stair" and i.end < 0.0)
 	var stairs_e := row.filter(func(i): return i.kind == "stair" and i.end > 0.0)
 	for it: Dictionary in row:
-		if it.kind == "stair":
+		if it.kind in ["stair", "wing"]:
 			continue
 		if it.kind == "passage":
 			(west if it.end < 0.0 else east).append(it)
@@ -437,6 +475,8 @@ func _order(k: String, row: Array) -> Array:
 	_shuffle(others)
 	var at := _rng.randi_range(0, others.size())
 	mid = others.slice(0, at) + wc + others.slice(at)
+	if not slots.is_empty():
+		mid = _slot_wings(mid, slots, west, east, f)
 	out = stairs_w + west + mid + east + stairs_e
 	return out
 
@@ -524,6 +564,467 @@ func _annex_gap(row: Array) -> float:
 	if pp.end < 0.0:
 		return cc.x0 - (pp.x1 + LOCKER_W)
 	return (pp.x0 - LOCKER_W) - cc.x1
+
+
+# ================================================================== wings
+
+## How often each shape comes up (out of 100).
+const WING_SHAPES := [["none", 28], ["L", 22], ["T", 14], ["U", 15], ["E", 7], ["courtyard", 14]]
+## The rooms that move out of the block into a wing.
+const WING_ROOMS := ["classroom", "science_lab", "art_room", "music_room", "computer_lab", "library"]
+const COURT_GAP := 7.0           ## A courtyard is at least 23 ft across,
+const WING_GAP := 4.0            ## two wings at least 13 ft apart.
+
+var _wrng: RandomNumberGenerator
+
+
+func _wing(i: int) -> Dictionary:
+	for w: Dictionary in wings:
+		if w.i == i:
+			return w
+	return {}
+
+
+## The shape (own dice, so a school with none comes out as it did before wings), the
+## wings' storeys and depths, the rooms that move into them, and a slot in each back
+## row they go up through.
+func _plan_wings(loose: Array, rows: Dictionary) -> void:
+	wings = []
+	court = {}
+	shape = "none"
+	_wrng = RandomNumberGenerator.new()
+	_wrng.seed = hash([layout_seed, "school wings"])
+	var wr := _wrng
+	var roll := wr.randi_range(0, 99)
+	var acc := 0
+	for e: Array in WING_SHAPES:
+		acc += e[1]
+		if roll < acc:
+			shape = e[0]
+			break
+	if loose.size() < 6 and shape not in ["none", "L"]:
+		shape = "L" if wr.randf() < 0.5 else "none"
+	elif loose.size() < 10 and shape == "E":
+		shape = "U"
+	if shape == "none":
+		return
+	# Behind the block the pool and the cafeteria hang off the ends of the back row, so a
+	# wing at an end with one of them goes out the front instead. A U is two wings out
+	# the front (a forecourt round the entrance) or, with both back ends free, out the
+	# back; three wings: the front pair and one out the back in the middle; a courtyard
+	# is a back U closed by a block across the wings' ends.
+	var annex_w: bool = not rows["0:back"].filter(func(it): return it.has("annex") and it.end < 0.0).is_empty()
+	var annex_e: bool = not rows["0:back"].filter(func(it): return it.has("annex") and it.end > 0.0).is_empty()
+	var spots: Array = []                # [frac, front]
+	match shape:
+		"L":
+			var fr := 0.0 if wr.randf() < 0.5 else 1.0
+			var free: bool = not (annex_w if fr == 0.0 else annex_e)
+			spots = [[fr, not free or wr.randf() < 0.3]]
+		"T":
+			spots = [[0.5, false]]
+		"U":
+			var back: bool = not annex_w and not annex_e and wr.randf() < 0.5
+			spots = [[0.0, not back], [1.0, not back]]
+		"E":
+			spots = [[0.0, true], [1.0, true], [0.5, false]]
+		"courtyard":
+			spots = [[0.0, false], [1.0, false]]
+	# Wings are two storeys at most (like most additions), so a big school doesn't double.
+	var top := mini(floors, 2)
+	var tall := wr.randi_range(1, top)
+	# Single-loaded wings (rooms down one side, the hall along the other with windows)
+	# are half as wide: most of the time round a courtyard or between wings.
+	var single := wr.randf() < (0.3 if spots.size() == 1 else 0.7)
+	var inward := wr.randf() < 0.5         # a front pair's rooms face the forecourt
+	for i in spots.size():
+		var wf: int = tall if (shape == "courtyard" or wr.randf() < 0.55) else wr.randi_range(1, top)
+		var fr: float = spots[i][0]
+		var w := {i = i, frac = fr, front = spots[i][1], floors = wf, dw = wr.randf_range(8.2, 9.5), de = wr.randf_range(8.2, 9.5), rows = {}, halls = [], length = 0.0, slot = {}}
+		if single:
+			# Out the back the rooms keep away from the pool or the cafeteria if one's out
+			# there (else they go on the outside); out the front, either way.
+			var keep_west: bool
+			if fr == 0.5:
+				keep_west = wr.randf() < 0.5
+			elif w.front:
+				keep_west = (fr == 0.0) != inward
+			else:
+				keep_west = (fr == 0.0 and not annex_w) or (fr == 1.0 and annex_e)
+			if keep_west:
+				w.de = 0.0
+			else:
+				w.dw = 0.0
+		for f in wf:
+			w.rows[f] = [[], []]
+		wings.append(w)
+	if shape == "courtyard":
+		# The back block across the wings' ends is one storey (it closes the court, no more).
+		court = {floors = 1, halls = [], rows = {}, depth = wr.randf_range(8.2, 9.5)}
+		for f in 1:
+			court.rows[f] = []
+	# A two-storey lobby and wings out the front upstairs don't mix: an ordinary lobby.
+	if atrium and not wings.filter(func(w): return w.front and w.floors > 1).is_empty():
+		atrium = false
+		for it in rows["1:front"].filter(func(i): return i.kind == "atrium"):
+			rows["1:front"].erase(it)
+	# Some of the rooms that could go anywhere move out, leaving the block's rows two each.
+	var bins: Array = []
+	for w: Dictionary in wings:
+		for f in w.floors:
+			if w.dw > 0.0:
+				bins.append(w.rows[f][0])
+			if w.de > 0.0:
+				bins.append(w.rows[f][1])
+	if not court.is_empty():
+		for f in court.floors:
+			bins.append(court.rows[f])
+	var keep := 2 * (2 * floors - 1)
+	var movable: Array = loose.filter(func(i): return i.kind in WING_ROOMS)
+	_shuffle(movable, wr)
+	var take := clampi(int(loose.size() * wr.randf_range(0.35, 0.55)), 0, maxi(0, loose.size() - keep))
+	for it: Dictionary in movable.slice(0, take):
+		loose.erase(it)
+		var best: Array = bins[0]
+		for b: Array in bins:
+			if _row_len(b) < _row_len(best) - 0.01:
+				best = b
+		best.append(it)
+	# Every side of a wing has at least two rooms (more classrooms if it's short).
+	for b: Array in bins:
+		while b.size() < 2:
+			b.append(_wing_classroom())
+	for w: Dictionary in wings:
+		for f in w.floors:
+			rows["%d:%s" % [f, "front" if w.front else "back"]].append({kind = "wing", label = "", w = CW, where = "fixed", stretch = false, wing = w.i})
+
+
+func _wing_classroom() -> Dictionary:
+	return {kind = "classroom", label = "Room", w = _wrng.randf_range(7.6, 9.2), where = "any", fl = 0, stretch = true}
+
+
+## Where the slots go in the ground floor's back row: an end wing far enough in that its
+## rooms clear the pool's locker rooms or the cafeteria, a middle one halfway along.
+## Upstairs they go anywhere for now (_pin_wings lines them up over the ground floor's).
+func _slot_wings(mid: Array, slots: Array, west: Array, east: Array, f: int) -> Array:
+	var out := mid.duplicate()
+	if f > 0:
+		return out + slots
+	var order := slots.duplicate()
+	order.sort_custom(func(a, b): return _wing(a.wing).frac < _wing(b.wing).frac)
+	# Where each would come by the row as it is (in its rooms' own widths).
+	var total := _row_len(out)
+	var seq: Array = []                  # [slot, wanted distance from the row's start]
+	for sl: Dictionary in order:
+		seq.append([sl, _wing(sl.wing).frac * total])
+	var rooms := out.duplicate()
+	out.clear()
+	var a := 0.0
+	for e: Array in seq:
+		while not rooms.is_empty() and a + rooms[0].w / 2.0 <= e[1]:
+			a += rooms[0].w
+			out.append(rooms.pop_front())
+		out.append(e[0])
+	out.append_array(rooms)
+	# Room enough between them: past an annex at either end, and between two wings
+	# their rooms plus a gap. Classrooms fill whatever's short (they stretch, so a
+	# longer block pulls the wings further apart).
+	var gap := COURT_GAP if shape == "courtyard" else WING_GAP
+	var cuts: Array = [-1]
+	for i in out.size():
+		if out[i].kind == "wing":
+			cuts.append(i)
+	cuts.append(out.size())
+	var adds: Array = []                 # [index to insert before, width short]
+	for k in range(cuts.size() - 1):
+		var i0: int = cuts[k]
+		var i1: int = cuts[k + 1]
+		var have := 0.0
+		for i in range(i0 + 1, i1):
+			have += out[i].w
+		var need := 0.0
+		if i0 < 0 and i1 < out.size():
+			need = _annex_reach(west, _wing(out[i1].wing).dw)
+		elif i1 >= out.size() and i0 >= 0:
+			need = _annex_reach(east, _wing(out[i0].wing).de)
+		elif i0 >= 0 and i1 < out.size():
+			need = _wing(out[i0].wing).de + _wing(out[i1].wing).dw + gap
+		if need > have + 0.01:
+			adds.append([i1, need - have])
+	adds.reverse()
+	for ad: Array in adds:
+		var short: float = ad[1]
+		if short < 3.0:
+			# Just a little short: a storeroom that stretches does it.
+			out.insert(ad[0], {kind = "storage", label = "Storage", w = maxf(short, 2.4), where = "any", stretch = true, filler = true})
+			continue
+		while short > 0.01:
+			var c := _wing_classroom()
+			c.filler = true
+			out.insert(ad[0], c)
+			short -= c.w
+	return out
+
+
+## How far in from an annex passage a wing's rooms have to start.
+func _annex_reach(end_items: Array, d: float) -> float:
+	for it: Dictionary in end_items:
+		match it.get("annex", ""):
+			"pool": return LOCKER_W + d + 0.6
+			"cafeteria": return d + 0.6
+	return 0.0
+
+
+func _index_after(list: Array, need: float) -> int:
+	var i := 0
+	var a := 0.0
+	while i < list.size() and a < need - 0.01:
+		a += list[i].w
+		i += 1
+	return i
+
+
+## How much longer the block has to be before the wings clear each other and the
+## annexes (0 if they do).
+func _wing_clash(row0: Array, front0: Array = []) -> float:
+	if wings.is_empty():
+		return 0.0
+	var need := 0.0
+	for fam: Array in [[row0, false], [front0, true]]:
+		var row: Array = fam[0]
+		var spans: Array = []
+		for w: Dictionary in wings:
+			if w.front != fam[1]:
+				continue
+			var sl: Array = row.filter(func(i): return i.kind == "wing" and i.wing == w.i)
+			if sl.is_empty():
+				continue
+			spans.append(Vector2(sl[0].x0 - w.dw, sl[0].x1 + w.de))
+		spans.sort_custom(func(a, b): return a.x < b.x)
+		var gap := COURT_GAP if (shape == "courtyard" or fam[1]) else WING_GAP
+		for i in range(1, spans.size()):
+			need = maxf(need, gap - (spans[i].x - spans[i - 1].y))
+		if fam[1]:
+			continue
+		for it: Dictionary in row:
+			if not it.has("annex"):
+				continue
+			var res: Vector2
+			if it.annex == "pool":
+				res = Vector2(minf(it.x0 - LOCKER_W, it.x1 + LOCKER_W - NAT_L), it.x1 + LOCKER_W) if it.end < 0.0 else Vector2(it.x0 - LOCKER_W, maxf(it.x1 + LOCKER_W, it.x0 - LOCKER_W + NAT_L))
+			else:
+				res = Vector2(it.x0 - 40.0, it.x1) if it.end < 0.0 else Vector2(it.x0, it.x1 + 40.0)
+			for sp: Vector2 in spans:
+				var over := minf(sp.y, res.y) - maxf(sp.x, res.x) + 0.6
+				if over > 0.0:
+					need = maxf(need, over)
+	return need
+
+
+func _longest(order: Dictionary) -> float:
+	var L := 0.0
+	for k: String in order:
+		L = maxf(L, _row_len(order[k]))
+	return L
+
+
+## How long the block may get with its wings: about a third longer than its own rooms
+## would make it.
+func _wing_cap(order: Dictionary) -> float:
+	var L := 18.0
+	for k: String in order:
+		L = maxf(L, _row_len(order[k].filter(func(i): return i.kind != "wing" and not i.get("filler", false))))
+	return L * 1.45 + 6.0
+
+
+func _drop_wing(w: Dictionary, order: Dictionary) -> void:
+	for k: String in order:
+		for it in order[k].filter(func(i): return i.kind == "wing" and i.wing == w.i):
+			order[k].erase(it)
+	wings.erase(w)
+	court = {}
+	match wings.size():
+		0: shape = "none"
+		1: shape = "T" if wings[0].frac == 0.5 else "L"
+		2: shape = "U"
+
+
+## Line the wings' slots up the storeys over the ground floor's. If a storey's row won't
+## fit round them, the wings stop a storey lower.
+func _pin_wings(order: Dictionary, L: float) -> void:
+	if wings.is_empty():
+		return
+	for w: Dictionary in wings:
+		var fam := "front" if w.front else "back"
+		w.slot = order["0:" + fam].filter(func(i): return i.kind == "wing" and i.wing == w.i)[0]
+	for f in range(1, floors):
+		var ok := true
+		for fam in ["back", "front"]:
+			var here := wings.filter(func(w): return w.floors > f and (w.front == (fam == "front")))
+			if not here.is_empty() and not _lay_pinned(order["%d:%s" % [f, fam]], L, here):
+				ok = false
+		if ok:
+			continue
+		for w: Dictionary in wings:
+			w.floors = mini(w.floors, f)
+		if not court.is_empty():
+			court.floors = mini(court.floors, f)
+		for g in range(f, floors):
+			for fam in ["back", "front"]:
+				var row: Array = order["%d:%s" % [g, fam]]
+				for it in row.filter(func(i): return i.kind == "wing" or i.get("auto", false)):
+					row.erase(it)
+				_lay_row(row, L)
+		break
+
+
+## Lay a row round fixed slots: the rooms keep their order and fall into the gaps
+## between the slots by where they'd come along the row, then stretch (or squeeze to
+## 85%) to fill each gap. False if they can't.
+func _lay_pinned(row: Array, L: float, here: Array) -> bool:
+	for it in row.filter(func(i): return i.get("auto", false)):
+		row.erase(it)
+	var pins: Array = []
+	for w: Dictionary in here:
+		pins.append({slot = row.filter(func(i): return i.kind == "wing" and i.wing == w.i)[0], x0 = w.slot.x0, x1 = w.slot.x1})
+	pins.sort_custom(func(a, b): return a.x0 < b.x0)
+	var rest: Array = row.filter(func(i): return i.kind != "wing")
+	var segs: Array = []
+	var cur := -L / 2.0
+	for p: Dictionary in pins:
+		segs.append(Vector2(cur, p.x0))
+		cur = p.x1
+	segs.append(Vector2(cur, L / 2.0))
+	var avail := 0.0
+	for sg: Vector2 in segs:
+		avail += maxf(0.0, sg.y - sg.x)
+	var total := _row_len(rest)
+	var buckets: Array = []
+	for sg in segs:
+		buckets.append([])
+	var a := 0.0
+	for it: Dictionary in rest:
+		var t: float = (a + it.w / 2.0) / total * avail if total > 0.0 else 0.0
+		a += it.w
+		var k := 0
+		var c := 0.0
+		while k < segs.size() - 1 and t > c + (segs[k].y - segs[k].x):
+			c += segs[k].y - segs[k].x
+			k += 1
+		buckets[k].append(it)
+	for k in segs.size():
+		var items: Array = buckets[k]
+		var length: float = segs[k].y - segs[k].x
+		if length < 0.0:
+			return false
+		var flex: Array = items.filter(func(i): return i.stretch)
+		var slack := length - _row_len(items)
+		if flex.is_empty() and slack > 0.5:
+			var st := {kind = "storage", label = "Storage", w = 0.0, where = "any", stretch = true, auto = true}
+			items.insert(items.size() if k == 0 else (0 if k == segs.size() - 1 else items.size() / 2), st)
+			flex = [st]
+		elif flex.is_empty():
+			flex = items.filter(func(i): return i.kind != "stair")
+			if flex.is_empty() and absf(slack) > 0.05:
+				return false
+		if slack < 0.0:
+			var give := 0.0
+			for it: Dictionary in flex:
+				give += it.w * 0.15
+			if -slack > give:
+				return false
+		var x: float = segs[k].x
+		for it: Dictionary in items:
+			var w: float = it.w + (slack / flex.size() if it in flex else 0.0)
+			it.x0 = x
+			it.x1 = x + w
+			x += w
+	row.clear()
+	for k in segs.size():
+		row.append_array(buckets[k])
+		if k < pins.size():
+			pins[k].slot.x0 = pins[k].x0
+			pins[k].slot.x1 = pins[k].x1
+			row.append(pins[k].slot)
+	return true
+
+
+func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
+	var nm: String = it.label
+	if it.kind in ["classroom", "science_lab"]:
+		counters[f] = counters.get(f, 0) + 1
+		nm = "%s %d%02d" % [it.label, f + 1, counters[f]]
+	elif it.kind in ["restroom", "stair", "janitor", "storage"] and floors > 1:
+		nm = "%s (floor %d)" % [it.label, f + 1]
+	return nm
+
+
+## The wings' halls (through the back row to the block's hall) and rooms down both
+## sides, and the courtyard's back block across their ends.
+func _wing_rooms(halls: Array, counters: Dictionary) -> void:
+	if wings.is_empty():
+		return
+	var longest := 0.0
+	for w: Dictionary in wings:
+		w.length = 12.0
+		for f in w.floors:
+			for side in 2:
+				w.length = maxf(w.length, _row_len(w.rows[f][side]))
+		longest = maxf(longest, w.length)
+	if not court.is_empty():
+		for w: Dictionary in wings:
+			w.length = longest
+	for w: Dictionary in wings:
+		var sx0: float = w.slot.x0
+		var sx1: float = w.slot.x1
+		var L: float = w.length
+		var letter := String.chr(65 + w.i)
+		for f in w.floors:
+			var h := _room_of("Hall, wing %s (floor %d)" % [letter, f + 1], "corridor", f, sx0, sx1, CW / 2.0 if w.front else Z0 - L, Z1 + L if w.front else -CW / 2.0)
+			h.wing = w.i
+			w.halls.append(h)
+			_connect(h, halls[f], "open", CW - 0.4, {head = 2.6, edge = true}, (sx0 + sx1) / 2.0)
+			for side in 2:
+				var row: Array = w.rows[f][side]
+				if row.is_empty():
+					continue
+				_lay_row(row, L)
+				for it: Dictionary in row:
+					var x0: float = sx0 - w.dw if side == 0 else sx1
+					var x1: float = sx0 if side == 0 else sx1 + w.de
+					var z0: float = Z1 + (it.x0 + L / 2.0) if w.front else Z0 - (it.x1 + L / 2.0)
+					var z1: float = Z1 + (it.x1 + L / 2.0) if w.front else Z0 - (it.x0 + L / 2.0)
+					var r := _room_of(_wing_label(it, f, counters), it.kind, f, x0, x1, z0, z1)
+					r.hall = h
+					r.wing = w.i
+					it.room = r
+	if court.is_empty() or wings.size() < 2:
+		court = {}
+		return
+	var ws := wings.duplicate()
+	ws.sort_custom(func(p, q): return p.slot.x0 < q.slot.x0)
+	var A: Dictionary = ws[0]
+	var B: Dictionary = ws[ws.size() - 1]
+	var zc: float = Z0 - longest
+	var cx0: float = A.slot.x0 - A.dw
+	var cx1: float = B.slot.x1 + B.de
+	var span := cx1 - cx0
+	for f in court.floors:
+		var h := _room_of("Hall, back (floor %d)" % (f + 1), "corridor", f, cx0, cx1, zc - CW, zc)
+		h.wing = -1
+		h.court = true
+		court.halls.append(h)
+		for w: Dictionary in [A, B]:
+			_connect(h, w.halls[f], "open", CW - 0.4, {head = 2.6, edge = true}, (w.slot.x0 + w.slot.x1) / 2.0)
+		var row: Array = court.rows[f]
+		while span / row.size() > 11.0:
+			row.append(_wing_classroom())
+		_lay_row(row, span)
+		for it: Dictionary in row:
+			var r := _room_of(_wing_label(it, f, counters), it.kind, f, (cx0 + cx1) / 2.0 + it.x0, (cx0 + cx1) / 2.0 + it.x1, zc - CW - court.depth, zc - CW)
+			r.hall = h
+			r.wing = -1
+			it.room = r
 
 
 func _room_of(nm: String, kind: String, fl: int, x0: float, x1: float, z0: float, z1: float, nb := 1) -> Dictionary:
@@ -619,7 +1120,7 @@ func _atrium_openings() -> void:
 		if r.kind != "lobby":
 			continue
 		for h: Dictionary in plan:
-			if h.kind == "corridor" and h.floor == r.floor + 1:
+			if h.kind == "corridor" and h.floor == r.floor + 1 and not h.has("wing"):
 				h.openings.append({side = "zmax", c = (r.x0 + r.x1) / 2.0, w = r.x1 - r.x0, kind = "rail"})
 
 
@@ -724,14 +1225,24 @@ func _exterior_openings() -> void:
 						for s in [-1.0, 1.0]:
 							_add_op(p, c + s * 1.85, 1.2, "window", {sill = 0.3, head = 2.4})
 			"gym", "auditorium", "fieldhouse":
+				# By the school's end (if a wing out the front covers that corner, none: the
+				# hall door does, and one further along would come out among the seats).
+				var near_end: float = r.x1 if absf(r.x1) < absf(r.x0) else r.x0
 				for p: Dictionary in _pieces_of(r, "zmax"):
-					var near_block: float = p.hi - 3.5 if absf(p.hi) < absf(p.lo) else p.lo + 3.5      # by the school's end
-					_add_op(p, near_block, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+					if absf(p.hi - near_end) < 0.05:
+						_add_op(p, p.hi - 3.5, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+					elif absf(p.lo - near_end) < 0.05:
+						_add_op(p, p.lo + 3.5, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
 			"kitchen":
 				for p: Dictionary in _pieces_of(r, "zmin"):
 					_add_op(p, (p.lo + p.hi) / 2.0, 0.95, "door", {door = _door("steel"), head = DOOR_HEAD})
 			"corridor":
-				if r.floor == 0:
+				if r.floor == 0 and r.has("wing"):
+					# A wing's hall: out at its far end; the courtyard block's at both ends and into the court.
+					for side in ["xmin", "xmax", "zmin", "zmax"]:
+						for p: Dictionary in _pieces_of(r, side):
+							_add_op(p, (p.lo + p.hi) / 2.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+				elif r.floor == 0:
 					for side in ["xmin", "xmax"]:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
@@ -754,7 +1265,12 @@ func _exterior_openings() -> void:
 			"restroom", "locker_room", "janitor", "kitchen":
 				_bank(p, 1.0, 1.9, 2.4, 3.5, 2)
 			"corridor":
-				if p.side in ["xmin", "xmax"]:
+				if r.has("wing"):
+					if p.hi - p.lo > 6.0:
+						_bank(p, 1.6, 0.9, 2.35, 3.0)          # the courtyard side
+					else:
+						_add_op(p, (p.lo + p.hi) / 2.0, 1.2, "window", {sill = 0.9, head = 2.4})
+				elif p.side in ["xmin", "xmax"]:
 					_add_op(p, 0.0, 1.2, "window", {sill = 0.9, head = 2.4})
 			"stair":
 				_add_op(p, (p.lo + p.hi) / 2.0, 1.0, "window", {sill = 2.3, head = 3.2})
@@ -1224,7 +1740,7 @@ const PH_H := 2.6                ## 8 ft 6 in tall.
 func _plan_roof_access() -> void:
 	var hall: Dictionary = {}
 	for r: Dictionary in plan:
-		if r.kind == "corridor" and r.floor == floors - 1:
+		if r.kind == "corridor" and r.floor == floors - 1 and not r.has("wing"):
 			hall = r
 	if hall.is_empty():
 		return
@@ -1493,7 +2009,7 @@ func _build_stage(r: Dictionary) -> void:
 
 func _ground() -> void:
 	floor_y = 0.0
-	var site := _bounds.merge(Rect2(_bounds.position.x, Z1, _bounds.size.x, 45.0)).grow(30.0)
+	var site := _bounds.merge(Rect2(_bounds.position.x, _bounds.end.y, _bounds.size.x, 45.0)).grow(30.0)
 	var holes: Array = [pool_rect] if has.pool else []
 	var parts: Array = [site]
 	for h: Rect2 in holes:
@@ -1509,9 +2025,13 @@ func _lot() -> void:
 	floor_y = 0.0
 	var bx0 := _bounds.position.x
 	var bx1 := _bounds.end.x
-	# Front walk along the building, then the lot: a bus lane and three rows of stalls.
-	box(Vector3(bx1 - bx0 + 4.0, 0.02, 4.0), Vector3((bx0 + bx1) / 2.0, 0.01, Z1 + 2.0), _m.concrete, "concrete", 0.0, false)
-	lot_z = Z1 + 4.0
+	# Front walk along the building (past the ends of any wings out the front, with a walk
+	# up the forecourt to the doors), then the lot: a bus lane and three rows of stalls.
+	var fz: float = maxf(Z1, _bounds.end.y)
+	box(Vector3(bx1 - bx0 + 4.0, 0.02, 4.0), Vector3((bx0 + bx1) / 2.0, 0.01, fz + 2.0), _m.concrete, "concrete", 0.0, false)
+	if fz > Z1 + 0.5:
+		box(Vector3(4.0, 0.02, fz - Z1), Vector3(entry.x, 0.01, (Z1 + fz) / 2.0), _m.concrete, "concrete", 0.0, false)
+	lot_z = fz + 4.0
 	var depth := 32.0
 	lot_rect = Rect2(bx0 - 2.0, lot_z, bx1 - bx0 + 4.0, depth)
 	box(Vector3(lot_rect.size.x, 0.02, depth), Vector3(lot_rect.get_center().x, 0.0, lot_rect.get_center().y), _m.asphalt, "concrete", 0.0, false)
@@ -1542,14 +2062,15 @@ func _lot() -> void:
 		box(Vector3(0.9, 0.2, 0.5), Vector3(x, 9.0, lot_z + 25.0), pole, "steel", 0.0, false)
 		x += 18.0
 	# Flag pole by the front walk, a canopy over the doors.
-	var fx := entry.x + 7.0
-	cylinder(0.07, 10.0, Vector3(fx, 5.0, Z1 + 2.5), flat("flagpole", Color(0.85, 0.86, 0.88), 0.3, 0.7), "steel")
+	var fx := entry.x + (7.0 if fz <= Z1 + 0.5 else 3.2)
+	var fzp := Z1 + (2.5 if fz <= Z1 + 0.5 else 6.0)
+	cylinder(0.07, 10.0, Vector3(fx, 5.0, fzp), flat("flagpole", Color(0.85, 0.86, 0.88), 0.3, 0.7), "steel")
 	var flag := MeshInstance3D.new()
 	var fm := BoxMesh.new()
 	fm.size = Vector3(1.6, 1.0, 0.01)
 	flag.mesh = fm
 	flag.material_override = _m.flag
-	flag.position = Vector3(fx + 0.85, 9.4, Z1 + 2.5)
+	flag.position = Vector3(fx + 0.85, 9.4, fzp)
 	add_child(flag)
 	box(Vector3(5.0, 0.15, 3.0), Vector3(entry.x, 3.05, Z1 + 1.5), flat("canopy", Color(0.3, 0.32, 0.34), 0.5, 0.4), "sheet_metal")
 	for s in [-1.0, 1.0]:
@@ -1899,8 +2420,15 @@ func _across_len(r: Dictionary, board: String) -> float:
 
 
 func _hall(r: Dictionary) -> void:
-	for side: String in ["zmin", "zmax"]:
-		for run: Vector2 in _runs(r, side, 0.25):
+	# A wing's hall runs along z; the block's (and the courtyard block's) along x.
+	var along_z: bool = (r.z1 - r.z0) > (r.x1 - r.x0)
+	var sides: Array = ["xmin", "xmax"] if along_z else ["zmin", "zmax"]
+	var ends: Array = ["zmin", "zmax"] if along_z else ["xmin", "xmax"]
+	var lo: float = r.z0 if along_z else r.x0
+	var hi: float = r.z1 if along_z else r.x1
+	var mid: float = (r.x0 + r.x1) / 2.0 if along_z else (r.z0 + r.z1) / 2.0
+	for side: String in sides:
+		for run: Vector2 in _runs(r, side, 0.25, true):
 			var L := run.y - run.x
 			if L < 0.61:
 				continue
@@ -1911,34 +2439,35 @@ func _hall(r: Dictionary) -> void:
 				run.x += 0.7
 				L = run.y - run.x
 			_place(r, "lockers", L, 0.38, {at = _against(r, side, run.x, run.y, 0.38), rot = ROT[side], side = side, tries = 1})
-	for side: String in ["zmin", "zmax"]:
-		var t := _rng.randf_range(r.x0 + 4.0, r.x1 - 4.0)
+	for side: String in sides:
+		var t := _rng.randf_range(lo + 4.0, hi - 4.0)
 		_hang_on(r, side, "clock", 0.4, t)
 	# Exit signs over the stairwells and the outside doors, extinguishers every ~20 m.
 	for o: Dictionary in r.openings:
 		if o.kind == "open" and o.w < 2.5:
 			_hang_on(r, o.side, "exit_sign", 0.4, o.c, [], true)
-	for side in ["xmin", "xmax"]:
+	for side in ends:
 		if not _doors_on(r, side).is_empty():
-			_hang_on(r, side, "exit_sign", 0.4, 0.0, [], true)
-	var x: float = r.x0 + _rng.randf_range(3.0, 8.0)
-	while x < r.x1 - 2.0:
-		var side: String = ["zmin", "zmax"][_rng.randi() % 2]
+			_hang_on(r, side, "exit_sign", 0.4, mid, [], true)
+	var x: float = lo + _rng.randf_range(3.0, 8.0)
+	while x < hi - 2.0:
+		var side: String = sides[_rng.randi() % 2]
 		_hang_on(r, side, "fire_extinguisher", 0.35, x, [], true)
 		x += _rng.randf_range(16.0, 24.0)
 	# Benches down the middle now and then (like between locker rows).
-	var bx: float = r.x0 + _rng.randf_range(4.0, 9.0)
-	while bx < r.x1 - 4.0:
+	var bx: float = lo + _rng.randf_range(4.0, 9.0)
+	while bx < hi - 4.0:
 		if _rng.randf() < 0.35:
-			_place(r, "hall_bench", 1.8, 0.35, {at = Rect2(bx - 0.9, -0.175, 1.8, 0.35), rot = 0.0, tries = 1})
+			var at := Rect2(mid - 0.175, bx - 0.9, 0.35, 1.8) if along_z else Rect2(bx - 0.9, mid - 0.175, 1.8, 0.35)
+			_place(r, "hall_bench", 1.8, 0.35, {at = at, rot = 90.0 if along_z else 0.0, tries = 1})
 		bx += _rng.randf_range(8.0, 14.0)
-	_hang_on(r, "zmin" if _rng.randf() < 0.5 else "zmax", "pa_speaker", 0.3, _rng.randf_range(r.x0 + 2.0, r.x1 - 2.0), [], true)
+	_hang_on(r, sides[0] if _rng.randf() < 0.5 else sides[1], "pa_speaker", 0.3, _rng.randf_range(lo + 2.0, hi - 2.0), [], true)
 	# Fire alarm pulls near each end; a bottle-filler fountain somewhere along the way.
-	for end in [r.x0 + 1.2, r.x1 - 1.2]:
-		_hang_on(r, "zmin", "fire_alarm", 0.12, end) or _hang_on(r, "zmax", "fire_alarm", 0.12, end)
+	for end in [lo + 1.2, hi - 1.2]:
+		_hang_on(r, sides[0], "fire_alarm", 0.12, end) or _hang_on(r, sides[1], "fire_alarm", 0.12, end)
 	for _t in 4:
-		var fx: float = _rng.randf_range(r.x0 + 3.0, r.x1 - 3.0)
-		var fs: String = "zmin" if _rng.randf() < 0.5 else "zmax"
+		var fx: float = _rng.randf_range(lo + 3.0, hi - 3.0)
+		var fs: String = sides[0] if _rng.randf() < 0.5 else sides[1]
 		if _hang_on(r, fs, "bottle_filler", 0.5, fx):
 			break
 

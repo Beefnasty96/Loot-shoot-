@@ -80,7 +80,10 @@ func _check_layout() -> void:
 	if rs.floors >= 2 and stair_seed == 0:
 		stair_seed = s
 	check(rs.floors >= 1 and rs.floors <= 3, "%s: %d storeys" % [tag, rs.floors])
-	check(rs.room_total >= 5 and rs.room_total <= 30 + (1 if rs.has.get("fieldhouse", false) else 0), "%s: %d rooms" % [tag, rs.room_total])
+	# Up to 30 in the block (and a fieldhouse); wings add their own rooms and the classrooms
+	# that keep them apart along the back.
+	var added: int = rs.plan.filter(func(r): return r.has("hall") or r.get("filler", false)).size()
+	check(rs.room_total >= 5 and rs.room_total <= 30 + (1 if rs.has.get("fieldhouse", false) else 0) + added, "%s: %d rooms (%d with the wings)" % [tag, rs.room_total, added])
 	var principal: Array = rs.plan.filter(func(r): return r.kind == "principal")
 	check(principal.size() == 1, "%s: a principal's office" % tag)
 	var bare: Array = []
@@ -140,12 +143,20 @@ func _check_layout() -> void:
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 
 
+func _nav_ready() -> bool:
+	var map: RID = rs.get_world_3d().navigation_map
+	var lot := Vector3(rs.entry.x, 0, rs.lot_z + 1.0)
+	return NavigationServer3D.map_get_closest_point(map, lot).distance_to(lot) < 1.0
+
+
 func _process(_d: float) -> bool:
 	f += 1
 	wait += 1
 	match phase:
 		"seeds":
-			if wait == 30:      # a navmesh this big takes a few frames to sync
+			# A navmesh this big takes the server a while to take in (the biggest, with
+			# wings, a few seconds): wait till the lot is on it.
+			if wait >= 30 and (_nav_ready() or wait >= 900):
 				_check_layout()
 				_next_seed()
 				if idx >= SEEDS.size():
