@@ -240,9 +240,9 @@ func _plan() -> void:
 				var wk := "%d:wing%d%d" % [f, w.i, side]
 				all_rows[wk] = w.rows[f][side]
 				all_keys.append(wk)
-	if not court.is_empty():
-		for f in court.floors:
-			all_rows["%d:court" % f] = court.rows[f]
+	if not wing_court.is_empty():
+		for f in wing_court.floors:
+			all_rows["%d:court" % f] = wing_court.rows[f]
 			all_keys.append("%d:court" % f)
 	_departments(all_rows, all_keys)
 	var DF := _rng.randf_range(7.0, 8.5)
@@ -335,7 +335,7 @@ const HOSP_SHAPES := [["none", 30], ["L", 25], ["T", 15], ["U", 15], ["E", 5], [
 ## across their ends. Patient wings upstairs; clinics, offices and storage on the ground.
 func _plan_hosp_wings(rows: Dictionary) -> void:
 	wings = []
-	court = {}
+	wing_court = {}
 	shape = "none"
 	_wrng = RandomNumberGenerator.new()
 	_wrng.seed = hash([layout_seed, "hospital wings"])
@@ -378,7 +378,7 @@ func _plan_hosp_wings(rows: Dictionary) -> void:
 					row.append(_wing_room(f))
 		wings.append(w)
 	if shape == "courtyard":
-		court = {floors = 1, halls = [], rows = {0: []}, depth = wr.randf_range(7.0, 8.5)}
+		wing_court = {floors = 1, halls = [], rows = {0: []}, depth = wr.randf_range(7.0, 8.5)}
 	# The slots: the ground floor's back row keeps each wing clear of the cafeteria.
 	var back0: Array = rows["0:back"]
 	var stairs_w: Array = back0.filter(func(i): return i.kind == "stair" and i.end < 0.0)
