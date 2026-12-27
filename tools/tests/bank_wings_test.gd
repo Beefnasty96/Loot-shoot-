@@ -123,13 +123,13 @@ func _check_school() -> void:
 					joined = true
 			if not joined:
 				flag("wing joined", "school %d: %s" % [sd, h.name])
-		if rs.court.is_empty() and not w.halls.is_empty():
+		if rs.wing_court.is_empty() and not w.halls.is_empty():
 			var h0: Dictionary = w.halls[0]
 			var far: String = "zmax" if w.front else "zmin"
 			if h0.openings.filter(func(o): return o.side == far and o.kind == "door").is_empty():
 				flag("wing exit", "school %d: %s has no door out at the end" % [sd, h0.name])
-	if not rs.court.is_empty():
-		var h0: Dictionary = rs.court.halls[0]
+	if not rs.wing_court.is_empty():
+		var h0: Dictionary = rs.wing_court.halls[0]
 		for side in ["xmin", "xmax", "zmax"]:
 			if h0.openings.filter(func(o): return o.side == side and o.kind == "door").is_empty():
 				flag("court exits", "school %d: back hall has no door on %s" % [sd, side])
