@@ -860,6 +860,7 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/house_annex_test.gd  # house outlines over 90 houses (30 blocks): plain, front wing, rear addition and side wing come up; no overlaps; off the garage and out of the sidewalk; it opens onto the house, has windows and is furnished
 godot --headless --fixed-fps 60 -s tools/tests/house_uses_test.gd   # house variety over 32 houses: every room use comes up (spare-room gym, nursery, craft, music, library, junk; teen, bunks; game room, home theater, playroom; gaming den; garage workshop, gym, band, hoard) with its signature piece; the small touches turn up
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
 godot --headless --fixed-fps 60 -s tools/tests/films_test.gd        # theater films: 48 with posters and screen frames; a different film in every auditorium, its title over the door, its frame on the screen; marquee, road sign and posters from the same lineup
@@ -1028,6 +1029,13 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - **Ranch:** one storey, 54-70 ft wide. A public wing (foyer, living, kitchen, dining, family) and a hallway to the private wing (2-3 bedrooms, hall bath, sometimes laundry or an office, and a master suite with its own bath and walk-in closet).
   - **Colonial:** two storeys, 35-44 ft wide. A two-storey foyer with a straight 14-step stair (7.7 in rise, 10 in tread) and a railing round the open landing. Downstairs: living room, dining room or office, kitchen, family room, powder room and maybe a laundry. Upstairs: bedrooms, hall bath and the master suite.
   - Either plan can have an attached two-car garage with a door into the house, and either can be mirrored.
+- **Additions (`SuburbanHouse.annexes`, own dice):** 6 houses in 10 get a one-storey addition that changes the outline:
+  - **Ranch:** its front room pushed out toward the street (an L with a front gable), or a family room built on out the back.
+  - **Colonial:** a family room out the back, or a den or family room off the end away from the garage.
+  - **Inside:** the addition opens onto the room it's built off (a den gets a door) and is furnished like any room of its kind.
+  - **Roof:** its own gable, the ridge running out from the house: a cross gable under the ranch's roof, or up against the colonial's wall.
+  - **Walls:** outside walls are now worked out from the wall that's actually exposed, not the footprint's edges, so corners close inside and out. Windows, the back slider, shutters, hedges and the deck follow the real walls.
+  - **Yard:** the deck keeps off an addition out the back, and the fences, trees and side yards allow for it.
 - **What changes every time:** the plan, room sizes, which rooms there are, where every door and window goes, which doors are open, paint, carpet and siding colours, shutters, the front door colour, roof pitch, yard, trees, neighbours and every piece of furniture. The occupants change too: 4-6 in a ranch and 5-7 in a colonial. One always covers the front door, and a colonial always has at least two upstairs.
 - **Furniture (`scripts/levels/gen/furniture.gd`):**
   - Living and family rooms: sofas and loveseats, recliners, a coffee table and rug, end tables, a TV stand or entertainment centre, a brick fireplace, an upright piano, bookshelves, plants, floor lamps and ceiling fans.
