@@ -49,8 +49,8 @@ const NAMES := {
 	marquee = ["RIALTO", "ROXY", "LYRIC", "BIJOU", "PALACE", "STRAND", "MAJESTIC", "GRAND"],
 	strip = ["CINEMA", "MOVIES", "FLICKS", "CINE", "PICTURE SHOW"],
 }
-const TITLES := ["NIGHT SHIFT 2", "THE LONG ROAD", "OUTPOST", "DEEP WATER", "IRON SKY", "LAST CALL", "GHOST TOWN", "COLD FRONT",
-	"RED HARVEST", "THE HEIST", "STARFALL", "DUST DEVIL", "MIDNIGHT RUN", "WILD CARD", "OVERTIME", "SALT FLATS"]
+## (What's playing comes from Films: one film per auditorium; see `films`.)
+var films := {}                    ## Films.lineup: {now (one per screen, in order), soon}.
 
 var style := "multiplex"
 var screens := 0
@@ -769,7 +769,9 @@ func _build_cinema(r: Dictionary) -> void:
 	var st_x1: float = sx1 if pass_min else sx1 + GUARD_T
 	r.items.append(_urect(r, st_x0, st_x1, u_t0 - 0.05, u_end))
 	# The screen, its black masking, a low stage under it.
-	var sm: Material = _m.screens[(int(r.num) + layout_seed) % _m.screens.size()]
+	var film := film_in(int(r.num))
+	r.film = film
+	var sm: Material = _film_screen(film) if not film.is_empty() else _m.screens[(int(r.num) + layout_seed) % _m.screens.size()]
 	var mask := _urect(r, cx - Ws / 2.0 - 0.35, cx + Ws / 2.0 + 0.35, screen_u - 0.06, screen_u - 0.02)
 	box(Vector3(mask.size.x, Hs + 0.7, mask.size.y), Vector3(cx, y_sb + Hs / 2.0, mask.get_center().y), _m.black, "drywall", 0.0, false)
 	var scr := MeshInstance3D.new()
@@ -951,8 +953,7 @@ func _marquee(cx: float, fw: float, neon: Color) -> void:
 			box(Vector3(0.06, 0.06, md), Vector3(cx + s * (mw / 2.0 + 0.02), e, Z1 + md / 2.0), bulbs, "sheet_metal", 0.0, false)
 	var board: Material = _m.letter_board
 	box(Vector3(mw - 0.4, mh - 0.3, 0.02), Vector3(cx, y0 + mh / 2.0, Z1 + md + 0.011), board, "sheet_metal", 0.0, false)
-	var picks: Array = TITLES.duplicate()
-	_shuffle(picks)
+	var picks := _billboard()
 	_label("%s\n%s" % [picks[0], picks[1]], Vector3(cx, y0 + mh / 2.0, Z1 + md + 0.03), 52, Color(0.05, 0.05, 0.06))
 	for s in [-1.0, 1.0]:
 		box(Vector3(0.02, mh - 0.3, md - 0.4), Vector3(cx + s * (mw / 2.0 + 0.011), y0 + mh / 2.0, Z1 + md / 2.0), board, "sheet_metal", 0.0, false)
@@ -992,6 +993,55 @@ func _marquee(cx: float, fw: float, neon: Color) -> void:
 		add_child(n)
 		(_f as TheaterFurniture).poster_case(n, 0.7)
 	box(Vector3(fw + 0.6, 0.45, 0.5), Vector3(cx, 2.0 * SH + 0.9, Z1 + 0.25), _m.ext_trim, "concrete")
+
+
+## This theater's films (made the first time they're asked for, once the screens are counted).
+func _lineup() -> Dictionary:
+	if films.is_empty():
+		films = Films.lineup(layout_seed, screens)
+		if _f is TheaterFurniture:
+			var order := []
+			for f: Dictionary in films.now:
+				order.append(f.poster)
+			for f: Dictionary in films.soon.slice(0, 6):
+				order.append(f.poster)
+			(_f as TheaterFurniture).lineup = order
+	return films
+
+
+## The film in auditorium `num` (1 up), or {} with no catalogue.
+func film_in(num: int) -> Dictionary:
+	var now: Array = _lineup().get("now", [])
+	return now[(num - 1) % now.size()] if not now.is_empty() else {}
+
+
+## Four titles for a letter board: what's playing first, padded with what's coming.
+func _billboard() -> Array:
+	var keep := range(16)
+	_shuffle(keep)              # (the draws the old fixed title list took, so layouts stay the same)
+	var out := []
+	var l := _lineup()
+	for f: Dictionary in l.get("now", []) + l.get("soon", []):
+		if not f.title in out:
+			out.append(f.title)
+		if out.size() >= 4:
+			break
+	while out.size() < 4:
+		out.append("NOW SHOWING")
+	return out
+
+
+## A film's frame on the screen: unshaded, its average colour lights the room.
+func _film_screen(f: Dictionary) -> Material:
+	return mat("film_screen_" + String(f.poster).get_file().get_basename(), func():
+		var m := StandardMaterial3D.new()
+		var tex: Texture2D = load(f.screen) if ResourceLoader.exists(f.screen) else null
+		m.albedo_texture = tex
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.emission_enabled = true
+		m.emission = (f.glow as Color).lightened(0.3)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		return m)
 
 
 ## What's playing: a wide frame of a made-up film (a sky, a sun or moon, hills
@@ -1160,8 +1210,7 @@ func _pylon(neon: Color) -> void:
 	for s in [-1.0, 1.0]:
 		_label(theater_name if style == "marquee" else "%s %d" % [theater_name, screens], Vector3(px, h + 0.45, pz + s * 0.31), 90, neon, 0.0 if s > 0.0 else PI, Color(1, 1, 1, 0.7))
 	box(Vector3(4.0, 1.4, 0.5), Vector3(px, h - 1.25, pz), _m.letter_board, "sheet_metal")
-	var picks: Array = TITLES.duplicate()
-	_shuffle(picks)
+	var picks := _billboard()
 	for s in [-1.0, 1.0]:
 		_label("%s\n%s" % [picks[0], picks[1]], Vector3(px, h - 1.25, pz + s * 0.26), 44, Color(0.05, 0.05, 0.06), 0.0 if s > 0.0 else PI)
 
@@ -1338,7 +1387,7 @@ func _theater_corridor(r: Dictionary) -> void:
 	# Each auditorium's number over its door, poster cases between the doors.
 	for c: Dictionary in cinemas:
 		var side := "zmax" if c.z0 > 0.0 else "zmin"
-		_hang_on(r, side, "screen_number", 1.0, c.pass_x, [c.num, Color(1, 1, 1)], true)
+		_hang_on(r, side, "screen_number", 1.0, c.pass_x, [c.num, Color(1, 1, 1), String(film_in(int(c.num)).get("title", ""))], true)
 	for side in ["xmin", "xmax"]:
 		if not _doors_on(r, side).is_empty():
 			_hang_on(r, side, "exit_sign", 0.4, 0.0, [], true)

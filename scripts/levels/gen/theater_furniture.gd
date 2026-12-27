@@ -41,16 +41,19 @@ func _glass() -> Material:
 		return m)
 
 
-## A movie poster (all made up: tools/textures/make_posters.py, 16 one-sheets in
-## assets/textures/theater/posters). Each theater shuffles them and hands them out in
-## turn, so the same film shows up twice only after all the others. Lit a little, like
-## a poster in a light box. (If the folder is missing: a plain generated one.)
+## A movie poster (all made up: tools/textures/make_posters.py, 48 one-sheets in
+## assets/textures/theater/posters). The theater sets `lineup` (what's playing, then a
+## few coming soon) and they're handed out in turn; without one, all of them shuffled.
+## Lit a little, like a poster in a light box. (If the folder is missing: a plain one.)
+var lineup: Array = []
 var _poster_files: Array = []
 var _poster_next := 0
 var _poster_mats := {}
 
 
 func poster_mat() -> Material:
+	if _poster_files.is_empty() and not lineup.is_empty():
+		_poster_files = lineup.duplicate()
 	if _poster_files.is_empty() and k.get("textures") != null:
 		for f: String in k.textures.files("posters"):
 			_poster_files.append(f)
@@ -326,10 +329,12 @@ func trash_cabinet(n: Node3D, w: float, d: float) -> void:
 	_b(n, Vector3(w * 0.6, 0.2, 0.01), Vector3(0, 0.82, d / 2.0 + 0.005), metal, "sheet_metal", false)
 
 
-## Hung over an auditorium door: the screen number in a lit box and a scrolling title display.
-func screen_number(n: Node3D, w: float, num := 1, col := Color(1, 1, 1)) -> void:
+## Hung over an auditorium door: the screen number in a lit box and, on the amber
+## strip under it, the title of what's playing.
+func screen_number(n: Node3D, w: float, num := 1, col := Color(1, 1, 1), title := "") -> void:
 	_b(n, Vector3(w, 0.42, 0.06), Vector3(0, 2.62, 0.03), black, "sheet_metal", false)
-	_b(n, Vector3(w - 0.06, 0.12, 0.005), Vector3(0, 2.5, 0.063), _glow("ledstrip", Color(1.0, 0.5, 0.1), 1.4), "glass", false)
+	var strip: Material = _glow("ledstrip", Color(1.0, 0.5, 0.1), 1.4) if title == "" else k.flat("ledstrip_dark", Color(0.06, 0.03, 0.02), 0.3)
+	_b(n, Vector3(w - 0.06, 0.12, 0.005), Vector3(0, 2.5, 0.063), strip, "glass", false)
 	var l := Label3D.new()
 	l.text = str(num)
 	l.font_size = 96
@@ -338,6 +343,19 @@ func screen_number(n: Node3D, w: float, num := 1, col := Color(1, 1, 1)) -> void
 	l.outline_size = 0
 	l.position = Vector3(0, 2.7, 0.065)
 	n.add_child(l)
+	if title != "":
+		var t := Label3D.new()
+		t.text = title
+		t.font_size = 40
+		t.pixel_size = 0.0015
+		t.width = (w - 0.1) / 0.0015
+		t.autowrap_mode = TextServer.AUTOWRAP_OFF
+		t.modulate = Color(1.0, 0.66, 0.22)
+		t.shaded = false
+		t.outline_size = 0
+		t.position = Vector3(0, 2.5, 0.068)
+		t.name = "Title"
+		n.add_child(t)
 
 
 # ------------------------------------------------------------------ the booth
