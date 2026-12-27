@@ -867,6 +867,7 @@ godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital
 godot --headless --fixed-fps 60 -s tools/tests/bank_wings_test.gd    # bank shapes over 30 banks: one block, L, T, U come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing rooms furnished; clear of the drive-up
 godot --headless --fixed-fps 60 -s tools/tests/bank_rooms_test.gd    # bank variety over 20 banks: security office, coin room, viewing booths, wealth office, mail room with their pieces; cubicles, trading floor, call centre; gold, cash, art and coin in the vault; kiosks
 godot --headless --fixed-fps 60 -s tools/tests/mall_stores_test.gd  # mall variety over 10 malls: all 23 kinds of store come up, each new kind has its own fixtures, no repeated names, clothing under 30%, kiosks and massage chairs
+godot --headless --fixed-fps 60 -s tools/tests/theater_wings_test.gd # theater back blocks over 28 theaters: none, T and L come up; no overlaps; every room can be walked to; back-block auditoriums have seats, screen, port, projector, door and exit; the back row exits onto the back corridor
 godot --headless --fixed-fps 60 -s tools/tests/films_test.gd        # theater films: 48 with posters and screen frames; a different film in every auditorium, its title over the door, its frame on the screen; marquee, road sign and posters from the same lineup
 godot --headless --fixed-fps 60 -s tools/tests/inventory_test.gd  # grids, stacking, mag loading, reload from pockets, weight
 godot --headless --fixed-fps 60 -s tools/tests/loot_test.gd       # drop/pick up from the ground, shoot + search a body, take their backpack
@@ -1180,6 +1181,13 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
   - **What's playing** (`scripts/levels/gen/films.gd`): each theater takes a lineup from its layout number, one film per auditorium and the rest coming soon. Each auditorium's screen shows its film, the title glows under the number over its door, the marquee and the road sign carry what's playing, and the poster cases and standees show what's playing first, then a few coming soon.
   - How often they show up: about 2 lobbies in 3 get one of the new wall finishes, 1 in 3 gets terrazzo or concrete instead of carpet, half get the coffered or black ceiling, and 3 in 10 auditoriums get stars.
   - The theater also uses the school's and the bank's textures.
+- **Back block (`TheaterMap.back_block`, own dice):**
+  - **Where:** 6 multiplexes in 10 have more screens in a block behind the back row, reached by a corridor that takes a slot between two of the back row's auditoriums. About 1 downtown or strip-mall theater in 3 has an annex of a screen or two the same way.
+  - **Shape:** with the corridor through the middle, the block makes a T. One in from an end, it runs off toward the other end and often past it, making an L or a Z.
+  - **Layout:** the block's auditoriums face away from its own corridor (screens on the far wall, an exit by each screen). The back row's auditoriums behind that corridor now exit onto it.
+  - **Booth:** upstairs, the projection booth carries on over the corridor through (a bridge) and along the back corridor, with a projector at every new port.
+  - **Exits:** the back corridor has doors out at both ends.
+  - Screens are numbered on round, and the lineup, signs and summary count them.
 
 ### Mall (`scripts/levels/gen/mall_map.gd`)
 
