@@ -980,6 +980,39 @@ func _lay_wings() -> float:
 	return longest
 
 
+## Spread the wings out (a longer block, or one fewer wing if it would get too long),
+## then line their slots up the storeys. Returns the block's length.
+func _settle_wings(rows: Dictionary, keys: Array, L: float) -> float:
+	if wings.is_empty():
+		return L
+	var l_cap := _wing_cap(rows)
+	while not wings.is_empty() and _longest(rows) > l_cap:
+		_drop_wing(wings.back(), rows)
+	for _i in 12:
+		var clash := _wing_clash(rows["0:back"])
+		if clash <= 0.0:
+			break
+		if _i >= 6 or L + clash > l_cap:
+			_drop_wing(wings.back(), rows)
+		else:
+			L += clash + 0.3
+		for k: String in keys:
+			_lay_row(rows[k], L)
+	_pin_wings(rows, L)
+	return L
+
+
+## After a map mirrors its rows (x -> -x) before the rooms are made: each wing's west
+## side becomes its east (depths and room lists swap).
+func _mirror_wings() -> void:
+	for w: Dictionary in wings:
+		var t: float = w.dw
+		w.dw = w.de
+		w.de = t
+		for f: int in w.rows:
+			w.rows[f] = [w.rows[f][1], w.rows[f][0]]
+
+
 func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
 	var nm: String = it.label
 	if it.kind in ["classroom", "science_lab"]:

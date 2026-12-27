@@ -102,7 +102,7 @@ func build() -> void:
 	player_start = Vector3(entry.x, ground_y + 0.05, lot_rect.end.y - 2.5)
 	player_yaw = 0.0
 	look_target = entry + Vector3(0, 1.5, 0)
-	summary = "%s, %d-storey, %d rooms%s" % ["classic" if classic else "modern", floors, room_total, (", %d-lane drive-up" % drive_lanes) if drive_lanes > 0 else ""]
+	summary = "%s, %d-storey, %d rooms%s%s" % ["classic" if classic else "modern", floors, room_total, (", %d-lane drive-up" % drive_lanes) if drive_lanes > 0 else "", ({L = ", L-shaped", T = ", T-shaped", U = ", U-shaped"} as Dictionary).get(shape, "")]
 	label3d("BANK  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.4, (lot_z + Z1) / 2.0 + 1.0), 40)
 
 
@@ -192,6 +192,8 @@ func _plan() -> void:
 		for f in floors:
 			rows["%d:back" % f].push_front({kind = "stair", label = "West stair", w = STAIR_W, where = "fixed", stretch = false, end = -1.0})
 			rows["%d:back" % f].push_back({kind = "stair", label = "East stair", w = STAIR_W, where = "fixed", stretch = false, end = 1.0})
+	# Wings out the back (own dice): offices, records and the back-office rooms.
+	_plan_bank_wings(rows)
 	# Even the rows out: the longest sets the length; short rows get another room.
 	var L := 18.0
 	for k: String in keys:
@@ -217,6 +219,7 @@ func _plan() -> void:
 		if k == "1:front" and atrium:
 			continue
 		_lay_row(rows[k], L)
+	L = _settle_wings(rows, keys.filter(func(k): return not (k == "1:front" and atrium)), L)
 	if atrium:
 		# Upstairs over a two-storey hall: rooms either side of the void, each side filled to fit.
 		var wanted: Array = rows["1:front"].filter(func(i): return i.kind in ["boardroom", "conference", "open_office"])
@@ -232,9 +235,20 @@ func _plan() -> void:
 				var a: float = it.x0
 				it.x0 = -it.x1
 				it.x1 = -a
+		_mirror_wings()
 	X0 = -L / 2.0
 	X1 = L / 2.0
-	_back_rooms(rows, keys)
+	# The back-office rooms can land in the wings too.
+	_lay_wings()
+	var all_rows := rows.duplicate()
+	var all_keys := keys.duplicate()
+	for w: Dictionary in wings:
+		for f in w.floors:
+			for side in 2:
+				var wk := "%d:wing%d%d" % [f, w.i, side]
+				all_rows[wk] = w.rows[f][side]
+				all_keys.append(wk)
+	_back_rooms(all_rows, all_keys)
 	var DF := _rng.randf_range(11.0, 13.5) if classic else _rng.randf_range(9.0, 11.0)
 	var DB := _rng.randf_range(6.4, 8.0)
 	Z1 = CW / 2.0 + DF
@@ -249,7 +263,7 @@ func _plan() -> void:
 		var f := int(k.split(":")[0])
 		var front := k.ends_with("front")
 		for it: Dictionary in rows[k]:
-			if it.kind == "atrium":
+			if it.kind in ["atrium", "wing"]:
 				continue
 			var nm: String = it.label
 			if it.kind == "office":
@@ -265,6 +279,7 @@ func _plan() -> void:
 			if it.kind == "lobby":
 				hall = r
 				r.nb = 2 if (atrium or (classic and floors == 1)) else 1
+	_wing_rooms(halls, numbers)
 	var hc: float = (hall.x0 + hall.x1) / 2.0
 	if not classic:
 		vestibule = _room_of("Vestibule", "vestibule", 0, hc - VEST_W / 2.0, hc + VEST_W / 2.0, Z1, Z1 + VEST_D)
@@ -277,7 +292,7 @@ func _plan() -> void:
 	for r: Dictionary in plan:
 		if r.kind == "corridor":
 			continue
-		var corr: Dictionary = halls[r.floor]
+		var corr: Dictionary = r.get("hall", halls[r.floor])
 		var wood := _door("wood")
 		match r.kind:
 			"lobby":
@@ -305,6 +320,104 @@ func _plan() -> void:
 
 ## Rooms to fill a..b exactly: the wanted ones that fit (taken off the list),
 ## then offices, the leftover shared out; a sliver becomes a storeroom.
+# ================================================================== wings
+
+const BANK_SHAPES := [["none", 35], ["L", 35], ["T", 15], ["U", 15]]
+
+
+## Wings out the back (the hall, the portico or the vestibule are out the front): an
+## L at the end away from the drive-up, a T from the middle, or (a bigger bank) a U,
+## the drive end's wing keeping its rooms on the inside, clear of the lanes. Offices,
+## records and the back-office rooms; one storey, or two on a bank that has them.
+func _plan_bank_wings(rows: Dictionary) -> void:
+	wings = []
+	court = {}
+	shape = "none"
+	_wrng = RandomNumberGenerator.new()
+	_wrng.seed = hash([layout_seed, "bank wings"])
+	var wr := _wrng
+	var roll := wr.randi_range(0, 99)
+	var acc := 0
+	for e: Array in BANK_SHAPES:
+		acc += e[1]
+		if roll < acc:
+			shape = e[0]
+			break
+	if shape == "U" and not (classic or floors >= 2):
+		shape = "L"
+	if shape == "none":
+		return
+	# (Before mirroring the drive-up is at +x.)
+	var fracs: Array = {L = [0.0], T = [0.5], U = [0.0, 1.0]}[shape]
+	var top := mini(floors, 2)
+	# A U is always single-loaded (rooms on the west side of each), or it won't fit a bank.
+	var single := shape == "U" or wr.randf() < 0.4
+	for i in fracs.size():
+		var fr: float = fracs[i]
+		var wf: int = 1 if (top == 1 or wr.randf() < 0.5) else 2
+		var w := {i = i, frac = fr, front = false, floors = wf, dw = wr.randf_range(6.4, 8.0), de = wr.randf_range(6.4, 8.0), rows = {}, halls = [], length = 0.0, slot = {}}
+		if fr == 1.0:
+			w.de = 0.0               # clear of the drive-up lanes down that end
+		elif single:
+			if fr == 0.0 or wr.randf() < 0.5:
+				w.de = 0.0
+			else:
+				w.dw = 0.0
+		for f in wf:
+			w.rows[f] = [[], []]
+			for side in 2:
+				if (w.dw if side == 0 else w.de) <= 0.0:
+					continue
+				for n in wr.randi_range(2, 3):
+					w.rows[f][side].append(_bank_wing_room(f))
+		wings.append(w)
+	var back0: Array = rows["0:back"]
+	var stairs_w: Array = back0.filter(func(i): return i.kind == "stair" and i.end < 0.0)
+	var stairs_e: Array = back0.filter(func(i): return i.kind == "stair" and i.end > 0.0)
+	var mid: Array = back0.filter(func(i): return not (i in stairs_w or i in stairs_e))
+	var slots: Array = []
+	for w: Dictionary in wings:
+		slots.append({kind = "wing", label = "", w = CW, where = "fixed", stretch = false, wing = w.i})
+	rows["0:back"] = stairs_w + _slot_wings(mid, slots, [], [], 0) + stairs_e
+	for w: Dictionary in wings:
+		for f in range(1, w.floors):
+			var row: Array = rows["%d:back" % f]
+			row.insert(maxi(0, row.size() - 1), {kind = "wing", label = "", w = CW, where = "fixed", stretch = false, wing = w.i})
+
+
+func _bank_wing_room(f: int) -> Dictionary:
+	var wr := _wrng
+	var roll := wr.randf()
+	if f == 0:
+		if roll < 0.4:
+			return {kind = "office", label = "Office", w = wr.randf_range(3.6, 4.4), where = "any", stretch = false}
+		if roll < 0.65:
+			return {kind = "storage", label = "Storage", w = wr.randf_range(2.6, 3.4), where = "any", stretch = false}
+		if roll < 0.85:
+			return {kind = "records", label = "Records", w = wr.randf_range(3.6, 5.0), where = "any", stretch = true}
+		return {kind = "break_room", label = "Break room", w = wr.randf_range(3.8, 4.8), where = "any", stretch = true}
+	if roll < 0.55:
+		return {kind = "office", label = "Office", w = wr.randf_range(3.6, 4.4), where = "any", stretch = false}
+	if roll < 0.75:
+		return {kind = "records", label = "Records", w = wr.randf_range(3.6, 5.0), where = "any", stretch = true}
+	if roll < 0.9:
+		return {kind = "conference", label = "Conference room", w = wr.randf_range(4.8, 6.0), where = "any", stretch = false}
+	return {kind = "open_office", label = "Open office", w = wr.randf_range(8.0, 10.0), where = "any", stretch = true}
+
+
+func _wing_filler() -> Dictionary:
+	return _bank_wing_room(0)
+
+
+func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
+	if it.kind == "office":
+		counters[f] = counters.get(f, 0) + 1
+		return "Office %d%02d" % [f + 1, counters[f]]
+	if it.kind in ["restroom", "storage", "records", "break_room"] and floors > 1:
+		return "%s (floor %d)" % [it.label, f + 1]
+	return it.label
+
+
 ## Spare rooms become a security office, a coin room, safe-deposit viewing booths, a
 ## wealth-management office or the mail room; the open office upstairs may be a trading
 ## floor or a call centre; the vault keeps gold, cash, art or coin. Own dice.
@@ -424,7 +537,11 @@ func _exterior_openings() -> void:
 						if _add_op(p, c, 2.0, "door", {door = _door("wood", true), head = 2.6}):
 							entry = Vector3(c, 0, r.z1)
 			"corridor":
-				if r.floor == 0:
+				if r.floor == 0 and r.has("wing"):
+					for side: String in ["xmin", "xmax", "zmin", "zmax"]:
+						for p: Dictionary in _pieces_of(r, side):
+							_add_op(p, (p.lo + p.hi) / 2.0, 0.95, "door", {door = _door("steel"), head = DOOR_HEAD})
+				elif r.floor == 0:
 					for side: String in ["xmin", "xmax"]:
 						if drive_lanes > 0 and side == drive_side:
 							continue          # that end opens onto the drive-up lanes
@@ -459,7 +576,12 @@ func _exterior_openings() -> void:
 			"stair":
 				_add_op(p, (p.lo + p.hi) / 2.0, 1.0, "window", {sill = 2.3, head = 3.2})
 			"corridor":
-				if p.side in ["xmin", "xmax"]:
+				if r.has("wing"):
+					if p.hi - p.lo > 6.0:
+						_bank(p, 1.4, 0.9, 2.4, 2.8, 6)
+					else:
+						_add_op(p, (p.lo + p.hi) / 2.0, 1.2, "window", {sill = 0.9, head = 2.4})
+				elif p.side in ["xmin", "xmax"]:
 					_add_op(p, 0.0, 1.2, "window", {sill = 0.9, head = 2.4})
 			"vestibule":
 				if p.side in ["xmin", "xmax"]:
@@ -649,9 +771,11 @@ func _vault_door(r: Dictionary) -> void:
 
 ## Old bank: a stone plinth under the whole building, the portico up its steps.
 func _plinth_and_portico() -> void:
-	var b := _bounds.grow(EXT_T / 2.0)
 	var P := PLINTH
-	box(Vector3(b.size.x, P, b.size.y), Vector3(b.get_center().x, -P / 2.0, b.get_center().y), _m.rustic, "concrete")
+	# Under the block and under each wing (not the open corner between them).
+	for b: Rect2 in _footprints():
+		b = b.grow(EXT_T / 2.0)
+		box(Vector3(b.size.x, P, b.size.y), Vector3(b.get_center().x, -P / 2.0, b.get_center().y), _m.rustic, "concrete")
 	# Portico across the hall's front: platform, five steps down, columns, entablature, pediment.
 	var x0: float = hall.x0 + 0.2
 	var x1: float = hall.x1 - 0.2
@@ -700,6 +824,16 @@ func _plinth_and_portico() -> void:
 
 
 ## A projecting cornice round the top of the walls.
+## The building's footprint as rectangles: the block, then each wing.
+func _footprints() -> Array:
+	var out: Array = [Rect2(X0, Z0, X1 - X0, Z1 - Z0)]
+	for w: Dictionary in wings:
+		var x0: float = w.slot.x0 - w.dw
+		var x1: float = w.slot.x1 + w.de
+		out.append(Rect2(x0, Z0 - w.length, x1 - x0, w.length))
+	return out
+
+
 func _cornice() -> void:
 	for p: Dictionary in _pieces:
 		if not p.top:
@@ -892,7 +1026,8 @@ func _lot() -> void:
 		var sx1 := maxf(xe, xo)
 		var z0 := Z0 - 7.0
 		box(Vector3(sx1 - sx0, 0.02, lot_z - z0), Vector3((sx0 + sx1) / 2.0, gy, (z0 + lot_z) / 2.0), _m.asphalt, "concrete", 0.0, false)
-		box(Vector3(bx1 - bx0, 0.02, 6.0), Vector3((bx0 + bx1) / 2.0, gy, Z0 - 4.0 - EXT_T), _m.asphalt, "concrete", 0.0, false)
+		if wings.is_empty():
+			box(Vector3(bx1 - bx0, 0.02, 6.0), Vector3((bx0 + bx1) / 2.0, gy, Z0 - 4.0 - EXT_T), _m.asphalt, "concrete", 0.0, false)
 		lx0 = minf(lx0, sx0)
 		lx1 = maxf(lx1, sx1)
 	var depth := 18.0
@@ -1027,24 +1162,31 @@ func _furnish_room(r: Dictionary) -> void:
 
 
 func _bank_corridor(r: Dictionary) -> void:
+	# A wing's corridor runs along z; the block's along x.
+	var along_z: bool = (r.z1 - r.z0) > (r.x1 - r.x0)
+	var sides: Array = ["xmin", "xmax"] if along_z else ["zmin", "zmax"]
+	var ends: Array = ["zmin", "zmax"] if along_z else ["xmin", "xmax"]
+	var lo: float = r.z0 if along_z else r.x0
+	var hi: float = r.z1 if along_z else r.x1
+	var mid: float = (r.x0 + r.x1) / 2.0 if along_z else (r.z0 + r.z1) / 2.0
 	for o: Dictionary in r.openings:
 		if o.kind == "open" and o.w < 2.5 and o.w > 1.5:
 			_hang_on(r, o.side, "exit_sign", 0.4, o.c, [], true)
-	for side in ["xmin", "xmax"]:
+	for side in ends:
 		if not _doors_on(r, side).is_empty():
-			_hang_on(r, side, "exit_sign", 0.4, 0.0, [], true)
-	var x: float = r.x0 + _rng.randf_range(2.0, 5.0)
-	while x < r.x1 - 2.0:
-		_hang_on(r, "zmin" if _rng.randf() < 0.5 else "zmax", "fire_extinguisher", 0.35, x)
+			_hang_on(r, side, "exit_sign", 0.4, mid, [], true)
+	var x: float = lo + _rng.randf_range(2.0, 5.0)
+	while x < hi - 2.0:
+		_hang_on(r, sides[0] if _rng.randf() < 0.5 else sides[1], "fire_extinguisher", 0.35, x)
 		x += _rng.randf_range(12.0, 18.0)
-	_hang_on(r, "zmax", "clock", 0.4, _rng.randf_range(r.x0 + 2.0, r.x1 - 2.0))
+	_hang_on(r, sides[1], "clock", 0.4, _rng.randf_range(lo + 2.0, hi - 2.0))
 	for _t in 3:
-		if _hang_on(r, "zmin" if _rng.randf() < 0.5 else "zmax", "security_camera", 0.3, _rng.randf_range(r.x0 + 1.0, r.x1 - 1.0)):
+		if _hang_on(r, sides[0] if _rng.randf() < 0.5 else sides[1], "security_camera", 0.3, _rng.randf_range(lo + 1.0, hi - 1.0)):
 			break
 	if _rng.randf() < 0.6:
-		_place(r, "water_cooler", 0.35, 0.35, {sides = ["zmin", "zmax"]})
+		_place(r, "water_cooler", 0.35, 0.35, {sides = sides})
 	if r.floor > 0 and _rng.randf() < 0.5:
-		_place(r, "storage_cabinet", 0.9, 0.45, {sides = ["zmin", "zmax"], tall = true})
+		_place(r, "storage_cabinet", 0.9, 0.45, {sides = sides, tall = true})
 
 
 ## The banking hall: the teller line across the back (a gate at one end), the

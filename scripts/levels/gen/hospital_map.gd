@@ -227,12 +227,7 @@ func _plan() -> void:
 				var a: float = it.x0
 				it.x0 = -it.x1
 				it.x1 = -a
-		for w: Dictionary in wings:
-			var t: float = w.dw
-			w.dw = w.de
-			w.de = t
-			for f: int in w.rows:
-				w.rows[f] = [w.rows[f][1], w.rows[f][0]]
+		_mirror_wings()
 	X0 = -L / 2.0
 	X1 = L / 2.0
 	# Departments and patient-room kinds for the wings' rooms too.
@@ -432,28 +427,6 @@ func _wing_label(it: Dictionary, f: int, counters: Dictionary) -> String:
 	if it.kind in ["restroom", "storage", "clean_utility", "office"] and floors > 1:
 		return "%s (floor %d)" % [it.label, f + 1]
 	return it.label
-
-
-## Spread the wings out (a longer block, or one fewer wing if it would get too long),
-## then line their slots up the storeys. Returns the block's length.
-func _settle_wings(rows: Dictionary, keys: Array, L: float) -> float:
-	if wings.is_empty():
-		return L
-	var l_cap := _wing_cap(rows)
-	while not wings.is_empty() and _longest(rows) > l_cap:
-		_drop_wing(wings.back(), rows)
-	for _i in 12:
-		var clash := _wing_clash(rows["0:back"])
-		if clash <= 0.0:
-			break
-		if _i >= 6 or L + clash > l_cap:
-			_drop_wing(wings.back(), rows)
-		else:
-			L += clash + 0.3
-		for k: String in keys:
-			_lay_row(rows[k], L)
-	_pin_wings(rows, L)
-	return L
 
 
 ## Some spare rooms become departments, and patient rooms get their kind: private, a
