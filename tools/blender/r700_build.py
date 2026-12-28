@@ -120,7 +120,11 @@ def build():
     # The bolt raceway seen through the port: a dark liner.
     liner = cyl("Liner", REC_R - 1.6, Py(446.0), Py(501.0), dark, verts=16)
     tang = box("Tang", -7.0, 7.0, Py(372.0), REC_Y0 + 2.0, Pz(208.0), Pz(203.0), steel)
-    recv = join([receiver, liner, tang], "Receiver")
+    # The recoil lug between the receiver and the barrel, and the gas vent in the ring.
+    from detail_kit import pin_x, pin_z
+    lug = cyl("RecoilLug", REC_R + 0.9, REC_Y1 - 0.6, REC_Y1 + 3.6, steel, verts=24)
+    vent = pin_x("GasVent", REC_Y1 - 14.0, 0.0, 1.5, REC_R - 0.6, REC_R + 0.08, dark, verts=8)
+    recv = join([receiver, liner, tang, lug, vent], "Receiver")
 
     # ---------------- one-piece Picatinny base on the receiver top.
     rail_parts = [box("RailBase", -7.8, 7.8, RAIL_Y0, RAIL_Y1, REC_R - 3.0, RAIL_TOP - 3.0, steel)]
@@ -167,7 +171,15 @@ def build():
     guard = sweep("GuardLoop", gpath, 8.5, 3.6, steel)
     floorplate = box("Floorplate", -8.5, 8.5, Py(412.0), Py(478.0), Pz(250.5), Pz(247.5), steel)
     bevel(floorplate, 0.8, 1)
-    guard = join([guard, floorplate], "TriggerGuard")
+    # The floorplate latch inside the front of the bow, the guard's rear tang, and the two
+    # action screws.
+    latch = box("FloorLatch", -2.4, 2.4, Py(409.0), Py(413.0), Pz(259.0), Pz(251.0), steel)
+    tang_z = Pz(lerp_pts(STOCK_BOT, 358.0))
+    guard_tang = box("GuardTang", -6.0, 6.0, Py(350.0), Py(369.0), tang_z - 1.4, tang_z + 1.5, steel)
+    bevel(guard_tang, 0.8, 1)
+    screws = [pin_z("ActionScrewF", 0.0, Py(470.0), 2.8, Pz(250.5) - 0.6, Pz(250.5) + 0.3, dark, verts=8),
+              pin_z("ActionScrewR", 0.0, Py(356.0), 2.8, tang_z - 2.0, tang_z - 1.0, dark, verts=8)]
+    guard = join([guard, floorplate, latch, guard_tang] + screws, "TriggerGuard")
     trig = sweep("TriggerBlade", [P(383.0, 253.0), P(381.0, 262.0), P(380.5, 270.0), P(384.0, 277.0)],
                  5.0, 2.8, bolt_m)
     trig.name = "Trigger"
@@ -175,7 +187,7 @@ def build():
     bevel(safety, 1.0, 1)
 
     studs = []
-    for name, sx in (("Front", 763.0), ("Rear", 110.0)):
+    for name, sx in (("Front", 763.0), ("Bipod", 728.0), ("Rear", 110.0)):      # two up front: sling and bipod
         bot = Pz(lerp_pts(STOCK_BOT, sx))
         studs.append(cyl("Stud" + name, 2.4, Py(sx) - 2.4, Py(sx) + 2.4, steel, z=bot - 2.0, verts=8))
         studs.append(box("Eye" + name, -1.0, 1.0, Py(sx) - 4.0, Py(sx) + 4.0, bot - 8.0, bot - 3.0, steel))

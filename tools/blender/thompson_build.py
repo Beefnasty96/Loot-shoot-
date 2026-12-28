@@ -108,7 +108,7 @@ def build():
     REC_Y0, REC_Y1 = Py(277.0), Py(673.0)
     REC_TOP, REC_BOT = Pz(376.0), Pz(421.0)
     upper = box("Upper", -21.5, 21.5, REC_Y0, REC_Y1, REC_BOT, REC_TOP, black)
-    bevel(upper, 1.8, 1)
+    bevel(upper, 3.2, 2)
     slot_y0, slot_y1 = Py(422.0), Py(537.0)
     cut(upper, box("CockSlot", 18.0, 25.0, slot_y0, slot_y1, Pz(399.0), Pz(389.0), black))
     port_y0, port_y1 = Py(582.0), Py(638.0)
@@ -135,7 +135,16 @@ def build():
     # Stock-screw disc on the right side of the receiver tang, and the rear plate pins.
     screw = prism_yz("Screw", [(Py(328.0) + 10.0 * math.cos(2 * math.pi * i / 10), Pz(450.0) + 10.0 * math.sin(2 * math.pi * i / 10))
                                for i in range(10)], 18.0, 20.5, steel)
-    receiver = join([upper, lower, sight, screw], "Receiver")
+    # The levers on the frame's left side (safety and fire selector above the grip, the
+    # magazine catch above the trigger), their pin ends on the right, and the frame's pins.
+    from detail_kit import pin_x
+    levers = []
+    for name, px, pz, back in (("Safety", 452.0, 430.5, 11.0), ("Selector", 476.0, 430.5, 11.0), ("MagCatch", 531.0, 436.0, 16.0)):
+        levers.append(pin_x(name + "Pivot", Py(px), Pz(pz), 3.3, -19.6, -17.0, steel, verts=10))
+        levers.append(box(name + "Lever", -19.9, -18.4, Py(px - back), Py(px), Pz(pz + 2.0), Pz(pz - 2.0), steel))
+        levers.append(pin_x(name + "End", Py(px), Pz(pz), 2.3, 17.0, 17.9, steel, verts=8))
+    levers += [pin_x("FramePin%d" % i, Py(px), Pz(pz), 2.0, -17.7, 17.7, steel, verts=8) for i, (px, pz) in enumerate(((405.0, 430.0), (551.0, 428.0)))]
+    receiver = join([upper, lower, sight, screw] + levers, "Receiver")
 
     # ---------------- barrel: r 12.4 for the first 80 mm, a cone down to r 9, then
     # straight to the muzzle, with the front sight ears and post on top.
@@ -149,16 +158,18 @@ def build():
         front_ears.append(ear)
     post = box("Post", -0.9, 0.9, Py(961.0), Py(969.0), Pz(380.0), Pz(360.0), steel)
     bore = disk("Bore", 4.9, MUZZLE_Y + 0.05, dark, verts=12)
-    barrel = join([b1, b2, b3, post, bore] + front_ears, "Barrel")
+    collar = cyl("FrontCollar", 10.3, Py(952.0), MUZZLE_Y - 0.4, steel, verts=16)       # the front sight's band
+    barrel = join([b1, b2, b3, collar, post, bore] + front_ears, "Barrel")
 
     # ---------------- forend (wood), a shallow groove down each side.
-    fore = prism_yz("Forend", poly([(673, 426), (674, 433), (678, 436), (921, 430), (926, 417), (926, 394), (679, 392)]),
-                    -21.0, 21.0, wood)
-    bevel(fore, 2.0, 1)
+    from detail_kit import round_prism, vertical
+    fore = round_prism("Forend", poly([(673, 426), (674, 433), (678, 436), (921, 430), (926, 417), (926, 394), (679, 392)]),
+                       -21.0, 21.0, wood, 10.0, 4.5, keep=lambda p, q: p[0] < Py(680.0) and q[0] < Py(680.0))
     for sx in (-1, 1):
         cut(fore, box("Groove%d" % sx, sx * 20.0, sx * 23.0, Py(722.0), Py(873.0), Pz(412.0), Pz(398.0), wood))
     swivel = ring_yz("SwivelRing", Py(871.0), Pz(438.0), 3.0, 5.5, -1.2, 1.2, steel, verts=12)
-    forend = join([fore, swivel], "Forend")
+    swivel_base = box("SwivelBase", -5.0, 5.0, Py(863.0), Py(879.0), Pz(433.6), Pz(430.6), steel)
+    forend = join([fore, swivel, swivel_base], "Forend")
 
     # ---------------- buttstock: the photo outline, a black butt plate, a sling loop.
     # Cleaned of the photo's jitter; its top runs flush along the receiver's underside from
@@ -166,19 +177,24 @@ def build():
     stock_pts = poly([(28, 487), (39, 481), (224, 432), (236, 429), (250, 437), (262, 442), (270, 438), (277, 420.0),
                       (372, 420.0), (381, 428), (384, 438), (378, 450), (362, 460), (345, 476), (325, 486),
                       (282, 497), (235, 516), (133, 580), (75, 607), (51, 614), (40, 613), (32, 600), (32, 520), (28, 500)])
-    stock_body = prism_yz("StockBody", stock_pts, -19.5, 19.5, wood)
-    bevel(stock_body, 2.2, 1)
-    plate = prism_yz("ButtPlate", poly([(26, 482), (33, 482), (33, 617), (26, 617)]), -19.8, 19.8, black)
+    # Rounded along the comb and the belly; square under the receiver, against the frame
+    # and under the butt plate.
+    under_rec, frame_y, butt_y = Pz(421.0), Py(371.0), Py(34.0)
+    stock_body = round_prism("StockBody", stock_pts, -19.5, 19.5, wood, 11.0, 6.0,
+                             keep=lambda p, q: (p[1] > under_rec and q[1] > under_rec) or (p[0] > frame_y and q[0] > frame_y)
+                             or (p[0] < butt_y and q[0] < butt_y))
+    plate = round_prism("ButtPlate", poly([(26, 482), (33, 482), (33, 617), (26, 617)]), -19.8, 19.8, black, 11.0, 6.0, keep=vertical)
+    cross_bolt = pin_x("StockBolt", Py(300.0), Pz(456.0), 3.6, -20.3, 20.3, steel, verts=10)      # the M1A1's reinforcing bolt
+    loop_base = box("LoopBase", -5.0, 5.0, Py(101.0), Py(117.0), Pz(592.5), Pz(589.0), steel)
     sling = ring_yz("SlingLoop", Py(109.0), Pz(594.0), 3.0, 5.5, -1.2, 1.2, steel, verts=12)
-    stock = join([stock_body, plate, sling], "Stock")
+    stock = join([stock_body, plate, sling, cross_bolt, loop_base], "Stock")
 
     # ---------------- pistol grip: raked wood, the photo outline.
     # Smooth front and back edges (the photo's outline was lumpy); the top and front run a few
     # pixels up into the lower frame (which is wider) so the two meet with no seam.
     grip_pts = poly([(483, 444), (458, 444), (450, 448), (442, 451), (437, 465), (421, 482), (399, 512), (398, 537),
                      (404, 543), (437, 563), (444, 560), (452, 540), (466, 515), (482, 497), (502, 483), (499, 460)])
-    grip_body = prism_yz("GripBody", grip_pts, -16.5, 16.5, wood)
-    bevel(grip_body, 2.0, 1)
+    grip_body = round_prism("GripBody", grip_pts, -16.5, 16.5, wood, 10.0, 5.0)
     grip = flat(join([grip_body], "Grip"))
 
     # ---------------- trigger guard (a round ring) and trigger.

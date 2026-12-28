@@ -201,7 +201,20 @@ def build():
     port = box("Port", REC_HW - 0.6, REC_HW + 0.05, Py(232.0), Py(192.0), Pz(130.0), Pz(117.0), dark)
     notches = [box("Notch%d" % i, -6.0, 6.0, Py(200.0 + i * 24.0) - 3.0, Py(200.0 + i * 24.0) + 3.0, Pz(111.5) - 0.1, Pz(111.5) + 1.2, steel)
                for i in range(4)]
-    rec = join([rec, tube, tube_cap, port] + notches, "Receiver")
+    # The stamped rib along each side, the cocking slot down the tube's left, the pins
+    # that hold the stock and the trigger housing, the selector's axle end and the
+    # magazine release button on the right.
+    from detail_kit import pin_x, round_prism, vertical
+    from thompson_build import ring_yz
+    ribs = [box("Rib%d" % sx, min(sx * (REC_HW - 0.2), sx * (REC_HW + 0.8)), max(sx * (REC_HW - 0.2), sx * (REC_HW + 0.8)),
+                Py(322.0), Py(240.0), Pz(127.0), Pz(121.5), steel) for sx in (-1, 1)]
+    slot = box("CockingSlot", -(TUBE_R + 0.25), -(TUBE_R - 1.0), Py(166.0), Py(92.0), TUBE_Z - 2.2, TUBE_Z + 2.2, dark)
+    pins = [pin_x("Pin%d" % i, P(px, pz)[0], P(px, pz)[1], 2.4, -(REC_HW + 0.9), REC_HW + 0.9, steel, verts=8)
+            for i, (px, pz) in enumerate(((324.0, 119.5), (324.0, 144.0), (218.5, 156.0)))]
+    axle = pin_x("SelectorAxle", Py(270.0), Pz(163.0), 2.6, REC_HW - 1.0, REC_HW + 0.7, steel, verts=8)
+    button = pin_x("MagButton", Py(206.0), Pz(163.0), 3.2, REC_HW + 0.5, REC_HW + 3.0, steel, verts=10)
+    loop = ring_yz("SlingLoop", Py(41.0), -5.0, 3.0, 5.0, -12.4, -11.0, steel, verts=10)       # on the sight block's left
+    rec = join([rec, tube, tube_cap, port, slot, axle, button, loop] + notches + ribs + pins, "Receiver")
 
     # Bolt carrier showing in the port: rides back `travel` m when firing.
     bolt = box("Bolt", REC_HW - 2.5, REC_HW - 0.5, Py(230.0), Py(194.0), Pz(128.0), Pz(119.0), bright)
@@ -257,12 +270,14 @@ def build():
     gpath = [P(238.5, 175.0), P(238.5, 199.0), P(243.0, 207.0), P(256.0, 209.5), P(276.0, 208.5), P(285.5, 202.0),
              P(293.0, 193.0)]
     guard = sweep("Guard", gpath, 11.0, 6.0, poly)
-    grip = tapered_prism("Grip", [P(287.0, 176.0), P(305.0, 248.0), P(309.0, 254.0), P(343.0, 241.0), P(346.0, 236.0),
-                                  P(326.0, 196.0), P(316.0, 174.0)], lambda y: 15.0, poly)
-    bevel(grip, 3.0, 1)
+    grip = round_prism("Grip", [P(287.0, 176.0), P(305.0, 248.0), P(309.0, 254.0), P(343.0, 241.0), P(346.0, 236.0),
+                                P(326.0, 196.0), P(316.0, 174.0)], -15.0, 15.0, poly, 8.0, 4.5)
     well = box("MagWell", -15.5, 15.5, Py(212.0), Py(179.0), Pz(176.0), Pz(150.0), steel)
     bevel(well, 1.5, 1)
-    tgroup = join([housing, guard, grip, well], "TriggerGroup")
+    # The paddle magazine release behind the well.
+    paddle = prism_yz("MagPaddle", [P(213.5, 176.0), P(224.0, 176.0), P(225.5, 184.0), P(220.0, 188.5), P(215.5, 187.0)], -5.5, 5.5, steel)
+    bevel(paddle, 0.8, 1)
+    tgroup = join([housing, guard, grip, well, paddle], "TriggerGroup")
 
     trig_pts = [P(258.5, 175.0), P(257.5, 183.0), P(257.0, 190.0), P(259.0, 197.0), P(263.0, 201.0)]   # from inside the housing
     trigger = sweep("Trigger", trig_pts, 6.0, 3.5, bright)
@@ -281,12 +296,12 @@ def build():
     mag = join([mag, base], "Magazine")
 
     # ---------------- stock: the fixed A2 stock, traced; a rubber butt plate.
-    stock = tapered_prism("Stock", [P(327.0, 109.5), P(345.0, 110.5), P(362.0, 117.0), P(400.0, 131.0), P(529.0, 133.5),
-                                    P(529.0, 218.0), P(523.0, 218.0), P(367.0, 159.0), P(350.0, 163.0), P(329.0, 168.0)],
-                          lambda y: 14.0 if y > Py(360.0) else min(19.0, 14.0 + (Py(360.0) - y) * 0.03), poly)
-    bevel(stock, 3.0, 1)
-    pad = tapered_prism("ButtPad", [P(528.5, 133.5), P(536.0, 135.5), P(536.0, 217.0), P(528.5, 218.5)], lambda y: 19.5, poly)
-    bevel(pad, 2.5, 1)
+    stock = round_prism("Stock", [P(327.0, 109.5), P(345.0, 110.5), P(362.0, 117.0), P(400.0, 131.0), P(529.0, 133.5),
+                                  P(529.0, 218.0), P(523.0, 218.0), P(367.0, 159.0), P(350.0, 163.0), P(329.0, 168.0)],
+                        None, None, poly, 8.0, 5.0, keep=vertical,
+                        hw=lambda y: 14.0 if y > Py(360.0) else min(19.0, 14.0 + (Py(360.0) - y) * 0.03))
+    pad = round_prism("ButtPad", [P(528.5, 133.5), P(536.0, 135.5), P(536.0, 217.0), P(528.5, 218.5)], -19.5, 19.5, poly,
+                      8.0, 5.0, keep=vertical)
     sling = box("SlingPlate", -19.6, 19.6, Py(476.0), Py(437.0), Pz(186.0), Pz(162.0), steel)
     stock = join([stock, pad, sling], "Stock")
 
