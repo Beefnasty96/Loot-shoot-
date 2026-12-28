@@ -1,14 +1,14 @@
 extends SceneTree
-## The texture rule: every tiled texture on a building has 68 pixels per foot.
+## The texture rule: every tiled texture on a building has 36 pixels per foot.
 ## - Files: every texture in assets/textures/ whose name carries its repeat (@2ft,
-##   @32in) is that many feet x 68 px across (to the nearest 4 px).
+##   @32in) is that many feet x 36 px across (to the nearest 4 px).
 ## - In the game: every map is built and every world-tiled (triplanar) textured material
 ##   on it is measured: texture width x how often it repeats per foot. That covers the
 ##   files as each map uses them and the textures drawn in code (LevelKit.textured, the
 ##   range's checker, the cabin's surfaces).
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/texture_rule_test.gd
 
-const PX_PER_FT := 68.0
+const PX_PER_FT := 36.0
 const TOLERANCE := 2.5          ## px per ft (sizes round to 4 px)
 const SCENES := ["bank", "hospital", "mall", "school", "shoot_house", "shooting_range", "stash_house", "strip_mall", "suburban_house", "theater"]
 
@@ -54,11 +54,11 @@ func _files() -> void:
 				continue
 			n += 1
 			var img := Image.load_from_file(ProjectSettings.globalize_path(d.path_join(f)))
-			var want := maxi(64, roundi(feet * PX_PER_FT / 4.0) * 4)
+			var want := maxi(32, roundi(feet * PX_PER_FT / 4.0) * 4)
 			# (Within 4 px: a size half way between two multiples of 4 may round either way.)
 			if img == null or absi(img.get_width() - want) > 4 or img.get_height() != img.get_width():
 				bad.append("%s is %d px, should be %d" % [f, img.get_width() if img else 0, want])
-	check(n > 500 and bad.is_empty(), "%d texture files are 68 px per foot %s" % [n, str(bad.slice(0, 5)) if not bad.is_empty() else ""])
+	check(n > 500 and bad.is_empty(), "%d texture files are 36 px per foot %s" % [n, str(bad.slice(0, 5)) if not bad.is_empty() else ""])
 
 
 func _next() -> void:
@@ -85,7 +85,7 @@ func _process(_d: float) -> bool:
 	wait += 1
 	if wait == 40:
 		_walk(rs)
-		check(measured >= 4 and off.is_empty(), "%s: %d tiled textures at 68 px per foot %s" % [SCENES[si], measured, str(off.values().slice(0, 5)) if not off.is_empty() else ""])
+		check(measured >= 4 and off.is_empty(), "%s: %d tiled textures at 36 px per foot %s" % [SCENES[si], measured, str(off.values().slice(0, 5)) if not off.is_empty() else ""])
 		_next()
 	return false
 

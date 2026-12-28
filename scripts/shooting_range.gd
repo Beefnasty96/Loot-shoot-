@@ -49,7 +49,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- helpers
 
 func _checker_material(a: Color, b: Color, metres_per_tile: float) -> StandardMaterial3D:
-	# One texture holds 2x2 tiles, drawn at the texture rule's size (68 px a foot).
+	# One texture holds 2x2 tiles, drawn at the texture rule's size (36 px a foot).
 	var metres := metres_per_tile * 2.0
 	var px := LevelKit.rule_px(metres)
 	var img := LevelKit.hi_checker(px, a, b, 16, 2, 0.12)

@@ -1,6 +1,6 @@
 """Give every floor and wall texture the same detail: PX_PER_FT pixels per foot
-(68 in the game: about a third of the texture memory of the old 512 px everywhere,
-and no visible loss at play distances).
+(36 in the game: the texture rule. It was 68 at first; 36 is about a quarter of
+that memory again).
 
 The pools' textures were all 512 px whatever they cover, so a 2 ft wallpaper had
 256 px a foot and an 8 ft stone wall 64. This re-renders every tiled texture in
@@ -16,7 +16,7 @@ only ever made smaller, so they are scaled down from the files as they are.
 Not tiled, so left alone: pictures and prints (atlases), posters, stains, the
 mirror, guns, clothing and icons.
 
-Usage: python3 tools/textures/set_density.py [px_per_ft=68] [pool ...] [--cats=a,b] [--untagged]
+Usage: python3 tools/textures/set_density.py [px_per_ft=36] [pool ...] [--cats=a,b] [--untagged]
 Pools: suburban_house school mall bank theater (default: all). --cats limits the
 pools to those folders; --untagged does only the cabin's and houses' textures.
 """
@@ -31,7 +31,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-PX_PER_FT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 68
+PX_PER_FT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 36
 POOLS = {
     "suburban_house": "make_textures.py",
     "school": "make_school_textures.py",
@@ -65,7 +65,7 @@ def tile_ft(name: str) -> float:
 
 
 def target_px(ft: float) -> int:
-    return max(64, int(round(ft * PX_PER_FT / 4.0)) * 4)      # a multiple of 4 for GPU compression
+    return max(32, int(ft * PX_PER_FT / 4.0 + 0.5) * 4)      # a multiple of 4 for GPU compression
 
 
 def files_of(pool: str) -> list:

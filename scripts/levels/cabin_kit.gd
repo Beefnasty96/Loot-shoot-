@@ -109,7 +109,7 @@ static func material(name: String) -> Material:
 
 ## The same textures for walls, floors and beams: laid out in the world, so any box tiles evenly.
 static func surface(name: String, metres: float, rough := 0.85, tint := Color.WHITE, world := true) -> StandardMaterial3D:
-	# One repeat covers what the file's size says under the texture rule (68 px a foot),
+	# One repeat covers what the file's size says under the texture rule (36 px a foot),
 	# whatever the caller asked for, so the same texture has the same detail everywhere.
 	metres = texture(name).get_width() / LevelKit.PX_PER_FT * LevelKit.FT
 	var key := "s|%s|%s|%s|%s" % [name, metres, tint.to_html(), world]

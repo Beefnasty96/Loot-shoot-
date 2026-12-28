@@ -48,15 +48,15 @@ func flat(name: String, c: Color, rough := 0.85, metal := 0.0) -> StandardMateri
 		return m)
 
 
-## Every tiled texture on a building has the same detail: 68 pixels per foot (the files
+## Every tiled texture on a building has the same detail: 36 pixels per foot (the files
 ## in assets/textures/ are sized to it by tools/textures/set_density.py; the textures
 ## made here in code are drawn at it).
-const PX_PER_FT := 68.0
+const PX_PER_FT := 36.0
 
 
 ## How many pixels across a texture that repeats every `metres` has under the rule.
 static func rule_px(metres: float) -> int:
-	return maxi(32, roundi(metres / FT * PX_PER_FT / 4.0) * 4)
+	return maxi(16, roundi(metres / FT * PX_PER_FT / 4.0) * 4)
 
 
 ## An image at the rule's size for a repeat of `metres`: the img_* images below redraw
