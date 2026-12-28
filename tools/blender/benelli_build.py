@@ -108,9 +108,9 @@ def build():
 
     # ---------------- receiver: a tall box, shoulders sloping back to the stock tube; ejection
     # port on the right (the bolt shows in it), loading port underneath.
-    rec = prism_yz("Receiver", poly([(281, 152), (281, 131), (284, 129), (290, 118), (312, 110), (335, 97), (338, 96.2),
-                                     (524, 96.2), (524, 155), (300, 155)]), -REC_HW, REC_HW, anod)
-    bevel(rec, 2.0, 1)
+    from detail_kit import pin_x, round_prism, vertical
+    rec = round_prism("Receiver", poly([(281, 152), (281, 131), (284, 129), (290, 118), (312, 110), (335, 97), (338, 96.2),
+                                        (524, 96.2), (524, 155), (300, 155)]), -REC_HW, REC_HW, anod, 6.0, 3.5, keep=vertical)
     cut(rec, box("cutter", 6.0, 26.0, -139.0, -4.0, -8.0, 10.5, dark))          # ejection port
     cut(rec, box("cutter", -9.5, 9.5, -105.0, -28.0, REC_BOT - 1.0, -38.0, dark))  # loading port
     # Picatinny rail: a base and cross bars every 10 mm.
@@ -125,6 +125,12 @@ def build():
         parts.append(prism_yz("Ear", ear_pts, x0, x1, anod))
     parts.append(ring_plate("Ring", 6.9, 4.4, RING_Y[0], RING_Y[1], RING_Z, anod))
     parts.append(box("RingBase", -6.5, 6.5, RING_Y[0], RING_Y[1] + 18.0, REC_TOP - 0.5, RING_Z - 6.5, anod))
+    # The bolt release button and the cartridge drop lever on the right, and the two
+    # pins that hold the trigger group.
+    parts.append(pin_x("BoltRelease", -26.0, -19.0, 4.2, REC_HW - 0.6, REC_HW + 1.7, steel, verts=10))
+    parts.append(box("DropLever", REC_HW - 0.3, REC_HW + 1.5, -78.0, -62.0, REC_BOT + 2.5, REC_BOT + 7.5, anod))
+    for px in (342.0, 391.0):
+        parts.append(pin_x("GroupPin", ph(px, 0)[0], REC_BOT + 6.5, 2.2, -REC_HW - 0.5, REC_HW + 0.5, dark, verts=8))
     rec = join(parts, "Receiver")
 
     # ---------------- bolt (visible through the port; runs back when it cycles) and its handle.
@@ -182,24 +188,23 @@ def build():
     safety = cyl_x("Safety", 3.8, -REC_HW - 2.0, REC_HW + 2.0, ph(406, 0)[0], -41.0, steel, 8)
 
     # ---------------- pistol grip: the photo's outline, chamfered all round.
-    grip = prism_yz("Grip", poly([(335, 156), (326, 181), (301, 236), (300, 244), (307, 250), (307, 257), (259, 250), (250, 245),
-                                  (249, 237), (277, 185), (277, 180), (271, 171), (266, 168), (262, 156)]), -16.0, 16.0, poly_m)
-    bevel(grip, 2.5, 1)
+    grip = round_prism("Grip", poly([(335, 156), (326, 181), (301, 236), (300, 244), (307, 250), (307, 257), (259, 250), (250, 245),
+                                  (249, 237), (277, 185), (277, 180), (271, 171), (266, 168), (262, 156)]), -16.0, 16.0, poly_m,
+                       9.0, 5.0)
 
     # ---------------- stock: a tube sloping back from the receiver to the collar, the cheek riser
     # and the arm down to the butt frame (open window), and a rubber pad.
     stock_tube = cyl_axis("StockTube", ph(290, 136.9), ph(174, 168.2), 11.5, poly_m, verts=12)   # about as thick as the magazine tube
-    arm = prism_yz("Arm", poly([(190, 160), (187, 172), (185, 176), (158, 184), (67, 207), (60, 212), (56, 175), (75, 172), (130, 168)]),
-                   -12.5, 12.5, poly_m)
-    cheek = prism_yz("Cheek", poly([(209, 120), (212, 127), (208, 131), (178, 151), (150, 170), (110, 181), (75, 178), (55, 160),
-                                    (54, 138), (122, 131)]), -17.0, 17.0, poly_m)
-    bevel(cheek, 2.0, 1)
-    butt = prism_yz("Butt", poly([(2, 146), (5, 143), (22, 140), (54, 140), (55, 137), (60, 212), (52, 224), (47, 242), (44, 246),
-                                  (14, 258), (9, 258), (2, 162)]), -18.5, 18.5, poly_m)
+    arm = round_prism("Arm", poly([(190, 160), (187, 172), (185, 176), (158, 184), (67, 207), (60, 212), (56, 175), (75, 172), (130, 168)]),
+                      -12.5, 12.5, poly_m, 5.0, 2.5)
+    cheek = round_prism("Cheek", poly([(209, 120), (212, 127), (208, 131), (178, 151), (150, 170), (110, 181), (75, 178), (55, 160),
+                                       (54, 138), (122, 131)]), -17.0, 17.0, poly_m, 9.0, 5.0)
+    butt = round_prism("Butt", poly([(2, 146), (5, 143), (22, 140), (54, 140), (55, 137), (60, 212), (52, 224), (47, 242), (44, 246),
+                                     (14, 258), (9, 258), (2, 162)]), -18.5, 18.5, poly_m, 8.0, 4.5, keep=vertical)
     cut(butt, box("window", -30.0, 30.0, ph(41, 0)[0], ph(50, 0)[0], ph(0, 186)[1], ph(0, 153)[1], dark))
     stock = join([stock_tube, arm, cheek, butt], "Stock")
-    pad = prism_yz("Pad", [(BUTT_Y - 1.0, -40.0), (BUTT_Y + 4.0, -40.0), (ph(9, 0)[0] + 4.0, -155.0), (ph(9, 0)[0] - 1.0, -156.5)],
-                   -18.0, 18.0, rubber)
+    pad = round_prism("Pad", [(BUTT_Y - 1.0, -40.0), (BUTT_Y + 4.0, -40.0), (ph(9, 0)[0] + 4.0, -155.0), (ph(9, 0)[0] - 1.0, -156.5)],
+                      -18.0, 18.0, rubber, 8.0, 4.5, keep=vertical)
 
     empty("Muzzle", (0, BARREL_END + 1.0, 0))
     empty("EjectionPort", (REC_HW + 2.0, -70.0, 1.0))

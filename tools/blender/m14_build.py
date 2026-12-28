@@ -24,6 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m500_build import S, bevel, box, cut, cyl, disk, from_data, join, material, prism_yz, reset  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 from thompson_build import flat, ring_yz  # noqa: E402
+from m1911_build import cut as cut_mat  # noqa: E402   (the cut faces take the cutter's material)
+from detail_kit import pin_x, round_prism, vertical  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 K = 2.12                      # mm per photo pixel (butt plate to flash suppressor = 44.3 in)
@@ -98,7 +100,13 @@ def build():
     knobs = [prism_yz("SightKnob%d" % sx, circle_pts(knob_y, 22.0, 5.6, 14), min(sx * 7.0, sx * 14.0), max(sx * 7.0, sx * 14.0), bright)
              for sx in (-1, 1)]
     sight_base = join([sight_base, plate] + ears + knobs, "SightBase")
-    receiver = join([upper, front_block, sight_base], "Receiver")
+    # The stripper clip guide between the rear sight and the front block (two short rails,
+    # well under the sight line), and the bolt stop on the left wall.
+    guide = [box("ClipGuide%d" % sx, min(sx * 4.6, sx * 8.4), max(sx * 4.6, sx * 8.4), Py(234.0), Py(246.0), REC_TOP - 1.0, REC_TOP + 3.4, steel)
+             for sx in (-1, 1)]
+    bolt_stop = box("BoltStop", -17.6, -15.5, Py(236.0), Py(252.0), 5.0, 12.5, steel)
+    bevel(bolt_stop, 0.6, 1)
+    receiver = join([upper, front_block, sight_base, bolt_stop] + guide, "Receiver")
 
     # ---------------- barrel: a 16 mm tube from the receiver to the muzzle, the gas
     # collar and cylinder under it, the front sight and the flash suppressor at the end.
@@ -112,35 +120,54 @@ def build():
     ears = [box("FrontEar%d" % sx, sx * 5.0 - 1.0, sx * 5.0 + 1.0, Py(511.0), Py(520.0), Pz(190.0), Pz(177.0), steel) for sx in (-1, 1)]
     post = box("Post", -0.9, 0.9, Py(513.0), Py(519.0), Pz(188.5), Pz(177.0), bright)   # down into the base
     bore = disk("Bore", 4.6, MUZZLE_Y + 0.05, dark, verts=12)
-    barrel_node = join([barrel, collar, gas, gas_end, base, hider, post, bore] + ears, "Barrel")
+    # The flash suppressor's five slots (solid underneath), the bayonet lug under it and
+    # the spindle valve through the gas cylinder.
+    for ang in (90.0, 30.0, 150.0, -30.0, 210.0):
+        slot = box("Slot", -1.3, 1.3, Py(530.0), Py(555.5), 4.4, 12.0, dark)
+        slot.rotation_euler = (0.0, math.radians(ang - 90.0), 0.0)
+        hider.data.materials.append(dark) if dark.name not in hider.data.materials else None
+        cut_mat(hider, slot)
+    lug = box("BayonetLug", -3.0, 3.0, Py(523.0), Py(533.0), -12.6, -7.6, steel)
+    bevel(lug, 0.6, 1)
+    valve = pin_x("SpindleValve", Py(439.0), -15.0, 2.6, -10.6, 10.6, bright, verts=8)
+    barrel_node = join([barrel, collar, gas, gas_end, base, hider, post, bore, lug, valve] + ears, "Barrel")
 
     # ---------------- walnut forend (a tall handguard), the op-rod channel on the right.
     # It starts against the receiver's front (no gap) and is the stock's width (a hair over,
     # so the faces don't fight), tapering a little toward the front band; a groove along
     # each side marks the handguard on top of the stock.
-    fore = prism_yz("Forend", poly([(273.6, 181), (428, 180), (430, 203.5), (290, 207), (273.6, 208)]), -19.3, 19.3, wood)
-    bevel(fore, 2.0, 1)
+    fore = round_prism("Forend", poly([(273.6, 181), (428, 180), (430, 203.5), (290, 207), (273.6, 208)]), -19.3, 19.3, wood,
+                       10.0, 5.0, keep=vertical)
     for sx in (-1, 1):
         cut(fore, box("HandguardLine%d" % sx, sx * 18.7, sx * 21.0, Py(286.0), Py(426.0), Pz(190.6), Pz(189.8), wood))
     cut(fore, box("RodChannel", 15.0, 25.0, Py(276.0), Py(336.0), Pz(190.0), Pz(184.0), wood))
     rod = cyl("OpRod", 3.5, Py(278.0), Py(334.0), bright, x=13.0, z=Pz(187.5), verts=10)
     swivel = ring_yz("SwivelRing", Py(382.0), Pz(204.5) - 4.5, 3.0, 5.5, -1.2, 1.2, bright, verts=12)   # hung from the forend's underside
-    forend = join([fore, rod, swivel], "Forend")
+    # The front band round the handguard and the stock's ferrule.
+    band = round_prism("FrontBand", poly([(426.6, 179.4), (431.2, 179.4), (431.6, 204.2), (426.6, 204.5)]), -20.0, 20.0, steel,
+                       10.0, 5.0, keep=vertical)
+    forend = join([fore, rod, swivel, band], "Forend")
 
     # ---------------- stock: the photo outline, a steel butt plate, a sling loop.
     stock_pts = poly([(31, 203), (36, 199.5), (140, 199.5), (147, 201), (160, 196), (172, 192), (180, 191.5), (279, 191.5),
                       (279, 208), (264, 213), (182, 214), (172, 217), (160, 224), (154, 230), (146, 234), (136, 232), (112, 237),
                       (88, 246), (80, 255), (33, 256), (29, 250), (28, 215)])
-    stock_body = prism_yz("StockBody", stock_pts, -19.0, 19.0, wood)
-    bevel(stock_body, 2.4, 1)
-    plate = prism_yz("ButtPlate", poly([(27.5, 201), (31.5, 201), (33.5, 257), (29.5, 257)]), -19.4, 19.4, steel)
+    # Rounded along the top and bottom (the butt end and the front stay square).
+    butt_y, front_y = Py(34.0), Py(278.0)
+    stock_body = round_prism("StockBody", stock_pts, -19.0, 19.0, wood, 11.0, 6.0,
+                             keep=lambda p, q: (p[0] < butt_y and q[0] < butt_y) or (p[0] > front_y and q[0] > front_y))
+    plate = round_prism("ButtPlate", poly([(27.5, 201), (31.5, 201), (33.5, 257), (29.5, 257)]), -19.4, 19.4, steel,
+                        11.0, 6.0, keep=vertical)
     sling = ring_yz("SlingLoop", Py(70.0), Pz(257.5), 3.0, 5.5, -1.2, 1.2, bright, verts=12)
     stock = join([stock_body, plate, sling], "Stock")
 
     # ---------------- trigger guard (a bow in the photo's outline) and the trigger.
     guard = ring_yz("GuardRing", Py(193.0), Pz(221.0), 9.5, 14.0, -2.0, 2.0, steel, verts=20)
     guard_arm = box("GuardBridge", -3.5, 3.5, Py(181.0), Py(207.0), Pz(213.0), Pz(209.0), steel)
-    trigger_guard = join([guard, guard_arm], "TriggerGuard")
+    # The safety (a tab through the front of the guard) and the magazine catch behind the magazine.
+    safety = box("Safety", -1.6, 1.6, Py(196.2), Py(198.6), Pz(224.5), Pz(214.0), steel)
+    catch = prism_yz("MagCatch", poly([(215, 210), (224.6, 210), (224.6, 217), (222.2, 220.5), (218.6, 220.5)]), -4.0, 4.0, steel)
+    trigger_guard = join([guard, guard_arm, safety, catch], "TriggerGuard")
     trig = prism_yz("Trigger", poly([(188, 212), (192, 212), (195, 221), (193, 225), (190, 225), (187, 218)]), -3.0, 3.0, bright)
     pivot(trig, (0.0, Py(190.0), Pz(212.0)))
 

@@ -29,6 +29,7 @@ from m1911_build import prism_xz  # noqa: E402
 from m500_build import S, bevel, box, cut, cyl, disk, join, material, prism_yz, reset  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 from thompson_build import flat, ring_yz  # noqa: E402
+from detail_kit import pin_z, round_prism, vertical  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 K = 914.4 / 543.0             # mm per photo pixel (butt pad to muzzle = 36 in)
@@ -64,9 +65,11 @@ def build():
 
     # ---------------- receiver: the side outline (tang up to the hammer, the lower tang
     # under it), the ejection port and the loading gate on the right.
-    rec = prism_yz("RecBody", poly([(236, 67.5), (290, 67.5), (291, 99), (262, 100), (258, 104), (236, 104), (230, 96),
-                                    (228, 89), (218, 88), (213, 89), (213, 86), (226, 80), (232, 72)]), -14.0, 14.0, blue)
-    bevel(rec, 1.2, 1)
+    # The top and bottom edges rounded; the thin tang and the front face stay square.
+    tang_y = Py(231.0)
+    rec = round_prism("RecBody", poly([(236, 67.5), (290, 67.5), (291, 99), (262, 100), (258, 104), (236, 104), (230, 96),
+                                       (228, 89), (218, 88), (213, 89), (213, 86), (226, 80), (232, 72)]), -14.0, 14.0, blue,
+                      4.0, 2.0, keep=lambda p, q: (p[0] < tang_y and q[0] < tang_y) or vertical(p, q))
     port_y0, port_y1 = Py(253.0), Py(271.0)
     cut(rec, box("PortCut", 9.0, 16.0, port_y0, port_y1, Pz(92.0), Pz(83.0), blue))
     gate = box("LoadingGate", 13.6, 14.6, Py(268.0), Py(286.0), Pz(98.0), Pz(91.5), blue)
@@ -78,7 +81,10 @@ def build():
     # The lug under the receiver's front that the lever's pin goes through.
     lug = box("LeverLug", -14.0, 14.0, Py(262.5), Py(270.0), Pz(103.0), Pz(99.0), blue)
     bevel(lug, 1.0, 1)
-    receiver = join([rec, gate, button, lug] + pins, "Receiver")
+    # The four scope-mount filler screws along the top.
+    top_z = Pz(67.5)
+    fillers = [pin_z("Filler%d" % i, 0.0, Py(px), 1.7, top_z - 0.5, top_z + 0.45, dark, verts=8) for i, px in enumerate((244.0, 251.0, 276.0, 283.0))]
+    receiver = join([rec, gate, button, lug] + pins + fillers, "Receiver")
 
     # ---------------- barrel, magazine tube, the bands, the sights.
     barrel = cyl("BarrelTube", 9.3, -2.0, Py(330.0), blue, verts=16)
@@ -87,9 +93,10 @@ def build():
     tube_z = Pz(82.0)
     tube = cyl("MagTube", 6.4, Py(290.0), Py(565.0), blue, z=tube_z, verts=12)
     band = box("MuzzleBand", -10.0, 10.0, Py(527.0), Py(532.5), Pz(88.5), Pz(66.5), blue)
-    bevel(band, 1.5, 1)
+    bevel(band, 2.6, 2)
     fore_band = box("ForendBand", -18.5, 18.5, Py(420.0), Py(427.5), Pz(95.5), Pz(66.8), blue)
-    bevel(fore_band, 1.5, 1)
+    bevel(fore_band, 3.4, 2)
+    tube_cap = cyl("TubeCap", 7.0, Py(561.5), Py(566.5), blue, z=tube_z, verts=12)      # the magazine tube's plug
     swivel = ring_yz("ForendSwivel", Py(423.5), Pz(95.5) - 3.8, 2.6, 4.6, -1.1, 1.1, blue, verts=10)   # hung from the band
     # Rear sight: a dovetail base, the elevator step and the semi-buckhorn blade (from
     # behind: a shallow U with horns up each side and a small V in the middle).
@@ -106,21 +113,22 @@ def build():
     bead_y = Py(553.0)
     post = box("BeadPost", -0.7, 0.7, bead_y - 1.2, bead_y + 1.2, 10.0, SIGHT_Z - 2.6, blue)
     bead = cyl("Bead", 1.3, bead_y - 1.4, bead_y + 0.4, brass, z=SIGHT_Z - 1.3, verts=10)
-    barrel_node = join([barrel, barrel2, bore, tube, band, fore_band, swivel, rbase, rstep, blade, ramp, roof, post, bead] + walls, "Barrel")
+    barrel_node = join([barrel, barrel2, bore, tube, tube_cap, band, fore_band, swivel, rbase, rstep, blade, ramp, roof, post, bead] + walls, "Barrel")
 
     # ---------------- forend: walnut from the receiver to the band, and the tip past it.
-    f1 = prism_yz("ForendBody", poly([(289.5, 72), (421, 73), (421, 95), (380, 96), (330, 97), (289.5, 99)]), -16.5, 16.5, wood)
-    bevel(f1, 2.0, 1)
-    f2 = prism_yz("ForendTip", poly([(427, 74), (451, 76), (452, 91), (447, 93), (427, 94)]), -16.0, 16.0, wood)
-    bevel(f2, 2.0, 1)
+    f1 = round_prism("ForendBody", poly([(289.5, 72), (421, 73), (421, 95), (380, 96), (330, 97), (289.5, 99)]), -16.5, 16.5, wood,
+                     9.0, 5.0, keep=vertical)
+    f2 = round_prism("ForendTip", poly([(427, 74), (451, 76), (452, 91), (447, 93), (427, 94)]), -16.0, 16.0, wood,
+                     9.0, 4.5, keep=lambda p, q: p[0] < Py(428.0) and q[0] < Py(428.0))
     forend = join([f1, f2], "Forend")
 
     # ---------------- stock: straight walnut stock, black pad, swivel stud.
-    stock_body = prism_yz("StockBody", poly([(32, 105), (150, 92), (158, 94), (170, 99), (182, 100), (200, 93), (214, 88),
+    stock_body = round_prism("StockBody", poly([(32, 105), (150, 92), (158, 94), (170, 99), (182, 100), (200, 93), (214, 88),
                                              (226, 82), (233, 84), (236, 104), (200, 121), (150, 136), (100, 153), (50, 170),
-                                             (36, 175), (32, 175)]), -18.5, 18.5, wood)
-    bevel(stock_body, 2.4, 1)
-    pad = prism_yz("ButtPad", poly([(24.5, 107), (32.5, 105), (33, 176), (28, 177), (25, 160)]), -19.0, 19.0, rubber)
+                                             (36, 175), (32, 175)]), -18.5, 18.5, wood,
+                             11.0, 6.0, keep=lambda p, q: (p[0] < Py(33.0) and q[0] < Py(33.0)) or (p[0] > Py(232.0) and q[0] > Py(232.0)))
+    pad = round_prism("ButtPad", poly([(24.5, 107), (32.5, 105), (33, 176), (28, 177), (25, 160)]), -19.0, 19.0, rubber,
+                      11.0, 6.0, keep=vertical)
     stud = box("Stud", -2.0, 2.0, Py(67.0), Py(71.0), Pz(167.0), Pz(162.0), blue)
     stud_ring = ring_yz("StudRing", Py(69.0), Pz(167.5), 2.2, 4.0, -1.0, 1.0, blue, verts=10)
     stock = join([stock_body, pad, stud, stud_ring], "Stock")
