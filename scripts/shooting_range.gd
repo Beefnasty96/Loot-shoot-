@@ -49,23 +49,36 @@ func _ready() -> void:
 # ---------------------------------------------------------------- helpers
 
 func _checker_material(a: Color, b: Color, metres_per_tile: float) -> StandardMaterial3D:
-	var img := Image.create(16, 16, false, Image.FORMAT_RGB8)
-	for y in 16:
-		for x in 16:
-			var c := a if ((x >> 3) + (y >> 3)) % 2 == 0 else b
-			# A darker 1-pixel line on the tile edge gives the classic grid look.
-			if x % 8 == 0 or y % 8 == 0:
-				c = c.darkened(0.12)
-			img.set_pixel(x, y, c)
+	# One texture holds 2x2 tiles, drawn at the texture rule's size (68 px a foot).
+	var metres := metres_per_tile * 2.0
+	var px := LevelKit.rule_px(metres)
+	var img := LevelKit.hi_checker(px, a, b, 16, 2, 0.12)
 	img.generate_mipmaps()
 	var mat := StandardMaterial3D.new()
+	mat.resource_name = "range_checker"
 	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
-	# One texture holds 2x2 tiles, so scale so each tile = metres_per_tile.
-	mat.uv1_scale = Vector3.ONE / (metres_per_tile * 2.0)
+	mat.uv1_scale = Vector3.ONE / metres
 	mat.roughness = 0.9
+	return mat
+
+
+## The field beyond the bays: mown grass in two greens (its old 16 ft checker would
+## need a texture over 2,000 px across at the rule's detail).
+func _field_material(a: Color, b: Color) -> StandardMaterial3D:
+	var metres := 8.0 * LevelKit.FT
+	var img := LevelKit.hi_noise(LevelKit.rule_px(metres), a.lerp(b, 0.5), 0.05, 24, 12)
+	img.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.resource_name = "range_field"
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE / metres
+	mat.roughness = 1.0
 	return mat
 
 
@@ -184,7 +197,7 @@ func _build_range_extension() -> void:
 	_wall_z(LANE_X0, WALLED_END_Z, -24, 4)
 	_wall_z(LANE_X1, WALLED_END_Z, -24, 4)
 	# Beyond: an open field (5 m grid, greener) out past 1,000 yd.
-	var field := _checker_material(Color(0.44, 0.48, 0.38), Color(0.41, 0.45, 0.35), 5.0)
+	var field := _field_material(Color(0.44, 0.48, 0.38), Color(0.41, 0.45, 0.35))
 	var fx0 := -160.0
 	var fx1 := 110.0
 	var fz0 := WALLED_END_Z

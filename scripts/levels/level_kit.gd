@@ -48,12 +48,38 @@ func flat(name: String, c: Color, rough := 0.85, metal := 0.0) -> StandardMateri
 		return m)
 
 
+## Every tiled texture on a building has the same detail: 68 pixels per foot (the files
+## in assets/textures/ are sized to it by tools/textures/set_density.py; the textures
+## made here in code are drawn at it).
+const PX_PER_FT := 68.0
+
+
+## How many pixels across a texture that repeats every `metres` has under the rule.
+static func rule_px(metres: float) -> int:
+	return maxi(32, roundi(metres / FT * PX_PER_FT / 4.0) * 4)
+
+
+## An image at the rule's size for a repeat of `metres`: the img_* images below redraw
+## themselves at that size (they carry how); any other image is scaled to it.
+static func at_rule(img: Image, metres: float) -> Image:
+	var px := rule_px(metres)
+	if img.has_meta("hi"):
+		return (img.get_meta("hi") as Callable).call(px)
+	if img.get_width() == px:
+		return img
+	var out: Image = img.duplicate()
+	out.resize(px, maxi(1, roundi(px * img.get_height() / float(img.get_width()))), Image.INTERPOLATE_CUBIC)
+	return out
+
+
 ## Textured material, world-space triplanar so any box size tiles evenly. `metres` = one texture repeat.
 func textured(name: String, img: Image, metres: float, rough := 0.85) -> StandardMaterial3D:
 	return mat(name, func():
-		img.generate_mipmaps()
+		var hi := at_rule(img, metres)
+		hi.generate_mipmaps()
 		var m := StandardMaterial3D.new()
-		m.albedo_texture = ImageTexture.create_from_image(img)
+		m.resource_name = name
+		m.albedo_texture = ImageTexture.create_from_image(hi)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
@@ -62,86 +88,236 @@ func textured(name: String, img: Image, metres: float, rough := 0.85) -> Standar
 		return m)
 
 
-func img_noise(c: Color, amount: float, size := 32, seed_v := 1) -> Image:
+# The img_* functions each make a small image (what the pattern is) that knows how to
+# redraw itself at any size (meta "hi"); textured() asks for the rule's size.
+#
+# Drawing at full size is done with whole-image operations, not pixel by pixel, so a
+# level's dozen textures cost a few milliseconds: a canvas of grey noise (fine grain
+# tiled from a small tile, soft mottling or streaks scaled up from a few random
+# cells), and the pattern's colours filled over it at a little less than full
+# strength, each colour adjusted so it comes out as asked, plus or minus the noise.
+
+static var _grain_tiles := {}
+
+
+## A 96 px tile of per-pixel grey noise.
+static func _grain_tile(seed_v: int) -> Image:
+	var key := posmod(seed_v, 5)
+	if not _grain_tiles.has(key):
+		var n := 96
+		var r := RandomNumberGenerator.new()
+		r.seed = 7700 + key
+		var d := PackedByteArray()
+		d.resize(n * n * 4)
+		for i in n * n:
+			var v := r.randi_range(0, 255)
+			d[i * 4] = v
+			d[i * 4 + 1] = v
+			d[i * 4 + 2] = v
+			d[i * 4 + 3] = 255
+		_grain_tiles[key] = Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, d)
+	return _grain_tiles[key]
+
+
+## w x h of soft grey noise that tiles: nx x ny random cells scaled up smoothly, at `alpha`.
+static func _soft(w: int, h: int, nx: int, ny: int, r: RandomNumberGenerator, alpha: float) -> Image:
+	nx = clampi(nx, 1, w)
+	ny = clampi(ny, 1, h)
+	var pad := 2
+	var a := int(alpha * 255.0)
+	var small := Image.create(nx + pad * 2, ny + pad * 2, false, Image.FORMAT_RGBA8)
+	var vals := PackedByteArray()
+	vals.resize(nx * ny)
+	for i in nx * ny:
+		vals[i] = r.randi_range(0, 255)
+	for y in ny + pad * 2:
+		for x in nx + pad * 2:
+			var v := vals[posmod(y - pad, ny) * nx + posmod(x - pad, nx)]
+			small.set_pixel(x, y, Color8(v, v, v, a))
+	var sx := w / float(nx)
+	var sy := h / float(ny)
+	small.resize(roundi((nx + pad * 2) * sx), roundi((ny + pad * 2) * sy), Image.INTERPOLATE_CUBIC)
+	return small.get_region(Rect2i(roundi(pad * sx), roundi(pad * sy), w, h))
+
+
+## px x px of grey noise to lay colours over: fine grain, with soft mottling `cells`
+## across (0 = none) or streaks along x (streaks 1) or along y (2).
+static func _canvas(px: int, seed_v: int, cells := 0, streaks := 0) -> Image:
+	var out := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	var g := _grain_tile(seed_v)
+	var n := g.get_width()
+	var y := 0
+	while y < px:
+		var x := 0
+		while x < px:
+			out.blit_rect(g, Rect2i(0, 0, n, n), Vector2i(x, y))
+			x += n
+		y += n
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_v * 31 + 5
+	var full := Rect2i(0, 0, px, px)
+	if cells > 0:
+		out.blend_rect(_soft(px, px, cells, cells, r, 0.5), full, Vector2i.ZERO)
+	if streaks != 0:
+		var across := maxi(8, px / 3)
+		var along := maxi(2, px / 56)
+		out.blend_rect(_soft(px, px, along if streaks == 1 else across, across if streaks == 1 else along, r, 0.65), full, Vector2i.ZERO)
+	return out
+
+
+## A colour to fill over the canvas at strength 1 - s, so it comes out as `c` plus or
+## minus s / 2 of noise.
+static func _ink(c: Color, s: float) -> Color:
+	var k := 1.0 - s
+	return Color(clampf((c.r - 0.5 * s) / k, 0.0, 1.0), clampf((c.g - 0.5 * s) / k, 0.0, 1.0), clampf((c.b - 0.5 * s) / k, 0.0, 1.0), k)
+
+
+static func _over(canvas: Image, layout: Image) -> Image:
+	canvas.blend_rect(layout, Rect2i(0, 0, layout.get_width(), layout.get_height()), Vector2i.ZERO)
+	canvas.convert(Image.FORMAT_RGB8)
+	return canvas
+
+
+static func _layout(px: int, c: Color, s: float) -> Image:
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	img.fill(_ink(c, s))
+	return img
+
+
+static func hi_noise(px: int, c: Color, amount: float, size: int, seed_v: int) -> Image:
+	var s := clampf(amount * 2.8, 0.02, 0.45)
+	return _over(_canvas(px, seed_v, size), _layout(px, c, s))
+
+
+static func hi_boards(px: int, c: Color, groove: Color, boards: int, vertical: bool, size: int, grain: float) -> Image:
+	var s := clampf(grain * 2.8, 0.03, 0.3)
+	var lay := _layout(px, c, s)
+	var r := RandomNumberGenerator.new()
+	r.seed = boards * 7 + (1 if vertical else 0)
+	var gw := maxi(1, roundi(px / float(size) * 0.75))
+	for i in boards:
+		var a0 := roundi(px * i / float(boards))
+		var a1 := roundi(px * (i + 1) / float(boards))
+		var k := r.randf_range(-grain, grain) * 0.8
+		_band(lay, vertical, a0, a1, _ink(Color(c.r + k, c.g + k, c.b + k), s))
+		_band(lay, vertical, a0, a0 + gw, _ink(groove, s))
+		if not vertical:
+			# The shadow under each siding lap.
+			_band(lay, vertical, a1 - gw * 2, a1 - gw, _ink(c.darkened(0.05), s))
+			_band(lay, vertical, a1 - gw, a1, _ink(c.darkened(0.12), s))
+	return _over(_canvas(px, boards * 7 + 3, 0, 2 if vertical else 1), lay)
+
+
+static func _band(img: Image, vertical: bool, a0: int, a1: int, col: Color) -> void:
+	var n := img.get_width()
+	if vertical:
+		img.fill_rect(Rect2i(a0, 0, a1 - a0, n), col)
+	else:
+		img.fill_rect(Rect2i(0, a0, n, a1 - a0), col)
+
+
+static func hi_checker(px: int, a: Color, b: Color, size: int, cells: int, edge := 0.15) -> Image:
+	var s := 0.03
+	var lay := _layout(px, a, s)
+	var lw := maxi(1, roundi(px / float(size)))
+	for cy in cells:
+		var y0 := roundi(px * cy / float(cells))
+		var y1 := roundi(px * (cy + 1) / float(cells))
+		for cx in cells:
+			var x0 := roundi(px * cx / float(cells))
+			var x1 := roundi(px * (cx + 1) / float(cells))
+			var c := a if (cx + cy) % 2 == 0 else b
+			lay.fill_rect(Rect2i(x0, y0, x1 - x0, y1 - y0), _ink(c, s))
+			lay.fill_rect(Rect2i(x0, y0, lw, y1 - y0), _ink(c.darkened(edge), s))
+			lay.fill_rect(Rect2i(x0, y0, x1 - x0, lw), _ink(c.darkened(edge), s))
+	return _over(_canvas(px, cells * 3 + 1), lay)
+
+
+## Blocks in courses with joints between: brick, concrete block, panels, ceiling tile.
+## `cols` blocks to a course, `rows` courses; `shift` slides every other course along
+## (0.5 = half a block); `jw` is the joint's width as a share of the repeat; `tone`
+## varies each block (warm: more in the reds); s is the grain's strength, `cells` its mottling.
+static func hi_blocks(px: int, c: Color, joint: Color, cols: int, rows: int, shift: float, jw: float, tone: float, warm: bool, s: float, cells: int, seed_v: int) -> Image:
+	var lay := _layout(px, c, s)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_v
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	for y in size:
-		for x in size:
-			var k := r.randf_range(-amount, amount)
-			img.set_pixel(x, y, Color(c.r + k, c.g + k, c.b + k))
+	var j := maxi(1, roundi(px * jw))
+	var bw := px / float(cols)
+	for row in rows:
+		var y0 := roundi(px * row / float(rows))
+		var y1 := roundi(px * (row + 1) / float(rows))
+		var off := bw * shift if row % 2 == 1 else 0.0
+		for col in cols:
+			var k := r.randf_range(-tone, tone)
+			var bc := Color(c.r + k, c.g + k * (0.6 if warm else 1.0), c.b + k * (0.5 if warm else 1.0))
+			var x0 := roundi(off + col * bw)
+			var x1 := roundi(off + (col + 1) * bw)
+			for wrap in [0, -px]:
+				lay.fill_rect(Rect2i(x0 + wrap, y0, x1 - x0, y1 - y0).intersection(Rect2i(0, 0, px, px)), _ink(bc, s))
+				lay.fill_rect(Rect2i(x0 + wrap, y0, j, y1 - y0).intersection(Rect2i(0, 0, px, px)), _ink(joint, s))
+		lay.fill_rect(Rect2i(0, y0, px, j), _ink(joint, s))
+	return _over(_canvas(px, seed_v, cells), lay)
+
+
+static func hi_floral(px: int, ground: Color, petal: Color, leaf: Color, size: int) -> Image:
+	var s := 0.03
+	var lay := _layout(px, ground, s)
+	var f := px / float(size)
+	var dark := _ink(petal.darkened(0.3), s)
+	var pet := _ink(petal, s)
+	var lf := _ink(leaf, s)
+	for c: Vector2 in [Vector2(8, 8), Vector2(24, 24), Vector2(24, 6), Vector2(8, 26)]:
+		for py in range(maxi(0, int((c.y - 6.0) * f)), mini(px, int((c.y + 6.0) * f) + 1)):
+			for qx in range(maxi(0, int((c.x - 6.5) * f)), mini(px, int((c.x + 6.5) * f) + 1)):
+				var x := qx / f
+				var y := py / f
+				var d := Vector2(x, y).distance_to(c)
+				if d < 2.0:
+					lay.set_pixel(qx, py, dark)
+				elif d < 4.2 and fmod(atan2(y - c.y, x - c.x) * 5.0 / TAU + 10.0, 1.0) < 0.6:
+					lay.set_pixel(qx, py, pet)
+				elif d < 5.5 and absf(x - c.x - 3.0) < 1.0:
+					lay.set_pixel(qx, py, lf)
+	return _over(_canvas(px, 9), lay)
+
+
+## A flat colour with a little grain (paint, carpet, lawn, concrete): `size` is how many
+## soft patches cross one repeat.
+func img_noise(c: Color, amount: float, size := 32, seed_v := 1) -> Image:
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(c)
+	img.set_meta("hi", func(px: int) -> Image: return hi_noise(px, c, amount, size, seed_v))
 	return img
 
 
 ## Horizontal boards (vinyl siding, wood paneling has vertical grooves: set vertical).
 func img_boards(c: Color, groove: Color, boards: int, vertical := false, size := 64, grain := 0.03) -> Image:
-	var r := RandomNumberGenerator.new()
-	r.seed = boards * 7 + (1 if vertical else 0)
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var bh := size / boards
-	for y in size:
-		for x in size:
-			var a := x if vertical else y
-			var b := y if vertical else x
-			var col := c
-			var shade := r.randf_range(-grain, grain) + sin(b * 0.35 + a * 0.05) * grain * 0.5
-			col = Color(col.r + shade, col.g + shade, col.b + shade)
-			if a % bh == 0:
-				col = groove
-			elif a % bh == bh - 1 and not vertical:
-				col = c.darkened(0.12)        # shadow under each siding lap
-			img.set_pixel(x, y, col)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(c)
+	img.set_meta("hi", func(px: int) -> Image: return hi_boards(px, c, groove, boards, vertical, size, grain))
 	return img
 
 
 func img_checker(a: Color, b: Color, size := 32, cells := 4) -> Image:
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var cs := size / cells
-	for y in size:
-		for x in size:
-			var c := a if ((x / cs) + (y / cs)) % 2 == 0 else b
-			if x % cs == 0 or y % cs == 0:
-				c = c.darkened(0.15)
-			img.set_pixel(x, y, c)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(a.lerp(b, 0.5))
+	img.set_meta("hi", func(px: int) -> Image: return hi_checker(px, a, b, size, cells))
 	return img
 
 
 func img_brick(brick: Color, mortar: Color, size := 64) -> Image:
-	var r := RandomNumberGenerator.new()
-	r.seed = 99
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var rows := 8
-	var rh := size / rows
-	for y in size:
-		var row := y / rh
-		var off := (rh * 2) if row % 2 == 0 else 0
-		for x in size:
-			var bx := (x + off) % (size / 2)
-			var c := brick
-			if y % rh == 0 or bx == 0:
-				c = mortar
-			else:
-				var k := r.randf_range(-0.05, 0.05)
-				c = Color(c.r + k, c.g + k * 0.6, c.b + k * 0.5)
-			img.set_pixel(x, y, c)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(brick)
+	# Eight courses of two bricks, every other course half a brick along.
+	img.set_meta("hi", func(px: int) -> Image: return hi_blocks(px, brick, mortar, 2, 8, 0.5, 1.0 / size, 0.045, true, 0.1, 24, 99))
 	return img
 
 
 ## Small repeating flower print on a ground colour (1995 sofas and wallpaper).
 func img_floral(ground: Color, petal: Color, leaf: Color, size := 32) -> Image:
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
 	img.fill(ground)
-	var centres := [Vector2(8, 8), Vector2(24, 24), Vector2(24, 6), Vector2(8, 26)]
-	for c: Vector2 in centres:
-		for y in size:
-			for x in size:
-				var d := Vector2(x, y).distance_to(c)
-				if d < 2.0:
-					img.set_pixel(x, y, petal.darkened(0.3))
-				elif d < 4.2 and fmod(atan2(y - c.y, x - c.x) * 5.0 / TAU + 10.0, 1.0) < 0.6:
-					img.set_pixel(x, y, petal)
-				elif d < 5.5 and absf(x - c.x - 3.0) < 1.0:
-					img.set_pixel(x, y, leaf)
+	img.set_meta("hi", func(px: int) -> Image: return hi_floral(px, ground, petal, leaf, size))
 	return img
 
 

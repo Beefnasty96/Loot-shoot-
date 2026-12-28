@@ -883,20 +883,9 @@ func spawn_candidates() -> Array[Vector3]:
 
 func _img_panel(c: Color) -> Image:
 	## Metal / EIFS panels 4 x 2 ft with dark joints (one repeat 8 x 4 ft).
-	var s := 64
-	var img := Image.create(s, s, false, Image.FORMAT_RGB8)
-	var joint := c.darkened(0.22)
-	var r := RandomNumberGenerator.new()
-	r.seed = 77
-	for y in s:
-		for x in s:
-			var col := c
-			if y % 32 == 0 or x % 32 == 0:
-				col = joint
-			else:
-				var k := r.randf_range(-0.012, 0.012)
-				col = Color(c.r + k, c.g + k, c.b + k)
-			img.set_pixel(x, y, col)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(c)
+	img.set_meta("hi", func(px: int) -> Image: return hi_blocks(px, c, c.darkened(0.22), 2, 2, 0.0, 1.0 / 128.0, 0.006, false, 0.035, 0, 77))
 	return img
 
 

@@ -237,23 +237,25 @@ func cubicle(n: Node3D, w: float, d: float) -> void:
 ## Safe-deposit boxes floor to 7 ft: a wall of little brass doors.
 func sdb_wall(n: Node3D, w: float, d: float) -> void:
 	var face := k.mat("sdb_face", func():
-		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
-		for y in 128:
-			for x in 128:
-				var cx := x % 32
-				var cy := y % 16
-				var c := Color(0.72, 0.56, 0.3)
-				if cx < 2 or cy < 2:
-					c = Color(0.35, 0.28, 0.18)
-				elif (cx >= 13 and cx <= 14 or cx >= 18 and cx <= 19) and cy >= 7 and cy <= 9:
-					c = Color(0.15, 0.12, 0.1)         # two keyholes
-				elif cy == 3 and cx > 6 and cx < 26:
-					c = Color(0.9, 0.85, 0.7)          # number plate
-				else:
-					c = c.lightened(0.04 * sin(x * 0.4 + y * 0.2))
-				img.set_pixel(x, y, c)
+		# Four boxes across and eight down in each metre, drawn at the texture rule's size.
+		var px := LevelKit.rule_px(1.0)
+		var s := 0.05
+		var lay := LevelKit._layout(px, Color(0.72, 0.56, 0.3), s)
+		var bw := px / 4.0
+		var bh := px / 8.0
+		for by in 8:
+			for bx in 4:
+				var x0 := bx * bw
+				var y0 := by * bh
+				lay.fill_rect(Rect2i(roundi(x0), roundi(y0), roundi(bw), maxi(1, roundi(bh * 2.0 / 16.0))), LevelKit._ink(Color(0.35, 0.28, 0.18), s))
+				lay.fill_rect(Rect2i(roundi(x0), roundi(y0), maxi(1, roundi(bw * 2.0 / 32.0)), roundi(bh)), LevelKit._ink(Color(0.35, 0.28, 0.18), s))
+				lay.fill_rect(Rect2i(roundi(x0 + bw * 7.0 / 32.0), roundi(y0 + bh * 3.0 / 16.0), roundi(bw * 19.0 / 32.0), maxi(1, roundi(bh * 1.5 / 16.0))), LevelKit._ink(Color(0.9, 0.85, 0.7), s))      # number plate
+				for kx in [13.0, 18.0]:
+					lay.fill_rect(Rect2i(roundi(x0 + bw * kx / 32.0), roundi(y0 + bh * 7.0 / 16.0), maxi(1, roundi(bw * 2.0 / 32.0)), roundi(bh * 3.0 / 16.0)), LevelKit._ink(Color(0.15, 0.12, 0.1), s))      # two keyholes
+		var img := LevelKit._over(LevelKit._canvas(px, 4, 0, 1), lay)
 		img.generate_mipmaps()
 		var m := StandardMaterial3D.new()
+		m.resource_name = "sdb_face"
 		m.albedo_texture = ImageTexture.create_from_image(img)
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
