@@ -147,8 +147,9 @@ func _process(_d: float) -> bool:
 			var best := 99.0
 			for e in lv.enemies:
 				best = minf(best, (e.post as Vector3).distance_to(c.global_position))
-			near = near and best < 0.6
-		check(near, "where a hostile starts")
+			# Beside the post, not on it (3-5 ft off, so the guard's body never covers the case).
+			near = near and best < 1.8
+		check(near, "beside where a hostile starts")
 		cache_ids = ids
 		lv.queue_free()
 		phase = "house2"

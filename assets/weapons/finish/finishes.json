@@ -1,0 +1,314 @@
+{
+ "ak_wood": {
+  "colour": "#7f4521",
+  "materials": [
+   "AkWood"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.42,
+  "texture": "wood"
+ },
+ "anodized": {
+  "colour": "#242528",
+  "materials": [
+   "Anodised",
+   "Anodized",
+   "TriggerAlu",
+   "finish",
+   "finish_alu",
+   "finish_dark"
+  ],
+  "metallic": 0.35,
+  "roughness": 0.5,
+  "texture": "steel_matte"
+ },
+ "bakelite": {
+  "colour": "#55301f",
+  "materials": [
+   "MP40Bakelite"
+  ],
+  "metallic": 0.05,
+  "roughness": 0.45,
+  "texture": "bakelite"
+ },
+ "birch": {
+  "colour": "#8a5a30",
+  "materials": [
+   "PPShWood",
+   "StgWood"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "texture": "wood"
+ },
+ "black": {
+  "colour": "#2e2f33",
+  "materials": [
+   "CanBlack",
+   "ClampSteel",
+   "FalBlack",
+   "GlockSlide",
+   "HKBlack",
+   "M9Frame",
+   "M9Slide",
+   "MP40Black",
+   "MatteBlack",
+   "MountSteel",
+   "SaigaSteel",
+   "ScarBlack",
+   "ShieldBlack",
+   "SightBlack",
+   "Steyr_AUG_A1_3_Material_1",
+   "StgSteel",
+   "StockWire",
+   "ThompsonBlack",
+   "TriggerBlack",
+   "UmpSteel",
+   "bolt"
+  ],
+  "metallic": 0.45,
+  "roughness": 0.52,
+  "texture": "steel_matte"
+ },
+ "blued": {
+  "colour": "#30333b",
+  "materials": [
+   "AkSteel",
+   "Blued",
+   "K98Blued",
+   "M97Blued",
+   "M97Case",
+   "MarlinBlued",
+   "PPShBlued"
+  ],
+  "metallic": 0.55,
+  "roughness": 0.38,
+  "texture": "steel_blued"
+ },
+ "brass": {
+  "colour": "#c9a85e",
+  "materials": [
+   "Bead",
+   "Brass",
+   "GarandBrass",
+   "M97Bead",
+   "MarlinBrass",
+   "PyMedal",
+   "StanagBrass"
+  ],
+  "metallic": 0.8,
+  "roughness": 0.35,
+  "texture": "steel_brushed"
+ },
+ "bright": {
+  "colour": "#b6b7ba",
+  "materials": [
+   "BarrelSS",
+   "BoltSteel",
+   "K98Bolt",
+   "SaigaBright",
+   "ScrewSteel",
+   "Steyr_AUG_A1_3_Material_10",
+   "Steyr_AUG_A1_3_Material_4",
+   "chromed",
+   "finish_bright"
+  ],
+  "metallic": 0.8,
+  "roughness": 0.3,
+  "texture": "steel_brushed"
+ },
+ "copper": {
+  "colour": "#b07a54",
+  "materials": [
+   "GarandCopper",
+   "StanagBullet"
+  ],
+  "metallic": 0.8,
+  "roughness": 0.38,
+  "texture": "steel_brushed"
+ },
+ "dark": {
+  "colour": "#1f1f21",
+  "materials": [
+   "Bore",
+   "FHInside",
+   "FalDark",
+   "FalInside",
+   "GarandDark",
+   "Inside",
+   "K98Dark",
+   "M14Dark",
+   "M97Dark",
+   "MP40Dark",
+   "MarlinDark",
+   "PPShDark",
+   "PPShInside",
+   "Recess",
+   "SaigaDark",
+   "ScarInside",
+   "StgDark",
+   "ThompsonDark"
+  ],
+  "metallic": 0.2,
+  "roughness": 0.75,
+  "texture": "steel_matte"
+ },
+ "fde": {
+  "colour": "#a8977c",
+  "materials": [
+   "ScarFDE"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.72,
+  "texture": "polymer"
+ },
+ "fde_alu": {
+  "colour": "#a5947a",
+  "materials": [
+   "ScarFDEAlu"
+  ],
+  "metallic": 0.2,
+  "roughness": 0.55,
+  "texture": "steel_matte"
+ },
+ "gunmetal": {
+  "colour": "#4b4e53",
+  "materials": [
+   "BarrelSteel",
+   "FalSteel",
+   "M9Medal",
+   "MP40Steel",
+   "PPShWorn",
+   "ScarSteel",
+   "SightSteel",
+   "Steyr_AUG_A1_3_Material_2",
+   "ThompsonSteel"
+  ],
+  "metallic": 0.6,
+  "roughness": 0.45,
+  "texture": "steel_brushed"
+ },
+ "parkerized": {
+  "colour": "#424541",
+  "materials": [
+   "GarandParkerized",
+   "M14Parkerized",
+   "M97Shield",
+   "MacGray",
+   "MagSteel",
+   "Parkerized"
+  ],
+  "metallic": 0.35,
+  "roughness": 0.62,
+  "texture": "steel_matte"
+ },
+ "polished": {
+  "colour": "#d4d5d8",
+  "materials": [
+   "PyPolished"
+  ],
+  "metallic": 0.4,
+  "roughness": 0.22,
+  "texture": "steel_brushed"
+ },
+ "polymer": {
+  "colour": "#2c2c2e",
+  "materials": [
+   "FalPolymer",
+   "GlockFrame",
+   "GlockGrip",
+   "GripPolymer",
+   "LoaderBlack",
+   "M9Grips",
+   "MagPolymer",
+   "Overmould",
+   "Polymer",
+   "SaigaPolymer",
+   "SightPolymer",
+   "StanagFloor",
+   "Synthetic",
+   "UmpPolymer"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8,
+  "texture": "polymer"
+ },
+ "polymer_dark": {
+  "colour": "#1d1d1f",
+  "materials": [
+   "polymer",
+   "polymer_rough"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.82,
+  "texture": "polymer"
+ },
+ "polymer_own": {
+  "colour": null,
+  "materials": [
+   "Sleeve",
+   "StanagFollower",
+   "Steyr_AUG_A1_3_Material_3",
+   "Steyr_AUG_A1_3_Material_6",
+   "Steyr_AUG_A1_3_Material_7",
+   "Steyr_AUG_A1_3_Material_8"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8,
+  "texture": "polymer"
+ },
+ "rubber": {
+  "colour": "#262627",
+  "materials": [
+   "MarlinPad",
+   "Nylon",
+   "PadRubber",
+   "RecoilPad",
+   "Rubber",
+   "UmpRubber"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.95,
+  "texture": "polymer"
+ },
+ "stainless": {
+  "colour": "#c6c7ca",
+  "materials": [
+   "PyShieldShade",
+   "PyStainless"
+  ],
+  "metallic": 0.35,
+  "roughness": 0.32,
+  "texture": "steel_brushed"
+ },
+ "walnut": {
+  "colour": "#5c3b24",
+  "materials": [
+   "GarandWalnut",
+   "K98Walnut",
+   "M14Walnut",
+   "M97Slide",
+   "M97Walnut",
+   "MarlinWalnut",
+   "PyWalnut",
+   "ThompsonWood"
+  ],
+  "metallic": 0.0,
+  "roughness": 0.55,
+  "texture": "wood"
+ },
+ "worn": {
+  "colour": "#5e6064",
+  "materials": [
+   "CarrierSteel",
+   "GarandSteel",
+   "M14Steel",
+   "M97Worn",
+   "StgBright",
+   "finish_secondary"
+  ],
+  "metallic": 0.6,
+  "roughness": 0.42,
+  "texture": "steel_brushed"
+ }
+}
