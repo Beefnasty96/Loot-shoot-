@@ -1325,7 +1325,7 @@ func _materials() -> void:
 		t.pick_named("floors/wood", ["lvp", "oak"], [_m.vct], _rng)]
 	# Stores: wallpapers, painted brick and slat walls among the paints; parquet,
 	# herringbone, carpet tile and granite among the floors.
-	for w: String in ["mall_wallpaper_stripe", "mall_wallpaper_damask", "mall_brick_painted", "mall_slat", "mall_plaster_warm"]:
+	for w: String in ["mall_wallpaper_stripe", "mall_wallpaper_damask", "mall_brick_painted", "mall_slat", "mall_plaster_warm", "mall_wallpaper_grasscloth", "mall_plaster_s", "mall_plaster_blush"]:
 		_paints.append(t.pick_named("walls", [w], [_paints[look.randi() % 4]], look))
 	for w: Array in [["floors/wood", ["herringbone", "parquet"]], ["floors/carpet", ["mall_carpet_tile"]], ["floors/marble", ["granite"]]]:
 		_m.store_floors.append(t.pick_named(w[0], w[1], [_m.vct], look))

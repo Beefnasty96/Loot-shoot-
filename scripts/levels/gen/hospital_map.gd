@@ -911,6 +911,18 @@ func _materials() -> void:
 	var feature := [Color(0.25, 0.5, 0.55), Color(0.3, 0.42, 0.6), Color(0.62, 0.55, 0.45), Color(0.45, 0.55, 0.42)]
 	var fc: Color = feature[_rng.randi() % feature.size()]
 	_m.lobby_wall = flat("hosp_feature_%s" % fc.to_html(), fc, 0.8) if _rng.randf() < 0.5 else _m.hall_paint
+	# The hospital's own textures (make_more_textures.py), on their own dice so the
+	# layout rolls stay the same: linen wallcovering in the halls and some rooms; a
+	# slat, ledge-stone or birch feature wall in the lobby.
+	var look := RandomNumberGenerator.new()
+	look.seed = hash([layout_seed, "hospital look"])
+	for f: String in textures.files("walls"):
+		if f.get_file().contains("hosp_wallcover"):
+			_paints.append(textures.material_for(f, "walls"))
+	if look.randf() < 0.45:
+		_m.hall_paint = textures.pick_named("walls", ["hosp_wallcover"], [_m.hall_paint], look)
+	if look.randf() < 0.6:
+		_m.lobby_wall = textures.pick_named("walls", ["hosp_feature"], [_m.lobby_wall], look)
 	_m.or_wall = textures.pick_named("walls/tile", ["white", "ceramic"], [_m.wall_tile], _rng)
 	_m.lobby_floor = textures.pick_named("floors/terrazzo", ["cream", "grey", "black_white"], [_m.hall_floor], _rng) if _rng.randf() < 0.5 \
 		else textures.pick_named("floors/tile", ["porcelain"], [_m.tile], _rng)

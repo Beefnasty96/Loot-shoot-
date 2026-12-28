@@ -1115,6 +1115,17 @@ func _materials() -> void:
 	_m.plaster = textures.pick_named("ceilings", ["plaster"], [flat("plaster", Color(0.95, 0.94, 0.9), 0.9)], _rng)
 	_m.act = textures.pick_named("ceilings", ["act"], [_m.act], _rng)
 	_m.vault_wall = flat("vault_liner", Color(0.6, 0.61, 0.6), 0.6, 0.35)
+	# Riveted steel plate on the vault's walls (own dice).
+	var vr := RandomNumberGenerator.new()
+	vr.seed = hash([layout_seed, "vault steel"])
+	var plates: Array = Array(textures.files("walls")).filter(func(f): return f.get_file().contains("vault_steel"))
+	if not plates.is_empty():
+		var src := textures.material_for(plates[vr.randi() % plates.size()], "walls") as StandardMaterial3D
+		_m.vault_wall = mat("metal_" + src.resource_name, func():
+			var m: StandardMaterial3D = src.duplicate()
+			m.metallic = 0.55
+			m.roughness = 0.45
+			return m)
 	_m.vault_floor = flat("vault_floor", Color(0.55, 0.55, 0.53), 0.5)
 	_m.white_cmu = textures.pick_named("walls", ["cmu_white", "cmu_ivory", "cmu_grey"], [_paints[0]], _rng)
 	# Offices: painted drywall in bank colours.
