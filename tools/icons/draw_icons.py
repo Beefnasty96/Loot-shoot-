@@ -324,6 +324,60 @@ for key, (bc, shape, case_len) in WHEELGUN.items():
                 d.chord(S(x - 3.5, top, x + 3.5, top + 9), 180, 360, fill=(130, 125, 120))
     save(img, "ammo_" + key)
 
+# ---------------------------------------------------------------- .44 Magnum / .44 Special, .50 AE (2 fat straight cases)
+# The .44s are rimmed; the .50 AE has a rebated rim and a taper to its mouth.
+BIG = {"44_jhp": ((184, 115, 51), "hollow", 36, True), "44_jsp": ((184, 115, 51), "soft", 36, True),
+       "44s_lrn": ((120, 115, 110), "round", 31, True), "44s_jhp": ((160, 160, 165), "hollow", 31, True),
+       "50_jhp": ((184, 115, 51), "hollow", 37, False), "50_jsp": ((184, 115, 51), "soft", 37, False)}
+for key, (bc, shape, case_len, rimmed) in BIG.items():
+    img, d = canvas(1, 1)
+    hw = 7.0 if rimmed else 8.5
+    for i, x in enumerate((19, 45)):
+        base = 59
+        top = base - case_len - 13 + i * 3
+        ct = top + 13
+        d.polygon(S(x - hw, base - 2, x + hw, base - 2, x + hw - (0 if rimmed else 1), ct, x - hw + (0 if rimmed else 1), ct), fill=(205, 165, 70),
+                  outline=(90, 70, 20))
+        if rimmed:
+            d.rectangle(S(x - hw - 1.6, base - 3, x + hw + 1.6, base), fill=(180, 140, 55), outline=(90, 70, 20))
+        else:
+            d.rectangle(S(x - hw + 1.5, base - 3, x + hw - 1.5, base), fill=(180, 140, 55), outline=(90, 70, 20))
+            d.line(S(x - hw, base - 4, x + hw, base - 4), fill=(90, 70, 20), width=SS)
+        w = hw - (0 if rimmed else 1)
+        if shape == "hollow":
+            d.polygon(S(x - w, ct, x - w + 1.5, top + 2, x + w - 1.5, top + 2, x + w, ct), fill=bc, outline=(60, 40, 20))
+            d.ellipse(S(x - 3.5, top, x + 3.5, top + 6), fill=(30, 30, 30))
+        else:
+            d.chord(S(x - w, top, x + w, top + 22), 180, 360, fill=bc, outline=(60, 40, 20), width=SS)
+            d.rectangle(S(x - w, top + 11, x + w, ct + 1), fill=bc)
+            if shape == "soft":
+                d.chord(S(x - 4.5, top, x + 4.5, top + 11), 180, 360, fill=(130, 125, 120))
+    save(img, "ammo_" + key)
+
+# ---------------------------------------------------------------- 5.7x28mm and 4.6x30mm (4 small bottlenecked rounds)
+# tip: the coloured point (SS197's blue plastic); core: a black tip for the steel loads;
+# copper: a solid copper hollow point.
+PDW = {"57_ss190": ((184, 115, 51), (25, 25, 25), 28, 4.2, 2.3), "57_ss197": ((184, 115, 51), (40, 90, 200), 28, 4.2, 2.3),
+       "46_dm11": ((196, 130, 80), (25, 25, 25), 30, 4.4, 2.0), "46_action": ((196, 110, 60), None, 30, 4.4, 2.0),
+       "46_fmj": ((184, 115, 51), None, 30, 4.4, 2.0)}
+for key, (bc, tip, case_len, hw, nw) in PDW.items():
+    img, d = canvas(1, 1)
+    for i, x in enumerate((11, 25, 39, 53)):
+        base = 58
+        top = base - case_len - 14 + (i % 2) * 3
+        neck = top + 14
+        sh = neck + 5
+        d.rectangle(S(x - hw, sh + 3, x + hw, base), fill=(205, 165, 70), outline=(90, 70, 20), width=SS)
+        d.polygon(S(x - hw, sh + 3, x + hw, sh + 3, x + nw, sh, x - nw, sh), fill=(205, 165, 70), outline=(90, 70, 20))
+        d.rectangle(S(x - nw, neck, x + nw, sh), fill=(205, 165, 70))
+        d.rectangle(S(x - hw, base - 3, x + hw, base), fill=(170, 130, 50))
+        d.polygon(S(x - nw, neck, x + nw, neck, x + nw * 0.8, top + 6, x, top, x - nw * 0.8, top + 6), fill=bc, outline=(60, 40, 20))
+        if tip:
+            d.polygon(S(x - nw * 0.75, top + 5.5, x + nw * 0.75, top + 5.5, x, top), fill=tip)
+        if key == "46_action":
+            d.ellipse(S(x - 1.2, top, x + 1.2, top + 3), fill=(30, 30, 30))
+    save(img, "ammo_" + key)
+
 # ---------------------------------------------------------------- armour plates (2x3: 10 x 12 in, shooter's cut)
 # Front view: the top corners cut away for the arms; colour by material; level and
 # material marked on the label. Soft IIIA is a quilted fabric panel.

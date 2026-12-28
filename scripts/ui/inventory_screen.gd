@@ -1026,7 +1026,7 @@ func _merge_kind(other: InvItem) -> String:
 func _tube_of(it: InvItem) -> InvItem:
 	if it and it.def.is_firearm() and it.wpn_mag and it.wpn_mag.def.mag_tube:
 		return it.wpn_mag
-	if it and it.def.is_mag() and it.def.mag_tube and it.def.id == "speedloader_357":
+	if it and it.def.is_mag() and it.def.mag_tube and it.def.mag_family.begins_with("speedloader"):
 		return it
 	return null
 
@@ -1039,7 +1039,7 @@ func _load_tube(gun: InvItem) -> void:
 	while _held.count > 0 and tube.tube_push(ammo):
 		_held.count -= 1
 		n += 1
-	_flash("Loaded %d x %s into the %s." % [n, ammo.display_name, "speedloader" if gun.def.id == "speedloader_357" else ("cylinder" if tube.def.id == "cyl_python" else "tube")])
+	_flash("Loaded %d x %s into the %s." % [n, ammo.display_name, "speedloader" if gun.def.mag_family.begins_with("speedloader") else ("cylinder" if tube.def.mag_family.begins_with("cyl_") else ("barrels" if tube.def.mag_family.begins_with("chambers") else "tube"))])
 	if _held.count <= 0:
 		_held = null
 	_gun_changed(gun)

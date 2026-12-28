@@ -1,6 +1,7 @@
 """Builds low-poly first-person arms (gloves + sleeves) gripping the M1911.
 
-Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|glock18|m9|python|akm|ump45|thompson|m14|aug|marlin|ump45_vfg]
+Usage:  python3 arms_build.py <asset_dir> [rifle|m16a2|benelli|shotgun|shotgun_pg|smg|bolt|mac10|mac10_strap|glock30|glock18|m9|python|akm|ump45|thompson|m14|aug|marlin|ump45_vfg|
+        deagle|m29|uzi|tec9|mp7|vector|p90|famas|m60|spas12|sawedoff]
 Writes <asset_dir>/arms.blend, <asset_dir>/arms.glb (or arms_rifle.* holding the M4A1,
 arms_shotgun.* holding the Mossberg 500)
 and textures in <asset_dir>/textures.
@@ -474,6 +475,11 @@ def build_shotgun_arms(dims_file="m500_dims.json", folder="m500"):
     return b.build("Arms")
 
 
+FUN_PISTOLS = ("deagle", "m29")
+FUN_RIFLES = ("uzi", "tec9", "mp7", "vector", "p90", "famas", "m60")
+FUN_SHOTGUNS = ("spas12", "sawedoff")
+
+
 if __name__ == "__main__":
     reset()
     make_textures()
@@ -538,6 +544,15 @@ if __name__ == "__main__":
     elif variant == "mac10_strap":    # the MAC-10, left hand through the strap (its bottom loop, mac10_parts_build.py)
         rig, arms = build_rifle_arms(("mac10", "mac10_dims.json"), {"handguard_y": [0.050, 0.082], "rail_top_m": 0.009,
                                                                     "forend_center_z_m": -0.074})
+    elif variant in FUN_PISTOLS:       # the Desert Eagle and the Model 29: the pistol hold on their grips (their builders write the frame)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "weapons", variant, variant + "_dims.json")) as fh:
+            _d = json.load(fh)
+        pistol_grip(_d["grip_angle_deg"], tuple(_d["front_top_mm"]), _d["grip_depth_mm"], tuple(_d["arms_shift"]))
+        rig, arms = build_arms()
+    elif variant in FUN_RIFLES:        # the Uzi, TEC-9, MP7, Vector, P90, FAMAS and M60 (their builders write the hold)
+        rig, arms = build_rifle_arms((variant, variant + "_dims.json"))
+    elif variant in FUN_SHOTGUNS:      # the SPAS-12 (pistol grip, pump forend) and the sawed-off (its cut-down wrist, the forend)
+        rig, arms = build_shotgun_arms(variant + "_dims.json", variant)
     elif variant == "benelli":          # the Benelli M4: right hand on its pistol grip, left under the forend (benelli_build.py writes the frame)
         rig, arms = build_shotgun_arms("benelli_dims.json", "benelli")
     elif variant == "m1897":           # the Winchester 1897: round the wrist of its straight stock, under the slide
@@ -552,7 +567,7 @@ if __name__ == "__main__":
     print(f"Arms: {tris} tris, {len(rig.data.bones)} bones")
     stem = {"rifle": "arms_rifle", "shotgun": "arms_shotgun", "shotgun_pg": "arms_shotgun_pg", "smg": "arms_smg", "bolt": "arms_bolt",
             "mac10": "arms_mac10", "mac10_strap": "arms_mac10_strap", "m1911": "arms_m1911", "glock30": "arms_glock30", "glock18": "arms_glock18", "m9": "arms_m9", "python": "arms_python", "m16a2": "arms_m16a2", "benelli": "arms_benelli", "akm": "arms_akm",
-            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "k98": "arms_k98", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "m1897": "arms_m1897", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms")
+            "ump45": "arms_ump45", "thompson": "arms_thompson", "mp40": "arms_mp40", "ppsh": "arms_ppsh", "m14": "arms_m14", "fal": "arms_fal", "garand": "arms_garand", "k98": "arms_k98", "stg44": "arms_stg44", "scar": "arms_scar", "saiga": "arms_saiga", "aug": "arms_aug", "marlin": "arms_marlin", "m1897": "arms_m1897", "ump45_vfg": "arms_ump45_vfg"}.get(variant, "arms_" + variant if variant in FUN_PISTOLS + FUN_RIFLES + FUN_SHOTGUNS else "arms")
     blend = os.path.join(ASSET_DIR, stem + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     bpy.ops.file.make_paths_relative()

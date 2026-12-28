@@ -517,7 +517,7 @@ func _counters(x0: float, x1: float) -> void:
 		var sx := x0 + 0.1 + cw * (k + 0.5) / segs
 		_piece("jewelry_case", cw / segs - 0.02, case_d, Vector2(sx, COUNTER_Z - case_d / 2.0), 180.0)
 	# Handguns in the cases: the real models, lying on the velvet.
-	var pistols := ["m1911", "glock30", "m9", "m1911_ww1", "mac10", "python", "m1911_tac"]
+	var pistols := ["m1911", "glock30", "m9", "m1911_ww1", "mac10", "python", "m1911_tac", "deagle", "m29"]
 	for i in pistols.size():
 		# On its side on the velvet, muzzle along the case, alternating ways.
 		var yaw := Basis(Vector3.UP, PI / 2.0 if i % 2 == 0 else -PI / 2.0)
@@ -798,6 +798,23 @@ static func roll_pawn_stock(grid: InvGrid, rng: RandomNumberGenerator) -> void:
 	if drng.randf() < 0.3:
 		for i in drng.randi_range(2, 4):
 			items.append(InvItem.create("dynamite"))
+	# One or two of the movie guns and oddballs, sold empty, a magazine for each and a box of
+	# what they take (dice of their own: the rest of the stock as it was).
+	var frng := RandomNumberGenerator.new()
+	frng.seed = hash(str(rng.state) + "fun")
+	for i in frng.randi_range(1, 2):
+		var lot := WeaponDB.loot_fun_gun(frng)
+		var fgun: InvItem = lot[0]
+		_unload(fgun)
+		items.append(fgun)
+		var fmag := WeaponDB.default_mag(fgun.def.weapon_id)
+		if fmag != "":
+			items.append(InvItem.magazine(null, 0, fmag))
+		elif fgun.def.weapon_id == "m29":
+			items.append(InvItem.create("speedloader_44"))
+		var floads := AmmoDB.all_for(String(WeaponDB.weapon(fgun.def.weapon_id).caliber))
+		var fa: AmmoType = floads[frng.randi() % floads.size()]
+		items.append(InvItem.rounds(fa.id, 20 if fa.caliber == "12 gauge" else frng.randi_range(20, 50)))
 	items.sort_custom(func(a: InvItem, b: InvItem): return a.footprint().x * a.footprint().y > b.footprint().x * b.footprint().y)
 	for it in items:
 		if grid.merge_stacks(it) > 0:

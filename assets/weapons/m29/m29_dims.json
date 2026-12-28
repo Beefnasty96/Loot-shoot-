@@ -1,0 +1,40 @@
+{
+ "overall_length_mm": 305.0,
+ "muzzle_y": 0.2096,
+ "sight_front": [
+  0.0,
+  0.1976,
+  0.019
+ ],
+ "sight_rear": [
+  0.0,
+  -0.02,
+  0.019
+ ],
+ "sight_radius_mm": 217.6,
+ "barrel_in": 6.5,
+ "grip_angle_deg": 22.0,
+ "front_top_mm": [
+  -5.633261538265848,
+  -48.52913905409746
+ ],
+ "grip_depth_mm": 56.0,
+ "trigger_face": [
+  0.019,
+  -0.061
+ ],
+ "arms_shift": [
+  0.0,
+  21.5,
+  -22.0
+ ],
+ "cylinder": {
+  "axis_z_mm": -15.2,
+  "length_mm": 43.5,
+  "radius_mm": 21.7,
+  "hinge_mm": [
+   -9.0,
+   -39.5
+  ]
+ }
+}

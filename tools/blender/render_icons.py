@@ -8,7 +8,7 @@ import sys
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = os.path.abspath(sys.argv[1])
 OUT = os.path.join(ROOT, "assets", "icons")
@@ -821,6 +821,62 @@ def thompson():
         frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
 
 
+# The movie classics and modern oddballs (fun_kit.py and their own builders): folder, then
+# (glb, icon, footprint, view, what to leave out, what to keep only, lay it on its end).
+FUN = {
+    "deagle": [("deagle.glb", "deagle", (3, 2), (1, 0.0, 0.06), [], None, False), ("deagle_mag.glb", "mag_deagle", (1, 1), (1, 0.1, 0.05), [], None, False)],
+    "m29": [("m29.glb", "m29", (3, 2), (1, 0.0, 0.06), [], None, False), ("speedloader_44.glb", "speedloader_44", (1, 1), (1, 0.6, 0.4), [], None, False)],
+    "uzi": [("uzi.glb", "uzi", (3, 2), (1, 0.0, 0.06), ["StockOut"], None, False), ("uzi_mag.glb", "mag_uzi", (1, 2), (1, 0.1, 0.05), [], None, False),
+            ("uzi.glb", "stock_uzi", (2, 1), (1, 0.2, 0.2), [], "StockOut", False)],
+    "tec9": [("tec9.glb", "tec9", (3, 2), (1, 0.0, 0.06), [], None, False), ("tec9_mag.glb", "mag_tec9", (1, 2), (1, 0.1, 0.05), [], None, False)],
+    "mp7": [("mp7.glb", "mp7", (3, 2), (1, 0.0, 0.06), ["StockOut"], None, False), ("mp7_mag.glb", "mag_mp7", (1, 2), (1, 0.1, 0.05), [], None, False),
+            ("mp7.glb", "stock_mp7", (2, 1), (1, 0.2, 0.2), [], "StockOut", False)],
+    "vector": [("vector.glb", "vector", (3, 2), (-1, 0.0, 0.06), ["StockOut", "Mag13"], None, False),
+               ("mag_g21_25.glb", "mag_g21_25", (1, 2), (1, 0.1, 0.05), [], None, False),
+               ("vector.glb", "stock_vector", (2, 1), (1, 0.2, 0.2), [], "StockOut", False)],
+    "p90": [("p90.glb", "p90", (4, 2), (1, 0.0, 0.06), [], None, False), ("p90_mag.glb", "mag_p90", (1, 2), (1, 0.15, 0.0), [], None, True),
+            ("p90.glb", "sight_p90", (2, 1), (1, 0.2, 0.2), [], "Optic", False)],
+    "famas": [("famas.glb", "famas", (5, 2), (1, 0.0, 0.05), [], None, False), ("famas_mag.glb", "mag_famas", (1, 2), (1, 0.1, 0.05), [], None, False)],
+    "m60": [("m60.glb", "m60", (6, 2), (-1, 0.0, 0.05), [], None, False), ("m60_belt.glb", "belt_m60", (2, 1), (-1, 0.1, 0.1), [], None, False)],
+    "spas12": [("spas12.glb", "spas12", (5, 2), (1, 0.0, 0.05), ["StockOut"], None, False),
+               ("spas12.glb", "stock_spas", (2, 1), (1, 0.2, 0.2), [], "StockOut", False)],
+    "sawedoff": [("sawedoff.glb", "sawedoff", (3, 1), (1, 0.0, 0.05), [], None, False)],
+}
+
+
+def fun_guns(only=None):
+    """The eleven newer guns from the side (the Vector and the M60 from the left, where the
+    folded stock and the bandolier aren't in the way), their magazines, the Model 29's
+    speedloader, the folding stocks (out) and the P90's ring sight."""
+    for folder, jobs in FUN.items():
+        if only and folder not in only:
+            continue
+        for glb, out, fp, view, drop, keep, on_end in jobs:
+            sc = reset()
+            bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "weapons", folder, glb))
+            bpy.context.view_layer.update()
+            for o in [o for o in sc.objects if o.type == "MESH"]:
+                mw = o.matrix_world.copy()
+                names = []
+                q = o
+                while q is not None:
+                    names.append(q.name)
+                    q = q.parent
+                o["chain"] = "/".join(names)
+                o.parent = None
+                o.matrix_world = mw
+            for o in [o for o in sc.objects if o.type == "MESH"]:
+                chain = o["chain"].split("/")
+                gone = any(n.split(".")[0] in drop for n in chain) or (keep is not None and not any(n.split(".")[0] == keep for n in chain))
+                if gone:
+                    bpy.data.objects.remove(o)
+            meshes = [o for o in sc.objects if o.type == "MESH"]
+            if on_end:                      # a magazine that lies flat on the gun: stand it up for its 1x2 square
+                for o in meshes:
+                    o.matrix_world = Matrix.Rotation(math.radians(90.0), 4, "X") @ o.matrix_world
+            frame_and_render(sc, meshes, view, fp, os.path.join(OUT, out + ".png"))
+
+
 def akm():
     """The AKM from the right side (5x2), its magazine (1x2) and its built-in slant brake,
     from akm_build.py's glbs."""
@@ -1049,6 +1105,8 @@ if __name__ == "__main__":
     elif len(sys.argv) > 2 and sys.argv[2] == "akm":
         akm()
         parts(AKPARTS)
+    elif len(sys.argv) > 2 and sys.argv[2] == "fun":
+        fun_guns(sys.argv[3:])
     elif len(sys.argv) > 2 and sys.argv[2] == "ump45":
         ump45()
         parts(UMPPARTS)
@@ -1127,6 +1185,7 @@ if __name__ == "__main__":
         ump45()
         parts(UMPPARTS)
         thompson()
+        fun_guns()
         mp40()
         m14()
         aug()

@@ -672,11 +672,14 @@ func _process(_delta: float) -> void:
 		if f.revolver and f.has_mag:
 			var cyl: InvItem = f.mag_item
 			_ammo_big.text = "%d / %d" % [cyl.shells.size(), cyl.def.mag_capacity]
-			lines.append("Cylinder: %s" % (("next " + cyl.shells.back().display_name) if not cyl.shells.is_empty() else "empty"))
+			lines.append("%s: %s" % ["Barrels" if f.break_action else "Cylinder", ("next " + cyl.shells.back().display_name) if not cyl.shells.is_empty() else "empty"])
 			if cyl.fired > 0:
-				lines.append("%d fired case%s in it" % [cyl.fired, "" if cyl.fired == 1 else "s"])
-			lines.append("Load:  <  %s  >  (%d loose, %d speedloader%s)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo()),
-				f.speedloaders().size(), "" if f.speedloaders().size() == 1 else "s"])
+				lines.append(("%d fired hull%s in it" if f.break_action else "%d fired case%s in it") % [cyl.fired, "" if cyl.fired == 1 else "s"])
+			if f.break_action:
+				lines.append("Load:  <  %s  >  (%d loose)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo())])
+			else:
+				lines.append("Load:  <  %s  >  (%d loose, %d speedloader%s)" % [f.next_ammo().display_name, f.shell_count(f.next_ammo()),
+					f.speedloaders().size(), "" if f.speedloaders().size() == 1 else "s"])
 		elif f.pump_gun:
 			lines.append("Chamber: %s" % (("empty hull" if f._hulls() else "empty case") if f.spent else f.current_ammo_name()))
 			lines.append("%s: %s" % ["Magazine" if f.bolt_gun else "Tube", ("next " + f.mag_ammo.short_name) if f.has_mag and f.mag_count > 0 else "empty"])

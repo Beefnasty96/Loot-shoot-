@@ -46,6 +46,7 @@
   "materials": [
    "CanBlack",
    "ClampSteel",
+   "DeagleSteel",
    "FalBlack",
    "GlockSlide",
    "HKBlack",
@@ -120,6 +121,7 @@
  "copper": {
   "colour": "#b07a54",
   "materials": [
+   "Copper",
    "GarandCopper",
    "StanagBullet"
   ],
@@ -246,6 +248,9 @@
  "polymer_own": {
   "colour": null,
   "materials": [
+   "Canvas",
+   "HullRed",
+   "MagSmoke",
    "Sleeve",
    "StanagFollower",
    "Steyr_AUG_A1_3_Material_3",
@@ -275,7 +280,8 @@
   "colour": "#c6c7ca",
   "materials": [
    "PyShieldShade",
-   "PyStainless"
+   "PyStainless",
+   "Stainless"
   ],
   "metallic": 0.35,
   "roughness": 0.32,
@@ -291,7 +297,8 @@
    "M97Walnut",
    "MarlinWalnut",
    "PyWalnut",
-   "ThompsonWood"
+   "ThompsonWood",
+   "WalnutStock"
   ],
   "metallic": 0.0,
   "roughness": 0.55,

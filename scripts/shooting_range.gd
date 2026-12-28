@@ -35,6 +35,7 @@ func _ready() -> void:
 	_build_civilians()
 	_build_supply()
 	_build_armor()
+	_build_new_guns()
 
 	player = Player.new()
 	player.name = "Player"
@@ -398,6 +399,44 @@ func _build_civilians() -> void:
 		add_child(n)
 		n.randomize_person(rng)
 	_label("LOOT TEST - shoot them, then search the bodies (A)", Vector3(13.9, 2.4, 11.5), 44)
+
+
+## A crate of the movie classics and the modern oddballs, each loaded, with two more
+## magazines (or speedloaders, or loose rounds) and a box of every load it takes.
+func _build_new_guns() -> void:
+	var crate := LootContainer.new("New guns", 14, 26)
+	crate.position = Vector3(-8.6, 0.45, 17.2)
+	crate.set_meta("material", "wood_crate")
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.4, 0.9, 0.8)
+	mesh.mesh = box
+	mesh.material_override = _checker_material(Color(0.34, 0.27, 0.16), Color(0.3, 0.23, 0.13), 0.25)
+	crate.add_child(mesh)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	cs.shape = shape
+	crate.add_child(cs)
+	add_child(crate)
+	_label("NEW GUNS", Vector3(-8.6, 1.3, 17.2), 40)
+	var calibers := {}
+	for id: String in WeaponDB.FUN_GUNS:
+		var w := WeaponDB.weapon(id)
+		var ammo: AmmoType = AmmoDB.get_ammo(String(w.rig.zero_ammo))
+		crate.add(InvItem.loaded(id, ammo, -1, false))
+		var mag_id := WeaponDB.default_mag(id)
+		if mag_id != "":
+			for i in (1 if id == "m60" else 2):
+				crate.add(InvItem.magazine(ammo, ItemDB.get_def(mag_id).mag_capacity, mag_id))
+		calibers[String(w.caliber)] = true
+	for i in 2:
+		crate.add(InvItem.speedloader_44(AmmoDB.get_ammo("44_1_jhp240")))
+	crate.add(InvItem.magazine(AmmoDB.get_ammo("45_1_fmj230"), 13, "mag_g21"))
+	# The calibres the supply crate hasn't got.
+	for cal: String in [".50 AE", ".44 Magnum", ".44 Special", "5.7x28mm", "4.6x30mm"]:
+		for a in AmmoDB.all_for(cal):
+			crate.add(InvItem.rounds(a.id, 50))
 
 
 ## Armour: a locker with both carriers and two plates of each level, and a row of

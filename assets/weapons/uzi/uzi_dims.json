@@ -1,0 +1,47 @@
+{
+ "overall_length_mm": 470.0,
+ "muzzle_y": 0.26,
+ "sight_front": [
+  0.0,
+  0.138,
+  0.044
+ ],
+ "sight_rear": [
+  0.0,
+  -0.171,
+  0.044
+ ],
+ "sight_radius_mm": 309.0,
+ "barrel_in": 10.2,
+ "length_out_mm": 650.0,
+ "bolt_travel_mm": 70.0,
+ "knob": [
+  0.0,
+  0.03,
+  0.035
+ ],
+ "arms_grip": {
+  "front_top": [
+   -6.0,
+   -22.0
+  ],
+  "angle": 7.0,
+  "depth": 44.0
+ },
+ "grip_width_m": 0.031,
+ "handguard_y": [
+  0.06,
+  0.128
+ ],
+ "rail_top_m": 0.022,
+ "forend_center_z_m": -0.015,
+ "trigger_face": [
+  0.021,
+  -0.044
+ ],
+ "magazine_top": [
+  0.0,
+  -0.026000000000000002,
+  -0.014
+ ]
+}

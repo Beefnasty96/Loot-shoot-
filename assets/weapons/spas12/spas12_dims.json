@@ -1,0 +1,36 @@
+{
+ "overall_length_mm": 820.0,
+ "muzzle_y": 0.546,
+ "sight_front": [
+  0.0,
+  0.528,
+  0.032
+ ],
+ "sight_rear": [
+  0.0,
+  -0.07,
+  0.032
+ ],
+ "sight_radius_mm": 598.0,
+ "barrel_in": 21.5,
+ "length_out_mm": 1041.0,
+ "wrist_front_top": [
+  -0.17200000000000001,
+  -0.042
+ ],
+ "wrist_angle_deg": 20.0,
+ "wrist_depth_m": 0.046,
+ "wrist_width_m": 0.03,
+ "trigger_face": [
+  -0.14300000000000002,
+  -0.057
+ ],
+ "forend_y": [
+  0.07,
+  0.292
+ ],
+ "forend_center_z": -0.023,
+ "forend_radius_m": 0.026,
+ "forend_travel_m": 0.09,
+ "tube_z_m": -0.027
+}

@@ -482,6 +482,13 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 		var roll := nrng.randf()
 		var nid := "nvg_helmet_1" if roll < 0.55 else ("nvg_helmet_2" if roll < 0.9 else "nvg_helmet_3")
 		c.add(InvItem.from_gear(GearInstance.create(nid, nrng.randi() % GearDB.get_item(nid).colors.size())))
+	# One cache in eight has one of the odd ones in it, with a magazine and some rounds
+	# (dice of its own too).
+	var frng := RandomNumberGenerator.new()
+	frng.seed = hash(str(rng.state) + "fun")
+	if frng.randf() < 0.125:
+		for it in WeaponDB.loot_fun_gun(frng):
+			c.add(it)
 	if rng.randf() < 0.4:
 		var gun := WeaponDB.loot_long_gun(rng)
 		c.add(gun)

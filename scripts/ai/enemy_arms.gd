@@ -13,7 +13,7 @@ extends RefCounted
 ## Share of all hostiles that carry each kind of gun (split evenly among the guns of that kind).
 const KIND_SHARE := {"pistol": 0.45, "smg": 0.20, "shotgun": 0.12, "rifle": 0.23}
 ## A gun's own share of its kind's: a sniper is rare.
-const RARE := {"r700": 0.35}
+const RARE := {"r700": 0.35, "m60": 0.3, "deagle": 0.5}
 const OPTICS := ["rds_micro", "holo", "prism_4x"]
 
 
@@ -68,9 +68,12 @@ static func build(id: String, rng: RandomNumberGenerator, faction := "") -> Dict
 		# A tube, box or cylinder is loaded a round at a time: spare rounds come loose.
 		while mag.tube_push(ammo):
 			pass
-		spares.append(InvItem.create(ammo.id, mag.def.mag_capacity * n_spare))
+		# (A double barrel's two would be gone in one reload: a pocketful instead.)
+		var loose: int = mag.def.mag_capacity * n_spare if mag.def.mag_capacity >= 4 else 4 + 4 * n_spare
+		spares.append(InvItem.create(ammo.id, loose))
 	else:
-		var mag_id := mag_for(gun)
+		# enemy_mag: the magazine they load when it isn't the first of its family (the Vector's 25-rounder).
+		var mag_id := String(w.get("enemy_mag", mag_for(gun)))
 		gun.wpn_mag = InvItem.magazine(ammo, ItemDB.get_def(mag_id).mag_capacity, mag_id)
 		# A gun can name a smaller magazine for the pockets (the PPSh's drum won't go in a
 		# pouch: the spares are its 35-round boxes).

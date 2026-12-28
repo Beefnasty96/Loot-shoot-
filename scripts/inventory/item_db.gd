@@ -4,7 +4,8 @@ extends RefCounted
 ## loose rounds (one per AmmoType) and loot.
 
 const ICONS := "res://assets/icons/%s.png"
-const CASE_POWDER_KG := {".45 ACP": 0.0063, "5.56 NATO": 0.0086, "12 gauge": 0.0125}   ## Case (or hull + wad) + powder + primer, added to the projectile weight.
+const CASE_POWDER_KG := {".45 ACP": 0.0063, "5.56 NATO": 0.0086, "12 gauge": 0.0125, ".50 AE": 0.0096, ".44 Magnum": 0.009, ".44 Special": 0.0075,
+	"5.7x28mm": 0.004, "4.6x30mm": 0.0045}   ## Case (or hull + wad) + powder + primer, added to the projectile weight.
 
 static var _defs: Dictionary = {}
 
@@ -270,6 +271,44 @@ static func _ensure() -> void:
 	macmag.caliber = ".45 ACP"
 	macmag.mag_family = "mac10_45"
 	macmag.scene_path = "res://assets/weapons/mac10/mac10_mag.glb"
+	# --- The movie classics and the modern oddballs.
+	# Desert Eagle: single-stack 7 rounds of .50 AE.
+	_mag("mag_deagle", "Desert Eagle magazine (7 rd)", "7rd", Vector2i(1, 1), 0.15, 60, 7, ".50 AE", "deagle_50", "deagle/deagle_mag",
+		"Single-stack steel 7-round magazine for the Desert Eagle in .50 AE. Drop loose rounds on it to load.")
+	# Model 29: its cylinder (part of the gun) and a speedloader.
+	var cyl44 := _mag("cyl_m29", "Cylinder (6 rounds)", "Cyl", Vector2i(1, 1), 0.0, 0, 6, ".44 Magnum", "cyl_m29", "",
+		"Six chambers. Swing it out to punch out the empties and load: a speedloader, or a round at a time.")
+	cyl44.mag_tube = true
+	var sl44 := _mag("speedloader_44", "Speedloader (.44)", "Speedldr", Vector2i(1, 1), 0.035, 30, 6, ".44 Magnum", "speedloader_44", "m29/speedloader_44",
+		"Holds six .44 Magnum or .44 Special rounds for the Model 29: twist the knob and they drop into the cylinder together. Drop loose rounds on it to fill it.")
+	sl44.mag_tube = true
+	# Uzi and TEC-9: 32-round 9mm sticks (not the same magazine).
+	_mag("mag_uzi", "Uzi magazine (32 rd)", "32rd", Vector2i(1, 2), 0.22, 40, 32, "9x19mm", "uzi_9mm", "uzi/uzi_mag",
+		"Steel 32-round 9mm magazine for the Uzi: double column, goes up through the grip.")
+	_mag("mag_tec9", "TEC-9 magazine (32 rd)", "32rd", Vector2i(1, 2), 0.2, 35, 32, "9x19mm", "tec9_9mm", "tec9/tec9_mag",
+		"Steel 32-round 9mm magazine for the TEC-9. It hangs a long way under the gun: your other hand goes round it.")
+	# MP7: 40 rounds of 4.6x30mm.
+	_mag("mag_mp7", "MP7 magazine (40 rd)", "40rd", Vector2i(1, 2), 0.12, 70, 40, "4.6x30mm", "mp7_46", "mp7/mp7_mag",
+		"Polymer-and-steel 40-round 4.6x30mm magazine for the MP7. Goes up through the grip and sticks out well below it.")
+	# The Glock 21 magazine with the 25-round extension the Vector was sold with (it fits the Glocks too).
+	_mag("mag_g21_25", "Glock 21 magazine, extended (25 rd)", "25rd", Vector2i(1, 2), 0.11, 80, 25, ".45 ACP", "glock_45", "vector/mag_g21_25",
+		"A Glock 21 magazine with a long extension: 25 rounds of .45 ACP. Made for the Vector; fits a .45 Glock too.")
+	# P90: 50 rounds lying flat along the top of the gun.
+	_mag("mag_p90", "P90 magazine (50 rd)", "50rd", Vector2i(1, 2), 0.17, 90, 50, "5.7x28mm", "p90_57", "p90/p90_mag",
+		"Translucent 50-round 5.7x28mm magazine for the P90. It lies along the top of the gun; the rounds turn a quarter turn as they feed.")
+	# FAMAS: its own straight 25-round magazine.
+	_mag("mag_famas", "FAMAS magazine (25 rd)", "25rd", Vector2i(1, 2), 0.15, 35, 25, "5.56 NATO", "famas_556", "famas/famas_mag",
+		"Straight steel 25-round 5.56 magazine for the FAMAS F1. STANAG magazines don't fit.")
+	# M60: a 100-round belt in its bandolier, hung on the side of the feed tray.
+	_mag("belt_m60", "M60 belt, 100 rounds", "Belt", Vector2i(2, 1), 0.3, 60, 100, ".308 Win", "m60_belt", "m60/m60_belt",
+		"A hundred rounds of 7.62 in disintegrating links, in a cloth bandolier that hangs on the left of the M60. Drop loose rounds on it to link more in.")
+	# SPAS-12: the tube under the barrel, 8 shells; the sawed-off: its two chambers.
+	var stube := _mag("tube_spas", "Magazine tube (8 shells)", "Tube", Vector2i(1, 1), 0.0, 0, 8, "12 gauge", "tube_spas", "",
+		"Under the barrel. Load it a shell at a time: the last one in comes out first.")
+	stube.mag_tube = true
+	var chambers := _mag("chambers_sawedoff", "Chambers (2 shells)", "2", Vector2i(1, 1), 0.0, 0, 2, "12 gauge", "chambers_sawedoff", "",
+		"The two barrels. Break it open to pull the empties and drop two more in.")
+	chambers.mag_tube = true
 	# Weapons and attachments come from WeaponDB. Weight here is the bare weapon/part;
 	# InvItem.weight() adds everything mounted on it.
 	for wid: String in WeaponDB.WEAPONS:
@@ -287,7 +326,8 @@ static func _ensure() -> void:
 		d.scene_path = p.get("scene", "")
 	# Loose rounds, one stack type per load (shotshells: 20 to a square).
 	for a in AmmoDB.all_for(".45 ACP") + AmmoDB.all_for("5.56 NATO") + AmmoDB.all_for("12 gauge") + AmmoDB.all_for("9x19mm") + AmmoDB.all_for(".308 Win") + AmmoDB.all_for(".30-06") + AmmoDB.all_for("7.62x39") + AmmoDB.all_for("7.92x33 Kurz") + AmmoDB.all_for("7.92x57 Mauser") \
-			+ AmmoDB.all_for("7.62x25 Tokarev") + AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special"):
+			+ AmmoDB.all_for("7.62x25 Tokarev") + AmmoDB.all_for(".357 Magnum") + AmmoDB.all_for(".38 Special") \
+			+ AmmoDB.all_for(".44 Magnum") + AmmoDB.all_for(".44 Special") + AmmoDB.all_for(".50 AE") + AmmoDB.all_for("5.7x28mm") + AmmoDB.all_for("4.6x30mm"):
 		var shell := a.caliber == "12 gauge"
 		var r := _add(a.id, a.caliber + " " + a.display_name, a.short_name, C.AMMO, Vector2i(1, 1), round_weight(a), 20 if shell else 50, 2 if shell else 1,
 			a.notes)
@@ -314,6 +354,18 @@ static func _ensure() -> void:
 		"A stick of high-grade dynamite: 8 in of waxed red paper, about 0.25 kg of TNT's worth, a short safety fuse. Y to bring it up, hold R2 to strike a match and light it, let go to throw (hold L2 for underhand). About 6 s of fuse, burning from when it catches, in your hand or not. No fragments: deadly within a couple of yards, stuns and deafens further, breaks doors.")
 	_add("m67", "M67 frag grenade", "M67", C.EXPLOSIVE, Vector2i(1, 1), 0.4, 1, 300,
 		"6.5 oz of Comp B in a steel ball; ~2,000 fragments, deadly to 5 m, dangerous to 15. Y to bring it up, hold R2 to pull the pin, let go to throw (hold L2 for underhand). 4-5 s fuse from the throw.")
+
+
+## A magazine (or a gun's own tube, cylinder or chambers).
+static func _mag(id: String, name: String, short: String, size: Vector2i, kg: float, value: int, capacity: int, caliber: String, family: String,
+		model: String, text: String) -> ItemDef:
+	var d := _add(id, name, short, ItemDef.Category.MAGAZINE, size, kg, 1, value, text)
+	d.mag_capacity = capacity
+	d.caliber = caliber
+	d.mag_family = family
+	if model != "":
+		d.scene_path = "res://assets/weapons/%s.glb" % model
+	return d
 
 
 static func _part_short(p: Dictionary) -> String:
