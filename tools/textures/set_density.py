@@ -16,8 +16,8 @@ only ever made smaller, so they are scaled down from the files as they are.
 Not tiled, so left alone: pictures and prints (atlases), posters, stains, the
 mirror, guns, clothing and icons.
 
-Usage: python3 tools/textures/set_density.py [px_per_ft=36] [pool ...] [--cats=a,b] [--untagged]
-Pools: suburban_house school mall bank theater (default: all). --cats limits the
+Usage: python3 tools/textures/set_density.py [px_per_ft=36] [pool ...] [--cats=a,b] [--gen=script.py] [--untagged]
+Pools: suburban_house school mall bank theater hospital (default: all). --cats limits the
 pools to those folders; --untagged does only the cabin's and houses' textures.
 """
 import os
@@ -32,13 +32,21 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 PX_PER_FT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 36
+## Each pool's generators: its own, then the third pack (make_more_textures.py makes
+## every pool's, told which with --pool).
 POOLS = {
-    "suburban_house": "make_textures.py",
-    "school": "make_school_textures.py",
-    "mall": "make_mall_textures.py",
-    "bank": "make_bank_textures.py",
-    "theater": "make_theater_textures.py",
+    "suburban_house": ["make_textures.py", "make_more_textures.py --pool=suburban_house"],
+    "school": ["make_school_textures.py", "make_more_textures.py --pool=school"],
+    "mall": ["make_mall_textures.py", "make_more_textures.py --pool=mall"],
+    "bank": ["make_bank_textures.py", "make_more_textures.py --pool=bank"],
+    "theater": ["make_theater_textures.py", "make_more_textures.py --pool=theater"],
+    "hospital": ["make_more_textures.py --pool=hospital"],
 }
+## --gen=<script> runs only that generator (to size just its textures).
+GEN = None
+for _a in sys.argv[1:]:
+    if _a.startswith("--gen="):
+        GEN = _a.split("=", 1)[1]
 CATEGORIES = ("floors", "walls", "exterior", "ceilings", "counters", "roofs", "ground", "fences", "furniture")
 for _a in sys.argv[1:]:
     if _a.startswith("--cats="):
@@ -81,8 +89,12 @@ def files_of(pool: str) -> list:
 
 def render(pool: str, size: int, stems: list, out_root: str) -> None:
     env = dict(os.environ, TEX_N=str(size))
-    cmd = [sys.executable, "-I", os.path.join(HERE, POOLS[pool]), out_root, "--only=" + ",".join(stems)]
-    subprocess.run(cmd, env=env, check=True, cwd=HERE, stdout=subprocess.DEVNULL)
+    for gen in POOLS[pool]:
+        script, *extra = gen.split()
+        if GEN and script != GEN:
+            continue
+        cmd = [sys.executable, "-I", os.path.join(HERE, script), out_root] + extra + ["--only=" + ",".join(stems)]
+        subprocess.run(cmd, env=env, check=True, cwd=HERE, stdout=subprocess.DEVNULL)
 
 
 def resize(src: str, dst: str, px: int, normal: bool) -> None:
@@ -131,7 +143,8 @@ def main() -> None:
                     dst = os.path.join(ROOT, "assets", "textures", pool, rel)
                     src = os.path.join(tmp, rel)
                     if not os.path.exists(src):
-                        print("   not made by the generator, left alone:", rel)
+                        if not GEN:
+                            print("   not made by the generator, left alone:", rel)
                         continue
                     resize(src, dst, px, False)
                     stem, _, tag = os.path.basename(rel).partition("@")
