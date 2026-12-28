@@ -21,16 +21,22 @@ from m1911_build import from_data  # noqa: E402
 def inset_outline(pts, dists):
     """A closed (y, z) outline with edge i (pts[i] -> pts[i + 1]) moved inward by dists[i].
     Each corner goes to where its two moved edges meet (a mitre, cut short on sharp
-    corners). Same number of points as it was given, either winding."""
+    corners). Same number of points as it was given, either winding.
+
+    Two things keep a traced outline (many short edges) from folding over itself:
+    a corner next to an edge that stays put never slides more than part-way along it,
+    and along a run of moved edges each corner's move is blended with its neighbours'
+    within reach, so a notch tighter than the inset closes up instead of crossing."""
     n = len(pts)
     area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
     sgn = 1.0 if area > 0 else -1.0
-    normals = []
+    normals, lengths = [], []
     for i in range(n):
         (y0, z0), (y1, z1) = pts[i], pts[(i + 1) % n]
         ln = math.hypot(y1 - y0, z1 - z0) or 1.0
+        lengths.append(ln)
         normals.append((-(z1 - z0) / ln * sgn, (y1 - y0) / ln * sgn))
-    out = []
+    move = []
     for i in range(n):
         na, nb = normals[i - 1], normals[i]
         da, db = dists[i - 1], dists[i]
@@ -44,14 +50,33 @@ def inset_outline(pts, dists):
         limit = 2.5 * max(da, db, 1e-6)
         if reach > limit:
             oy, oz = oy * limit / reach, oz * limit / reach
-        # Never slide more than part-way along a neighbouring edge (a short edge next to a
-        # moved one would fold over itself).
-        for other in (pts[i - 1], pts[(i + 1) % n]):
+        if (da <= 0.0) != (db <= 0.0):
+            # Beside an edge that stays put: slide at most part-way along it.
+            k = i - 1 if da <= 0.0 else i
+            other = pts[i - 1] if da <= 0.0 else pts[(i + 1) % n]
             ey, ez = other[0] - pts[i][0], other[1] - pts[i][1]
-            ln2 = ey * ey + ez * ez
-            along = (oy * ey + oz * ez) / ln2 if ln2 > 1e-9 else 0.0
+            along = (oy * ey + oz * ez) / (lengths[k] * lengths[k])
             if along > 0.45:
                 oy, oz = oy * 0.45 / along, oz * 0.45 / along
+        move.append((oy, oz))
+    out = []
+    for i in range(n):
+        da, db = dists[i - 1], dists[i]
+        oy, oz = move[i]
+        if da > 0.0 and db > 0.0:
+            # Blend with the moved corners within reach either way round.
+            reach = 1.2 * max(da, db)
+            wy, wz, wt = oy, oz, 1.0
+            for step in (1, -1):
+                gone, k = 0.0, i
+                while True:
+                    gone += lengths[k if step == 1 else k - 1]
+                    k = (k + step) % n
+                    if gone >= reach or k == i or dists[k - 1] <= 0.0 or dists[k] <= 0.0:
+                        break
+                    w = 1.0 - gone / reach
+                    wy, wz, wt = wy + move[k][0] * w, wz + move[k][1] * w, wt + w
+            oy, oz = wy / wt, wz / wt
         out.append((pts[i][0] + oy, pts[i][1] + oz))
     return out
 

@@ -119,7 +119,7 @@ for n in ("barrel", "gas_tube", "handguard_upper", "handguard_lower", "heeatshie
         v.co = inv @ w
 bpy.context.view_layer.update()
 fin = bpy.data.materials["finish"]
-poly = O["buttstock"].active_material or fin
+poly = bpy.data.materials.get("polymer") or O["buttstock"].active_material or fin    # the A2 stock is moulded polymer
 for n in ("buttstock", "buffer_tube"):
     bpy.data.objects.remove(O[n], do_unlink=True)
 bpy.context.view_layer.update()
@@ -168,18 +168,17 @@ def half_w(y):                                       # 1.75 in across at the but
 
 pts = [stock_pt(c, r) for c, r in STOCK_PX]
 n = len(pts)
-verts = [(-half_w(y), y, z) for y, z in pts] + [(half_w(y), y, z) for y, z in pts]
-faces = [list(range(n)), list(range(n, 2 * n))[::-1]] + [[i, n + i, n + (i + 1) % n, (i + 1) % n] for i in range(n)]
-stock = mesh_from("buttstock", verts, faces, poly)
-activate([stock])
-bv = stock.modifiers.new("Chamfer", "BEVEL")
-bv.width = 0.0035
-bv.segments = 1
-bv.limit_method = "ANGLE"
-apply_modifiers(stock)
+# Rounded over the top and under the belly like the real moulding (detail_kit.round_prism,
+# which works in mm); the butt and the face against the receiver stay square.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from detail_kit import round_prism, vertical  # noqa: E402
+stock = round_prism("buttstock", [(y * 1000.0, z * 1000.0) for y, z in pts], None, None, poly, 13.0, 7.5, seg=4,
+                    keep=vertical, hw=lambda y: half_w(y / 1000.0) * 1000.0)
 # The butt plate: a darker cap on the back, and the sling swivel under the toe.
-bp = mesh_from("ButtPlate", [(x, y, z) for x in (-0.0226, 0.0226) for y in (butt_y, butt_y + 0.006) for z in (pts[0][1] - 0.001, pts[-1][1] + 0.001)],
-               [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], fin)
+bz0, bz1 = sorted(((pts[0][1] - 0.001) * 1000.0, (pts[-1][1] + 0.001) * 1000.0))
+by0 = butt_y * 1000.0
+bp = round_prism("ButtPlate", [(by0, bz0), (by0 + 6.0, bz0), (by0 + 6.0, bz1), (by0, bz1)], -22.6, 22.6, fin, 13.0, 7.5, seg=4,
+                 keep=vertical)
 sw_y, sw_z = stock_pt(24.0, 201.0)
 sw = mesh_from("StockSwivel", [(x, y, z) for x in (-0.0016, 0.0016) for y in (sw_y - 0.009, sw_y + 0.009) for z in (sw_z - 0.012, sw_z + 0.001)],
                [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], fin)

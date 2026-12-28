@@ -180,13 +180,13 @@ def build():
     guard = prism_yz("Guard", Ps(T.GUARD), -4.2, 4.2, steel)
     cut(guard, prism_yz("Opening", Ps(T.OPENING), -6.0, 6.0, steel))
     bevel(guard, 1.0, 1)
-    grips = prism_yz("Grips", Ps(T.WOOD), -14.5, 14.5, wood)   # ~1.15 in across, like the real walnut
+    from detail_kit import round_prism
+    grips = round_prism("Grips", Ps(T.WOOD), -14.5, 14.5, wood, 8.0, 4.5)   # ~1.15 in across, like the real walnut, edges rounded
     # The grips taper in toward the top (they meet the frame at its width), so they
     # don't stick out either side of the frame in the sight picture.
     for sx in (-1, 1):
         cut(grips, prism_xz("GripTaper%d" % sx, [(sx * 15.0, -50.0), (sx * 30.0, -50.0), (sx * 30.0, 10.0), (sx * 11.0, 10.0), (sx * 11.0, -24.0)],
                             -140.0, 20.0, wood))
-    bevel(grips, 3.0, 1)
     uv_box(grips, 8.0)
     medal_y, medal_z = P(255, 645)
     screw_y, screw_z = P(180, 770)
