@@ -242,19 +242,20 @@ def build():
     bottom = [(38.5, 245.5), (44.0, 245.0), (56.0, 242.0), (68.0, 238.0), (80.0, 233.0), (92.0, 229.0), (104.0, 225.0), (116.0, 220.0),
               (128.0, 216.0), (140.0, 212.0), (152.0, 208.0), (158.0, 206.0)]
     outline = [P(*p) for p in top + bottom]
-    stock = tapered_prism("StockBody", outline, lambda y: 15.0 + (Py(158.0) - y) / (Py(158.0) - Py(38.5)) * 5.0, wood)
-    bevel(stock, 2.5, 1)
-    plate = tapered_prism("ButtPlate", [P(38.5, 193.5), P(32.0, 193.5), P(38.5, 246.0), P(40.5, 246.0), P(40.5, 244.0)],
-                          lambda y: 20.5, steel)
+    # Rounded along the comb and the belly (detail_kit.round_prism); the ends stay square.
+    from detail_kit import round_prism, vertical
+    stock = round_prism("StockBody", outline, None, None, wood, 9.0, 5.0, keep=vertical,
+                        hw=lambda y: 15.0 + (Py(158.0) - y) / (Py(158.0) - Py(38.5)) * 5.0)
+    plate = round_prism("ButtPlate", [P(38.5, 193.5), P(32.0, 193.5), P(38.5, 246.0), P(40.5, 246.0), P(40.5, 244.0)],
+                        -20.5, 20.5, steel, 9.0, 5.0, keep=vertical)
     tang = box("Tang", -9.0, 9.0, Py(150.0), REC_REAR + 2.0, Pz(196.0), Pz(186.0), steel)
     stock = flat(join([stock, plate, tang], "Stock"))
 
-    # ---------------- pistol grip: wood, its traced outline, square-edged with chamfers.
+    # ---------------- pistol grip: wood, its traced outline, its edges rounded.
     gpts = [(168.0, 207.0), (189.5, 207.0), (190.0, 214.0), (188.0, 222.0), (185.0, 229.0), (182.0, 238.0), (179.0, 247.0),
             (176.0, 256.0), (173.0, 259.5), (162.0, 259.0), (157.0, 255.0), (155.5, 248.0), (158.0, 237.0), (162.0, 228.0),
             (165.0, 218.0), (167.0, 210.0)]
-    grip = prism_yz("GripBody", [P(*p) for p in gpts], -14.0, 14.0, wood)
-    bevel(grip, 2.5, 1)
+    grip = round_prism("GripBody", [P(*p) for p in gpts], -14.0, 14.0, wood, 7.0, 4.0)
     grooves = [box("GripGroove%d%d" % (k, sx), sx * 13.6, sx * 14.6, Py(162.0 + k * 4.0) - 0.8, Py(162.0 + k * 4.0) + 0.8,
                    Pz(250.0), Pz(214.0), wood) for k in range(4) for sx in (-1, 1)]
     for g in grooves:
