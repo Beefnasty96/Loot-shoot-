@@ -805,18 +805,18 @@ const WEAPONS := {
 		name = "Desert Eagle .50 AE", short = "Deagle", kind = "pistol", slot = "sidearm", caliber = ".50 AE", action = "semi", modes = ["semi"], rpm = 0,
 		barrel_in = 6.0, weight = 1.83, size = Vector2i(3, 2), ergo = 34, recoil = 0.78, moa = 2.5,   # gas-operated and 4 lb: it soaks up some of the .50
 		scene = "res://assets/weapons/deagle/deagle.glb", sound = "shot_50ae", value = 3400,
-		description = "Magnum Research's hand cannon in .50 Action Express: gas-operated like a rifle, a fixed 6 in barrel with the rib on top, 10.75 in long and 4 lb 6 oz empty. Seven rounds in a single-stack magazine. More energy than any other pistol here; a slow second shot, a big flash, and it's a lot to carry in a holster.",
+		description = "Magnum Research's hand cannon in .50 Action Express, in brushed stainless: gas-operated like a rifle, a fixed 6 in barrel with a ported brake at the muzzle and a rail along the top, 10.75 in long and 4 lb 6 oz empty. Seven rounds in a single-stack magazine. More energy than any other pistol here; a slow second shot, a big flash, and it's a lot to carry in a holster.",
 		rig = {
-			anim = "pistol", travel = 0.05, cycle = 0.1, reload = 2.0, reload_empty = 2.6, mag_axis = Vector3(0.0, -0.974, 0.225),
+			anim = "pistol", travel = 0.05, cycle = 0.1, reload = 2.0, reload_empty = 2.6, mag_axis = Vector3(0.0, -0.994, 0.113),
 			mag_drop = 0.17, zero_m = 22.86, zero_ammo = "50_1_jhp300", casing = Vector2(0.0069, 0.0326), flash = 0.2,
 			recoil_k = 0.6, view_kick = 1.0 / 3.2, bloom = 0.65, sight_hold = 0.14, hip_spread = 1.9, auto_climb = 1.0,
 			view = {
 				hip = Vector3(0.078, -0.07, -0.25), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.0215, -0.443), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				aim = Vector3(0.0, -0.0221, -0.4317), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
 				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.014, 0.06), kick_rot = 20.0,
 				arms = "res://assets/viewmodels/arms/arms_deagle.glb",
 			},
-			tp = {grip = Vector3(0.0, -0.0574, 0.0397), left = Vector3(-0.035, -0.0924, 0.0847)},
+			tp = {grip = Vector3(0.0, -0.0859, 0.0585), left = Vector3(-0.035, -0.1209, 0.1035)},
 		},
 		slots = {
 			magazine = {accepts = ["deagle_50"], magazine = true},
@@ -835,11 +835,11 @@ const WEAPONS := {
 			recoil_k = 0.66, view_kick = 1.0 / 3.0, bloom = 0.6, sight_hold = 0.11, hip_spread = 1.8, auto_climb = 1.0,
 			view = {
 				hip = Vector3(0.075, -0.065, -0.25), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.019, -0.375), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				aim = Vector3(0.0, -0.0187, -0.3663), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
 				reload_pos = Vector3(-0.07, 0.05, 0.05), reload_rot = Vector3(60.0, 45.0, -20.0), kick_pos = Vector3(0.0, 0.014, 0.06), kick_rot = 22.0,
 				arms = "res://assets/viewmodels/arms/arms_m29.glb",
 			},
-			tp = {grip = Vector3(0.0, -0.0903, 0.0485), left = Vector3(-0.035, -0.1253, 0.0935)},
+			tp = {grip = Vector3(0.0, -0.106, 0.0544), left = Vector3(-0.035, -0.141, 0.0994)},
 		},
 		slots = {
 			magazine = {accepts = ["cyl_m29"], magazine = true, required = true, default = "cyl_m29"},

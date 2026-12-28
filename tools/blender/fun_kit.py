@@ -343,3 +343,19 @@ def cartridge(name, case_r, case_len, bullet_len, brass, bullet, x=0.0, z=0.0, y
 def wheel(n, radius, cz, start=math.pi / 2.0):
     """(x, z) of n chambers round an axis at height cz, the first one on top."""
     return [(radius * math.cos(start + 2 * math.pi * k / n), cz + radius * math.sin(start + 2 * math.pi * k / n)) for k in range(n)]
+
+
+def smooth_path(pts, n=3):
+    """A curve through (y, z) points (Catmull-Rom), n pieces a span: for a round trigger
+    guard or a curved strap traced from a few points."""
+    out = []
+    for i in range(len(pts) - 1):
+        p0 = pts[max(i - 1, 0)]
+        p1, p2 = pts[i], pts[i + 1]
+        p3 = pts[min(i + 2, len(pts) - 1)]
+        for k in range(n):
+            t = k / float(n)
+            out.append(tuple(0.5 * ((2 * p1[a]) + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t
+                                    + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t * t * t) for a in (0, 1)))
+    out.append(tuple(pts[-1]))
+    return out

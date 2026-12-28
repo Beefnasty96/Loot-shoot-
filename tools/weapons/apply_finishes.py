@@ -96,7 +96,7 @@ CLASSES = {
     "bakelite": "MP40Bakelite",
     "blued": "K98Blued MarlinBlued M97Blued M97Case Blued PPShBlued AkSteel",
     "black": "MP40Black ThompsonBlack StgSteel SaigaSteel FalBlack HKBlack ScarBlack MatteBlack M9Slide M9Frame GlockSlide "
-             "UmpSteel DeagleSteel MountSteel ClampSteel StockWire ShieldBlack CanBlack SightBlack TriggerBlack bolt Steyr_AUG_A1_3_Material_1",
+             "UmpSteel MountSteel ClampSteel StockWire ShieldBlack CanBlack SightBlack TriggerBlack bolt Steyr_AUG_A1_3_Material_1",
     "parkerized": "GarandParkerized M14Parkerized Parkerized MacGray M97Shield MagSteel",
     "worn": "M97Worn GarandSteel M14Steel StgBright CarrierSteel finish_secondary",
     "gunmetal": "FalSteel ScarSteel MP40Steel SightSteel PPShWorn ThompsonSteel M9Medal BarrelSteel Steyr_AUG_A1_3_Material_2",

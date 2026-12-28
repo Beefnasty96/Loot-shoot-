@@ -1,11 +1,15 @@
-"""Builds the Desert Eagle Mark XIX in .50 AE (6 in barrel, black): the fixed barrel with
-its flat-topped triangular section, the rib and scope grooves on top and the gas block
-under the muzzle, the slide (a block at the back, two arms forward along the barrel's
-flanks) with its serrations and safety, the big frame with the squared trigger guard,
-rubber grip, ring hammer and a single-stack 7-round magazine.
+"""Builds the Desert Eagle Mark XIX in .50 AE (6 in barrel, brushed stainless, the
+pattern with the muzzle brake and the rails): the fixed barrel with its four brake ports
+either side, the Picatinny rail along the top and the chamber block behind it, the slide
+(a block at the back with slanted serrations and the safety, two tall arms forward along
+the barrel's flanks), the frame with the accessory rail under it, the squared trigger
+guard and the beavertail, the rubber grip, the spur hammer and a single-stack 7-round
+magazine.
 
-Magnum Research's figures: 10.75 in (273 mm) overall, 6.25 in (159 mm) high, 1.25 in
-(32 mm) across the slide, 6 in barrel, 8.5 in between the sights, about 4 lb 6 oz empty.
+Traced from the owner's left-side photo (2340.jpg, 225 px across, the muzzle on the
+left): P(x, y) = ((127 - x) * 1.216, (67 - y) * 1.216) mm, the breech face at photo
+x 127 and the bore at y 67. That makes it 272 mm overall with 216 mm (8.5 in) between
+the sights; Magnum Research's figures are 10.75 in (273 mm) and 8.5 in.
 
 Units are mm; +Y is the muzzle, +Z up, +X right, the bore on the Y axis, the breech face
 at Y = 0. Run: python3 -I tools/blender/deagle_build.py <dir>
@@ -24,86 +28,114 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fun_kit as K  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
-MUZZLE_Y = 152.4
-REAR_Y = MUZZLE_Y - 273.0          # -120.6: the back of the beavertail
-SIGHT_Z = 21.5
-FRONT_Y, NOTCH_Y = 133.0, -83.0    # 8.5 in apart
-BOTTOM_Z = SIGHT_Z - 159.0         # the magazine's floor plate
-HW = 16.0                          # half the slide's width
-GRIP_ANGLE = 13.0
+SCALE, X0, Y0 = 1.216, 127.0, 67.0
+
+
+def P(x, y):
+    """Photo pixel -> (y, z) mm."""
+    return ((X0 - x) * SCALE, (Y0 - y) * SCALE)
+
+
+def PY(x):
+    return (X0 - x) * SCALE
+
+
+def PZ(y):
+    return (Y0 - y) * SCALE
+
+
+def poly(pts):
+    return [P(x, y) for x, y in pts]
+
+
+MUZZLE_Y = PY(1.0)
+REAR_Y = PY(224.5)
+SIGHT_Z = PZ(48.8)
+FRONT_Y, NOTCH_Y = PY(7.0), PY(186.0)
+HW = 16.0                          # half the slide's width (1.25 in across)
+STRAP = 6.5                        # the front strap's rake, degrees
 
 
 def build():
     m = K.mats()
-    dark, rubber, steel = m["dark"], m["rubber"], m["gunmetal"]
-    # Its own name for the black, so the gold finish (WeaponDB.FINISHES repaints "steel") takes on all of it.
-    black = K.material("DeagleSteel", (0.028, 0.029, 0.032), rough=0.52, metal=0.45)
+    ss, dark, rubber, steel, black = m["stainless"], m["dark"], m["rubber"], m["gunmetal"], m["black"]
 
-    # ---------------- barrel: flat-topped triangle in section, the rib on top, the gas
-    # block's deeper nose ahead of the slide.
-    def section(top, bottom, half):
-        return [(-half, bottom), (half, bottom), (half, -1.0), (6.5, top), (-6.5, top), (-half, -1.0)]
-    body = K.flat(K.prism_xz("BarrelBody", section(16.5, -3.0, 10.5), 0.0, MUZZLE_Y, black))
-    nose = K.flat(K.prism_xz("BarrelNose", section(16.5, -24.0, HW), 106.0, MUZZLE_Y, black))
-    K.bevel(nose, 1.2, 1)
-    ramp = K.slab("NoseRamp", [(96.0, -3.0), (106.0, -3.0), (106.0, -24.0)], 10.5, black, bev=0.0)
-    rib = K.block("Rib", -5.5, 5.5, 4.0, 124.0, 16.5, 18.0, black, bev=0.4)
-    grooves = [K.box("Groove%d" % i, -5.6, 5.6, 14.0 + i * 12.0, 17.0 + i * 12.0, 17.2, 18.1, dark) for i in range(9)]
+    # ---------------- barrel: flat-topped with sloped flanks, the deep nose ahead of the
+    # slide with the brake's ports, the rail on top, the chamber block behind it.
+    top, step, nose_bot = PZ(57.5), PZ(70.5), PZ(90.0)
+
+    def section(z_top, z_bot, half, flat):
+        return [(-half, z_bot), (half, z_bot), (half, z_top - 7.0), (flat, z_top), (-flat, z_top), (-half, z_top - 7.0)]
+    body = K.flat(K.prism_xz("BarrelBody", section(top, step - 6.0, 10.6, 8.5), 0.0, PY(25.0), ss))
+    nose = K.flat(K.prism_xz("BarrelNose", section(top, nose_bot, HW, 8.5), PY(25.0), MUZZLE_Y, ss))
+    K.cut(nose, K.slab("NoseCut", poly([(-2.0, 66.0), (1.0, 66.0), (5.5, 91.0), (-2.0, 91.0)]), HW + 2.0, ss, bev=0.0))     # its face leans back toward the bottom
+    K.bevel(nose, 1.0, 1)
+    for i, x in enumerate((3.4, 8.0, 12.6, 17.2)):          # the brake: four slots a side, through the top flanks
+        K.cut(nose, K.box("BrakePort%d" % i, -HW - 1.0, HW + 1.0, PY(x + 1.3), PY(x - 1.3), PZ(66.0), top + 1.0, dark))
+    core = K.cyl("BrakeCore", 8.0, PY(20.0), MUZZLE_Y - 1.0, dark, verts=12)
+    chamber = K.slab("ChamberBlock", poly([(100.0, 57.5), (103.0, 54.8), (129.5, 54.8), (129.5, 62.0), (100.0, 62.0)]), 10.6, ss, bev=0.6)
+    rail = K.rail("TopRail", PY(100.0), PY(14.0), top - 0.5, ss, hw=10.4, h=2.9)
     bore = K.cyl("Bore", 6.4, MUZZLE_Y - 8.0, MUZZLE_Y + 0.15, dark, verts=12)
-    gas = K.cyl("GasPort", 3.2, MUZZLE_Y - 5.0, MUZZLE_Y + 0.15, dark, z=-16.5, verts=10)
-    fs = K.slab("FrontSight", [(FRONT_Y - 9.0, 16.5), (FRONT_Y + 3.0, 16.5), (FRONT_Y + 3.0, SIGHT_Z), (FRONT_Y - 1.0, SIGHT_Z)], 1.6, black, bev=0.0)
-    barrel = K.join([body, nose, ramp, rib, bore, gas, fs] + grooves, "Barrel")
+    gas = K.cyl("GasPort", 3.0, MUZZLE_Y - 9.0, MUZZLE_Y - 3.4, dark, z=PZ(83.0), verts=10)
+    fs = K.slab("FrontSight", poly([(2.0, 57.5), (3.5, 52.0), (6.3, 48.8), (7.8, 48.8), (11.5, 57.5)]), 1.7, black, bev=0.0)
+    barrel = K.join([body, nose, core, chamber, rail, bore, gas, fs], "Barrel")
 
-    # ---------------- slide: the block behind the breech, two arms along the barrel.
-    back = K.slab("SlideBack", [(-108.0, -11.0), (-2.0, -11.0), (-2.0, 12.0), (-8.0, 16.0), (-100.0, 16.0), (-108.0, 11.0)], HW, black, bev=1.0)
-    arms = [K.block("SlideArm%d" % sx, sx * 10.8, sx * HW, -4.0, 104.0, -11.0, -1.5, black, bev=0.7) for sx in (-1, 1)]
-    serr = [K.box("Serr%d_%d" % (sx, i), sx * (HW - 0.5), sx * (HW + 0.25), -101.0 + i * 4.2, -99.0 + i * 4.2, -8.0, 13.0, dark)
-            for sx in (-1, 1) for i in range(9)]
-    safety = [K.slab("Safety%d" % sx, [(-97.0, 3.0), (-78.0, 1.0), (-76.0, 4.0), (-95.0, 8.0)], 1.6, black, bev=0.5, x=sx * (HW + 1.2))
-              for sx in (-1, 1)]
-    K.cut(back, K.box("Port", -7.0, HW + 1.0, -32.0, 0.0, 3.0, 18.0, dark))      # open over the breech and out the right side
-    bolt = K.block("BoltFace", -6.5, HW - 2.5, -31.0, -4.0, -8.0, 2.5, steel, bev=0.5)
-    rs = K.notch_sight("RearSight", NOTCH_Y, 16.0, SIGHT_Z, black, hw=8.0, notch=1.7, notch_d=3.0, depth=7.0)
-    slide = K.join([back] + arms + serr + safety + [bolt, rs], "Slide")
+    # ---------------- slide: the block behind the breech, two tall arms along the barrel.
+    back = K.slab("SlideBack", poly([(130.0, 52.6), (160.0, 52.6), (172.0, 55.4), (193.5, 58.0), (198.0, 72.0), (202.0, 88.5), (130.0, 88.5)]), HW, ss, bev=1.3, seg=2)
+    K.cut(back, K.box("Port", -7.5, HW + 1.0, PY(160.0), PY(129.0), PZ(64.0), PZ(50.0), dark))      # open over the breech and out the right side
+    arms = [K.slab("SlideArm%d" % sx, poly([(25.0, 71.0), (131.0, 71.0), (131.0, 88.5), (25.0, 88.5)]), 2.6, ss, bev=0.7, x=sx * (HW - 2.6))
+            for sx in (-1, 1)]
+    left_wall = K.slab("SlideWall", poly([(100.0, 63.0), (131.0, 63.0), (131.0, 72.0), (106.0, 72.0)]), 2.6, ss, bev=0.6, x=-(HW - 2.6))
+    serr = []
+    for sx in (-1, 1):
+        for i in range(14):
+            x = 135.5 + i * 4.3
+            serr.append(K.prism_yz("Serr%d_%d" % (sx, i), poly([(x, 63.0), (x + 1.3, 63.0), (x + 8.1, 87.0), (x + 6.8, 87.0)]),
+                                   sx * (HW - 0.5), sx * (HW + 0.25), steel))
+    safety = [K.slab("Safety%d" % sx, poly([(164.0, 64.0), (170.0, 60.5), (187.0, 61.0), (190.5, 67.0), (187.0, 74.0), (172.0, 75.0), (165.5, 70.0)]),
+                     1.5, black, bev=0.8, x=sx * (HW + 1.3)) for sx in (-1, 1)]
+    bolt = K.block("BoltFace", -7.0, HW - 2.8, PY(159.0), PY(131.0), PZ(86.0), PZ(64.5), steel, bev=0.5)
+    rs = K.slab("RearBase", poly([(172.5, 57.0), (176.0, 51.5), (183.0, 48.8), (187.5, 48.8), (187.5, 58.5)]), 8.0, black, bev=0.5)
+    K.cut(rs, K.box("Notch", -1.7, 1.7, PY(190.0), PY(170.0), SIGHT_Z - 3.2, SIGHT_Z + 1.0, dark))
+    slide = K.join([back, left_wall, bolt, rs] + arms + serr + safety, "Slide")
 
-    # ---------------- frame: dust cover, squared guard, the grip's frame, beavertail.
-    a = math.radians(GRIP_ANGLE)
+    # ---------------- frame: dust cover, the rail under it, squared guard, beavertail,
+    # the grip's frame (the rubber goes over its sides).
+    outline = [(12.0, 88.5), (203.0, 88.5), (205.5, 99.0), (194.5, 111.0),
+               (191.5, 120.0), (194.0, 130.0), (201.5, 142.0), (208.0, 156.0), (209.5, 165.0), (154.5, 165.0), (150.0, 118.0), (149.0, 97.5), (104.0, 97.5),
+               (101.0, 91.5), (12.0, 91.5)]
+    frame = K.slab("FrameBody", poly(outline)[::-1], 14.5, ss, bev=1.1, seg=2)
+    tang = K.slab("Beavertail", poly([(196.0, 88.5), (204.0, 86.0), (215.0, 87.6), (224.5, 91.5), (223.5, 95.0), (212.0, 96.0), (204.5, 100.0), (196.0, 100.0)]),
+                  8.5, ss, bev=2.2, seg=2)
+    under = K.rail("UnderRail", PY(101.0), PY(16.0), PZ(91.0), black, hw=10.4, h=8.2, down=True)
+    guard = K.guard(poly([(104.5, 95.0), (110.5, 100.5), (111.0, 117.5), (113.5, 119.6), (139.5, 119.6), (150.0, 113.0)]), 6.5, ss, thick=3.8)
+    grips = K.soft("Grip", poly([(137.0, 92.0), (183.0, 92.0), (191.5, 105.0), (198.0, 125.0), (205.0, 141.0), (210.0, 158.0), (208.5, 164.0), (162.0, 164.0),
+                                 (153.0, 100.0), (150.0, 97.0), (137.0, 97.0)])[::-1], 17.2, rubber, rx=5.0, rz=3.0)
+    floor = K.slab("GripFloor", poly([(153.5, 164.0), (210.0, 164.0), (209.5, 169.5), (151.0, 169.5)]), 15.5, ss, bev=1.0)
+    pins = [K.pin_x("Pin%d" % i, PY(x), PZ(y), r, -15.0, 15.0, black) for i, (x, y, r) in enumerate([(109.0, 89.5, 2.4), (111.0, 100.0, 2.8), (198.5, 147.0, 1.6)])]
+    stop = K.slab("SlideStop", poly([(109.0, 86.5), (124.0, 86.0), (124.0, 88.5), (109.0, 91.0)]), 1.2, steel, bev=0.4, x=-15.2)
+    release = K.pin_x("MagRelease", PY(151.0), PZ(103.0), 3.2, -16.6, -13.0, black)
+    frame = K.join([frame, tang, under, guard, grips, floor, stop, release] + pins, "Frame")
+
+    # ---------------- hammer (spur), trigger, magazine.
+    hammer = K.slab("Hammer", poly([(199.5, 88.0), (200.5, 76.0), (204.0, 68.0), (209.0, 62.8), (212.5, 62.0), (213.2, 65.0), (208.6, 70.0), (206.6, 78.0), (207.0, 88.0)]), 4.0, black, bev=0.7)
+    K.pivot(hammer, (0.0, PY(201.5), PZ(86.0)))
+    trig = K.slab("Trigger", poly([(138.0, 96.0), (144.5, 96.0), (142.0, 106.0), (137.5, 116.5), (133.5, 116.5), (136.5, 106.0)]), 3.6, black, bev=0.6)
+    K.pivot(trig, (0.0, PY(141.0), PZ(97.0)))
+    a = math.radians(STRAP)
+    mag_front = PY(157.0)
+    mag_top_z = PZ(93.0)
+    mag_bot_z = PZ(175.5)
+    mag = K.box_mag("Magazine", (mag_front, mag_top_z), (mag_top_z - (mag_bot_z + 5.5)) / math.cos(a), 44.0, 8.6, steel, black, rake_deg=-STRAP, plate=5.5)
+
+    K.markers(barrel, (0.0, MUZZLE_Y, 0.0), (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), (HW + 8.0, PY(145.0), PZ(58.0)))
     d = (-math.sin(a), -math.cos(a))
-    n = (-math.cos(a), math.sin(a))
-    strap_top = (-6.0, -34.0)                    # where the guard meets the front strap
-    depth, length = 58.0, 101.0
-
-    def gp(t, s_):
-        return (strap_top[0] + d[0] * t + n[0] * s_, strap_top[1] + d[1] * t + n[1] * s_)
-    top = [(REAR_Y, -17.0), (-112.0, -11.0), (100.0, -11.0), (104.0, -14.0), (104.0, -24.0), (62.0, -27.0), (58.0, -34.0)]
-    frame = K.slab("FrameBody", top + [strap_top, gp(length, 0.0), gp(length, depth), gp(30.0, depth + 2.0), gp(6.0, depth), (-116.0, -24.0)],
-                   13.5, black, bev=0.9)
-    guard = K.guard([(58.0, -32.0), (60.0, -62.0), (56.0, -66.0), (4.0, -66.0), (-4.0, -60.0), (-6.0, -36.0)], 6.5, black, thick=5.0)
-    grips = K.soft("Grip", [gp(4.0, 4.0), gp(length - 3.0, 1.0), gp(length - 3.0, depth + 1.0), gp(34.0, depth + 3.5), gp(4.0, depth - 2.0)],
-                   16.8, rubber, rx=7.0, rz=4.0)
-    pins = [K.pin_x("Pin%d" % i, y, z, 2.0, -13.9, 13.9, steel) for i, (y, z) in enumerate([(30.0, -18.0), (-70.0, -18.0), (70.0, -18.0)])]
-    stop = K.slab("SlideStop", [(8.0, -15.0), (40.0, -15.0), (40.0, -19.0), (8.0, -20.0)], 1.2, black, bev=0.4, x=-14.6)
-    release = K.pin_x("MagRelease", -9.0, -40.0, 3.4, -15.4, -12.0, black)
-    frame = K.join([frame, guard, grips, stop, release] + pins, "Frame")
-
-    # ---------------- hammer (ring spur), trigger, magazine.
-    hammer = K.slab("Hammer", [(-112.0, -20.0), (-106.0, -20.0), (-106.0, 4.0), (-110.0, 9.0), (-117.0, 7.0), (-118.0, 1.0), (-113.0, -4.0)], 4.0,
-                    black, bev=0.7)
-    K.holes_x(hammer, [(-112.5, 2.5)], 2.6, 6.0, dark)
-    K.pivot(hammer, (0.0, -109.0, -18.0))
-    trig = K.trigger((22.0, -27.0), black, length=24.0, hw=3.6, sweep_fwd=6.0)
-    mag_front = gp(-14.0, 7.0)[0]
-    mag_top = (mag_front - 22.0, -20.0)
-    mag = K.box_mag("Magazine", (mag_front, -20.0), (-20.0 - (BOTTOM_Z + 6.0)) / math.cos(a), 44.0, 8.6, steel, black,
-                    rake_deg=-GRIP_ANGLE, plate=6.0)
-
-    K.markers(barrel, (0.0, MUZZLE_Y, 0.0), (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), (HW + 8.0, -16.0, 10.0))
-    j = strap_top
+    j = P(150.0, 118.0)                 # where the guard meets the front strap
     f0 = (j[0] - d[0] * 21.0, j[1] - d[1] * 21.0)
-    tf = (28.0, -45.0)
-    return K.base_dims(MUZZLE_Y, REAR_Y, (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), barrel_in=6.0, height_mm=SIGHT_Z - BOTTOM_Z,
-                       grip_angle_deg=GRIP_ANGLE, front_top_mm=list(f0), grip_depth_mm=depth, trigger_face=[tf[0] * K.S, tf[1] * K.S],
-                       arms_shift=[0.0, tf[0] + 2.5, tf[1] + 39.0], magazine_top=[0.0, mag_top[0] * K.S, mag_top[1] * K.S]), mag
+    tf = P(135.5, 108.0)
+    return K.base_dims(MUZZLE_Y, REAR_Y, (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), barrel_in=6.0, height_mm=SIGHT_Z - mag_bot_z,
+                       grip_angle_deg=STRAP, front_top_mm=list(f0), grip_depth_mm=56.0, trigger_face=[tf[0] * K.S, tf[1] * K.S],
+                       arms_shift=[0.0, tf[0] + 2.5, tf[1] + 39.0], magazine_top=[0.0, (mag_front - 22.0) * K.S, mag_top_z * K.S]), mag
 
 
 if __name__ == "__main__":
