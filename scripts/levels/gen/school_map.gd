@@ -1749,12 +1749,17 @@ func _build_stairs() -> void:
 	floor_y = 0.0
 
 
-## Invisible ramp (collision only) from (z_a, y_a) to (z_b, y_b) over x0..x1.
+## Invisible ramp (collision only) along a flight's nosings, from its foot (z_a, y_a)
+## to its head (z_b, y_b), over x0..x1.
 func _ramp(x0: float, x1: float, z_a: float, y_a: float, z_b: float, y_b: float) -> void:
-	# Carry the slope 0.3 m on past both ends, down into the floor below and up
-	# into the floor above, so it meets each floor in an overlap instead of a seam
-	# (the navmesh sometimes didn't join a flight to its landing at a bare edge).
-	# And a navigation link foot to head, so pathfinding always has the flight even
+	if y_a > y_b:
+		var tz := z_a
+		var ty := y_a
+		z_a = z_b
+		y_a = y_b
+		z_b = tz
+		y_b = ty
+	# A navigation link foot to head, so pathfinding always has the flight even
 	# where the baked navmesh leaves a seam at a landing.
 	var link := NavigationLink3D.new()
 	link.bidirectional = true
@@ -1763,25 +1768,40 @@ func _ramp(x0: float, x1: float, z_a: float, y_a: float, z_b: float, y_b: float)
 	link.start_position = Vector3(mx, y_a, z_a - away * 0.35)
 	link.end_position = Vector3(mx, y_b, z_b + away * 0.35)
 	add_child(link)
-	var ext := 0.3
+	var head := Vector3(mx, y_b, z_b)
+	# The foot carries on 0.3 m down into the floor below, so it meets that floor in
+	# an overlap, not a seam, and rides 3 cm over the nosings there. The head stops
+	# dead level with the floor above: carried on up the slope it stood 16 cm proud
+	# of that floor, a lip you could drop off going up but never step over coming
+	# down.
 	var dir := Vector2(z_b - z_a, y_b - y_a).normalized()
-	z_a -= dir.x * ext
-	y_a -= dir.y * ext
-	z_b += dir.x * ext
-	y_b += dir.y * ext
+	z_a -= dir.x * RAMP_FOOT
+	y_a -= dir.y * RAMP_FOOT - RAMP_LIFT
 	var dz := z_b - z_a
 	var dy := y_b - y_a
 	var L := Vector2(dz, dy).length()
+	# The box's top face is the line foot to head: its middle sits half its thickness
+	# below that line.
+	var up := Vector2(-dy, dz) / L
+	if up.y < 0.0:
+		up = -up
 	var body := StaticBody3D.new()
 	body.set_meta("material", "concrete")
-	body.position = Vector3((x0 + x1) / 2.0, (y_a + y_b) / 2.0 + 0.01, (z_a + z_b) / 2.0)
+	body.set_meta("ramp_head", head)
+	body.set_meta("ramp_away", away)
+	body.position = Vector3(mx, (y_a + y_b) / 2.0 - up.y * RAMP_T / 2.0, (z_a + z_b) / 2.0 - up.x * RAMP_T / 2.0)
 	body.rotation.x = -atan2(dy, dz)
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(x1 - x0, 0.04, L)
+	sh.size = Vector3(x1 - x0, RAMP_T, L)
 	var cs := CollisionShape3D.new()
 	cs.shape = sh
 	body.add_child(cs)
 	add_child(body)
+
+
+const RAMP_FOOT := 0.3           ## How far a stair ramp carries on below its foot.
+const RAMP_LIFT := 0.03          ## How far it rides over the nosings at the foot (none at the head).
+const RAMP_T := 0.04
 
 
 # ================================================================== roof access
