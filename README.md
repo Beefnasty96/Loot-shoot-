@@ -956,6 +956,7 @@ godot --headless --fixed-fps 60 -s tools/tests/settings_test.gd   # 1.5x ADS zoo
 godot --headless --fixed-fps 60 -s tools/tests/glass_test.gd     # panes: 6-12 pieces, 2-4 holes, breaks, pieces fall, some stay, range panel comes back
 godot --headless --fixed-fps 60 -s tools/tests/house_gen_test.gd  # generated houses: 12 seeds walkable from the street, both plans, same seed = same house, climb the stairs
 godot --headless --fixed-fps 60 -s tools/tests/gait_test.gd       # walk, jog, crouch-walk, back up, side-step: planted feet don't skate, feet settle when you stop
+godot --headless --fixed-fps 60 -s tools/tests/stairs_down_test.gd # stairs: no stair ramp stands over the floor at its head (school, theater, bank, hospital), and the player walks down both flights of a school stair and a theater's booth stair
 godot --headless --fixed-fps 60 -s tools/tests/pose_test.gd       # every gun at ease, ready, aimed, on a knee and at a run: hands on it, stock in the shoulder, not in their face; stepping round, reloads, throws, knife lunges
 godot --headless --fixed-fps 60 -s tools/tests/perf_report.gd     # per level: build time, nodes/meshes/tris/lights, frame cost, AI and animation share (add a renderer for draw calls; PERF_ONLY="school" to pick levels)
 godot --headless --fixed-fps 60 -s tools/tests/perf_settings_test.gd # 30 fps cap, render scale, lighting High/Low: light fade distance, detail draw distance, sun cascades, door knobs
