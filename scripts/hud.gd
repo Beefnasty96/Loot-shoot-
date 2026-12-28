@@ -19,6 +19,9 @@ var perk_page: PerkPage             ## From the Character page: the perk trees.
 var _xp_note: Label                 ## "+30 XP" as hostiles go down.
 var _xp_note_t := 0.0
 var _sense: Label                   ## What a perk tells you about what you're aiming at.
+var _alert: Label                   ## A perk's warning, above the crosshair (Fire in the Hole).
+var _hit_mark: ColorRect            ## Which way a hit came from (Head on a Swivel).
+const HIT_RING := 120.0             ## How far from the crosshair it sits, px.
 var _ping: Label                    ## Nose for Loot: where a supply cache is.
 var _ping_t := 0.0
 var _ping_at: Node3D
@@ -130,6 +133,19 @@ func _ready() -> void:
 	_sense = _label("", 24)
 	_sense.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_sense.position += Vector2(70, 34)
+	_alert = _label("", 34)
+	_alert.add_theme_color_override("font_color", Color(1.0, 0.32, 0.25))
+	_alert.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_alert.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_alert.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_alert.position += Vector2(0, -150)
+	_hit_mark = ColorRect.new()
+	_hit_mark.color = Color(1.0, 0.18, 0.12)
+	_hit_mark.size = Vector2(64, 9)
+	_hit_mark.pivot_offset = _hit_mark.size / 2.0
+	_hit_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hit_mark.visible = false
+	add_child(_hit_mark)
 	_ping = _label("", 24)
 	_ping.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6))
 	_ping_audio = AudioStreamPlayer.new()
@@ -726,9 +742,18 @@ func _process(_delta: float) -> void:
 	_sense.visible = not open and not dead
 	_sense.text = player.senses.text
 	_sense.add_theme_color_override("font_color", player.senses.color)
+	_alert.visible = not open and not dead
+	_alert.text = player.senses.alert
+	# Head on a Swivel: a red bar on a ring round the crosshair, on the side the hit came from.
+	_hit_mark.visible = player.moves.hit_t > 0.0 and not open and not dead
+	if _hit_mark.visible:
+		var a: float = player.moves.hit_angle()
+		_hit_mark.position = get_viewport().get_visible_rect().size / 2.0 + Vector2(sin(a), -cos(a)) * HIT_RING - _hit_mark.size / 2.0
+		_hit_mark.rotation = a
+		_hit_mark.modulate.a = clampf(player.moves.hit_t / 0.6, 0.0, 1.0)
 	if player.perks.has("old_school"):
 		# No HUD: only what you find out by doing something (a magazine check, no room...).
-		for c: Control in [_crosshair, _status, _hint, _ammo_big, _ammo_info, _hits, _load, _prompt, _objective, _xp_note, _ping, _sense, _body_root]:
+		for c: Control in [_crosshair, _status, _hint, _ammo_big, _ammo_info, _hits, _load, _prompt, _objective, _xp_note, _ping, _sense, _alert, _hit_mark, _body_root]:
 			c.visible = false
 		hit_cam.visible = false
 

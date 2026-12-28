@@ -3,17 +3,32 @@ extends Node3D
 ## The perks that show you something (a child of the Player): what your round will do to
 ## the wall you're aiming at (Wall Reader), where it'll glance off (Bank Shot), somebody's
 ## armour (Size 'Em Up), who's moving behind a door (Ear to the Door), people you've seen
-## through a keyhole (Cased It), and where they think you are (Last Seen).
-## `text` / `color` are the line the HUD puts by the crosshair.
+## through a keyhole (Cased It), and where they think you are (Last Seen); how far off it
+## is (Range Finder), whether he's reloading (Count Their Rounds) or bleeding (Wound
+## Tracker); people you've held your aim on (Spotter), behind a door you've opened (Read
+## the Room) or all of them as you arrive (The Plan); and a live grenade (Fire in the Hole).
+## `text` / `color` are the line the HUD puts by the crosshair, `alert` the warning above it.
 
 const FIGURES := 12
 const HEAR_BEHIND := 8.0
 const LISTEN_TIME := 0.7
+const AIM_PERKS := ["wall_reader", "bank_shot", "size_em_up", "range_finder", "count_their_rounds", "wound_tracker", "spotter"]
+const SPOT_HOLD := 1.0             ## Spotter: seconds on him,
+const SPOT_TIME := 8.0             ## and how long he stays marked.
+const ROOM_REACH := 25.0 * 0.3048  ## Read the Room: this far from the door, m,
+const ROOM_TIME := 3.0
+const PLAN_TIME := 12.0            ## The Plan.
+const GRENADE_REACH := 12.0        ## Fire in the Hole: a grenade nearer than this, m.
 
 var player: Player
 var text := ""
 var color := Color(1, 1, 1)
-var marks := {}                    ## Npc -> seconds left (Cased It).
+var marks := {}                    ## Npc -> seconds left (Cased It, Spotter, Read the Room, The Plan).
+var alert := ""                    ## A warning for the HUD (Fire in the Hole).
+var _spot: Npc                     ## Who your aim's been resting on (Spotter),
+var _spot_t := 0.0                 ## and for how long.
+var _planned := false              ## The Plan's been shown.
+var _age := 0.0
 var _t := 0.0
 var _listen := 0.0
 var _figures: Array[Node3D] = []
@@ -43,11 +58,14 @@ func _process(delta: float) -> void:
 		marks[n] -= delta
 		if marks[n] <= 0.0 or not is_instance_valid(n) or n.dead:
 			marks.erase(n)
+	_age += delta
 	_t -= delta
 	if _t <= 0.0:
 		_t = 0.08
 		_read_aim()
 		_case()
+		_warn()
+		_plan()
 	_show_people(delta)
 	_show_ghost()
 
@@ -59,29 +77,57 @@ func _read_aim() -> void:
 	_line_mesh.clear_surfaces()
 	var pk := player.perks
 	var fa := player.firearm
-	if not (pk.has("wall_reader") or pk.has("bank_shot") or pk.has("size_em_up")) or not player.aiming or fa == null or fa.gun == null \
+	var any := false
+	for id: String in AIM_PERKS:
+		any = any or pk.has(id)
+	if not any or not player.aiming or fa == null or fa.gun == null \
 			or not player.active_weapon in ["rifle", "pistol"] or player.vitals.dead:
+		_spot = null
 		return
 	var cam := player.fp_camera
 	var from := cam.global_position
 	var dir := -cam.global_transform.basis.z
 	var skip := player.hitbox_rids()
 	skip.append(player.get_rid())
-	if pk.has("size_em_up"):
-		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 60.0, 1 | Hitbox.LAYER | Door.LAYER, skip)
-		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty() and hit.collider is Hitbox:
-			var who: Object = (hit.collider as Hitbox).receiver
-			var plates := Armor.plates_of(Armor.equipment_of(who))
-			if who is Node3D and plates.carrier != null:
-				var facing := (who as Node3D).global_transform.basis.z.dot(dir) > 0.0     # they face -Z
-				var it: InvItem = plates.front if facing else plates.back
-				var side := "front" if facing else "back"
-				text = "%s plate: %s  %d%%" % [side, Armor.PLATES[it.def.id].level, roundi(it.condition * 100.0)] if it else "no %s plate" % side
-				color = Color(1.0, 0.7, 0.35) if it else Color(0.55, 0.95, 0.55)
-				return
+	# What the sights are on: somebody, or something.
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 300.0, 1 | Hitbox.LAYER | Door.LAYER, skip)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var feet := "%d ft" % roundi(from.distance_to(hit.position) / 0.3048) if pk.has("range_finder") and not hit.is_empty() else ""
+	var who: Object = (hit.collider as Hitbox).receiver if not hit.is_empty() and hit.collider is Hitbox else null
+	_spotter(who as Npc)
+	if who != null:
+		var bits: Array[String] = []
+		color = Color(0.9, 0.92, 0.88)
+		var near := from.distance_to(hit.position) <= 60.0
+		var plates := Armor.plates_of(Armor.equipment_of(who))
+		if pk.has("size_em_up") and near and who is Node3D and plates.carrier != null:
+			var facing := (who as Node3D).global_transform.basis.z.dot(dir) > 0.0     # they face -Z
+			var it: InvItem = plates.front if facing else plates.back
+			var side := "front" if facing else "back"
+			bits.append("%s plate: %s  %d%%" % [side, Armor.PLATES[it.def.id].level, roundi(it.condition * 100.0)] if it else "no %s plate" % side)
+			color = Color(1.0, 0.7, 0.35) if it else Color(0.55, 0.95, 0.55)
+		var e := who as Enemy
+		if e != null and not e.dead:
+			if pk.has("count_their_rounds") and e.weapon != "knife":
+				if e.reloading > 0.0:
+					bits.append("reloading")
+				elif not e.loaded():
+					bits.append("empty")
+			if pk.has("wound_tracker"):
+				var w := wound_words(e)
+				if w != "":
+					bits.append(w)
+		if feet != "":
+			bits.append(feet)
+		text = "   ".join(bits)
+		if not bits.is_empty():
+			return
 	if not (pk.has("wall_reader") or pk.has("bank_shot")):
+		text = feet
+		color = Color(0.9, 0.92, 0.88)
 		return
+	text = feet
+	color = Color(0.9, 0.92, 0.88)
 	var ammo: AmmoType = fa.chambered if fa.chambered else fa.mag_ammo
 	if fa.revolver:
 		ammo = fa.mag_item.shells.back() if fa.has_mag and not fa.mag_item.shells.is_empty() else null
@@ -90,13 +136,84 @@ func _read_aim() -> void:
 	var r := Ballistics.predict(from, dir, ammo, fa.velocity_factor(ammo), skip)
 	if not r.hit or r.person:
 		return
+	var tail := ("   " + feet) if feet != "" else ""
 	if pk.has("bank_shot") and float(r.bounce) >= 0.35:
 		_draw_bounce(r)
-		text = "ricochet %d%%" % roundi(minf(1.0, r.bounce) * 100.0)
+		text = "ricochet %d%%" % roundi(minf(1.0, r.bounce) * 100.0) + tail
 		color = Color(1.0, 0.9, 0.35)
 	elif pk.has("wall_reader") and float(r.dist) < 40.0:
-		text = "goes through" if r.through else "stops"
+		text = ("goes through" if r.through else "stops") + tail
 		color = Color(0.55, 0.95, 0.55) if r.through else Color(1.0, 0.5, 0.42)
+
+
+## Wound Tracker: how he's doing, in a word or two ("" = not a scratch on him).
+static func wound_words(e: Npc) -> String:
+	if e.damage.is_bleeding_heavily():
+		return "bleeding out"
+	if e.damage.bleed_rate() > 0.05:
+		return "bleeding"
+	for z: String in DamageModel.ZONES:
+		if e.damage.hurt(z) > 0.02:
+			return "hurt"
+	return ""
+
+
+## Spotter: your aim's rested on him long enough and he's marked.
+func _spotter(who: Npc) -> void:
+	if who == null or who.dead or not player.perks.has("spotter") or not who.is_in_group("enemy"):
+		_spot = null
+		_spot_t = 0.0
+		return
+	if who != _spot:
+		_spot = who
+		_spot_t = 0.0
+	_spot_t += 0.08
+	if _spot_t >= SPOT_HOLD:
+		marks[who] = maxf(float(marks.get(who, 0.0)), SPOT_TIME)
+
+
+## Read the Room: you've opened a door.
+func door_opened(at: Vector3) -> void:
+	mark_near(at, ROOM_REACH, ROOM_TIME)
+
+
+## Everyone near `at` shows for a moment.
+func mark_near(at: Vector3, reach: float, seconds: float) -> void:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var who := n as Npc
+		if who != null and not who.dead and who.global_position.distance_to(at) <= reach and absf(who.global_position.y - at.y) < 2.5:
+			marks[who] = maxf(float(marks.get(who, 0.0)), seconds)
+
+
+## The Plan: as you arrive, everyone in the place shows for a while.
+func _plan() -> void:
+	if _planned or _age < 0.5:
+		return
+	var all := get_tree().get_nodes_in_group("enemy")
+	if all.is_empty() and _age < 6.0:
+		return                               # (they may not be in yet)
+	_planned = true
+	if not player.perks.has("the_plan"):
+		return
+	for n in all:
+		var who := n as Npc
+		if who != null and not who.dead:
+			marks[who] = maxf(float(marks.get(who, 0.0)), PLAN_TIME)
+
+
+## Fire in the Hole: the nearest live grenade, and how far.
+func _warn() -> void:
+	alert = ""
+	if not player.perks.has("fire_in_the_hole") or player.vitals.dead:
+		return
+	var best := GRENADE_REACH
+	for n in get_tree().get_nodes_in_group("grenade"):
+		var g := n as Node3D
+		if g == null or g.get("gone"):
+			continue
+		best = minf(best, g.global_position.distance_to(player.global_position))
+	if best < GRENADE_REACH:
+		alert = "GRENADE  %d ft" % roundi(best / 0.3048)
 
 
 func _draw_bounce(r: Dictionary) -> void:

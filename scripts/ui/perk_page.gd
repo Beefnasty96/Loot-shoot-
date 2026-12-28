@@ -62,14 +62,14 @@ func _ready() -> void:
 	_xp = _label(prog, "", 22, GREY)
 
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
+	tabs.add_theme_constant_override("separation", 5)
 	box.add_child(tabs)
 	_label(tabs, "L1 ", 22, GREY)
 	for t: String in PerkDB.TREES:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE        # the D-pad stays on the perks; L1 / R1 or a tap changes tree
-		b.custom_minimum_size = Vector2(184, 52)
-		b.add_theme_font_size_override("font_size", 24)
+		b.custom_minimum_size = Vector2(126, 60)             # twelve of them across: the name, and how many you own under it
+		b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(show_tree.bind(t))
 		tabs.add_child(b)
 		_tabs[t] = b
@@ -215,7 +215,7 @@ func _refresh() -> void:
 	for t: String in _tabs:
 		var b: Button = _tabs[t]
 		var n := perks.count_in(t)
-		b.text = PerkDB.TREE_NAMES[t] + ("  %d" % n if n > 0 else "")
+		b.text = PerkDB.TREE_NAMES[t] + ("\n%d" % n if n > 0 else "")
 		var here := t == tree_id
 		b.add_theme_color_override("font_color", Color(1, 1, 1) if here else GREY)
 		b.add_theme_stylebox_override("normal", _box(Color(0.2, 0.25, 0.27) if here else Color(0.08, 0.09, 0.1), Color(0.5, 0.6, 0.6) if here else Color(0.18, 0.2, 0.2), 2))

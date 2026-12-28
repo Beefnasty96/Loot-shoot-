@@ -34,6 +34,7 @@ var _use_clock := 0.0             ## How long you'd been bleeding when you start
 var cheated := false              ## Not Today, spent.
 var down_t := 0.0
 var close_call := false           ## Nearly died since you got here (Scar Tissue).
+var rush_t := 0.0                 ## Adrenaline Rush: seconds left without pain.
 
 
 func _ready() -> void:
@@ -59,7 +60,7 @@ func take_hit(info: Dictionary) -> void:
 		damage.plate_effects(info)
 		pain = clampf(pain + 0.2 + info.damage / 25.0, 0.0, 1.0)
 		flash = 0.6
-		_cancel_use()
+		_interrupt()
 		hurt.emit(info)
 		if damage.dead and not _not_today(String(info.zone)):
 			_die("killed: %s" % damage.cause if damage.cause != "wound" else "killed (blunt trauma)")
@@ -74,7 +75,7 @@ func take_hit(info: Dictionary) -> void:
 	damage.apply(info.zone, info.damage)
 	pain = clampf(pain + info.damage / 35.0, 0.0, 1.0)
 	flash = 1.0
-	_cancel_use()
+	_interrupt()
 	hurt.emit(info)
 	if damage.dead and not _not_today(String(info.zone)):
 		_die(("killed: %s" % damage.cause) if damage.cause != "wound" else "killed (%s)" % String(info.zone).replace("_", " "))
@@ -84,6 +85,7 @@ func take_hit(info: Dictionary) -> void:
 func take_blast(kpa: float) -> void:
 	if dead:
 		return
+	kpa *= player.perks.pick("brace_for_it", 0.75, 1.0)
 	damage.apply_blast(kpa)
 	if kpa >= 20.0:
 		pain = clampf(pain + kpa / 200.0, 0.0, 1.0)
@@ -98,6 +100,7 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	painkiller_time = maxf(0.0, painkiller_time - delta)
+	rush_t = maxf(0.0, rush_t - delta)
 	damage.bleed_k = player.perks.pick("pressure_dressing", 0.8, 1.0) * player.perks.pick("glass_cannon", 1.25, 1.0)
 	damage.arm_k = player.perks.pick("one_handed", 0.5, 1.0)
 	down_t = maxf(0.0, down_t - delta)
@@ -134,6 +137,8 @@ func _drips(_delta: float, ml: float) -> void:
 
 ## Pain you actually feel (painkillers take most of it away).
 func felt_pain() -> float:
+	if rush_t > 0.0:
+		return 0.0
 	return pain * (0.25 if painkiller_time > 0.0 else 1.0)
 
 
@@ -174,9 +179,14 @@ func badly_hurt() -> bool:
 ## Not Today: once a mission, a hit that would have killed you leaves you on the floor
 ## instead (not one to the head). They think you're dead for a few seconds.
 func _not_today(zone: String) -> bool:
-	if cheated or zone == "head" or not player.perks.has("not_today"):
-		return false
-	cheated = true
+	var pk := player.perks
+	if cheated or zone == "head" or not pk.has("not_today"):
+		# Lucky Charm: once in a (one) lifetime, and the head counts.
+		if pk.charm_used or not pk.has("lucky_charm"):
+			return false
+		pk.charm_used = true
+	else:
+		cheated = true
 	close_call = true
 	damage.revive()
 	down_t = DOWN_TIME
@@ -305,6 +315,14 @@ func _heal(amount: float) -> void:
 func _cancel_use() -> void:
 	using = ""
 	use_left = 0.0
+
+
+## A hit breaks off what you were doing with your hands, unless you Stand Your Ground
+## (or nothing can stop you just now).
+func _interrupt() -> void:
+	if player.perks.has("stand_your_ground") or player.moves.unstoppable_t > 0.0:
+		return
+	_cancel_use()
 
 
 func _die(why: String) -> void:

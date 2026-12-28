@@ -312,6 +312,8 @@ func use(user: Node3D) -> void:
 	var pk = user.get("perks")
 	toggle(user.global_position)
 	opened_by = user
+	if is_open and pk is Perks and pk.has("read_the_room") and user.get("senses"):
+		user.senses.door_opened(interact_point())        # Read the Room
 	if easy and pk is Perks and pk.has("slow_hands"):
 		return
 	_play_swing(is_open, -10.0 if easy else 0.0)

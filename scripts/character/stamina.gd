@@ -19,6 +19,7 @@ var value := BASE_MAX
 var max_value := BASE_MAX
 var winded := false
 var winded_until := WINDED_UNTIL   ## Fraction of max that gets your breath back (Catch Your Breath: half that).
+var drain_k := 1.0                 ## Sprinting costs this much more (the Sprinter quirk).
 var _since := 99.0
 
 
@@ -47,7 +48,7 @@ func can_exert() -> bool:
 
 func update(delta: float, sprinting: bool, moving: bool, regen_mult := 1.0) -> void:
 	if sprinting:
-		spend(SPRINT_DRAIN * delta)
+		spend(SPRINT_DRAIN * drain_k * delta)
 	else:
 		_since += delta
 		if _since >= REGEN_DELAY:
