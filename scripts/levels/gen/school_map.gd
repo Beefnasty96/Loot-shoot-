@@ -2147,39 +2147,18 @@ func spawn_candidates() -> Array[Vector3]:
 
 func _img_cmu(c: Color, seed_v: int) -> Image:
 	## 8 x 16 in block, two to a row, four rows (one repeat = 32 in).
-	var r := RandomNumberGenerator.new()
-	r.seed = seed_v
-	var s := 64
-	var img := Image.create(s, s, false, Image.FORMAT_RGB8)
-	var mortar := c.darkened(0.12)
-	for y in s:
-		var row := y / 16
-		var off := 16 if row % 2 == 1 else 0
-		for x in s:
-			var bx := (x + off) % 32
-			var col := c
-			if y % 16 == 0 or bx == 0:
-				col = mortar
-			else:
-				var k := r.randf_range(-0.025, 0.025)
-				col = Color(c.r + k, c.g + k, c.b + k)
-			img.set_pixel(x, y, col)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(c)
+	img.set_meta("hi", func(px: int) -> Image: return hi_blocks(px, c, c.darkened(0.12), 2, 4, 0.5, 1.0 / 64.0, 0.012, false, 0.07, 40, seed_v))
 	return img
 
 
 func _img_act() -> Image:
 	## 2 x 4 ft lay-in tiles in a white grid (one repeat = 4 ft).
-	var r := RandomNumberGenerator.new()
-	r.seed = 31
-	var s := 64
-	var img := Image.create(s, s, false, Image.FORMAT_RGB8)
-	for y in s:
-		for x in s:
-			var v := 0.9 + r.randf_range(-0.04, 0.02)
-			var c := Color(v, v, v * 0.98)
-			if x == 0 or y == 0 or y == 32:
-				c = Color(0.97, 0.97, 0.96)
-			img.set_pixel(x, y, c)
+	var c := Color(0.89, 0.89, 0.87)
+	var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	img.fill(c)
+	img.set_meta("hi", func(px: int) -> Image: return hi_blocks(px, c, Color(0.97, 0.97, 0.96), 1, 2, 0.0, 1.0 / 64.0, 0.0, false, 0.09, 48, 31))
 	return img
 
 
