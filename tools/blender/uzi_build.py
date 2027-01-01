@@ -17,6 +17,7 @@ Game nodes: Receiver (with the sights), Barrel, Bolt (shown in the ejection port
 the cocking knob), Handguard, Grip, Trigger, Selector, Magazine, StockFolded, StockOut.
 Markers: Muzzle, EjectionPort, SightFront, SightRear.
 """
+import math
 import os
 import sys
 
@@ -55,43 +56,61 @@ BUTT_OUT = MUZZLE_Y - 650.0
 BOLT_TRAVEL = 70.0
 
 
+DY = 4.0          # the second-pass readings are true photo pixels; the first trace sat 4 px low
+
+
+def Q(pts):
+    return poly([(x, y + DY) for x, y in pts])
+
+
+def QY(y):
+    return PZ(y + DY)
+
+
 def build():
     m = K.mats()
     park, dark, poly_m, steel = m["parked"], m["dark"], m["polymer"], m["gunmetal"]
 
     # ---------------- receiver: the pressed box, the top cover, grooves, the two sight housings.
     rec = K.slab("RecBody", poly([(112, 133), (400, 133), (400, 178), (290, 181), (112, 181)]), HW, park, bev=1.5)
-    cover = K.slab("TopCover", poly([(150, 127), (365, 127), (365, 134), (150, 134)]), HW - 1.5, park, bev=1.0)
-    K.cut(rec, K.box("Port", HW - 4.0, HW + 1.0, PY(212), PY(252), PZ(158), PZ(134), dark))
+    cover = K.slab("TopCover", Q([(150, 128.5), (200, 126.5), (250, 125.5), (330, 125.5), (338, 128.5), (366, 128.5), (366, 131), (150, 131)]), HW - 1.5, park, bev=1.0)
+    K.cut(cover, K.box("CoverPort", 3.0, HW + 1.0, PY(207), PY(250), QY(133), QY(118), park))
+    K.cut(rec, K.box("Port", HW - 5.0, HW + 1.0, PY(207), PY(250), QY(155), QY(128), park))
     grooves = []
-    for sx in (-1, 1):
-        for y in (150.0, 160.0):
-            for (xa, xb) in ((150, 206), (256, 284)):
-                grooves.append(K.box("Groove", sx * (HW - 0.4), sx * (HW + 0.3), PY(xa), PY(xb), PZ(y + 1.6), PZ(y - 1.6), dark))
+    for sx in (-1, 1):                       # the pressed ribs along the sides, behind and ahead of the port
+        for y in (148.0, 159.0):
+            for (xa, xb) in ((153, 187), (254, 276)):
+                grooves.append(K.block("Rib", min(sx * (HW - 0.4), sx * (HW + 0.9)), max(sx * (HW - 0.4), sx * (HW + 0.9)), PY(xa), PY(xb), QY(y + 1.5), QY(y - 1.5), park, bev=0.5))
     plate = K.slab("SidePlate", poly([(203, 170), (262, 170), (262, 186), (203, 186)]), HW + 0.8, park, bev=0.8)
     backplate = K.slab("BackPlate", poly([(109, 131), (114, 131), (114, 183), (109, 183)]), HW + 0.6, park, bev=0.8)
 
-    def ear_pair(name, cx, base_y, top_y, r_px):
-        """A sight housing: two round-topped ears."""
-        pts = [(cx - r_px, base_y), (cx - r_px, top_y + r_px * 0.8), (cx - r_px * 0.6, top_y + 2), (cx, top_y), (cx + r_px * 0.6, top_y + 2),
-               (cx + r_px, top_y + r_px * 0.8), (cx + r_px, base_y)]
-        return [K.slab("%s%d" % (name, sx), poly(pts), 1.6, park, bev=0.5, x=sx * 9.5) for sx in (-1, 1)]
-    rear_ears = ear_pair("RearEar", 132.0, 133.0, 103.0, 18.0)
-    front_ears = ear_pair("FrontEar", 383.0, 141.0, 106.0, 16.0)
+    def ear_pair(name, cx, base_y, top_y, r_px, boss):
+        """A sight housing: two round-topped ears, a screw boss on the outside of each."""
+        cy = top_y + r_px
+        arc = [(cx + r_px * math.cos(math.radians(a)), cy - r_px * math.sin(math.radians(a))) for a in range(0, 181, 20)]
+        pts = [(cx + r_px, base_y)] + arc + [(cx - r_px, base_y)]
+        obs = [K.slab("%s%d" % (name, sx), Q(pts), 1.3, park, bev=0.5, x=sx * 12.5) for sx in (-1, 1)]
+        if boss:
+            obs += [K.pin_x("%sBoss%d" % (name, sx), PY(cx), QY(cy - 3.0), 6.5, min(sx * 13.0, sx * 15.4), max(sx * 13.0, sx * 15.4), park, 12) for sx in (-1, 1)]
+            obs += [K.pin_x("%sScrew%d" % (name, sx), PY(cx), QY(cy - 3.0), 3.0, min(sx * 15.0, sx * 15.9), max(sx * 15.0, sx * 15.9), steel, 8) for sx in (-1, 1)]
+        return obs
+    rear_ears = ear_pair("RearEar", 132.0, 131.0, 104.0, 18.0, True)
+    front_ears = ear_pair("FrontEar", 383.0, 132.0, 108.0, 15.0, False)
+    catch_b = K.block("BarrelCatch", -5.0, 5.0, PY(398), PY(406), QY(145), QY(133), park, bev=0.8)
     front_base = K.slab("FrontBase", poly([(366, 133), (400, 133), (400, 145), (366, 145)]), 11.0, park, bev=0.8)
     peep = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, park, r_in=1.6, r_out=4.6, base_z=REC_Z1 - 1.0, hw=3.0, depth=2.4)
     post = K.post_sight("FrontSight", FRONT_Y, PZ(145.0), SIGHT_Z, park, hw=1.1, depth=3.0)
     pins = [K.pin_x("RecPin%d" % i, PY(x), PZ(y), 2.2, -HW - 0.5, HW + 0.5, steel) for i, (x, y) in enumerate([(193, 187), (157, 177), (290, 172)])]
-    receiver = K.join([rec, cover, plate, backplate, front_base, peep, post] + rear_ears + front_ears + grooves + pins, "Receiver")
+    receiver = K.join([rec, cover, plate, backplate, front_base, catch_b, peep, post] + rear_ears + front_ears + grooves + pins, "Receiver")
 
     # ---------------- barrel and its knurled nut.
-    nut = K.hex_y("BarrelNut", 17.5, PY(400.0), PY(431.0), park, n=14)
+    nut = K.hex_y("BarrelNut", 19.2, PY(402.0), PY(430.0), park, n=18)
     collar = K.cyl("NutCollar", 15.0, PY(396.0), PY(402.0), park, verts=14)
-    barrel = K.barrel("BarrelTube", [(PY(390.0), PY(434.0), 11.0), (PY(434.0), MUZZLE_Y, 9.0)], steel, dark, 4.6)
+    barrel = K.barrel("BarrelTube", [(PY(390.0), PY(434.0), 11.5), (PY(434.0), MUZZLE_Y, 11.4)], steel, dark, 4.6)
     barrel = K.join([barrel, nut, collar], "Barrel")
 
     # ---------------- bolt (seen through the port) and the cocking knob on the top cover.
-    bolt = K.block("BoltBody", -HW + 4.5, HW - 2.0, PY(210), PY(254), PZ(159), PZ(133), m["bright"], bev=0.6)
+    bolt = K.block("BoltBody", -HW + 4.5, HW - 2.0, PY(210), PY(254), PZ(159), PZ(133), steel, bev=0.6)
     knob = K.cyl("Knob", 9.5, 0.0, 12.0, poly_m, verts=12)
     for v in knob.data.vertices:                 # stand the round knob up on the cover
         y, z = v.co.y, v.co.z
@@ -101,23 +120,23 @@ def build():
     bolt = K.join([bolt, knob, stem], "Bolt")
 
     # ---------------- handguard: two ribbed halves along the front of the receiver's sides and underneath.
-    hg = K.soft("HandguardBody", poly([(290, 153), (398, 153), (398, 186), (392, 190), (294, 190), (290, 186)]), HW + 3.5, poly_m, rx=4.0, rz=3.0)
-    ribs = [K.box("HgGroove%d_%d" % (sx, k), sx * (HW + 2.9), sx * (HW + 3.8), PY(295.0 + k * 5.0), PY(296.6 + k * 5.0), PZ(187.0), PZ(156.0), dark)
+    hg = K.soft("HandguardBody", poly([(290, 153), (398, 153), (398, 188), (393, 192), (294, 192), (290, 188)]), HW + 3.5, poly_m, rx=5.0, rz=2.5)
+    ribs = [K.box("HgGroove%d_%d" % (sx, k), sx * (HW + 2.9), sx * (HW + 3.8), PY(295.0 + k * 5.0), PY(296.6 + k * 5.0), PZ(189.0), PZ(156.0), dark)
             for sx in (-1, 1) for k in range(20)]
     handguard = K.join([hg] + ribs, "Handguard")
 
     # ---------------- grip frame: the housing, guard, grip with its ribs and the grip safety.
     housing = K.slab("TriggerHousing", poly([(165, 180), (290, 180), (288, 192), (237, 194), (182, 194), (165, 188)]), 14.0, park, bev=1.0)
-    grip = K.soft("GripBody", poly([(183, 192), (237, 192), (238, 250), (240, 286), (240, 293), (180, 293), (180, 286), (183, 250)]), 16.5, poly_m,
-                  rx=5.0, rz=3.5)
-    gribs = [K.box("GripRib%d_%d" % (sx, k), sx * 16.2, sx * 17.1, PY(190), PY(232), PZ(232.0 + k * 6.0 + 2.0), PZ(232.0 + k * 6.0), dark)
+    gp = [(186, 190), (186, 190), (231, 190), (231, 190), (231.5, 250), (233, 285), (233, 285), (178, 285), (178, 285), (178, 244), (180.5, 234), (182, 205), (184, 193)]
+    grip = K.soft("GripBody", K.curve(Q(gp), 3), 16.5, poly_m, rx=6.0, rz=2.5, seg=3)
+    gribs = [K.box("GripRib%d_%d" % (sx, k), sx * 16.2, sx * 17.1, PY(190), PY(230), PZ(232.0 + k * 6.0 + 2.0), PZ(232.0 + k * 6.0), dark)
              for sx in (-1, 1) for k in range(9)]
-    safety = K.slab("GripSafety", poly([(172, 204), (183, 204), (183, 238), (174, 236)]), 5.0, park, bev=0.8)
-    guard = K.guard(K.smooth_path(poly([(284, 192), (283, 214), (276, 226), (262, 229), (246, 227), (238, 218)]), 2), 5.5, park, thick=2.6)
-    catch = K.block("MagCatch", -3.0, 3.0, PY(238), PY(243), PZ(292), PZ(272), park, bev=0.6)
+    safety = K.slab("GripSafety", K.curve(Q([(172, 198), (172, 198), (182, 198), (182, 198), (181, 232), (181, 232), (174, 232), (172, 228)]), 2), 5.0, park, bev=0.8)
+    guard = K.guard(K.smooth_path(Q([(279, 187), (279, 207), (274, 217.5), (259, 222), (244, 220), (233, 211)]), 3), 5.5, park, thick=2.8)
+    catch = K.block("MagCatch", -18.6, -15.5, PY(196), PY(208), PZ(291), PZ(280), park, bev=0.8)      # the magazine catch, low on the left of the grip
     grip = K.join([housing, grip, safety, guard, catch] + gribs, "Grip")
-    trig = K.slab("Trigger", poly([(254, 193), (261, 193), (260, 204), (264, 214), (268, 219), (265, 221), (258, 216), (255, 205)]), 3.2, park, bev=0.6)
-    K.pivot(trig, (0.0, PY(257.0), PZ(193.0)))
+    trig = K.slab("Trigger", K.curve(Q([(247, 188), (247, 188), (254, 188), (254, 188), (253.5, 197), (256, 205), (260, 210.5), (258, 212.5), (258, 212.5), (251.5, 207), (248, 198)]), 3), 3.2, park, bev=0.5)
+    K.pivot(trig, (0.0, PY(250.5), PZ(192.0)))
     sel = K.block("Selector", -HW - 3.0, -HW + 0.2, PY(195), PY(212), PZ(190), PZ(183), poly_m, bev=0.8)
     sel.name = "Selector"
     K.pivot(sel, (-HW - 1.0, PY(203.0), PZ(186.5)))
@@ -137,11 +156,24 @@ def build():
             obs.append(ob)
         return obs
     hpin = lambda n: K.pin_x(n, hinge[0], hinge[1], 6.5, -17.5, 17.5, park)           # noqa: E731
-    mid = (BUTT_OUT + 95.0, -8.0)
-    out = strut("OutA", [hinge, ((hinge[0] + mid[0]) / 2.0, -16.0), mid], 14.0) + strut("OutB", [mid, (BUTT_OUT + 8.0, -2.0)], 11.0)
-    butt = K.slab("OutButt", [(BUTT_OUT, 14.0), (BUTT_OUT + 9.0, 16.0), (BUTT_OUT + 12.0, -40.0), (BUTT_OUT + 26.0, -118.0), (BUTT_OUT + 16.0, -122.0),
-                              (BUTT_OUT + 2.0, -60.0)], 16.0, park, bev=2.0)
-    joint = K.pin_x("OutJoint", mid[0], mid[1], 5.5, -15.5, 15.5, park)
+    # The stock swung out, shaped as in the poster: an upper strut from the receiver's back to
+    # the joint, a long lower bar, the tall butt plate and its brace. The poster's stock is
+    # short, so the struts are stretched to put the butt plate at IMI's 650 mm.
+    D = BUTT_OUT / SCALE + X0 - 22.0               # how far the butt plate moves back, in px
+
+    def SX(x):
+        return x if x >= 112.0 else (x + D if x <= 62.0 else 112.0 - (112.0 - x) * (1.0 - D / 50.0))
+
+    def SQ(pts):
+        return Q([(SX(x), y) for x, y in pts])
+    out = []
+    for sx in (-1, 1):
+        out.append(K.slab("OutUpper%d" % sx, SQ([(114, 140), (114, 166), (62, 162), (56, 155), (62, 147)]), 1.6, park, bev=0.5, x=sx * 14.0))
+        out.append(K.slab("OutLower%d" % sx, SQ([(150, 173.5), (150, 180), (62, 181), (50, 182), (44, 188), (39, 186), (48, 175), (62, 174.5)]), 1.6, park, bev=0.5, x=sx * 11.0))
+        out.append(K.slab("OutBrace%d" % sx, SQ([(49, 183), (54, 185), (47, 231), (43, 231)]), 1.6, park, bev=0.5, x=sx * 11.0))
+    butt = K.slab("OutButt", SQ([(22, 151), (25, 145), (32, 143), (41, 144), (45, 150), (44, 200), (39, 267), (31, 271), (25, 266), (22, 200)]), 16.0, park, bev=2.0, seg=2)
+    jy, jz = SQ([(59, 155)])[0]
+    joint = K.pin_x("OutJoint", jy, jz, 5.5, -16.0, 16.0, park)
     stock_out = K.join(out + [butt, joint, hpin("OutHinge")], "StockOut")
     z1, z2 = REC_Z0 - 9.0, REC_Z0 - 17.0
     fold = strut("FoldA", [hinge, (PY(140.0), z1), (PY(196.0), z1)], 14.0) + strut("FoldB", [(PY(196.0), z2), (PY(130.0), z2)], 11.0)
@@ -150,7 +182,7 @@ def build():
     stock_folded = K.join(fold + [fbutt, hpin("FoldHinge")], "StockFolded")
 
     K.markers(barrel, (0.0, MUZZLE_Y, 0.0), (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), (HW + 6.0, PY(232.0), PZ(146.0)))
-    tf = P(263.0, 210.0)
+    tf = P(257.0, 208.0)
     frame = {"front_top": [PY(237.0), PZ(192.0) + 20.0], "angle": 2.0, "depth": 56.0 * SCALE * 0.78}
     return K.base_dims(MUZZLE_Y, REC_Y0 - 4.0, (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), barrel_in=10.2, length_out_mm=650.0,
                        bolt_travel_mm=BOLT_TRAVEL, knob=[0.0, PY(319.0) * K.S, PZ(120.0) * K.S],

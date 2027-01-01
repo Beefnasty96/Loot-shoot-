@@ -36,8 +36,8 @@
  "rail_top_m": 0.024,
  "forend_center_z_m": -0.01016,
  "trigger_face": [
-  -0.01778,
-  -0.06096
+  -0.0254,
+  -0.05842
  ],
  "magazine_top": [
   0.0,
