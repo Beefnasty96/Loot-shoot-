@@ -1019,11 +1019,11 @@ const WEAPONS := {
 			recoil_k = 0.34, view_kick = 0.07, bloom = 0.62, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
 			view = {
 				hip = Vector3(0.11, -0.1, -0.42), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.03, -0.4935), sprint = Vector3(0.06, -0.12, -0.36), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				aim = Vector3(0.0, -0.0328, -0.4935), sprint = Vector3(0.06, -0.12, -0.36), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.007, 0.055), kick_rot = 7.0,
 				arms = "res://assets/viewmodels/arms/arms_spas12.glb",
 			},
-			tp = {grip = Vector3(0.0, -0.0757, 0.1766), left = Vector3(-0.03, -0.0648, -0.235)},
+			tp = {grip = Vector3(0.0, -0.065, 0.1735), left = Vector3(-0.03, -0.062, -0.2507)},
 		},
 		slots = {
 			stock = {accepts = ["stock_spas"], default = "stock_spas"},
