@@ -61,19 +61,19 @@ def build():
     canvas = K.material("Canvas", (0.16, 0.17, 0.09), rough=0.95, metal=0.0)
 
     # ---------------- receiver, the humped feed cover, rear sight, stock.
-    rec = K.slab("RecBody", poly([(165, 134), (262, 134), (262, 162), (165, 162)]), HW, park, bev=1.8)
+    rec = K.slab("RecBody", poly([(165, 136), (190, 134.8), (200, 134), (262, 134), (262, 162), (165, 162)]), HW, park, bev=1.8)
     K.cut(rec, K.box("Port", HW - 4.0, HW + 1.0, PY(232), PY(256), PZ(157), PZ(148), dark))
     K.cut(rec, K.box("HandleSlot", HW - 2.0, HW + 1.0, PY(190), PY(232), PZ(153.5), PZ(151.5), dark))
-    cover = K.slab("FeedCover", poly([(206, 134), (214, 129), (226, 127), (250, 127.5), (259, 131), (262, 135), (206, 136)]), HW + 3.0, park, bev=2.5, seg=2)
+    cover = K.slab("FeedCover", K.curve(poly([(197, 136.5), (197, 136.5), (200, 133), (206, 130), (216, 128), (230, 127.2), (246, 127.8), (256, 130.5), (262, 134.5), (262, 136.5), (262, 136.5)]), 3), HW + 3.0, park, bev=1.2)
     tray = K.slab("FeedTray", poly([(232, 134.5), (256, 134.5), (256, 136.5), (232, 136.5)]), HW + 8.0, park, bev=0.5, x=-4.0)
     latch = K.slab("CoverLatch", poly([(203, 131.5), (208, 131.5), (208, 136), (203, 136)]), HW + 4.5, park, bev=1.2)
     leaf = K.notch_sight("RearSight", LEAF_Y, PZ(133.0), SIGHT_Z, park, hw=5.0, notch=1.5, notch_d=2.6, depth=2.4)
     staff = [K.box("LeafStaff%d" % sx, sx * 5.0 - 0.8, sx * 5.0 + 0.8, LEAF_Y - 1.0, LEAF_Y + 1.0, SIGHT_Z, PZ(110.0), park) for sx in (-1, 1)]
     leaf_base = K.slab("LeafBase", poly([(255, 130.5), (263, 130.5), (263, 134), (255, 134)]), 9.0, park, bev=0.8)
-    stock = K.soft("Stock", poly([(106, 128), (150, 130.5), (166, 134), (166, 162), (150, 166), (118, 183), (106, 184)]), HW + 1.0, rubber, rx=9.0, rz=3.0, keep=K.vertical)
-    plate = K.slab("ButtPlate", poly([(103, 128), (107, 128), (107, 183), (103, 181)]), HW, park, bev=2.0)
-    rest = K.flat(K.sweep("ShoulderRest", [P(105, 128), P(109, 125.5), P(126, 127)], 30.0, 3.0, park))
-    band = K.slab("StockBand", poly([(160, 132), (168, 132), (168, 164), (160, 164)]), HW + 1.8, park, bev=1.0)
+    stock = K.soft("Stock", K.curve(poly([(106, 130.5), (106, 130.5), (135, 135.5), (166, 136.5), (166, 136.5), (166, 163), (166, 163), (158, 166), (150, 169), (135, 178.5), (121, 184.5), (107, 185.5), (107, 185.5)]), 3), HW + 1.0, rubber, rx=9.0, rz=3.0, seg=3, keep=K.vertical)
+    plate = K.slab("ButtPlate", poly([(103, 129.5), (107, 129.5), (107, 185.5), (103, 183.5)]), HW, park, bev=2.0)
+    rest = K.flat(K.sweep("ShoulderRest", [P(105, 130), P(110, 127), P(122, 128.5)], 30.0, 3.0, park))
+    band = K.slab("StockBand", poly([(160, 135), (168, 135), (168, 164.5), (160, 166.5)]), HW + 1.8, park, bev=1.0)
     trunnion = K.slab("Trunnion", poly([(256, 137), (268, 137), (268, 163), (256, 163)]), HW + 1.0, park, bev=1.5)
     receiver = K.join([rec, cover, tray, latch, leaf, leaf_base, stock, plate, rest, band, trunnion] + staff, "Receiver")
 
@@ -88,7 +88,7 @@ def build():
     fs = K.slab("FrontSight", poly([(434, 141), (437.3, 119), (438.7, 119), (442, 141)]), 1.8, park, bev=0.0)
     fs_base = K.slab("FrontBase", poly([(433, 140), (443, 140), (443, 151), (433, 151)]), 9.0, park, bev=1.5)
     handle = K.flat(K.sweep("CarryHandle", [P(280, 139), P(284, 133.5), P(346, 133.5), P(350, 139)], 12.0, 5.0, park))
-    heat = K.slab("BarrelCover", poly([(268, 137.5), (355, 138.5), (355, 152), (268, 152)]), 19.0, park, bev=2.0)
+    heat = K.slab("BarrelCover", poly([(268, 138), (278, 138), (279.5, 135), (290, 135), (291.5, 138), (354, 139), (357, 144), (357, 152), (268, 152)]), 19.0, park, bev=2.0)
     hribs = [K.box("CoverSlot%d_%d" % (sx, k), sx * 18.6, sx * 19.4, PY(276 + k * 7.0), PY(279.5 + k * 7.0), PZ(150), PZ(141), dark) for sx in (-1, 1) for k in range(11)]
     legs = []
     for sx in (-1, 1):
@@ -97,22 +97,22 @@ def build():
     yoke = K.slab("BipodYoke", poly([(434, 150), (441, 150), (441, 164), (434, 164)]), 23.0, park, bev=2.0)
     barrel = K.join([tube, hider, gas, gas_plug, gas_block, fs_base, fs, handle, heat, yoke] + legs + hribs, "Barrel")
 
-    bolt = K.block("BoltBody", -HW + 5.0, HW - 2.2, PY(230), PY(258), PZ(158), PZ(147), m["bright"], bev=0.5)
+    bolt = K.block("BoltBody", -HW + 5.0, HW - 2.2, PY(230), PY(258), PZ(158), PZ(147), steel, bev=0.5)
     knob = K.block("CockingHandle", HW - 1.0, HW + 16.0, PY(226), PY(231), PZ(155), PZ(150), park, bev=1.5)
     bolt = K.join([bolt, knob], "Bolt")
 
     # ---------------- forearm: long, ribbed, under the barrel cover.
-    hg = K.soft("HandguardBody", poly([(262, 152), (355, 152), (356, 163), (350, 168), (262, 168)]), 24.0, poly_m, rx=10.0, rz=3.0, keep=K.vertical)
+    hg = K.soft("HandguardBody", poly([(262, 152), (354, 152), (357, 157), (356.5, 164), (351, 168), (262, 168)]), 24.0, poly_m, rx=12.0, rz=3.0, seg=3, keep=K.vertical)
     ribs = [K.block("HgRib%d_%d" % (sx, k), sx * 23.4, sx * 25.0, PY(268 + k * 8.0), PY(271.5 + k * 8.0), PZ(166), PZ(154), poly_m, bev=0.8)
             for sx in (-1, 1) for k in range(11)]
     handguard = K.join([hg] + ribs, "Handguard")
 
-    grip = K.soft("GripBody", poly([(213, 164), (233, 166), (228, 180), (222, 196), (219, 198), (205, 197), (203, 191), (208, 178)]), 15.0, poly_m,
-                  rx=6.0, rz=2.5, keep=lambda p, q: False)
+    grip = K.soft("GripBody", K.curve(poly([(212, 163), (212, 163), (234.5, 165), (234.5, 165), (229, 180), (223.5, 196), (221, 198.5), (221, 198.5), (208, 197.5), (205.5, 192), (210, 180)]), 3), 15.0, poly_m,
+                  rx=6.0, rz=2.5, seg=3, keep=lambda p, q: False)
     housing = K.slab("TriggerHousing", poly([(202, 161), (252, 161), (250, 168), (204, 168)]), 12.0, park, bev=1.5)
-    guard = K.guard(K.smooth_path(poly([(250, 167), (250, 176), (245, 181), (236, 181), (230, 176)]), 2), 5.5, park, thick=3.0)
+    guard = K.guard(K.smooth_path(poly([(251, 167), (251.5, 176), (247, 181), (238, 181.5), (231, 177)]), 3), 5.5, park, thick=3.0)
     grip = K.join([grip, housing, guard], "Grip")
-    trig = K.slab("Trigger", poly([(237, 167), (240, 167), (239.5, 172), (241.5, 177), (240, 178), (237, 173)]), 3.4, park, bev=0.6)
+    trig = K.slab("Trigger", K.curve(poly([(237, 167), (237, 167), (240.3, 167), (240.3, 167), (239.8, 172), (241.8, 176.5), (240.3, 178), (240.3, 178), (237.3, 173)]), 3), 3.4, park, bev=0.4)
     K.pivot(trig, (0.0, PY(238.5), PZ(167.0)))
 
     # ---------------- the bandolier on the left and the belt up into the tray.
