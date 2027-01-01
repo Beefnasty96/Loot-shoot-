@@ -2094,6 +2094,12 @@ func _expand(o: Dictionary) -> Array:
 	return [{c = o.c - o.w / 4.0, w = o.w / 2.0, kind = "door", door = d, head = head}, {c = o.c + o.w / 4.0, w = o.w / 2.0, kind = "door", door = d.merged({}), head = head}]
 
 
+## Two rooms with no wall between them on this band (a map builds whatever's there instead,
+## a balcony's front, say, and returns true).
+func _open_edge(_a: Dictionary, _b: Dictionary, _band: int, _s: Dictionary) -> bool:
+	return false
+
+
 ## Tall rooms the halls upstairs look down into over a railing.
 const OVERLOOKED := ["lobby", "commons"]
 
@@ -2112,7 +2118,7 @@ func _build_walls() -> void:
 				var a: Dictionary = here[i]
 				var c: Dictionary = here[j]
 				var s := _edge(a, c)
-				if s.is_empty():
+				if s.is_empty() or _open_edge(a, c, b, s):
 					continue
 				if (a.kind in OVERLOOKED and c.kind == "corridor" and b > a.floor) or (c.kind in OVERLOOKED and a.kind == "corridor" and b > c.floor):
 					_railing(s, [])          # the upstairs hall looks down into the lobby
