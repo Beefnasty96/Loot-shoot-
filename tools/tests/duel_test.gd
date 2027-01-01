@@ -101,7 +101,7 @@ func _process(_d: float) -> bool:
 				_press(ls, "Tab_duels")
 				var db: Array = ls.find_children("Duel_*", "Button", true, false)
 				check(db.size() == 3 and ls.find_children("Mission_*", "Button", true, false).is_empty(), "the second tab lists the three duels")
-				check(db.size() == 3 and (db[0] as Button).text.contains("EASY") and (db[2] as Button).text.contains("BRUTAL") and (db[1] as Button).text.contains("prize $2500"),
+				check(db.size() == 3 and (db[0] as Button).text.contains("EASY") and (db[2] as Button).text.contains("BRUTAL") and (db[1] as Button).text.contains("prize $%d" % int(p.duels[1].reward)),
 					"each says its difficulty and prize: '%s'" % ((db[1] as Button).text.split("\n")[0] if db.size() == 3 else ""))
 				check(db.size() == 3 and (db[0] as Button).text.contains("BONUS"), "and its bonus")
 				var labels := ""

@@ -755,7 +755,7 @@ func _set_state(s: State) -> void:
 
 
 ## A duelist's sweep: where he last had you if he's had you at all, then the rooms, nearest
-## first. Nearest to what depends on how good he is: the easy one works outward from
+## to nearest. Where he starts depends on how good he is: the easy one works outward from
 ## where he stands, the hard one from the middle, the brutal one from where you came in.
 func _plan_hunt() -> void:
 	_search_points.clear()
@@ -768,10 +768,22 @@ func _plan_hunt() -> void:
 	if from == Vector3.INF:
 		var door: Vector3 = level.player_start if "player_start" in level else global_position
 		from = [global_position, (global_position + door) / 2.0, door][clampi(duel_tier, 0, 2)]
-	var rs: Array = level.rooms.values()
-	rs.sort_custom(func(a, b): return (a as Vector3).distance_squared_to(from) < (b as Vector3).distance_squared_to(from))
-	for r: Vector3 in rs:
-		_search_points.append(r)
+	# One room after another, always the nearest he hasn't been to (stairs count for a
+	# lot, so he finishes a floor before he leaves it).
+	var left: Array = level.rooms.values()
+	var at := from
+	while not left.is_empty():
+		var best := 0
+		var best_d := INF
+		for i in left.size():
+			var r: Vector3 = left[i]
+			var d := Vector2(r.x - at.x, r.z - at.z).length() + absf(r.y - at.y) * 6.0
+			if d < best_d:
+				best_d = d
+				best = i
+		at = left[best]
+		_search_points.append(at)
+		left.remove_at(best)
 
 
 ## What a duelist does differently, before the ordinary decisions. True: that's decided.
@@ -799,10 +811,11 @@ func _decide_duel() -> bool:
 			if _mobility < 0.85 and not can_see_target and _state_t < 7.0:
 				return true
 		State.SEARCH:
-			if awareness < 1.0 and (_search_points.is_empty() or _state_t > 45.0):
-				_plan_hunt()                   # been everywhere: go round again
-				_state_t = 0.0
-				return true
+			if awareness < 1.0:
+				if _search_points.is_empty():
+					_plan_hunt()               # been everywhere: go round again
+					_state_t = 0.0
+				return true                    # (and he doesn't give up after half a minute like the others)
 	return false
 
 
@@ -1147,8 +1160,10 @@ func _move(delta: float) -> void:
 				speed = RUN
 		State.SEARCH:
 			speed = SNEAK if _sneaking() else MOVE
-			if not _search_points.is_empty() and _arrived(_search_points[0], 1.0):
+			if not _search_points.is_empty() and _arrived(_search_points[0], 1.0) and (not duelist or absf(_search_points[0].y - global_position.y) < 1.8):
 				_search_points.pop_front()
+			elif duelist and not _search_points.is_empty() and _search_points[0].distance_to(_goal) < 0.3 and agent.is_navigation_finished() and Time.get_ticks_msec() - _goal_ms > 1500 and _state_t > 2.0:
+				_search_points.pop_front()          # as near as the way goes: on to the next
 			if not _search_points.is_empty():
 				_go(_search_points[0])
 			else:
@@ -1168,12 +1183,17 @@ func _move(delta: float) -> void:
 		want.y = 0.0
 		if want.length() > 0.05:
 			want = want.normalized() * speed
+			want = _unstick(want, speed, delta)
 			if state != State.COMBAT or not can_see_target:
 				_yaw_target = atan2(-want.x, -want.z)
 			_door_t -= delta
 			if _door_t <= 0.0:       # a door 1.1 m ahead: checking ~7 times a second is plenty
 				_door_t = 0.15
 				_open_doors(want)
+	else:
+		_prog_t = 0.0
+		_prog_at = global_position
+		_nudge_t = 0.0
 	velocity.x = move_toward(velocity.x, want.x, delta * 12.0)
 	velocity.z = move_toward(velocity.z, want.z, delta * 12.0)
 	if not is_on_floor():
@@ -1189,6 +1209,79 @@ func _move(delta: float) -> void:
 	if velocity.x != 0.0 or velocity.z != 0.0:
 		_still = 0
 	move_and_slide()
+
+
+## Walking and getting nowhere. The route keeps 15 cm off the walls and a body is wider than
+## that, so people slide past door frames; square on to one, in the way of an open door's
+## leaf or up against a supply cache (neither is on the navmesh), they'd push at it for
+## ever. Every 0.4 s, see how far they've got: barely moved, they step back and to one side
+## for a moment (the other side next time, and a bit longer), then plan again from there.
+## An open door's leaf they just shoulder past.
+func _unstick(want: Vector3, speed: float, delta: float) -> Vector3:
+	if not _leaf_by.is_empty():
+		_leaf_t -= delta
+		if _leaf_t <= 0.0:
+			for l in _leaf_by:
+				if is_instance_valid(l):
+					remove_collision_exception_with(l)
+			_leaf_by.clear()
+	if _nudge_t > 0.0:
+		_nudge_t -= delta
+		if _nudge_t <= 0.0:
+			agent.target_position = _goal           # a fresh route from where they've stepped to
+			_prog_t = 0.0
+			_prog_at = global_position
+		return _nudge * maxf(speed, WALK)
+	_prog_t += delta
+	if _prog_t < 0.4:
+		return want
+	var got := Vector2(global_position.x - _prog_at.x, global_position.z - _prog_at.z).length()
+	var fine := got > speed * _prog_t * 0.25
+	_prog_t = 0.0
+	_prog_at = global_position
+	if fine:
+		if global_position.distance_to(_stuck_at) > 1.5:
+			_stuck_n = 0
+		return want
+	if _stuck_n == 0:
+		_stuck_at = global_position
+	_stuck_n += 1
+	var off := Vector3.ZERO
+	var leaf := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) < 0.8:
+			off += Vector3(n.x, 0.0, n.z)
+		var body := c.get_collider() as PhysicsBody3D
+		if body and body.collision_layer & Door.LAYER and body.has_meta("door"):
+			var d := body.get_meta("door") as Door
+			if d and d.is_open:
+				add_collision_exception_with(body)
+				_leaf_by.append(body)
+				_leaf_t = 1.5
+				leaf = true
+			elif d:
+				d.open_from(global_position)
+				d.opened_by = self
+				d._play_swing(true, -3.0)
+				leaf = true
+		elif body and _stuck_n >= 2 and String(body.name).begins_with("SupplyCache"):
+			add_collision_exception_with(body)         # a low case on the floor, in the only way through: step over it
+			_leaf_by.append(body)
+			_leaf_t = 1.5
+			leaf = true
+	if leaf and _stuck_n < 4:
+		return want
+	var ahead := want.normalized()
+	off = off.normalized() if off.length() > 0.05 else -ahead
+	var side := Vector3(-ahead.z, 0.0, ahead.x) * (1.0 if _stuck_n % 2 == 1 else -1.0)
+	_nudge = (off * 0.7 + side).normalized()
+	_nudge_t = minf(0.3 + 0.12 * _stuck_n, 1.1)
+	if duelist and state == State.SEARCH and _stuck_n >= 8 and _search_points.size() > 1:
+		_search_points.pop_front()                  # no getting there: try the next room
+		_stuck_n = 0
+	return _nudge * maxf(speed, WALK)
 
 
 ## Creeping up on a lost contact: close to where it was last seen, or searching in the dark.
@@ -1221,6 +1314,14 @@ var _cant_move := false
 var _door_t := 0.0
 var _goal_ms := 0
 var _still := 0
+var _prog_t := 0.0              ## _unstick: time since the last look at how far they've got,
+var _prog_at := Vector3.ZERO    ##   and where that was.
+var _stuck_n := 0               ## Times in a row they've been found going nowhere,
+var _stuck_at := Vector3.ZERO   ##   and where it started.
+var _nudge := Vector3.ZERO
+var _nudge_t := 0.0
+var _leaf_by: Array = []        ## Door leaves they're shouldering past.
+var _leaf_t := 0.0
 
 
 func _go(p: Vector3, tol := 0.2) -> void:
