@@ -66,14 +66,14 @@ def build():
 
     def section(z_top, z_bot, half, flat):
         return [(-half, z_bot), (half, z_bot), (half, z_top - 7.0), (flat, z_top), (-flat, z_top), (-half, z_top - 7.0)]
-    body = K.flat(K.prism_xz("BarrelBody", section(top, step - 6.0, 10.6, 8.5), 0.0, PY(25.0), ss))
+    body = K.flat(K.prism_xz("BarrelBody", section(top, PZ(71.5), HW - 0.3, 8.5), 0.0, PY(25.0), ss))
     nose = K.flat(K.prism_xz("BarrelNose", section(top, nose_bot, HW, 8.5), PY(25.0), MUZZLE_Y, ss))
     K.cut(nose, K.slab("NoseCut", poly([(-2.0, 66.0), (1.0, 66.0), (5.5, 91.0), (-2.0, 91.0)]), HW + 2.0, ss, bev=0.0))     # its face leans back toward the bottom
     K.bevel(nose, 1.0, 1)
     for i, x in enumerate((3.4, 8.0, 12.6, 17.2)):          # the brake: four slots a side, through the top flanks
         K.cut(nose, K.box("BrakePort%d" % i, -HW - 1.0, HW + 1.0, PY(x + 1.3), PY(x - 1.3), PZ(66.0), top + 1.0, dark))
     core = K.cyl("BrakeCore", 8.0, PY(20.0), MUZZLE_Y - 1.0, dark, verts=12)
-    chamber = K.slab("ChamberBlock", poly([(100.0, 57.5), (103.0, 54.8), (129.5, 54.8), (129.5, 62.0), (100.0, 62.0)]), 10.6, ss, bev=0.6)
+    chamber = K.flat(K.prism_xz("ChamberBlock", section(PZ(54.8), PZ(71.8), HW - 0.1, 9.5), PY(130.0), PY(102.0), ss))      # full width, so barrel and slide meet with no gap
     rail = K.rail("TopRail", PY(100.0), PY(14.0), top - 0.5, ss, hw=10.4, h=2.9)
     bore = K.cyl("Bore", 6.4, MUZZLE_Y - 8.0, MUZZLE_Y + 0.15, dark, verts=12)
     gas = K.cyl("GasPort", 3.0, MUZZLE_Y - 9.0, MUZZLE_Y - 3.4, dark, z=PZ(83.0), verts=10)
@@ -82,7 +82,9 @@ def build():
 
     # ---------------- slide: the block behind the breech, two tall arms along the barrel.
     back = K.slab("SlideBack", poly([(130.0, 52.6), (160.0, 52.6), (172.0, 55.4), (193.5, 58.0), (198.0, 72.0), (202.0, 88.5), (130.0, 88.5)]), HW, ss, bev=1.3, seg=2)
-    K.cut(back, K.box("Port", -7.5, HW + 1.0, PY(160.0), PY(129.0), PZ(64.0), PZ(50.0), dark))      # open over the breech and out the right side
+    # The ejection port, up the right side and over the top, as two inset-looking dark plates.
+    port = K.join([K.box("PortTop", 3.0, HW - 1.5, PY(157.0), PY(135.0), PZ(52.6) - 0.5, PZ(52.6) + 0.12, dark),
+                   K.box("PortSide", HW - 0.5, HW + 0.12, PY(157.0), PY(135.0), PZ(66.0), PZ(54.4), dark)], "Port")
     arms = [K.slab("SlideArm%d" % sx, poly([(25.0, 71.0), (131.0, 71.0), (131.0, 88.5), (25.0, 88.5)]), 2.6, ss, bev=0.7, x=sx * (HW - 2.6))
             for sx in (-1, 1)]
     left_wall = K.slab("SlideWall", poly([(100.0, 63.0), (131.0, 63.0), (131.0, 72.0), (106.0, 72.0)]), 2.6, ss, bev=0.6, x=-(HW - 2.6))
@@ -94,10 +96,10 @@ def build():
                                    sx * (HW - 0.5), sx * (HW + 0.25), steel))
     safety = [K.slab("Safety%d" % sx, poly([(164.0, 64.0), (170.0, 60.5), (187.0, 61.0), (190.5, 67.0), (187.0, 74.0), (172.0, 75.0), (165.5, 70.0)]),
                      1.5, black, bev=0.8, x=sx * (HW + 1.3)) for sx in (-1, 1)]
-    bolt = K.block("BoltFace", -7.0, HW - 2.8, PY(159.0), PY(131.0), PZ(86.0), PZ(64.5), steel, bev=0.5)
+    bolt = K.box("BoltFace", HW - 0.5, HW + 0.22, PY(154.0), PY(138.0), PZ(64.5), PZ(57.0), steel)
     rs = K.slab("RearBase", poly([(172.5, 57.0), (176.0, 51.5), (183.0, 48.8), (187.5, 48.8), (187.5, 58.5)]), 8.0, black, bev=0.5)
     K.cut(rs, K.box("Notch", -1.7, 1.7, PY(190.0), PY(170.0), SIGHT_Z - 3.2, SIGHT_Z + 1.0, dark))
-    slide = K.join([back, left_wall, bolt, rs] + arms + serr + safety, "Slide")
+    slide = K.join([back, left_wall, port, bolt, rs] + arms + serr + safety, "Slide")
 
     # ---------------- frame: dust cover, the rail under it, squared guard, beavertail,
     # the grip's frame (the rubber goes over its sides).
