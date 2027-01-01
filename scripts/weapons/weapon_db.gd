@@ -951,7 +951,7 @@ const WEAPONS := {
 			recoil_k = 0.28, view_kick = 0.07, bloom = 0.16, sight_hold = 0.055, hip_spread = 0.95, auto_climb = 0.55,
 			view = {
 				hip = Vector3(0.12, -0.15, -0.12), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.062, 0.0084), sprint = Vector3(0.06, -0.16, -0.1), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				aim = Vector3(0.0, -0.0846, 0.0153), sprint = Vector3(0.06, -0.16, -0.1), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.04, 0.02, -0.04), reload_rot = Vector3(4.0, 14.0, 30.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0,
 				arms = "res://assets/viewmodels/arms/arms_p90.glb",
 			},
@@ -960,7 +960,7 @@ const WEAPONS := {
 		slots = {
 			magazine = {accepts = ["p90_57"], magazine = true},
 			# The ring sight is part of the gun: it can only be swapped for another one, at a bench.
-			sight = {accepts = ["sight_p90"], required = true, default = "sight_p90", at = Vector3(0.0, 0.062, -0.0984)},
+			sight = {accepts = ["sight_p90"], required = true, default = "sight_p90", at = Vector3(0.0, 0.0846, -0.1053)},
 		},
 	},
 	"famas": {

@@ -54,10 +54,11 @@ def cpoly(pts, n=3):
 
 MUZZLE_Y = PY(37.0)
 BUTT_Y = PY(543.0)
-SIGHT_Z = PZ(76.0)
-SIGHT_Y0, SIGHT_Y1 = PY(204.0), PY(124.0)        # the tube's back and front
-HW = 27.0                                        # half the body's width (55 mm across)
-LW = 18.0                                        # half the grip section's width
+SIGHT_Z = PZ(53.0)                               # above the front tower, which tops out at photo y 62
+SIGHT_Y0, SIGHT_Y1 = PY(197.0), PY(112.0)        # the tube's back and front
+SW = 13.0                                        # half the sight block's width
+HW = 22.5                                        # half the body's width, slimmer than the maker's 55 mm at the owner's request
+LW = 15.0                                        # half the grip section's width
 
 
 def build():
@@ -66,9 +67,9 @@ def build():
     smoke = K.material("MagSmoke", (0.1, 0.085, 0.06), rough=0.35, metal=0.0)
 
     # ---------------- the lower: hand stop, front grip, the web between the two openings, back to the stock.
-    low = [(84, 150), (84, 150), (82, 165), (84, 176), (88, 200), (92, 204.5), (97, 204.5), (98, 191), (100, 182), (105, 177), (120, 177), (127, 184), (131.5, 199),
-           (135, 219), (145, 234.5), (160, 241.5), (207.5, 242.5), (207.5, 242.5), (209.5, 238), (205.5, 213), (208.5, 206), (208.5, 206), (225, 206), (240, 215),
-           (262, 232.5), (300, 240.5), (350, 235.5), (412, 223), (412, 223), (412, 150), (412, 150)]
+    low = [(84, 150), (84, 150), (82, 165), (84, 176), (88, 202), (92, 206.5), (97, 206.5), (98, 191), (100, 182), (105, 177), (120, 177), (127, 184), (131.5, 201),
+           (135, 221), (145, 236.5), (160, 243.5), (207.5, 244.5), (207.5, 244.5), (209.5, 240), (205.5, 215), (208.5, 208), (208.5, 208), (225, 208), (240, 217),
+           (262, 234.5), (300, 242.5), (350, 237.5), (412, 225), (412, 225), (412, 150), (412, 150)]
     lower = K.soft("Lower", cpoly(low), LW, poly_m, rx=10.0, rz=2.5, seg=4)
     front_hole = [(158, 184), (161, 173), (168, 166), (178, 162), (189, 164), (197, 172), (199, 183), (196, 194), (189, 201), (178, 203), (167, 200), (160, 193)]
     rear_hole = [(271, 175), (275, 165), (284, 162), (284, 162), (324, 162), (332, 165), (338, 172), (340, 182), (338, 193), (332, 201), (320, 205.5), (305, 203),
@@ -92,13 +93,14 @@ def build():
     sling = K.box("SlingSlot", -HW - 1.0, HW + 1.0, PY(520), PY(497), PZ(214), PZ(210), dark)
     K.cut(stock, sling)
     # The front tower the sight housing stands on, and the strut behind it.
-    tower = K.slab("FrontTower", poly([(83, 100), (84, 66), (88, 62), (122, 62), (122, 128), (83, 128)]), 14.0, poly_m, bev=2.0)
-    knob = [K.pin_x("TowerKnob%d" % sx, PY(103), PZ(76), 8.0, min(sx * 13.0, sx * 16.5), max(sx * 13.0, sx * 16.5), poly_m, 12) for sx in (-1, 1)]
-    recess = K.slab("FrontRecess", poly([(86, 110), (110, 110), (110, 125), (86, 125)]), 14.5, dark, bev=1.0)
-    # The rear support bridges the magazine: a plate each side, joined over the top.
-    sp = poly([(213, 88), (250, 88), (256, 110), (257, 152), (222, 152), (222, 102)])
-    strut = [K.slab("RearStrut%d" % sx, sp, 2.0, poly_m, bev=0.8, x=sx * (HW - 4.5)) for sx in (-1, 1)]
-    strut.append(K.slab("StrutTop", poly([(213, 86), (250, 86), (251, 92), (214, 92)]), HW - 4.0, poly_m, bev=1.0))
+    tower = K.slab("FrontTower", poly([(84, 100), (86, 66), (90, 62), (114, 62), (114, 128), (84, 128)]), SW, poly_m, bev=1.5)
+    knob = [K.pin_x("TowerKnob%d" % sx, PY(104), PZ(74), 10.5, min(sx * (SW - 1.0), sx * (SW + 3.0)), max(sx * (SW - 1.0), sx * (SW + 3.0)), poly_m, 14) for sx in (-1, 1)]
+    knob += [K.pin_x("KnobSlot%d" % sx, PY(104), PZ(74), 6.0, min(sx * (SW + 2.8), sx * (SW + 3.4)), max(sx * (SW + 2.8), sx * (SW + 3.4)), dark, 10) for sx in (-1, 1)]
+    recess = K.slab("FrontRecess", poly([(87, 108), (110, 108), (110, 126), (87, 126)]), SW + 0.5, dark, bev=1.0)
+    # The rear support bridges the magazine: a raked plate each side, joined over the top.
+    sp = poly([(209, 89), (228, 64), (236, 64), (245, 80), (256, 100), (262, 120), (262, 136), (258, 141), (224, 141), (224, 105)])
+    strut = [K.slab("RearStrut%d" % sx, sp, 2.2, poly_m, bev=0.8, x=sx * (HW - 3.0)) for sx in (-1, 1)]
+    strut.append(K.slab("StrutTop", poly([(207, 88), (236, 84), (244, 80), (250, 90), (224, 105), (212, 94)]), HW - 3.0, poly_m, bev=1.0))
     receiver = K.join([lower, upper, stock, bed, butt, latch, latch_in, tower, recess] + strut + panel + screws + knob, "Receiver")
 
     # ---------------- barrel and the pronged flash hider.
@@ -118,12 +120,26 @@ def build():
     K.pivot(ch, (0.0, PY(120.0), PZ(143.0)))
 
     # ---------------- the ring sight's housing: a hump, bored through so you look down it.
-    housing = K.soft("SightHousing", cpoly([(122, 66), (122, 66), (134, 56), (160, 52), (200, 52), (236, 57), (247, 68), (250, 88), (250, 88), (213, 89), (213, 89),
-                                            (122, 100), (122, 100)], 2), 16.0, poly_m, rx=7.0, rz=3.0, seg=4)
-    K.cut(housing, K.cyl("SightBore", 12.2, PY(256), PY(118), dark, z=SIGHT_Z, verts=20))
-    bolts = [K.pin_x("HousingBolt%d" % i, PY(x), PZ(93.0), 3.0, -16.0, 16.0, steel, 8) for i, x in enumerate((131, 192))]
-    hood = K.tube("SightRim", 14.2, 12.2, PY(206), PY(200), poly_m, z=SIGHT_Z, seg=20)
-    optic = K.join([housing, hood] + bolts, "Optic")
+    # The sight block, as in the photo: a square-cornered box, a ribbed band along its lower
+    # half, a wedge under it, and a rear frame with a window through it.
+    housing = K.slab("SightHousing", poly([(110, 42), (197, 42), (197, 88), (117, 88), (110, 84)]), SW, poly_m, bev=1.2)
+    band = K.slab("SightBand", poly([(117, 66), (160, 66), (205, 60), (205, 88), (117, 88)]), SW + 0.9, poly_m, bev=0.6)
+    wedge = K.slab("SightWedge", poly([(114, 87), (205, 87), (205, 89), (150, 98), (122, 101), (114, 99)]), SW - 1.5, poly_m, bev=0.8)
+    # The rear frame is two cheeks and a floor, so the sight looks out through a clear channel.
+    fp = poly([(196, 58), (232, 59), (238, 68), (242, 86), (196, 90)])
+    frame = []
+    for sx in (-1, 1):
+        cheek = K.slab("SightCheek%d" % sx, fp, 1.5, poly_m, bev=0.5, x=sx * (SW - 1.5))
+        K.cut(cheek, K.prism_yz("FrameWindow%d" % sx, poly([(204, 75), (233, 75), (236, 84), (204, 84)]), -SW - 2.0, SW + 2.0, dark))
+        frame.append(cheek)
+    frame.append(K.slab("SightFloor", poly([(196, 84.5), (241, 84.5), (242, 86), (196, 90)]), SW - 1.5, poly_m, bev=0.5))
+    K.cut(housing, K.cyl("SightBore", 8.5, PY(250), PY(105), dark, z=SIGHT_Z, verts=20))
+    ribs = [K.box("SightRib%d_%d" % (i, sx), min(sx * (SW + 0.8), sx * (SW + 1.5)), max(sx * (SW + 0.8), sx * (SW + 1.5)), PY(142.0 + i * 5.0 + 2.2), PY(142.0 + i * 5.0),
+                  PZ(86.0), PZ(69.0), poly_m) for i in range(6) for sx in (-1, 1)]
+    bolts = [K.pin_x("HousingBolt%d" % i, PY(x), PZ(78.0), 4.2, -SW - 1.6, SW + 1.6, steel, 10) for i, x in enumerate((132, 192))]
+    bolts += [K.pin_x("HousingBoltIn%d" % i, PY(x), PZ(78.0), 2.0, -SW - 1.9, SW + 1.9, dark, 8) for i, x in enumerate((132, 192))]
+    hood = K.tube("SightRim", 9.8, 8.5, PY(199), PY(195), poly_m, z=SIGHT_Z, seg=20)
+    optic = K.join([housing, band, wedge, hood] + frame + ribs + bolts, "Optic")
     glass = K.material("Glass", (0.25, 0.32, 0.36), rough=0.05, metal=0.0)
     bsdf = next(n for n in glass.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Alpha"].default_value = 0.12
@@ -131,7 +147,7 @@ def build():
         glass.surface_render_method = "BLENDED"
     seg = 20
     ym = (SIGHT_Y0 + SIGHT_Y1) / 2.0
-    lens = K.from_data("Lens", [(12.1 * math.cos(2 * math.pi * i / seg), ym, SIGHT_Z + 12.1 * math.sin(2 * math.pi * i / seg)) for i in range(seg)],
+    lens = K.from_data("Lens", [(8.4 * math.cos(2 * math.pi * i / seg), ym, SIGHT_Z + 8.4 * math.sin(2 * math.pi * i / seg)) for i in range(seg)],
                        [list(range(seg))], glass)
     K.child(lens, optic)
 
