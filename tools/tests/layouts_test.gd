@@ -15,6 +15,7 @@ const PLANS := {
 	school = ["ring", "commons", "campus"],
 	hospital = ["ring", "atrium"],
 	bank = ["ring", "court"],
+	theater = ["loop", "palace"],
 }
 
 var fails := 0
@@ -284,3 +285,28 @@ func _rolls() -> void:
 		lv.free()
 		var short: Array = PLANS[m].filter(func(p): return int(got.get(p, 0)) < 20)
 		check(short.is_empty() and got.size() > PLANS[m].size(), "%s: every plan comes up by itself, the original too (of 300: %s)" % [m, str(got)])
+
+
+func _is_loop(tag: String) -> void:
+	for f in 2:
+		var hs: Array = rs.plan.filter(func(r): return r.kind == "corridor" and r.floor == f)
+		check(hs.size() == 4 and _loops(hs), "%s: the corridors %s make a loop (%d of them)" % [tag, "upstairs" if f else "downstairs", hs.size()])
+	var bad: Array = rs.cinemas.filter(func(c): return not c.has("screen") or not c.has("port") or int(c.get("seats", 0)) < 20)
+	check(bad.is_empty() and rs.cinemas.size() == rs.screens, "%s: all %d auditoriums have a screen, a projector port and seats" % [tag, rs.screens])
+
+
+func _is_palace(tag: String) -> void:
+	var g: Dictionary = rs.grand.house
+	check(g.nb == 3 and g.seats >= 250, "%s: one grand house, three storeys tall (%d seats)" % [tag, g.seats])
+	check(_kind("balcony").size() == 1, "%s: a balcony" % tag)
+	# From the balcony's front you can see the stage and the floor.
+	var space: PhysicsDirectSpaceState3D = rs.get_world_3d().direct_space_state
+	var cx: float = (g.x0 + g.x1) / 2.0 + 0.7
+	var from := Vector3(cx, rs.SH + 1.6, rs.grand.zb + 0.4)
+	for to: Vector3 in [Vector3(cx, 2.0, g.z0 + 3.0), Vector3(cx, 1.3, g.z0 + 7.0)]:
+		check(space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty(), "%s: a clear view down from the balcony (%.0f ft)" % [tag, from.distance_to(to) / 0.3048])
+	# And you can walk out onto the stage.
+	var map: RID = rs.get_world_3d().navigation_map
+	var stage := Vector3((g.x0 + g.x1) / 2.0, 1.0, g.z0 + 2.6)
+	var path := _path(map, rs.player_start, stage)
+	check(path.size() > 0 and path[path.size() - 1].distance_to(stage) < 0.9, "%s: you can get up on the stage" % tag)

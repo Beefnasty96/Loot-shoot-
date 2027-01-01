@@ -1322,6 +1322,9 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
   - **What's playing** (`scripts/levels/gen/films.gd`): each theater takes a lineup from its layout number, one film per auditorium and the rest coming soon. Each auditorium's screen shows its film, the title glows under the number over its door, the marquee and the road sign carry what's playing, and the poster cases and standees show what's playing first, then a few coming soon.
   - How often they show up: about 2 lobbies in 3 get one of the new wall finishes, 1 in 3 gets terrazzo or concrete instead of carpet, half get the coffered or black ceiling, and 3 in 10 auditoriums get stars.
   - The theater also uses the school's and the bank's textures.
+- **Plans (`TheaterMap.plan_type`, own dice):** a bit over half are the one-corridor plan above, with its back blocks below, and a seed that stays one keeps the rooms and doors it always had. The others:
+  - **Loop (1 in 4):** the back row's auditoriums sit between two corridors joined at both ends, with more screens down the far side of the second. The booth goes round over them too.
+  - **Movie palace (1 in 5):** a downtown theater with one grand house three storeys tall: a stage under the screen, a flat floor of old seats, and a balcony over the back of it, off the mezzanine, with a stair up at each end. A small screen or two either side of the lobby.
 - **Back block (`TheaterMap.back_block`, own dice):**
   - **Where:** 6 multiplexes in 10 have more screens in a block behind the back row, reached by a corridor that takes a slot between two of the back row's auditoriums. About 1 downtown or strip-mall theater in 3 has an annex of a screen or two the same way.
   - **Shape:** with the corridor through the middle, the block makes a T. One in from an end, it runs off toward the other end and often past it, making an L or a Z.
