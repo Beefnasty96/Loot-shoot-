@@ -20,6 +20,10 @@ extends SchoolMap
 ##   upstairs   offices, conference / boardroom, open office, records; in a
 ##              classic bank the hall is two storeys tall and the upstairs
 ##              corridor is a gallery looking down into it
+## Or the vault in the middle: two staff corridors round a core that holds the vault, the cash
+## room and the teller work room, so you can come at it from any side. Or, in a bigger old
+## bank, the same round a light court: a hall open to a skylight, the upstairs corridors
+## looking down into it. See _plan_ring_bank.
 ## Sizes from bank design references: branches 2,400-3,500 sq ft (old ones far
 ## bigger), teller counters 42 in, vaults 14 x 14-16 ft x 8 ft, drive-up lanes
 ## 10 ft+ with the tube pedestals on islands, 3-4 cars stacked per lane.
@@ -102,7 +106,7 @@ func build() -> void:
 	player_start = Vector3(entry.x, ground_y + 0.05, lot_rect.end.y - 2.5)
 	player_yaw = 0.0
 	look_target = entry + Vector3(0, 1.5, 0)
-	summary = "%s, %d-storey, %d rooms%s%s" % ["classic" if classic else "modern", floors, room_total, (", %d-lane drive-up" % drive_lanes) if drive_lanes > 0 else "", ({L = ", L-shaped", T = ", T-shaped", U = ", U-shaped"} as Dictionary).get(shape, "")]
+	summary = "%s, %d-storey, %d rooms%s%s" % ["classic" if classic else "modern", floors, room_total, (", %d-lane drive-up" % drive_lanes) if drive_lanes > 0 else "",  ({L = ", L-shaped", T = ", T-shaped", U = ", U-shaped"} as Dictionary).get(shape, "") + String({ring = ", the vault in the middle", court = ", round a light court"}.get(plan_type, ""))]
 	label3d("BANK  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.4, (lot_z + Z1) / 2.0 + 1.0), 40)
 
 
@@ -121,8 +125,19 @@ func _with_restrooms(items: Array) -> Array:
 	return rest.slice(0, at) + wc + rest.slice(at)
 
 
+const BANK_PLANS := {block = 48, ring = 30, court = 22}
+
+
+func roll_plan() -> String:
+	return _roll_plan(BANK_PLANS, "bank plan")
+
+
 func _plan() -> void:
 	has = {gym = false, auditorium = false, cafeteria = false, pool = false, lockers = false}
+	plan_type = roll_plan()
+	if plan_type != "block":
+		_plan_ring_bank()
+		return
 	atrium = floors >= 2 and (classic or _rng.randf() < 0.35)
 	drive_lanes = 0
 	if _rng.randf() < (0.3 if classic else 0.85):
@@ -280,6 +295,11 @@ func _plan() -> void:
 				hall = r
 				r.nb = 2 if (atrium or (classic and floors == 1)) else 1
 	_wing_rooms(halls, numbers)
+	_finish_bank(halls)
+
+
+## The vestibule, the gate through the teller line, every room's door, the footprint.
+func _finish_bank(halls: Array) -> void:
 	var hc: float = (hall.x0 + hall.x1) / 2.0
 	if not classic:
 		vestibule = _room_of("Vestibule", "vestibule", 0, hc - VEST_W / 2.0, hc + VEST_W / 2.0, Z1, Z1 + VEST_D)
@@ -290,7 +310,7 @@ func _plan() -> void:
 	var staff_x: float = hall.x0 + 1.2 if gate_hi else hall.x1 - 1.2
 	var public_z := (counter_z + COUNTER_D + Z1) / 2.0 + 0.4
 	for r: Dictionary in plan:
-		if r.kind == "corridor":
+		if r.kind in ["corridor", "commons"]:
 			continue
 		var corr: Dictionary = r.get("hall", halls[r.floor])
 		var wood := _door("wood")
@@ -312,10 +332,173 @@ func _plan() -> void:
 		if r.floor == 0 and r.z0 > 0.0 and r.kind not in ["lobby", "drive_teller", "vestibule"]:
 			if absf(r.x1 - hall.x0) < 0.01 or absf(r.x0 - hall.x1) < 0.01:
 				_connect(r, hall, "door", 0.95, wood, public_z)
-	_bounds = Rect2()
-	for r: Dictionary in plan:
-		var rc := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
-		_bounds = rc if _bounds.size == Vector2.ZERO else _bounds.merge(rc)
+	_measure()
+
+
+# ================================================================== the vault core and the light court
+
+## Two corridors round a core: the vault in the middle of the building with the cash room and
+## the teller work room beside it, offices, records and the staff rooms across the back, both
+## ends joined by cross corridors, so the vault can be come at from either side. A light court
+## (two storeys or more) opens the middle of the core right up to a skylight instead, the
+## galleries upstairs looking down into it, and the vault sits beside it.
+func _plan_ring_bank() -> void:
+	wings = []
+	wing_court = {}
+	shape = "none"
+	var court := plan_type == "court"
+	if court:
+		floors = maxi(floors, 2)
+	atrium = floors >= 2 and ((classic and not court) or _rng.randf() < 0.35)
+	drive_lanes = 0
+	if _rng.randf() < (0.3 if classic else 0.8):
+		drive_lanes = _rng.randi_range(1, 2 if classic else 3)
+	_mirror = _rng.randf() < 0.5
+	drive_end = -1.0 if _mirror else 1.0
+	var HW := _rng.randf_range(12.0, 15.0) if classic else _rng.randf_range(9.0, 12.0)
+	# Long enough for the hall with an office either side (and the drive-up teller on the end).
+	var need := HW + 4.6 + 4.2 + (5.4 if drive_lanes > 0 else 0.0) + _rng.randf_range(0.0, 4.0)
+	var ends: Array = [_rng.randf_range(3.8, 4.8) if _rng.randf() < 0.35 else 0.0, _rng.randf_range(3.8, 4.8) if _rng.randf() < 0.25 else 0.0]
+	var around: float = 2.0 * CW + ends[0] + ends[1]
+	var cores: Array
+	if court:
+		var west := _rng.randf_range(8.8, 10.0)           # the stair and the vault
+		var east := _rng.randf_range(7.4, 9.0)
+		cores = [west, maxf(_rng.randf_range(8.0, 11.0), need - around - west - east), east]
+	else:
+		cores = [maxf(_rng.randf_range(15.0, 19.0), need - around)]
+	_ring_frame(ends, cores, 1 if court else -1, _rng.randf_range(8.0, 10.5) if court else _rng.randf_range(6.6, 8.2),
+		_rng.randf_range(11.0, 13.0) if classic else _rng.randf_range(9.0, 11.0), _rng.randf_range(6.0, 7.4))
+	counter_z = CW / 2.0 + 0.08 + BEHIND
+	var L := X1 - X0
+	var right := 4.2 + (5.4 if drive_lanes > 0 else 0.0)
+	var hx0: float = X0 + 4.6 + _rng.randf() * maxf(0.0, L - HW - 4.6 - right)
+	if court:
+		hx0 = clampf((ring.segs[1][0] + ring.segs[1][1] - HW) / 2.0, X0 + 4.6, X1 - HW - right)      # across from the court
+	var hall_it := {kind = "lobby", label = "Banking hall", w = HW, where = "fixed", stretch = true, x0 = hx0, x1 = hx0 + HW}
+	var office := func(): return _bitem("office", "Office", 3.6, 4.4)
+	var loans := func(): return _bitem("loan_office", "Loan office", 3.4, 4.2)
+	var back_more := func():
+		var roll := _rng.randf()
+		return _bitem("office", "Office", 3.6, 4.4) if roll < 0.5 else (_bitem("records", "Records", 3.6, 5.0, true) if roll < 0.75 else _bitem("storage", "Storage", 2.6, 3.4))
+	var core_more := func():
+		var roll := _rng.randf()
+		return _bitem("storage", "Storage", 2.4, 3.2) if roll < 0.4 else (_bitem("records", "Records", 3.4, 4.6, true) if roll < 0.7 else _bitem("conference", "Conference room", 4.4, 5.6))
+	var runs: Array = []
+	var flank: Array = []
+	if _rng.randf() < 0.7:
+		flank.append(_bitem("conference", "Conference room", 4.8, 6.0))
+	runs.append([_fill_run(X0, hall_it.x0, [], [_bitem("manager", "Branch manager", 3.8, 4.4)], flank, loans), 0, "front"])
+	runs.append([[hall_it], 0, "front"])
+	var far: Array = [_bitem("drive_teller", "Drive-up teller", 4.2, 5.2)] if drive_lanes > 0 else []
+	runs.append([_fill_run(hall_it.x1, X1, [_bitem("loan_office", "Loan office", 3.4, 4.0)], far, flank, loans), 0, "front"])
+	# What's left of the secure and staff rooms goes across the back.
+	var spare: Array = [_bitem("teller_work", "Teller work room", 3.4, 4.4, true), _bitem("cash_room", "Cash room", 2.8, 3.3), _bitem("it_room", "IT room", 2.2, 2.8)]
+	if floors == 1:
+		spare.append(_bitem("break_room", "Break room", 3.8, 4.8, true))
+	if _rng.randf() < 0.7:
+		spare.append(_bitem("janitor", "Janitor's closet", 1.9, 2.2))
+	var stair_far := floors >= 2 and (not court or _rng.randf() < 0.5)
+	for f in floors:
+		var wc: Array = [_bitem("restroom", "Men's restroom", 2.4, 2.7), _bitem("restroom", "Women's restroom", 2.4, 2.7)]
+		if f == 0:
+			spare.append_array(wc)
+		for i in ring.segs.size():
+			if i == ring.hole:
+				continue
+			var s: Array = ring.segs[i]
+			var c0: Array = []
+			var c1: Array = []
+			if i == 0 and floors >= 2:
+				c0.append(_stair_item(-1.0))
+			if i == 0 and f == 0:
+				c0.append(_bitem("vault", "Vault", 5.4, 6.6) if classic and not court else _bitem("vault", "Vault", 4.6, 5.4))
+			if i == ring.segs.size() - 1 and floors >= 2 and not stair_far:
+				c1.append(_stair_item(1.0))
+			if f > 0 and i == ring.segs.size() - 1:
+				c0.append_array(wc)
+			var mine: Array = spare if f == 0 else ([_bitem("break_room", "Staff lounge", 3.8, 4.8, true)] if f == 1 and i == 0 else [])
+			runs.append([_fill_run(s[0], s[1], c0, c1, mine, core_more), f, "core"])
+		if f > 0:
+			var nice: Array = [_bitem("boardroom", "Boardroom", 6.5, 8.0)] if f == floors - 1 and _rng.randf() < 0.75 else [_bitem("conference", "Conference room", 4.8, 6.0)]
+			if _rng.randf() < 0.7:
+				nice.append(_bitem("open_office", "Open office", 8.0, 11.0, true))
+			if f == 1 and atrium:
+				runs.append([_fill_run(X0, hall_it.x0, [], [], nice, office), f, "front"])
+				runs.append([_fill_run(hall_it.x1, X1, [], [], nice, office), f, "front"])
+			else:
+				runs.append([_fill_run(X0, X1, [], [], nice, office), f, "front"])
+		var back: Array = spare if f == 0 else ([_bitem("open_office", "Open office", 8.0, 10.0, true)] if _rng.randf() < 0.5 else [])
+		var b1: Array = [_stair_item(1.0)] if stair_far else []
+		runs.append([_fill_run(X0, X1, [], b1, back, back_more), f, "back"])
+		if f == 0:
+			spare = []
+		for i in 2:
+			if ends[i] > 0.0:
+				var it := _bitem("office", "Office", ends[i], ends[i])
+				it.x0 = X0 if i == 0 else X1 - ends[1]
+				it.x1 = it.x0 + ends[i]
+				runs.append([[it], f, "end%d" % i])
+	# The back-office rooms and what's in the vault.
+	var rows := {}
+	for i in runs.size():
+		rows["0:back" if runs[i][1] == 0 and runs[i][2] == "back" else "%d:%d%s" % [runs[i][1], i, runs[i][2]]] = runs[i][0]
+	_back_rooms(rows, rows.keys())
+	# Rooms.
+	var halls: Array = []
+	var fronts: Array = []
+	for f in floors:
+		halls.append(_ring_halls(f, "Corridor"))
+		fronts.append(halls[f][0])
+	var numbers := {}
+	for e: Array in runs:
+		var f: int = e[1]
+		match e[2]:
+			"front":
+				for r: Dictionary in _make_run(e[0], f, CW / 2.0, Z1, halls[f][0], numbers):
+					if r.kind == "lobby":
+						hall = r
+						r.nb = 2 if (atrium or (classic and floors == 1)) else 1
+			"back":
+				_make_run(e[0], f, Z0, ring.zb0, halls[f][1], numbers)
+			"core":
+				for r: Dictionary in _make_run(e[0], f, ring.zc0, ring.zc1, halls[f][0], numbers):
+					# (The vault's round door is on the front corridor, where it has the wall to swing against.)
+					if r.kind not in ["stair", "vault"] and _rng.randf() < 0.5:
+						r.hall = halls[f][1]
+			_:
+				_make_run(e[0], f, ring.zc0, ring.zc1, halls[f][2][0 if String(e[2]).ends_with("0") else halls[f][2].size() - 1], numbers)
+	if court:
+		_make_commons("Light court", floors, halls[0][0], halls[0][1])
+	if _mirror:
+		_flip_plan()
+	_finish_bank(fronts)
+
+
+## The light court: a stone basin in the middle (good cover), benches and planters round it.
+func _light_court(r: Dictionary) -> void:
+	var c := Vector2(r.x0 + r.x1, r.z0 + r.z1) / 2.0
+	var y: float = r.floor * SH
+	floor_y = y
+	var R := minf(1.7, minf(r.x1 - r.x0, r.z1 - r.z0) * 0.2)
+	cylinder(R, 0.5, Vector3(c.x, 0.25, c.y), _m.stone, "concrete")
+	cylinder(R - 0.18, 0.02, Vector3(c.x, 0.505, c.y), _m.water, "concrete", false)
+	cylinder(0.22, 1.1, Vector3(c.x, 0.55, c.y), _m.stone, "concrete")
+	cylinder(0.6, 0.12, Vector3(c.x, 1.12, c.y), _m.stone, "concrete")
+	var rc := Rect2(c - Vector2(R, R), Vector2(R, R) * 2.0)
+	r.items.append(rc)
+	_grid_mark(r, rc, 1)
+	for side: String in ["xmin", "xmax"]:
+		_place(r, "bench", 1.6, 0.45, {sides = [side]})
+		_place(r, "plant", 0.6, 0.6, {sides = [side]})
+	for i in 4:
+		_place(r, "plant", 0.6, 0.6, {corner = true})
+	for i in 2:
+		_place(r, "check_desk", 1.4, 0.7, {center = true, tries = 12})
+	for side: String in ["xmin", "xmax"]:
+		_hang_on(r, side, "wall_art", 1.6, c.y)
+	_hang_on(r, "xmin", "security_camera", 0.3, r.z0 + 0.8)
+
 
 
 ## Rooms to fill a..b exactly: the wanted ones that fit (taken off the list),
@@ -537,8 +720,12 @@ func _exterior_openings() -> void:
 						if _add_op(p, c, 2.0, "door", {door = _door("wood", true), head = 2.6}):
 							entry = Vector3(c, 0, r.z1)
 			"corridor":
-				if r.floor == 0 and r.has("wing"):
+				if r.get("cross", false):
+					pass                  # a loop's cross corridors: windows, no doors
+				elif r.floor == 0 and r.has("wing"):
 					for side: String in ["xmin", "xmax", "zmin", "zmax"]:
+						if r.has("loop") and drive_lanes > 0 and side == drive_side:
+							continue          # (onto the drive-up lanes)
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, (p.lo + p.hi) / 2.0, 0.95, "door", {door = _door("steel"), head = DOOR_HEAD})
 				elif r.floor == 0:
@@ -583,6 +770,9 @@ func _exterior_openings() -> void:
 						_add_op(p, (p.lo + p.hi) / 2.0, 1.2, "window", {sill = 0.9, head = 2.4})
 				elif p.side in ["xmin", "xmax"]:
 					_add_op(p, 0.0, 1.2, "window", {sill = 0.9, head = 2.4})
+			"commons":
+				if rel >= 1:
+					_bank(p, 1.6, 0.8, 2.9, 2.3, 10)          # glass round the top of a light court
 			"vestibule":
 				if p.side in ["xmin", "xmax"]:
 					_add_op(p, (p.lo + p.hi) / 2.0, 1.2, "window", {sill = 0.3, head = 2.4})
@@ -600,7 +790,7 @@ func _paint(r: Dictionary) -> Material:
 			return _m.wall_tile
 		"corridor", "stair", "vestibule":
 			return _m.hall_paint
-		"lobby":
+		"lobby", "commons":
 			return _m.hall_wall
 		"manager", "boardroom":
 			if classic:
@@ -616,7 +806,7 @@ func _ext_mat(r: Dictionary) -> Material:
 
 func _floor_mat(r: Dictionary) -> Material:
 	match r.kind:
-		"lobby":
+		"lobby", "commons":
 			return _m.hall_floor
 		"vestibule":
 			return _m.porcelain
@@ -1152,6 +1342,7 @@ func _furnish_room(r: Dictionary) -> void:
 	match r.kind:
 		"corridor": _bank_corridor(r)
 		"lobby": _banking_hall(r)
+		"commons": _light_court(r)
 		"vestibule": _vestibule(r)
 		"manager", "loan_office", "office": _bank_office(r)
 		"conference", "boardroom": _conference(r)
