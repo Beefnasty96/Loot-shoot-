@@ -974,7 +974,7 @@ const WEAPONS := {
 			recoil_k = 0.4, view_kick = 0.11, bloom = 0.22, sight_hold = 0.06, hip_spread = 1.2, auto_climb = 0.85,
 			view = {
 				hip = Vector3(0.13, -0.17, -0.2), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.047, -0.0628), sprint = Vector3(0.06, -0.16, -0.2), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				aim = Vector3(0.0, -0.047, 0.0259), sprint = Vector3(0.06, -0.16, -0.2), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0,
 				arms = "res://assets/viewmodels/arms/arms_famas.glb",
 			},

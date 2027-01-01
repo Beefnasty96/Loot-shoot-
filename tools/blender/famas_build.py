@@ -48,7 +48,7 @@ def poly(pts):
 MUZZLE_Y = PY(585.0)               # 488
 BUTT_Y = PY(5.0)
 SIGHT_Z = PZ(37.0)
-FRONT_Y, PEEP_Y = PY(463.0), PY(228.0)
+FRONT_Y, PEEP_Y = PY(463.0), PY(296.0)     # the aperture stands ahead of the rear pillar, so the eye looks out under the handle and not down a tunnel
 HW = 21.0
 
 
@@ -71,13 +71,13 @@ def build():
     well = K.slab("MagWell", poly([(133, 98), (186, 98), (186, 112), (133, 112)]), 14.5, park, bev=1.0)
     lower = K.slab("TriggerHousing", poly([(250, 78), (352, 78), (352, 96), (345, 103), (283, 103), (262, 100), (250, 90)]), 13.0, park, bev=1.2)
     # The carrying handle: a tall box section on two pillars, its side window, a channel for the sight line.
-    handle = K.slab("Handle", poly([(212, 62), (213, 15), (222, 4), (240, 2), (462, 2), (472, 8), (477, 20), (477, 62)]), 10.0, park, bev=2.0, seg=2)
-    K.cut(handle, K.slab("Window", poly([(243, 34), (250, 28), (442, 28), (450, 34), (450, 50), (243, 50)]), 14.0, dark, bev=0.0))
-    K.cut(handle, K.box("Channel", -6.0, 6.0, PY(205), PY(482), PZ(50.0), PZ(26.0), dark))
-    discs = [K.pin_x("Drum%d_%d" % (sx, i), PY(228), PZ(y), 7.0, min(sx * 9.6, sx * 11.6), max(sx * 9.6, sx * 11.6), steel, 14) for sx in (-1, 1) for i, y in enumerate((29, 52))]
-    discs += [K.pin_x("FrontDrum%d" % sx, PY(468), PZ(30), 5.0, min(sx * 9.6, sx * 11.2), max(sx * 9.6, sx * 11.2), steel, 12) for sx in (-1, 1)]
-    rs = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, park, r_in=1.6, r_out=4.0, depth=2.4, base_z=PZ(50.0), hw=1.6)
-    fs = K.post_sight("FrontSight", FRONT_Y, PZ(50.0), SIGHT_Z, park, hw=1.0, depth=2.6)
+    handle = K.slab("Handle", poly([(212, 62), (213, 15), (222, 4), (240, 2), (462, 2), (472, 8), (477, 20), (477, 62)]), 11.5, park, bev=2.0, seg=2)
+    K.cut(handle, K.slab("Window", poly([(243, 34), (250, 28), (442, 28), (450, 34), (450, 50), (243, 50)]), 16.0, park, bev=0.0))
+    K.cut(handle, K.box("Channel", -9.7, 9.7, PY(205), PY(482), PZ(50.0), PZ(12.5), park))
+    discs = [K.pin_x("Drum%d_%d" % (sx, i), PY(228), PZ(y), 7.0, min(sx * 11.1, sx * 13.1), max(sx * 11.1, sx * 13.1), steel, 14) for sx in (-1, 1) for i, y in enumerate((29, 52))]
+    discs += [K.pin_x("FrontDrum%d" % sx, PY(468), PZ(30), 5.0, min(sx * 11.1, sx * 12.7), max(sx * 11.1, sx * 12.7), steel, 12) for sx in (-1, 1)]
+    rs = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, park, r_in=2.9, r_out=5.0, depth=2.0, base_z=PZ(50.0), hw=1.6)
+    fs = K.post_sight("FrontSight", FRONT_Y, PZ(50.0), SIGHT_Z, park, hw=0.9, depth=2.6)
     upper = K.slab("Upper", poly([(240, 50), (477, 50), (477, 68), (240, 68)]), 13.0, park, bev=1.5)
     receiver = K.join([stock, pad, sole, wedge, cheek, rec, well, lower, handle, rs, fs, upper] + pivot + discs, "Receiver")
 
@@ -89,7 +89,7 @@ def build():
     barrel = K.join([barrel, hider] + rings, "Barrel")
 
     bolt = K.block("Bolt", -HW + 6.0, HW - 4.5, PY(148), PY(198), PZ(73), PZ(57), steel, bev=0.5)
-    ch = K.slab("ChargingHandle", poly([(338, 50), (340, 36), (346, 28), (353, 29), (350, 36), (352, 50)]), 4.5, park, bev=1.2)
+    ch = K.slab("ChargingHandle", poly([(337, 50), (339, 45), (345, 41.5), (354, 42), (352, 46), (353, 50)]), 5.5, park, bev=1.2)
     K.pivot(ch, (0.0, PY(345.0), PZ(50.0)))
 
     # ---------------- handguard with its finger waves, the bipod legs folded along it.
@@ -124,7 +124,7 @@ def build():
     strap = P(278.0, 104.0)
     frame = {"front_top": [strap[0], strap[1] + 20.0], "angle": 14.0, "depth": 40.0}
     return K.base_dims(MUZZLE_Y, BUTT_Y, (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), barrel_in=19.2, height_mm=PZ(2.0) - PZ(198.0),
-                       knob=[0.0, PY(346.0) * K.S, PZ(34.0) * K.S],
+                       knob=[0.0, PY(346.0) * K.S, PZ(43.0) * K.S],
                        **K.hold(frame, 28.0, (PY(372.0), PY(450.0)), 21.0, PZ(80.0), tf, (PY(160.0), PZ(90.0)))), mag
 
 
