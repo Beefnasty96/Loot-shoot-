@@ -1252,6 +1252,9 @@ A community hospital on the school's plan: the ER wing on one end, the main lobb
   - the newborn nursery (bassinets and a baby warmer, on a maternity floor).
 - **Patient rooms** (`r.variant`): private, semi-private (two beds and a curtain between), a children's floor (railed cribs, toy boxes, a mural on the wall) and, in some hospitals of three storeys or more, a labor and delivery floor (the bed, a baby warmer, a bassinet).
 - The pieces are in `scripts/levels/gen/hospital_extras.gd`.
+- **Plans (`HospitalMap.plan_type`, own dice):** a bit under half are the one-corridor block, with its shapes below, and a seed that stays one keeps the rooms and doors it always had. The others:
+  - **Racetrack (1 in 3):** two corridors round a core, as most real wards are. Patient rooms all the way round the outside. In the core: the nurses' station open to both corridors, clean and soiled utility, the lounge, restrooms and the stairs, with imaging and surgery downstairs.
+  - **Atrium (1 in 4):** the same round a hall as tall as the building, under a skylight, with every floor's corridors looking down into it. An information desk, seats in groups, planters, the coffee bar and a piano.
 - **Shapes (`HospitalMap.shape`, own dice):** about 3 in 10 stay one block. The rest have wings out the back (the ER and the drive are out the front):
   - **L:** one wing at an end. **T:** one from the middle. **U:** both ends. **Three wings:** both ends and the middle (one or two storeys only). **Courtyard:** both ends, closed by a one-storey block across their far ends.
   - Each wing has its own corridor off the main one and is one or two storeys. Upstairs it's a patient wing, whose rooms get the floor's kind (children's, maternity and so on). The ground floor has patient rooms, offices, storage and the odd lab, and spare rooms there can become departments too. Ground-floor wing corridors have double doors out at the far end.
