@@ -941,6 +941,7 @@ godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / cli
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
 godot --headless --fixed-fps 60 -s tools/tests/school_wings_test.gd  # school shapes over 40 schools: one block, L, T, U, three wings and courtyard all come up; no overlaps; every room can be walked to; wing halls join the main hall, go outside at the far end; the lot clears front wings
 godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 18 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
+godot --headless --fixed-fps 60 -s tools/tests/hotel_gen_test.gd     # hotels over 10 seeds: 2-5 storeys; select-service, full-service and resort; straight, L-shaped and U-shaped (each wing's hall, rooms and stair tower with its door out; the court, and the pool deck in it); the lobby and front desk, breakfast buffet, laundry, elevators lined up floor to floor; every guest room is a bedroom, entry and bathroom filling its bay with beds, dresser, closet, vanity, toilet, tub, a window with the air conditioner under it and its number by the door; lit rooms have one light and three lamps; every room (and the pool, down its steps) can be walked to; 6-20 occupants; same seed, same hotel
 godot --headless --fixed-fps 60 -s tools/tests/hospital_wings_test.gd # hospital shapes over 30 hospitals: one block, L, T, U, three wings and courtyard come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing patient rooms get beds
 godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital variety over 18 hospitals: physical therapy, MRI, morgue, records, on-call, dialysis, newborn nursery with their pieces; private, semi-private, children's and maternity rooms with the right beds; the lab always stays
 godot --headless --fixed-fps 60 -s tools/tests/bank_wings_test.gd    # bank shapes over 30 banks: one block, L, T, U come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing rooms furnished; clear of the drive-up
@@ -1106,7 +1107,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank", "Movie theater" and "Mall" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank, movie theater and mall are ready. Capitol building, car shop, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
+Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank", "Movie theater", "Mall", "Hospital" and "Hotel" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank, movie theater, mall, hospital and hotel are ready. Capitol building, car shop, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Parked cars (`scripts/levels/vehicles.gd`)
 The cars in every lot, drive-up lane and garage, in the same angular style as the pickup you drive.
@@ -1275,6 +1276,40 @@ Built on the school's generator (same storey height, staff corridor, stairs, roo
 - **Furniture (`scripts/levels/gen/bank_furniture.gd`):** teller counters (42 in, a 34 in ADA position, brass cages in old banks), counter gates, stanchions, check desks, ATMs, coin machines, brochure racks, coffee bars, lobby seats, executive desks, credenzas, board tables, cubicles, safe-deposit walls, cash carts, gold pallets, money bags, count tables, coin sorters, cash recyclers, server racks, tube terminals, lane pedestals, officers' rails, rate boards, wall art, security cameras and chandeliers. Most of the school's pieces are used too.
 - **Textures:** `assets/textures/bank/` has 29 new textures made by `tools/textures/make_bank_textures.py`: 5 marbles (carrara, crema, nero, verde, checkerboard), 3 large porcelain tiles, 3 vinyl planks, 3 bank carpets, limestone, grey and sandstone ashlar, rusticated limestone, travertine, 3 stucco finishes, mahogany, walnut and oak paneling, 3 granite counters and smooth plaster. The bank also uses the school's textures.
 - **Seeds:** the seed and a summary are on the sign out front. `layout_seed` rebuilds that exact bank.
+
+### Hotel (`scripts/levels/gen/hotel_map.gd`)
+
+A hotel on the school's plan with a narrower hall (7 ft): guest rooms down both sides of every floor, the lobby and the rest of the ground floor's rooms out front, a porte-cochere over the drive, and a parking lot where you start. Main menu > Test levels > "Hotel".
+
+- **Size:** 2 to 5 storeys (about 20 / 35 / 30 / 15%). Tall ones are short along the ground and low ones long, so there are about 30 to 58 guest rooms upstairs either way (up to about 62 with wings), plus a few on the ground floor. 90 to 200 ft long.
+- **Shapes** (`HotelMap.shape`, wings in `hwings`): about 4 in 10 are a straight block. The rest have wings out the back, as tall as the block:
+  - **L:** one wing at an end, with rooms down both sides of its hall (7 in 10) or only the outer side.
+  - **U:** a wing at each end with rooms down their outer sides and a hall of windows facing the court between them. Most times the court is the pool deck.
+  - Each wing is 3 to 5 rooms long, with a stair tower on its far end (a door out at the bottom). A one-sided wing's hall has a glass door out half way along on the ground floor.
+  - The elevators are at the corner where the first wing meets the block. A shaped hotel's block is shorter, and a tall one gives up rooms, then a wing, to stay near 62 rooms upstairs: five-storey hotels are straight or L-shaped.
+  - Behind a two-sided wing the block's back row has the vending alcove, housekeeping and a store (restrooms and the laundry downstairs): no guest room is left without a window.
+- **Styles** (from the photos the user sent):
+  - **Select-service** (half): colour-blocked panels over a brick base, punched windows, the hotel's colour on the tower over the lobby and at the ends, its name on the tower. Half of these have a stripe of colours up the front.
+  - **Full-service** (about 3 in 10): brick throughout, ribbon windows, brick piers under the porte-cochere, a red HOTEL sign on a frame on the roof.
+  - **Resort** (about 2 in 10): pastel stucco, wide windows, a stepped crown on the tower, palms along the front, always a pool deck.
+- **A guest room** is one bay off the hall (13 ft 6 in to 14 ft 5 in wide, 27 to 30 ft deep) split into three rooms:
+  - the **entry** (the closet with its hangers, ironing board and safe) under a dropped ceiling;
+  - the **bathroom** beside it (5 x 9 ft: vanity and mirror, toilet, the tub across the end with its curtain);
+  - the **bedroom**: two queens or a king (about 1 room in 3), the nightstand and its lamp, the long dresser with the TV, a desk, a fridge cabinet and an armchair where there's room, the air conditioner under the window, drapes.
+  - Neighbours are mirrored, so their bathrooms back onto each other.
+  - **Suites** (two bays wide, at the ends of some floors): a king, a sofa and table, a wet bar, a bigger bathroom, two windows.
+  - Every door has its room number beside it (floor and room: 204).
+- **Lamps on or off:** about 6 rooms in 10 have the lamps on. A lit room has one light for the whole bay, fed by the bedside lamp, the entry's ceiling light and the bar over the bathroom mirror: shoot those out and the room goes dark. The rest are dark until you bring a light (or it's daylight at the window).
+- **Thin walls:** partitions between guest rooms, and between rooms and the hall, are studs and drywall. Bullets go through them. The stairs, the elevator shafts, the laundry, the mechanical room and the pool are block.
+- **Ground floor, front:** the lobby (front desk with the key rack behind it, sofas on a rug, bell carts), the front office behind the desk, the breakfast room (open to the lobby: buffet, tables) and its pantry; sometimes a meeting room, a business centre, a sundry shop. Guest rooms fill the ends.
+- **Ground floor, back:** stairs at both ends, the elevators, restrooms, the laundry (big washers and dryers, a door out the back), the mechanical room, a fitness room, sometimes a staff break room, more guest rooms.
+- **Upstairs:** by the elevators, a vending alcove (ice machine, vending machines) with the housekeeping closet behind it. Housekeeping carts stand in the halls.
+- **Pools:** an indoor pool in the back row of longer hotels (6 in 10 of those that aren't resorts), or an outdoor one with loungers, umbrella tables and palms (every resort, some others). A U-shaped hotel's is in its court, paved wall to wall, with a low wall and a gate across the open end. Otherwise it's a walled deck off one end with a gate facing the hall's end door. All have steps you can walk down.
+- **Outside:** the porte-cochere (11 ft 4 in clear) with the name on its fascia, a monument sign, three flags, shrubs under the windows, an air conditioner grille under every guest room window. The roof ladder goes up the back of the elevator shafts (or a stair's wall where a wing stands behind them).
+- **Occupants:** 6 to 20 by size, dealt round the floors; one watches the front doors from the lobby.
+- **Pieces:** `scripts/levels/gen/hotel_furniture.gd` (`HotelFurniture`, on top of the hospital's, the bank's and the school's).
+- **Textures:** borrowed for now from the school, bank, hospital and house folders (patterned bank carpet in the halls, house wallpaper and paint in the rooms). It has no folder of its own yet.
+- **Not done yet:** balconies, a two-storey lobby, a bar or restaurant, its own textures. Frame rate on the Thor not measured. A straight hotel is about the size of the biggest schools (4,200 to 5,000 meshes, 440k to 520k triangles, about 100 lights). The biggest shaped one (four storeys, U, 63 rooms) is bigger: 6,200 meshes, 580k triangles, 142 lights, between the biggest school and the mall.
 
 ### Movie theater (`scripts/levels/gen/theater_map.gd`)
 

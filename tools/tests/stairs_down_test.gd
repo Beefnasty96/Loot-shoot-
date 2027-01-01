@@ -2,13 +2,13 @@ extends SceneTree
 ## You can walk DOWN the stairs. The invisible ramp along a flight's nosings used to
 ## carry on 0.3 m past its head, 16 cm proud of the floor above: you could drop off it
 ## going up, and never get onto it coming down. Checks that no stair ramp in a school,
-## theater, bank or hospital stands above the floor at its head, then walks the player
+## theater, bank, hospital or hotel stands above the floor at its head, then walks the player
 ## from the top floor down both flights of a school stair and of a theater's booth stair.
 ## Run: godot --headless --fixed-fps 60 -s tools/tests/stairs_down_test.gd
 
 const SH := 3.6
 const LANE := 1.4
-const JOBS := [["school", 2, true], ["theater", 3, true], ["bank", 1, false], ["hospital", 1, false]]
+const JOBS := [["school", 2, true], ["theater", 3, true], ["bank", 1, false], ["hospital", 1, false], ["hotel", 5, false]]
 
 var fails := 0
 var rs
