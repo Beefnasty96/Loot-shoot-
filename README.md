@@ -1120,10 +1120,14 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
 
 ### Suburban house (`scripts/levels/gen/suburban_house.gd`)
 
-- **Two kinds of plan:**
+- **Two kinds of plan to start with:**
   - **Ranch:** one storey, 54-70 ft wide. A public wing (foyer, living, kitchen, dining, family) and a hallway to the private wing (2-3 bedrooms, hall bath, sometimes laundry or an office, and a master suite with its own bath and walk-in closet).
   - **Colonial:** two storeys, 35-44 ft wide. A two-storey foyer with a straight 14-step stair (7.7 in rise, 10 in tread) and a railing round the open landing. Downstairs: living room, dining room or office, kitchen, family room, powder room and maybe a laundry. Upstairs: bedrooms, hall bath and the master suite.
   - Either plan can have an attached two-car garage with a door into the house, and either can be mirrored.
+- **Three more plans (`SuburbanHouse.plan_type`, own dice, each house on the street its own):** about 4 houses in 10 are a ranch or a colonial. The rest are split evenly:
+  - **Bungalow:** one storey, narrow and deep. A porch across the front, the door straight into the living room, then the dining room and kitchen in a line behind it. Bedrooms and the bath are off a short hall down the other side. No garage.
+  - **Split-bedroom ranch:** one storey, 55-65 ft wide. The living room and kitchen are in the middle, open to each other. The master suite and an office are off one side, the other bedrooms and their bath off the other. Usually a garage.
+  - **Farmhouse:** two storeys, narrow and deep, a steep gable over the front and a porch. The stair goes up one wall of a tall foyer. Living room, dining room and a kitchen the width of the house behind one another. Three bedrooms off a landing that looks down into the foyer. Sometimes a garage.
 - **Additions (`SuburbanHouse.annexes`, own dice):** 6 houses in 10 get a one-storey addition that changes the outline:
   - **Ranch:** its front room pushed out toward the street (an L with a front gable), or a family room built on out the back.
   - **Colonial:** a family room out the back, or a den or family room off the end away from the garage.
@@ -1131,7 +1135,7 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - **Roof:** its own gable, the ridge running out from the house: a cross gable under the ranch's roof, or up against the colonial's wall.
   - **Walls:** outside walls are now worked out from the wall that's actually exposed, not the footprint's edges, so corners close inside and out. Windows, the back slider, shutters, hedges and the deck follow the real walls.
   - **Yard:** the deck keeps off an addition out the back, and the fences, trees and side yards allow for it.
-- **What changes every time:** the plan, room sizes, which rooms there are, where every door and window goes, which doors are open, paint, carpet and siding colours, shutters, the front door colour, roof pitch, yard, trees, neighbours and every piece of furniture. The occupants change too: 4-6 in a ranch and 5-7 in a colonial. One always covers the front door, and a colonial always has at least two upstairs.
+- **What changes every time:** the plan, room sizes, which rooms there are, where every door and window goes, which doors are open, paint, carpet and siding colours, shutters, the front door colour, roof pitch, yard, trees, neighbours and every piece of furniture. The occupants change too: 4-6 in a one-storey house and 5-7 in a two-storey one. One always covers the front door, and a two-storey house always has at least two upstairs.
 - **Furniture (`scripts/levels/gen/furniture.gd`):**
   - Living and family rooms: sofas and loveseats, recliners, a coffee table and rug, end tables, a TV stand or entertainment centre, a brick fireplace, an upright piano, bookshelves, plants, floor lamps and ceiling fans.
   - Kitchen: counters with uppers and a sink under the window, fridge, stove, an island or a table.
@@ -1163,7 +1167,7 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - The plan is a set of rectangles that tile the footprint. Walls go wherever two rooms meet, with the doors or openings the plan asks for, so every room can be reached from the front door.
   - Furniture stands against walls or in the middle of a room. It stays clear of door swings and windows (tall pieces don't block windows), and a piece is left out if it would cut a room off from one of its doors. This is checked on a 6 in walkability grid.
   - The stairs are solid treads with an invisible ramp along the nosings, so you and the AI's navmesh both treat them as a slope.
-- **Neighbours:** the houses either side are generated the same way (ranch or colonial, furnished, lit, doors that open), 10-13 m away across side yards, each with its own yard. They're empty: the occupants are only in the mission house.
+- **Neighbours:** the houses either side are generated the same way (any of the five plans, furnished, lit, doors that open), 10-13 m away across side yards, each with its own yard. They're empty: the occupants are only in the mission house.
 - **Your own textures:** image files dropped into `assets/textures/` join the pools the generator picks walls, floors, ceilings, siding, roofs, ground, fences, furniture wood/fabric and countertops from. `common/` is used by every map type and `<map type>/` by just that one. The folder list and naming rules (`@4ft` size tags, `_normal` maps) are in `assets/textures/README.md`; the code is `scripts/levels/texture_pool.gd`. `assets/textures/suburban_house/` ships with 61 original textures (wallpapers, paneling, beadboard, carpets, hardwood, tile, vinyl, siding, brick, shakes, shingles, lawn, concrete, asphalt, fences, veneers, fabrics, countertops) made by `tools/textures/make_textures.py`, most with normal maps.
 - **The third texture pack (`tools/textures/make_more_textures.py`, 166 textures):** one set of builders (sheet vinyl, terrazzo, tile grids, planks, parquet, herringbone, marble, carpets, wallcoverings, paneling, slats, stone, brick, siding, shingles, ceilings, stucco, laminate, steel plate, drapes, velvet) and a table per pool. The names carry the words each map picks by, so they turn up without more code:
   - **Hospital (28, its first own pool; it used to borrow the school's and the bank's):** speckled sheet vinyl in four colours, terrazzo with zinc strips, porcelain, quartz epoxy, plank vinyl, fine and washable ceiling tile, seafoam, white and blue-banded ceramic for surgery, linen wallcovering in four colours (halls and some rooms), a maple slat, ledge-stone or birch panel feature wall in the lobby, tan and cream brick, EIFS.
