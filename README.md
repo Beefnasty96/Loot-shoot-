@@ -939,6 +939,7 @@ godot --headless -s tools/tests/barrier_test.gd      # every load vs every barri
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
 godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/layouts_test.gd       # the other plans of each map type (MAP=school, PLAN=ring, N=6 seeds each, FIRST=1): no overlaps; every room can be walked to; doorways clear and a body fits; furnished; occupants on walkable floor, out of sight; same seed same layout; each plan has what makes it that plan; the map's own roll gives them all
 godot --headless --fixed-fps 60 -s tools/tests/school_wings_test.gd  # school shapes over 40 schools: one block, L, T, U, three wings and courtyard all come up; no overlaps; every room can be walked to; wing halls join the main hall, go outside at the far end; the lot clears front wings
 godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 18 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
 godot --headless --fixed-fps 60 -s tools/tests/hospital_wings_test.gd # hospital shapes over 30 hospitals: one block, L, T, U, three wings and courtyard come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing patient rooms get beds
@@ -1204,6 +1205,10 @@ The cars in every lot, drive-up lane and garage, in the same angular style as th
   - **Ends:** the gym (a 50 x 84 ft court, bleachers, hoops) and the auditorium (a stage with a curtain and steps, rows of seats). Both are two storeys tall.
   - **Behind:** the cafeteria and kitchen, and the pool: a 25 yd, 6-lane natatorium with starting blocks, a lifeguard chair and steps out of the shallow corner, reached past the boys' and girls' locker rooms.
   - **Other rooms:** classrooms, science labs, library, art room, music room, computer lab, teachers' lounge. Half the schools are mirrored.
+- **Plans (`SchoolMap.plan_type`, own dice):** about half the schools are the one-hall block above, with its shapes below. A seed that stays a block keeps the rooms and doors it always had. The others:
+  - **Loop (1 in 5):** two halls round a core of inside rooms, joined by cross halls at both ends and through the middle of a long one. Classrooms round the outside, rooms that don't need windows inside. There's always another way round.
+  - **Commons (1 in 5):** the same round a two-storey open hall where the school eats, straight ahead through the lobby. A skylight, lunch tables, planters and trophy cases. The halls upstairs, where there are any, run round it behind a railing, looking down.
+  - **Campus (1 in 7):** a small main building with the gym or auditorium on its ends. Behind it, across a quad, two to four one-storey buildings of classrooms that open straight outside, and the cafeteria in its own. Covered walks join them all.
 - **Shapes (`SchoolMap.shape`, own dice):** about 3 schools in 10 are one long block. The rest have wings, each with its own corridor and rooms off the main hall, one or two storeys tall:
   - **L:** one wing at an end, out the back or out the front.
   - **T:** one wing out the back from the middle.
