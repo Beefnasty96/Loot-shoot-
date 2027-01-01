@@ -359,3 +359,19 @@ def smooth_path(pts, n=3):
                                     + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t * t * t) for a in (0, 1)))
     out.append(tuple(pts[-1]))
     return out
+
+
+def curve(pts, n=3):
+    """A closed outline through (y, z) points (Catmull-Rom), n pieces a span. Give a point
+    twice in a row to keep a sharp corner there."""
+    m = len(pts)
+    out = []
+    for i in range(m):
+        p0, p1, p2, p3 = pts[(i - 1) % m], pts[i], pts[(i + 1) % m], pts[(i + 2) % m]
+        if p1 == p2:
+            continue
+        for k in range(n):
+            t = k / float(n)
+            out.append(tuple(0.5 * ((2 * p1[a]) + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t
+                                    + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t * t * t) for a in (0, 1)))
+    return out
