@@ -897,16 +897,16 @@ const WEAPONS := {
 		scene = "res://assets/weapons/mp7/mp7.glb", sound = "shot_46", value = 2700,
 		description = "HK's personal defence weapon in 4.6x30mm: a gas-operated rifle action in a gun you could holster, 950 rounds a minute of small, fast, steel-cored bullets that go through soft armour. 40-round magazine up through the grip, folding foregrip, flip-up sights on a full-length rail (an optic fits). The stock slides out: open the gun (Y) and press Y on it. Very light kick. Hold Y for semi / auto.",
 		rig = {
-			anim = "rifle", travel = 0.06, cycle = 0.063, reload = 2.3, reload_empty = 2.9, mag_axis = Vector3(0.0, -0.9945, -0.105),
+			anim = "rifle", travel = 0.06, cycle = 0.063, reload = 2.3, reload_empty = 2.9, mag_axis = Vector3(0.0, -0.9744, -0.225),
 			mag_drop = 0.24, zero_m = 45.72, zero_ammo = "46_1_dm11", casing = Vector2(0.004, 0.0305), flash = 0.09,
 			recoil_k = 0.3, view_kick = 0.07, bloom = 0.16, sight_hold = 0.055, hip_spread = 1.0, auto_climb = 0.6,
 			view = {
 				hip = Vector3(0.1, -0.13, -0.36), hip_rot = Vector3(1.5, 2.5, -5.0),
-				aim = Vector3(0.0, -0.0734, -0.4091), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				aim = Vector3(0.0, -0.0734, -0.4163), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
 				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0,
 				arms = "res://assets/viewmodels/arms/arms_mp7.glb",
 			},
-			tp = {grip = Vector3(0.0, -0.0279, 0.0643), left = Vector3(-0.03, -0.0737, -0.0887)},
+			tp = {grip = Vector3(0.0, -0.0279, 0.0643), left = Vector3(-0.03, -0.0757, -0.0887)},
 		},
 		slots = {
 			stock = {accepts = ["stock_mp7"], default = "stock_mp7"},
