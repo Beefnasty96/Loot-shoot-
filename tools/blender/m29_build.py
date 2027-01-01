@@ -73,15 +73,16 @@ def build():
     brass = m["brass"]
 
     # ---------------- frame: one outline, the cylinder's window cut out of it.
-    outline = [(146.0, 153.0), (148.5, 149.0), (292.0, 149.0), (292.0, 218.0), (289.0, 227.0), (286.0, 262.5), (160.0, 262.5), (160.0, 300.0), (122.0, 300.0),
-               (96.0, 262.0), (80.0, 222.0), (104.0, 208.0), (130.0, 201.0), (147.0, 196.0)]
+    outline = [(149.5, 154.0), (152.0, 149.0), (292.0, 149.0), (292.0, 218.0), (289.0, 227.0), (286.0, 262.5), (160.0, 262.5), (160.0, 300.0), (122.0, 300.0),
+               (96.0, 262.0), (78.0, 217.0), (100.0, 210.5), (118.0, 206.5), (130.0, 202.0), (138.5, 196.0), (144.0, 187.0), (147.5, 175.0), (149.0, 163.0)]
     frame = K.slab("FrameBody", poly(outline), HW, blued, bev=1.4, seg=2)
-    K.cut(frame, K.box("Window", -HW - 1.0, HW + 1.0, CYL_Y0 - 0.5, CYL_Y1 + 0.7, CYL_Z - CYL_R - 0.9, CYL_Z + CYL_R + 0.9, blued))
+    K.cut(frame, K.box("Window", -HW - 1.0, HW + 1.0, CYL_Y0 - 0.5, CYL_Y1 + 0.7, CYL_Z - CYL_R - 0.4, CYL_Z + CYL_R + 0.4, blued))
     K.cut(frame, K.box("HammerSlot", -3.2, 3.2, PY(120.0), PY(152.0), PZ(200.0), PZ(140.0), dark))
+    backing = K.box("WindowBacking", -0.6, 0.6, CYL_Y0 - 1.5, CYL_Y1 + 1.5, CYL_Z - CYL_R - 1.5, CYL_Z + CYL_R + 1.5, dark)     # no daylight round the cylinder
     shield = K.cyl("Shield", CYL_R - 0.4, PY(160.0), 0.4, blued, z=CYL_Z, verts=24)
     K.cut(shield, K.box("ShieldCut", -30.0, 30.0, PY(158.0), 1.0, PZ(150.0), 40.0, blued))
-    guard = K.guard(K.smooth_path(poly([(245.0, 259.0), (242.0, 282.0), (235.0, 300.0), (221.0, 313.0), (196.0, 318.0), (172.0, 313.0), (160.0, 299.0),
-                                         (158.5, 268.0)]), 3), 6.0, blued, thick=3.0)
+    guard = K.guard(K.smooth_path(poly([(244.0, 259.0), (240.5, 281.0), (233.0, 298.0), (219.0, 310.5), (197.0, 316.0), (175.0, 311.5), (162.0, 298.5),
+                                         (159.5, 268.0)]), 3), 6.0, blued, thick=3.6)
     plate = [K.pin_x("Screw%d" % i, PY(x), PZ(y), 1.7, HW - 0.2, HW + 0.5, dark) for i, (x, y) in enumerate([(163.0, 163.0), (222.0, 248.0), (153.0, 262.0)])]
     latch = K.slab("Latch", poly([(128.0, 184.0), (152.0, 180.0), (155.0, 192.0), (130.0, 197.0)]), 1.6, blued, bev=0.6, x=-HW - 1.3)
     # Rear sight: the leaf let into the top strap, the blade and its screw at the back.
@@ -89,22 +90,22 @@ def build():
     rs = K.notch_sight("RearSight", NOTCH_Y, PZ(149.0), SIGHT_Z, black, hw=7.0, notch=1.6, notch_d=2.4, depth=3.4)
     rs_block = K.block("RearBlock", -6.0, 6.0, PY(148.5), PY(161.0), PZ(149.5), PZ(143.0), black, bev=0.6)
     # The target grips: wood right round the frame's butt, a checkered panel, medallion and screw each side.
-    g = [(74.0, 229.0), (84.0, 218.0), (100.0, 212.5), (101.0, 250.0), (116.0, 256.0), (141.0, 263.5), (156.0, 277.0), (160.5, 292.0), (160.0, 300.5),
-         (140.0, 305.5), (116.0, 315.0), (108.5, 330.0), (110.0, 395.0), (110.5, 418.5), (20.0, 418.5), (5.0, 412.0), (11.0, 395.0), (29.5, 350.0),
-         (49.0, 300.0), (65.0, 255.0)]
+    g = [(76.0, 228.0), (80.0, 218.0), (100.0, 212.5), (101.0, 250.0), (116.0, 256.0), (141.0, 263.5), (156.0, 277.0), (160.5, 292.0), (160.0, 300.5),
+         (140.0, 305.5), (116.0, 315.0), (108.5, 330.0), (110.0, 395.0), (110.5, 418.5), (18.0, 418.5), (3.0, 412.0), (8.0, 395.0), (28.0, 350.0),
+         (51.0, 300.0), (69.0, 255.0)]
     grips = K.soft("Grips", poly(g), 16.5, wood, rx=8.5, rz=5.0, keep=lambda p, q: False)
     checker = K.material("WalnutChecker", (0.2, 0.09, 0.03), rough=0.75, metal=0.0)
     panel = [(66.0, 300.0), (84.0, 300.0), (99.0, 312.0), (100.0, 345.0), (88.0, 390.0), (28.0, 390.0), (40.0, 350.0)]
     panels = [K.slab("Checker%d" % sx, poly(panel), 0.5, checker, bev=0.0, x=sx * 16.25) for sx in (-1, 1)]
-    medal = [K.pin_x("Medal%d" % sx, PY(93.0), PZ(262.0), 5.0, min(sx * 15.6, sx * 16.6), max(sx * 15.6, sx * 16.6), bright, verts=14) for sx in (-1, 1)]
+    medal = [K.pin_x("Medal%d" % sx, PY(93.0), PZ(262.0), 5.0, min(sx * 15.6, sx * 16.6), max(sx * 15.6, sx * 16.6), brass, verts=14) for sx in (-1, 1)]
     gscrew = K.pin_x("GripScrew", PY(64.5), PZ(318.0), 2.6, -16.7, 16.7, brass, verts=10)
-    frame = K.join([frame, shield, guard, latch, leaf, rs, rs_block, grips, gscrew] + plate + panels + medal, "Frame")
+    frame = K.join([frame, backing, shield, guard, latch, leaf, rs, rs_block, grips, gscrew] + plate + panels + medal, "Frame")
 
     # ---------------- barrel: the tube, the rib's flat on top, the ejector rod's shroud, the ramp and blade.
     tube = K.cone("BarrelTube", 11.2, BARREL_Y0, 10.9, MUZZLE_Y, blued, z=-0.4, verts=20)
     bore = K.cyl("Bore", 5.45, MUZZLE_Y - 8.0, MUZZLE_Y + 0.15, dark, verts=10)
-    rib = K.slab("Rib", poly([(292.0, 149.0), (543.0, 151.0), (543.0, 156.0), (292.0, 156.0)]), 4.2, blued, bev=0.5)
-    lug = K.slab("BarrelLug", poly([(255.5, 149.0), (292.0, 149.0), (292.0, 190.0), (255.5, 190.0)]), HW, blued, bev=1.2, seg=2)
+    rib = K.slab("Rib", poly([(250.0, 148.2), (292.0, 148.2), (543.0, 151.0), (543.0, 156.0), (250.0, 156.0)]), 4.2, blued, bev=0.5)
+    lug = K.slab("BarrelLug", poly([(255.5, 150.2), (292.3, 150.2), (292.3, 190.0), (255.5, 190.0)]), HW + 0.3, blued, bev=1.2, seg=2)
     shroud = K.slab("Shroud", poly([(290.0, 184.0), (403.0, 186.0), (389.0, 213.0), (381.0, 216.5), (290.0, 216.5)]), 6.4, blued, bev=2.2, seg=2)
     ramp = K.slab("FrontRamp", poly([(478.0, 152.5), (506.0, 146.0), (543.0, 146.0), (543.5, 152.5)]), 3.6, blued, bev=0.0)
     blade = K.slab("FrontBlade", poly([(506.0, 146.5), (527.0, 137.0), (541.0, 133.5), (543.5, 135.0), (544.0, 146.5)]), 1.6, blued, bev=0.0)
