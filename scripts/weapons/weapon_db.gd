@@ -922,7 +922,7 @@ const WEAPONS := {
 		scene = "res://assets/weapons/vector/vector.glb", sound = "shot_45", value = 2900, enemy_mag = "mag_g21_25",
 		description = "A .45 submachine gun built round a trick: the bolt drops down behind the magazine well instead of slamming straight back, and the barrel sits in line with your hand, so it hardly climbs at all - at 1,200 rounds a minute. 5.5 in barrel, Glock 21 magazines (13 rounds, or 25 with the extension), flip-up sights on a rail (an optic fits). The stock folds to the right: open the gun (Y) and press Y on it. Hold Y for semi / 2-round burst / auto.",
 		rig = {
-			anim = "rifle", travel = 0.05, cycle = 0.05, burst = 2, reload = 2.4, reload_empty = 3.0, mag_axis = Vector3(0.0, -0.951, 0.309),
+			anim = "rifle", travel = 0.05, cycle = 0.05, burst = 2, reload = 2.4, reload_empty = 3.0, mag_axis = Vector3(0.0, -0.940, 0.342),
 			mag_drop = 0.22, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.1,
 			mag_models = {mag_g21_25 = "Mag25", mag_g21 = "Mag13", mag_g30 = "Mag13"},
 			recoil_k = 0.26, view_kick = 0.07, bloom = 0.2, sight_hold = 0.06, hip_spread = 1.1, auto_climb = 0.42,
