@@ -230,6 +230,27 @@ func planter(n: Node3D, w: float, d: float) -> void:
 	plant_in(n, PLANTS[pr.randi() % PLANTS.size()], w, d, pr)
 
 
+## A stone planter with a clipped hedge in it (nothing hangs over the edge).
+func hedge_planter(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.5, d), Vector3(0, 0.25, 0), k.flat("planter_stone", Color(0.78, 0.74, 0.66), 0.7), "concrete")
+	_b(n, Vector3(w - 0.2, 0.55, d - 0.2), Vector3(0, 0.77, 0), k.flat("hedge", Color(0.16, 0.32, 0.14), 1.0), "upholstery")
+
+
+## A street tree in a square stone planter you can sit on (or get down behind).
+func street_tree(n: Node3D, w: float, d: float) -> void:
+	_b(n, Vector3(w, 0.5, d), Vector3(0, 0.25, 0), k.flat("planter_stone", Color(0.78, 0.74, 0.66), 0.7), "concrete")
+	_b(n, Vector3(w - 0.2, 0.04, d - 0.2), Vector3(0, 0.5, 0), k.flat("soil", Color(0.22, 0.16, 0.1), 1.0), "concrete", false)
+	var pr := RandomNumberGenerator.new()
+	pr.seed = rng.randi()
+	var h := pr.randf_range(2.6, 3.3)
+	k.cylinder(0.11, h, n.position + Vector3(0, 0.5 + h / 2.0 - k.floor_y, 0), k.flat("fig_trunk", Color(0.45, 0.38, 0.3), 0.9), "wood")
+	var leaf := k.flat("street_leaf", [Color(0.2, 0.4, 0.17), Color(0.28, 0.45, 0.16), Color(0.42, 0.44, 0.15)][pr.randi() % 3], 1.0)
+	for i in 3:
+		var a := TAU * i / 3.0 + pr.randf()
+		var rad := pr.randf_range(0.85, 1.15)
+		_ball(n, rad, rad * 1.5, Vector3(cos(a) * 0.45, 0.5 + h + pr.randf_range(-0.1, 0.5), sin(a) * 0.45), leaf)
+
+
 func plant_in(n: Node3D, kind: String, w: float, d: float, pr: RandomNumberGenerator) -> void:
 	var leaf := k.flat("palm_leaf", Color(0.2, 0.42, 0.18), 0.8)
 	var dark := k.flat("leaf_dark", Color(0.1, 0.28, 0.12), 0.8)

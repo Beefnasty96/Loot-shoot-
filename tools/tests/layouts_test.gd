@@ -16,6 +16,7 @@ const PLANS := {
 	hospital = ["ring", "atrium"],
 	bank = ["ring", "court"],
 	theater = ["loop", "palace"],
+	mall = ["racetrack", "village"],
 }
 
 var fails := 0
@@ -310,3 +311,34 @@ func _is_palace(tag: String) -> void:
 	var stage := Vector3((g.x0 + g.x1) / 2.0, 1.0, g.z0 + 2.6)
 	var path := _path(map, rs.player_start, stage)
 	check(path.size() > 0 and path[path.size() - 1].distance_to(stage) < 0.9, "%s: you can get up on the stage" % tag)
+
+
+func _is_racetrack(tag: String) -> void:
+	var walks: Array = rs.plan.filter(func(r): return r.kind in ["concourse", "court"])
+	check(walks.size() == 5, "%s: two long concourses, two cross ones and the court" % tag)
+	# Any one of the cross ways shut, you can still get round: each touches both long ones.
+	var long: Array = walks.filter(func(r): return r.x1 - r.x0 > 50.0)
+	var across: Array = walks.filter(func(r): return r.x1 - r.x0 <= 50.0)
+	check(long.size() == 2 and across.size() == 3 and across.all(func(c): return long.all(func(l): return not rs._shared(c, l).is_empty())), "%s: three ways between the two" % tag)
+	var isles: Array = rs.plan.filter(func(r): return r.kind == "service" and r.get("inside", false))
+	check(isles.size() == 2 and isles.all(func(r): return r.openings.filter(func(o): return o.side in ["xmin", "xmax"]).size() == 2), "%s: a service corridor through each island" % tag)
+	_shops(tag)
+
+
+func _is_village(tag: String) -> void:
+	var streets: Array = rs.plan.filter(func(r): return r.get("open_air", false))
+	check(streets.size() >= 6, "%s: %d streets and passages in the open air" % [tag, streets.size()])
+	var space: PhysicsDirectSpaceState3D = rs.get_world_3d().direct_space_state
+	var roofed: Array = []
+	for r: Dictionary in streets:
+		var c := Vector3((r.x0 + r.x1) / 2.0 + 1.9, 6.5, (r.z0 + r.z1) / 2.0 + 0.9)
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(c, c + Vector3(0, 40, 0), 1)).is_empty():
+			roofed.append(r.name)
+	check(roofed.is_empty(), "%s: sky over all of them %s" % [tag, str(roofed) if not roofed.is_empty() else ""])
+	check(not rs.is_indoor_point(Vector3((rs.court.position.x + rs.court.end.x) / 2.0, 1.0, rs.court.get_center().y)), "%s: the square counts as outdoors (sun, moonlight)" % tag)
+	_shops(tag)
+
+
+func _shops(tag: String) -> void:
+	var bad: Array = rs.stores.filter(func(st): return not st.openings.any(func(o): return o.side == rs._store_front(st) and o.kind in ["door", "open"]))
+	check(bad.is_empty() and rs.stores.size() >= 10, "%s: all %d stores open onto it %s" % [tag, rs.stores.size(), str(bad.map(func(b): return b.name)) if not bad.is_empty() else ""])
