@@ -94,7 +94,7 @@ var _hold := 0.0
 
 
 func can_stay(p: Node) -> bool:
-	return ready_to_go() and p != null and p.perks.has("double_down") and not level.reinforced
+	return ready_to_go() and p != null and p.perks.has("double_down") and not level.reinforced and String(level.get("duel")) == ""      # (a duel is one man: no second wave)
 
 
 func prompt() -> String:

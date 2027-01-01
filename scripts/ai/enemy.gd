@@ -86,6 +86,16 @@ var _flee_to := Vector3.INF
 var panicked := false              ## Spooked: they aim worse (Urban Legend).
 var _lured := false                ## Off to see what that noise was (Penny Toss).
 var _found := {}                   ## Bodies they've come across.
+## A duel's opponent (MissionLevel.make_duel): one life each, and he knows it. He doesn't
+## stand a post or run away: he hunts for you room by room, fights from cover and gets
+## back behind it after a few shots, holds an angle on where he lost you before he pushes,
+## and patches himself up when he gets the chance. `duel_tier` (0 easy, 1 hard, 2 brutal)
+## is how patient and how careful he is about all of it.
+var duelist := false
+var duel_tier := 0
+var patched := 0                   ## Times he's stopped to dress his wounds.
+var _peek := 2.5                   ## Seconds he'll stand and trade shots before he moves back to cover.
+var _hold := 2.0                   ## Seconds he waits on an angle once he's lost sight of you.
 var _body_t := 0.0
 
 # Grenades. They run from any live one they see land near (or hear clunk close by), to a
@@ -548,7 +558,7 @@ func _look_for_bodies(dt: float) -> void:
 
 ## Lost their nerve: they shoot worse from now on, and one in three makes a run for it.
 func panic() -> void:
-	if panicked or rank == "leader":
+	if panicked or rank == "leader" or duelist:
 		return
 	panicked = true
 	if _rng.randf() < 0.35:
@@ -557,7 +567,7 @@ func panic() -> void:
 
 ## Drop everything and get as far from the player as the place allows.
 func run_away() -> void:
-	if dead or weapon == "" or fleeing_t > 0.0:
+	if dead or weapon == "" or fleeing_t > 0.0 or duelist:      # (a duel is to the end: there's nowhere to run to)
 		return
 	fleeing_t = 14.0
 	_flee_to = Vector3.INF
@@ -692,7 +702,7 @@ func take_hit(info: Dictionary) -> void:
 	last_known = target.global_position if target and is_instance_valid(target) else from
 	awareness = 1.0
 	_face(last_known)
-	if weapon != "knife" and not downed() and _rng.randf() < 0.65:
+	if weapon != "knife" and not downed() and (duelist or _rng.randf() < 0.65):
 		_set_state(State.COVER)
 	elif state != State.COMBAT:
 		_set_state(State.COMBAT)
@@ -728,6 +738,9 @@ func _set_state(s: State) -> void:
 			if _cover_point != Vector3.INF:
 				_go(_cover_point)
 		State.SEARCH:
+			if duelist:
+				_plan_hunt()
+				return
 			_search_points.clear()
 			if last_known != Vector3.INF:
 				_search_points.append(last_known)
@@ -741,10 +754,64 @@ func _set_state(s: State) -> void:
 			_go(last_known)
 
 
+## A duelist's sweep: where he last had you if he's had you at all, then the rooms, nearest
+## first. Nearest to what depends on how good he is: the easy one works outward from
+## where he stands, the hard one from the middle, the brutal one from where you came in.
+func _plan_hunt() -> void:
+	_search_points.clear()
+	var from := last_known
+	if from != Vector3.INF:
+		_search_points.append(from)
+	var level := get_parent()
+	if level == null or not "rooms" in level:
+		return
+	if from == Vector3.INF:
+		var door: Vector3 = level.player_start if "player_start" in level else global_position
+		from = [global_position, (global_position + door) / 2.0, door][clampi(duel_tier, 0, 2)]
+	var rs: Array = level.rooms.values()
+	rs.sort_custom(func(a, b): return (a as Vector3).distance_squared_to(from) < (b as Vector3).distance_squared_to(from))
+	for r: Vector3 in rs:
+		_search_points.append(r)
+
+
+## What a duelist does differently, before the ordinary decisions. True: that's decided.
+func _decide_duel() -> bool:
+	awareness = maxf(awareness, 0.55)          # he knows you're in here somewhere: always on edge
+	match state:
+		State.IDLE, State.PATROL:
+			if awareness < 1.0:
+				_set_state(State.SEARCH)       # no post to stand: go and find you
+				return true
+		State.COMBAT:
+			# A few shots, then back behind something: he doesn't stand in the open to trade.
+			if weapon != "knife" and can_see_target and _state_t > _peek:
+				_peek = _rng.randf_range(1.4, 3.2) * (0.7 if _mobility < 0.85 else 1.0)
+				_set_state(State.COVER)
+				return true
+		State.COVER:
+			# Out of your sight and bleeding: dress it, while there's the chance.
+			if _unseen > [6.0, 4.0, 3.0][clampi(duel_tier, 0, 2)] and patched <= duel_tier and damage.external_bleed_rate() > 0.0:
+				if damage.treat(duel_tier >= 1) > 0:
+					patched += 1
+					_state_t = 0.0
+				return true
+			# Hurt, he stays put longer and lets you come to him.
+			if _mobility < 0.85 and not can_see_target and _state_t < 7.0:
+				return true
+		State.SEARCH:
+			if awareness < 1.0 and (_search_points.is_empty() or _state_t > 45.0):
+				_plan_hunt()                   # been everywhere: go round again
+				_state_t = 0.0
+				return true
+	return false
+
+
 func _decide() -> void:
 	if _target_dead():
 		if state in [State.COMBAT, State.COVER]:
 			_set_state(State.SEARCH)
+		return
+	if duelist and _decide_duel():
 		return
 	match state:
 		State.IDLE, State.PATROL:
@@ -769,6 +836,8 @@ func _decide() -> void:
 			if not can_see_target and _state_t > 0.5:
 				if awareness < 0.6:
 					_set_state(State.SEARCH)
+				elif duelist and weapon != "knife" and _unseen < _hold:
+					pass                       # holding the angle on where you went
 				elif weapon == "knife" or role == "pusher":
 					_go(last_known)
 		State.COVER:
@@ -1067,8 +1136,10 @@ func _move(delta: float) -> void:
 				speed = RUN
 			elif can_see_target or role == "holder":
 				moving = false
+			elif duelist and _unseen < _hold:
+				moving = false               # waiting for you to show yourself first
 			else:
-				speed = MOVE
+				speed = SNEAK if duelist and duel_tier >= 1 else MOVE
 		State.COVER:
 			if _cover_point == Vector3.INF:
 				moving = false

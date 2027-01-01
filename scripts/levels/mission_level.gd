@@ -26,6 +26,8 @@ var clear_text := "CLEAR"
 var night := false                 ## A night job (Night): the job says, or Test levels.
 var night_lights := {}             ## Night.apply's count of lights left on / turned off.
 var bonus: MissionBonus             ## This job's bonus objective (on a mission that has one).
+var duel := ""                      ## A duel's difficulty (Profiles.DUEL: easy, hard, brutal), or "" for an ordinary job.
+var duelist: Enemy                  ## The one opponent of a duel.
 ## What the navmesh is baked from (static colliders on layer 1 in here).
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
 ## Navmesh cell size (big levels use a coarser one so the bake stays quick).
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_pick_faction(String(pr.mission.get("faction", Faction.MERCS)) if on_mission else "")
 	if on_mission:
 		night = bool(pr.mission.get("night", false))
+		duel = String(pr.mission.get("duel", ""))
 	elif MapTypes.test_night:
 		night = true
 	DisplayServer.screen_set_keep_on(true)
@@ -87,7 +90,10 @@ func _ready() -> void:
 	_hud = hud
 	if spawn_enemies:
 		_spawn_enemies()
-		_crown_leaders()
+		if duel != "":
+			make_duel(duel, String(pr.mission.get("leader_gun", "")) if on_mission else "")
+		else:
+			_crown_leaders()
 		await _safe_start()
 	if spawn_enemies:
 		_place_caches()
@@ -100,6 +106,8 @@ func _ready() -> void:
 		add_child(extract_point)
 		extract_point.global_position = player.global_position - Vector3(0, 0.05, 0)
 		clear_text = "CLEAR - get back to where you came in (green marker) to extract"
+		if duel != "":
+			clear_text = "YOU WON - get back to where you came in (green marker) to collect"
 		if MissionBonus.ALL.has(String(pr.mission.get("bonus", ""))):
 			bonus = MissionBonus.new(String(pr.mission.bonus), String(pr.mission.type))
 			add_child(bonus)
@@ -235,6 +243,43 @@ func build() -> void:
 
 func _spawn_enemies() -> void:
 	pass
+
+
+## Turn the place into a duel: everyone the map put in it goes but one, and he becomes
+## the opponent - the armed one who starts furthest from where you come in, at the rank
+## the difficulty says (Profiles.DUEL), carrying `gun` if the board named one, and
+## playing it as what it is: one life each (Enemy.duelist).
+func make_duel(tier: String, gun := "") -> Enemy:
+	var table: Dictionary = load("res://scripts/save/profiles.gd").DUEL
+	if not table.has(tier):
+		tier = "easy"
+	duel = tier
+	leaders = 0
+	if enemies.is_empty():
+		return null
+	var pool: Array = enemies.filter(func(e): return e.weapon == "gun")
+	if pool.is_empty():
+		pool = enemies.duplicate()
+	pool.sort_custom(func(a, b): return (a as Node3D).position.distance_squared_to(player_start) > (b as Node3D).position.distance_squared_to(player_start))
+	duelist = pool[0]
+	for e in enemies:
+		if e != duelist:
+			remove_child(e)
+			e.queue_free()
+	enemies.assign([duelist])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(layout_seed) + "duel" + tier)
+	duelist.patrol.clear()
+	duelist.role = "pusher"
+	duelist.promote(String(table[tier].rank), rng)
+	if gun == "" and Faction.themed(faction):
+		gun = Faction.roll_gun(faction, rng, tier == "brutal")
+	if gun != "":
+		duelist.rearm(gun, rng)
+	duelist.duelist = true
+	duelist.duel_tier = (load("res://scripts/save/profiles.gd").DUEL_ORDER as Array).find(tier)
+	duelist._hold = [1.5, 3.0, 4.5][clampi(duelist.duel_tier, 0, 2)] + rng.randf_range(0.0, 1.5)
+	return duelist
 
 
 var caches: Array[LootContainer] = []     ## Supply caches the hostiles are sitting on.
@@ -571,6 +616,8 @@ func _process(delta: float) -> void:
 		extra = "  (%d ft)" % roundi(player.global_position.distance_to(extract_point.global_position) * 3.28084)
 	var counting: bool = not is_instance_valid(player) or player.perks.has("basic_head_count")     # Head Count (Basics)
 	_hud.objective_text = ("%s%s  -  %s" % [clear_text, extra, t]) if _cleared else (("%s: %d    %s" % [Faction.info(faction).count, left, t]) if counting else ("Clear the building    %s" % t))
+	if duel != "" and not _cleared:
+		_hud.objective_text = "DUEL - one life each. He's in here, hunting you.    %s" % t
 	if bonus:
 		_hud.objective_text += "\n" + bonus.hud_text()
 
