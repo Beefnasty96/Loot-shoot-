@@ -17,6 +17,7 @@ Game nodes: Receiver (handle, sights, stock), Barrel, Bolt (in the ejection port
 ChargingHandle, Handguard (with the bipod), Grip, Trigger, Selector, Magazine. Markers:
 Muzzle, EjectionPort, SightFront, SightRear.
 """
+import math
 import os
 import sys
 
@@ -73,14 +74,16 @@ def build():
     # The carrying handle: a tall box section on two pillars, its side window, a channel for the sight line.
     handle = K.slab("Handle", poly([(212, 62), (213, 15), (222, 4), (240, 2), (462, 2), (472, 8), (477, 20), (477, 62)]), 11.5, park, bev=2.0, seg=2)
     K.cut(handle, K.slab("Window", poly([(243, 34), (250, 28), (442, 28), (450, 34), (450, 50), (243, 50)]), 16.0, park, bev=0.0))
-    K.cut(handle, K.box("Trough", -7.2, 7.2, PY(200), PY(490), PZ(19.5), PZ(-6.0), park))      # open along the top: a wall each side of the sight line
+    # Open along the top: a wall each side of the sight line, leaning outward toward the top.
+    K.cut(handle, K.prism_xz("Trough", [(-7.2, PZ(19.5)), (7.2, PZ(19.5)), (10.2, PZ(-6.0)), (-10.2, PZ(-6.0))], PY(200), PY(490), park))
     discs = [K.pin_x("Drum%d_%d" % (sx, i), PY(228), PZ(y), 7.0, min(sx * 11.1, sx * 13.1), max(sx * 11.1, sx * 13.1), steel, 14) for sx in (-1, 1) for i, y in enumerate((29, 52))]
     discs += [K.pin_x("FrontDrum%d" % sx, PY(468), PZ(30), 5.0, min(sx * 11.1, sx * 12.7), max(sx * 11.1, sx * 12.7), steel, 12) for sx in (-1, 1)]
     # The rear sight, as on the rifle: a block across the trough with an arched top and the aperture through it.
-    rs = K.block("RearSight", -7.0, 7.0, PY(222), PY(230), PZ(20.0), PZ(7.5), dark, bev=0.0)
-    K.cut(rs, K.cyl("Aperture", 2.2, PY(218), PY(234), dark, z=SIGHT_Z, verts=14))
-    K.bevel(rs, 3.0, 2)
-    fs = K.post_sight("FrontSight", FRONT_Y, PZ(20.0), SIGHT_Z, park, hw=0.9, depth=2.6)
+    zs = SIGHT_Z - 1.0
+    arch = [(7.0 * math.cos(math.radians(t)), zs + 7.0 * math.sin(math.radians(t))) for t in range(0, 181, 15)]
+    rs = K.flat(K.prism_xz("RearSight", [(-7.0, PZ(20.0)), (7.0, PZ(20.0))] + arch, PY(222), PY(229), dark))
+    K.cut(rs, K.cyl("Aperture", 3.7, PY(218), PY(234), dark, z=SIGHT_Z, verts=18))      # the large aperture: the front post stands up into the circle
+    fs = K.post_sight("FrontSight", FRONT_Y, PZ(20.0), SIGHT_Z, dark, hw=1.5, depth=2.6)
     upper = K.slab("Upper", poly([(240, 50), (477, 50), (477, 68), (240, 68)]), 13.0, park, bev=1.5)
     receiver = K.join([stock, pad, sole, wedge, cheek, rec, well, lower, handle, rs, fs, upper] + pivot + discs, "Receiver")
 
