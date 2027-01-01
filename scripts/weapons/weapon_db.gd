@@ -1048,7 +1048,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.04, 0.03, 0.02), reload_rot = Vector3(24.0, 20.0, -24.0), kick_pos = Vector3(0.0, 0.012, 0.07), kick_rot = 16.0,
 				arms = "res://assets/viewmodels/arms/arms_sawedoff.glb",
 			},
-			tp = {grip = Vector3(0.0, -0.0617, 0.0638), left = Vector3(-0.03, -0.0392, -0.1903)},
+			tp = {grip = Vector3(0.0, -0.0617, 0.0638), left = Vector3(-0.03, -0.0432, -0.1903)},
 		},
 		slots = {
 			magazine = {accepts = ["chambers_sawedoff"], magazine = true, required = true, default = "chambers_sawedoff"},
