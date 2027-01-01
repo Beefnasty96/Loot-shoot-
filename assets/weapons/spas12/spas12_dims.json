@@ -1,36 +1,36 @@
 {
  "overall_length_mm": 820.0,
- "muzzle_y": 0.546,
+ "muzzle_y": 0.545642,
  "sight_front": [
   0.0,
-  0.528,
-  0.032
+  0.47467699999999996,
+  0.029963
  ],
  "sight_rear": [
   0.0,
-  -0.07,
-  0.032
+  -0.113544,
+  0.029963
  ],
- "sight_radius_mm": 598.0,
+ "sight_radius_mm": 588.221,
  "barrel_in": 21.5,
- "length_out_mm": 1041.0,
+ "length_out_mm": 1066.0478717316205,
  "wrist_front_top": [
-  -0.17200000000000001,
-  -0.042
+  -0.176624,
+  -0.075696
  ],
- "wrist_angle_deg": 20.0,
- "wrist_depth_m": 0.046,
- "wrist_width_m": 0.03,
+ "wrist_angle_deg": 24.0,
+ "wrist_depth_m": 0.05,
+ "wrist_width_m": 0.031,
  "trigger_face": [
-  -0.14300000000000002,
-  -0.057
+  -0.148238,
+  -0.07884999999999999
  ],
  "forend_y": [
-  0.07,
-  0.292
+  0.104082,
+  0.36586399999999997
  ],
- "forend_center_z": -0.023,
- "forend_radius_m": 0.026,
+ "forend_center_z": -0.037848,
+ "forend_radius_m": 0.027,
  "forend_travel_m": 0.09,
- "tube_z_m": -0.027
+ "tube_z_m": -0.034694
 }

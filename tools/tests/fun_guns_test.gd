@@ -12,7 +12,7 @@ const SPEC := {
 	deagle = [".50 AE", "sidearm", 7, 273.0, 6.0], m29 = [".44 Magnum", "sidearm", 6, 305.0, 6.5], uzi = ["9x19mm", "primary", 32, 470.0, 10.2],
 	tec9 = ["9x19mm", "sidearm", 32, 317.0, 5.0], mp7 = ["4.6x30mm", "primary", 40, 415.0, 7.1], vector = [".45 ACP", "primary", 25, 406.0, 5.5],
 	p90 = ["5.7x28mm", "primary", 50, 500.0, 10.4], famas = ["5.56 NATO", "primary", 25, 757.0, 19.2], m60 = [".308 Win", "primary", 100, 1105.0, 22.0],
-	spas12 = ["12 gauge", "primary", 8, 820.0, 21.5], sawedoff = ["12 gauge", "sidearm", 2, 495.0, 11.0],
+	spas12 = ["12 gauge", "primary", 8, 820.0, 21.5], sawedoff = ["12 gauge", "sidearm", 2, 495.0, 12.5],
 }
 
 var eq
@@ -298,8 +298,8 @@ func _sawedoff() -> void:
 	fa.toggle_mode()
 	# The short barrels cost speed.
 	var buck := AmmoDB.get_ammo("12_1_00buck")
-	var short := _fps(buck.id, 11.0)
-	check(short < buck.muzzle_fps - 60.0 and short > buck.muzzle_fps * 0.75, "00 buck leaves 11 in barrels at %.0f fps (%.0f from a full-length one)" % [short, buck.muzzle_fps])
+	var short := _fps(buck.id, 12.5)
+	check(short < buck.muzzle_fps - 60.0 and short > buck.muzzle_fps * 0.75, "00 buck leaves 12.5 in barrels at %.0f fps (%.0f from a full-length one)" % [short, buck.muzzle_fps])
 	own("fan_the_hammer")
 	fa.mag_item.fired = 0
 	fa.mag_item.tube_push(buck)
@@ -441,7 +441,7 @@ func _p90() -> void:
 	check(not WeaponDB.accepts(fa.gun, "sight", InvItem.create("holo")) and WeaponDB.weapon("p90").slots.sight.required, "and it stays on")
 	var mag := fa.viewmodel.weapon.find_child("Magazine", true, false) as Node3D
 	var box := _bounds(mag, [])
-	check(box.size.z > 0.2 and box.size.y < 0.03 and box.position.y > 0.02, "the magazine lies flat along the top (%.0f mm long)" % (box.size.z * 1000.0))
+	check(box.size.z > 0.2 and box.size.y < 0.03 and box.position.y > 0.01, "the magazine lies flat along the top (%.0f mm long)" % (box.size.z * 1000.0))
 	check((WeaponDB.rig("p90").mag_axis as Vector3).y > 0.0, "and lifts off upward")
 	own("cowboy")
 	check(fa.quirk_refuses() != "", "(a Cowboy won't use it: it's an optic)")

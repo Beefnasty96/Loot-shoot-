@@ -1,11 +1,13 @@
-"""Builds the IMI Uzi (9x19mm, open bolt): the long stamped receiver with its ribbed
-sides and the cocking knob in the slot on top, the barrel and its big retaining nut, the
-ribbed plastic handguard, the pistol grip with the grip safety (the magazine goes up
-through it), the sights between their ears, the 32-round magazine and the folding steel
-stock (folded under the receiver, and out).
+"""Builds the IMI Uzi (9x19mm, open bolt): the long pressed-steel receiver with the
+grooves along its sides and the cocking knob on top, the round-eared sight housings
+front and back, the barrel and its knurled nut, the ribbed handguard, the grip frame with
+the grip safety (the magazine goes up through the grip), the 32-round magazine and the
+folding steel stock (folded under the receiver, and out).
 
-IMI's figures: 470 mm with the stock folded, 650 mm with it out, 260 mm (10.2 in)
-barrel, 3.5 kg empty, 600 rounds a minute.
+Traced from the owner's poster (2369.jpg, the big right-side view, the muzzle on the
+right): P(x, y) = ((x - 277) * 1.27, (162 - y) * 1.27) mm, the bore at photo y 162. The
+scale makes receiver and barrel 470 mm (IMI's length with the stock folded). The stock in
+that picture is shortened, so the stock here is laid out to IMI's 650 mm instead.
 
 Units are mm; +Y is the muzzle, +Z up, +X right, the bore on the Y axis, the breech at
 Y = 0. Run: python3 -I tools/blender/uzi_build.py <dir>
@@ -24,91 +26,135 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fun_kit as K  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
-MUZZLE_Y = 260.0
-REC_Y0, REC_Y1 = -205.0, 160.0
-REC_Z0, REC_Z1 = -22.0, 30.0
-HW = 20.0
-SIGHT_Z = 44.0
-FRONT_Y, PEEP_Y = 138.0, -171.0        # 309 mm apart
-GRIP_RAKE = 7.0
+SCALE, X0, Y0 = 1.27, 277.0, 162.0
+
+
+def P(x, y):
+    return ((x - X0) * SCALE, (Y0 - y) * SCALE)
+
+
+def PY(x):
+    return (x - X0) * SCALE
+
+
+def PZ(y):
+    return (Y0 - y) * SCALE
+
+
+def poly(pts):
+    return [P(x, y) for x, y in pts]
+
+
+MUZZLE_Y = PY(482.0)               # 260
+REC_Y0, REC_Y1 = PY(112.0), PY(400.0)
+REC_Z0, REC_Z1 = PZ(181.0), PZ(131.0)
+HW = 21.0
+SIGHT_Z = PZ(113.0)
+FRONT_Y, PEEP_Y = PY(383.0), PY(132.0)
+BUTT_OUT = MUZZLE_Y - 650.0
 BOLT_TRAVEL = 70.0
 
 
 def build():
     m = K.mats()
-    park, dark, poly, steel = m["parked"], m["dark"], m["polymer"], m["gunmetal"]
+    park, dark, poly_m, steel = m["parked"], m["dark"], m["polymer"], m["gunmetal"]
 
-    # ---------------- receiver: a pressed box, three ribs down each side, the top cover.
-    rec = K.block("RecBody", -HW, HW, REC_Y0, REC_Y1, REC_Z0, REC_Z1 - 3.0, park, bev=1.5)
-    cover = K.block("TopCover", -HW + 1.0, HW - 1.0, REC_Y0 + 8.0, REC_Y1 - 30.0, REC_Z1 - 4.0, REC_Z1, park, bev=1.0)
-    K.cut(cover, K.box("KnobSlot", -3.0, 3.0, -60.0, 60.0, REC_Z1 - 2.0, REC_Z1 + 1.0, dark))
-    ribs = [K.block("Rib%d_%d" % (sx, k), sx * HW - 0.3 * sx, sx * (HW + 1.6), REC_Y0 + 20.0, 20.0, 4.0 + k * 8.0, 8.0 + k * 8.0, park, bev=0.6)
-            for sx in (-1, 1) for k in range(3)]
-    K.cut(rec, K.box("Port", HW - 3.0, HW + 1.0, -32.0, 14.0, 2.0, 22.0, dark))
-    backplate = K.block("BackPlate", -HW - 0.6, HW + 0.6, REC_Y0 - 3.0, REC_Y0 + 2.0, REC_Z0 - 1.0, REC_Z1 - 2.0, park, bev=0.8)
-    trunnion = K.block("Trunnion", -HW - 0.8, HW + 0.8, REC_Y1 - 26.0, REC_Y1, REC_Z0, REC_Z1 - 14.0, park, bev=1.0)
-    # Sights: a post and a flip aperture, each between two ears.
-    fs = K.post_sight("FrontSight", FRONT_Y, REC_Z1 - 4.0, SIGHT_Z, park, hw=1.1, depth=3.0, ears=8.0, ear_h=SIGHT_Z + 4.0)
-    rs_ears = K.post_sight("RearEars", PEEP_Y, REC_Z1 - 4.0, REC_Z1 - 2.0, park, hw=0.5, depth=4.0, ears=9.0, ear_h=SIGHT_Z + 5.0)
-    peep = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, park, r_in=1.6, r_out=4.6, base_z=REC_Z1 - 4.0, hw=3.0, depth=2.4)
-    sling = K.tube("SlingLoop", 6.5, 4.5, REC_Y1 - 44.0, REC_Y1 - 41.0, steel, z=REC_Z1 - 22.0, x=-HW - 5.0, seg=10)
-    receiver = K.join([rec, cover, backplate, trunnion, fs, rs_ears, peep, sling] + ribs, "Receiver")
+    # ---------------- receiver: the pressed box, the top cover, grooves, the two sight housings.
+    rec = K.slab("RecBody", poly([(112, 133), (400, 133), (400, 178), (290, 181), (112, 181)]), HW, park, bev=1.5)
+    cover = K.slab("TopCover", poly([(150, 127), (365, 127), (365, 134), (150, 134)]), HW - 1.5, park, bev=1.0)
+    K.cut(rec, K.box("Port", HW - 4.0, HW + 1.0, PY(212), PY(252), PZ(158), PZ(134), dark))
+    grooves = []
+    for sx in (-1, 1):
+        for y in (150.0, 160.0):
+            for (xa, xb) in ((150, 206), (256, 284)):
+                grooves.append(K.box("Groove", sx * (HW - 0.4), sx * (HW + 0.3), PY(xa), PY(xb), PZ(y + 1.6), PZ(y - 1.6), dark))
+    plate = K.slab("SidePlate", poly([(203, 170), (262, 170), (262, 186), (203, 186)]), HW + 0.8, park, bev=0.8)
+    backplate = K.slab("BackPlate", poly([(109, 131), (114, 131), (114, 183), (109, 183)]), HW + 0.6, park, bev=0.8)
 
-    # ---------------- barrel and its nut.
-    nut = K.hex_y("BarrelNut", 17.0, REC_Y1, REC_Y1 + 17.0, park, n=12)
-    barrel = K.barrel("BarrelTube", [(REC_Y1 - 6.0, REC_Y1 + 22.0, 10.5), (REC_Y1 + 22.0, MUZZLE_Y, 8.0)], steel, dark, 4.6)
-    barrel = K.join([barrel, nut], "Barrel")
+    def ear_pair(name, cx, base_y, top_y, r_px):
+        """A sight housing: two round-topped ears."""
+        pts = [(cx - r_px, base_y), (cx - r_px, top_y + r_px * 0.8), (cx - r_px * 0.6, top_y + 2), (cx, top_y), (cx + r_px * 0.6, top_y + 2),
+               (cx + r_px, top_y + r_px * 0.8), (cx + r_px, base_y)]
+        return [K.slab("%s%d" % (name, sx), poly(pts), 1.6, park, bev=0.5, x=sx * 9.5) for sx in (-1, 1)]
+    rear_ears = ear_pair("RearEar", 132.0, 133.0, 103.0, 18.0)
+    front_ears = ear_pair("FrontEar", 383.0, 141.0, 106.0, 16.0)
+    front_base = K.slab("FrontBase", poly([(366, 133), (400, 133), (400, 145), (366, 145)]), 11.0, park, bev=0.8)
+    peep = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, park, r_in=1.6, r_out=4.6, base_z=REC_Z1 - 1.0, hw=3.0, depth=2.4)
+    post = K.post_sight("FrontSight", FRONT_Y, PZ(145.0), SIGHT_Z, park, hw=1.1, depth=3.0)
+    pins = [K.pin_x("RecPin%d" % i, PY(x), PZ(y), 2.2, -HW - 0.5, HW + 0.5, steel) for i, (x, y) in enumerate([(193, 187), (157, 177), (290, 172)])]
+    receiver = K.join([rec, cover, plate, backplate, front_base, peep, post] + rear_ears + front_ears + grooves + pins, "Receiver")
 
-    # ---------------- bolt (seen through the port) and the cocking knob that rides the top slot.
-    bolt = K.block("BoltBody", -HW + 3.5, HW - 1.6, -34.0, 14.0, 1.0, 23.0, m["bright"], bev=0.6)
-    knob = K.block("Knob", -9.0, 9.0, 22.0, 38.0, REC_Z1, REC_Z1 + 10.0, poly, bev=1.6)
-    K.cut(knob, K.box("KnobNotch", -2.6, 2.6, 20.0, 40.0, REC_Z1 + 3.0, REC_Z1 + 11.0, dark))   # the sight line runs through it
-    stem = K.box("KnobStem", -2.4, 2.4, 26.0, 34.0, REC_Z1 - 4.0, REC_Z1 + 1.0, steel)
+    # ---------------- barrel and its knurled nut.
+    nut = K.hex_y("BarrelNut", 17.5, PY(400.0), PY(431.0), park, n=14)
+    collar = K.cyl("NutCollar", 15.0, PY(396.0), PY(402.0), park, verts=14)
+    barrel = K.barrel("BarrelTube", [(PY(390.0), PY(434.0), 11.0), (PY(434.0), MUZZLE_Y, 9.0)], steel, dark, 4.6)
+    barrel = K.join([barrel, nut, collar], "Barrel")
+
+    # ---------------- bolt (seen through the port) and the cocking knob on the top cover.
+    bolt = K.block("BoltBody", -HW + 4.5, HW - 2.0, PY(210), PY(254), PZ(159), PZ(133), m["bright"], bev=0.6)
+    knob = K.cyl("Knob", 9.5, 0.0, 12.0, poly_m, verts=12)
+    for v in knob.data.vertices:                 # stand the round knob up on the cover
+        y, z = v.co.y, v.co.z
+        v.co.y, v.co.z = z + PY(319.0) * K.S, y + PZ(127.0) * K.S
+    K.cut(knob, K.box("KnobNotch", -2.6, 2.6, PY(308), PY(330), PZ(122.0), PZ(108.0), dark))     # the sight line runs through it
+    stem = K.box("KnobStem", -2.4, 2.4, PY(315), PY(323), PZ(134.0), PZ(126.0), steel)
     bolt = K.join([bolt, knob, stem], "Bolt")
 
-    # ---------------- handguard: two ribbed plastic halves under the front of the receiver.
-    hg = K.soft("HandguardBody", [(40.0, REC_Z0 - 12.0), (132.0, REC_Z0 - 12.0), (136.0, REC_Z0 - 6.0), (136.0, 2.0), (36.0, 2.0), (36.0, REC_Z0 - 6.0)],
-                HW + 3.0, poly, rx=4.0, rz=3.0)
-    grooves = [K.box("HgGroove%d_%d" % (sx, k), sx * (HW + 2.4), sx * (HW + 3.3), 44.0 + k * 11.0, 46.5 + k * 11.0, REC_Z0 - 9.0, -1.0, dark)
-               for sx in (-1, 1) for k in range(8)]
-    handguard = K.join([hg] + grooves, "Handguard")
+    # ---------------- handguard: two ribbed halves along the front of the receiver's sides and underneath.
+    hg = K.soft("HandguardBody", poly([(290, 153), (398, 153), (398, 186), (392, 190), (294, 190), (290, 186)]), HW + 3.5, poly_m, rx=4.0, rz=3.0)
+    ribs = [K.box("HgGroove%d_%d" % (sx, k), sx * (HW + 2.9), sx * (HW + 3.8), PY(295.0 + k * 5.0), PY(296.6 + k * 5.0), PZ(187.0), PZ(156.0), dark)
+            for sx in (-1, 1) for k in range(20)]
+    handguard = K.join([hg] + ribs, "Handguard")
 
-    # ---------------- grip frame: guard, grip with its safety, the magazine catch.
-    front_top = (-6.0, REC_Z0)
-    grip, frame = K.grip("GripBody", front_top, GRIP_RAKE, 102.0, 44.0, 15.5, poly, rx=5.0, rz=3.5)
-    safety = K.slab("GripSafety", [(-53.0, REC_Z0 - 22.0), (-49.0, REC_Z0 - 20.0), (-56.0, REC_Z0 - 78.0), (-61.0, REC_Z0 - 78.0)], 5.0, park, bev=0.8)
-    housing = K.block("TriggerHousing", -13.0, 13.0, -58.0, 44.0, REC_Z0 - 9.0, REC_Z0 + 1.0, park, bev=0.8)
-    guard = K.guard([(40.0, REC_Z0 - 8.0), (38.0, REC_Z0 - 34.0), (30.0, REC_Z0 - 40.0), (2.0, REC_Z0 - 40.0), (-7.0, REC_Z0 - 30.0)], 5.5, park, thick=2.8)
-    catch = K.block("MagCatch", -17.5, -15.0, -22.0, -10.0, REC_Z0 - 100.0, REC_Z0 - 88.0, park, bev=0.6)
-    grip = K.join([grip, safety, housing, guard, catch], "Grip")
-    trig = K.trigger((16.0, REC_Z0 - 9.0), park, length=22.0, hw=3.2)
-    sel = K.block("Selector", -HW - 3.2, -HW + 0.2, -30.0, -14.0, REC_Z0 - 8.0, REC_Z0 - 2.0, poly, bev=0.8)
+    # ---------------- grip frame: the housing, guard, grip with its ribs and the grip safety.
+    housing = K.slab("TriggerHousing", poly([(165, 180), (290, 180), (288, 192), (237, 194), (182, 194), (165, 188)]), 14.0, park, bev=1.0)
+    grip = K.soft("GripBody", poly([(183, 192), (237, 192), (238, 250), (240, 286), (240, 293), (180, 293), (180, 286), (183, 250)]), 16.5, poly_m,
+                  rx=5.0, rz=3.5)
+    gribs = [K.box("GripRib%d_%d" % (sx, k), sx * 16.2, sx * 17.1, PY(190), PY(232), PZ(232.0 + k * 6.0 + 2.0), PZ(232.0 + k * 6.0), dark)
+             for sx in (-1, 1) for k in range(9)]
+    safety = K.slab("GripSafety", poly([(172, 204), (183, 204), (183, 238), (174, 236)]), 5.0, park, bev=0.8)
+    guard = K.guard(K.smooth_path(poly([(284, 192), (283, 214), (276, 226), (262, 229), (246, 227), (238, 218)]), 2), 5.5, park, thick=2.6)
+    catch = K.block("MagCatch", -3.0, 3.0, PY(238), PY(243), PZ(292), PZ(272), park, bev=0.6)
+    grip = K.join([housing, grip, safety, guard, catch] + gribs, "Grip")
+    trig = K.slab("Trigger", poly([(254, 193), (261, 193), (260, 204), (264, 214), (268, 219), (265, 221), (258, 216), (255, 205)]), 3.2, park, bev=0.6)
+    K.pivot(trig, (0.0, PY(257.0), PZ(193.0)))
+    sel = K.block("Selector", -HW - 3.0, -HW + 0.2, PY(195), PY(212), PZ(190), PZ(183), poly_m, bev=0.8)
     sel.name = "Selector"
-    K.pivot(sel, (-HW - 1.0, -22.0, REC_Z0 - 5.0))
+    K.pivot(sel, (-HW - 1.0, PY(203.0), PZ(186.5)))
 
     # ---------------- magazine: 32 rounds, straight, up through the grip.
-    mag = K.box_mag("Magazine", (-10.0, REC_Z0 + 8.0), 236.0, 33.0, 10.5, steel, park, rake_deg=-GRIP_RAKE, ribs=1, plate=3.5)
+    mag = K.box_mag("Magazine", (PY(237.0) - 1.5, PZ(170.0)), PZ(170.0) - PZ(383.0) - 3.5, 45.0, 10.5, steel, park, ribs=1, plate=3.5)
 
-    # ---------------- stock: steel strap arms, folded under the receiver and swung out.
-    def stock(name, path, plate_at, plate_up):
-        arms = [K.flat(K.sweep("%sArm%d" % (name, sx), [(y, z) for y, z in path], 3.0, 9.0, park)) for sx in (-1, 1)]
-        for sx, ob in zip((-1, 1), arms):
+    # ---------------- stock: two pairs of steel struts and the butt plate; folded it is stacked under the receiver.
+    hinge = P(128.0, 176.0)
+
+    def strut(name, path, x_off):
+        obs = []
+        for sx in (-1, 1):
+            ob = K.flat(K.sweep("%s%d" % (name, sx), path, 3.0, 10.0, park))
             for v in ob.data.vertices:
-                v.co.x += sx * 13.0 * K.S
-        (py, pz) = plate_at
-        butt = K.block(name + "Butt", -15.0, 15.0, py - 4.0, py + 4.0, pz, pz + plate_up, park, bev=1.5)
-        hinge = K.pin_x(name + "Hinge", path[0][0], path[0][1], 5.0, -16.5, 16.5, park)
-        return K.join(arms + [butt, hinge], name)
-    hinge = (REC_Y0 + 6.0, REC_Z0 - 4.0)
-    folded = stock("StockFolded", [hinge, (-120.0, REC_Z0 - 14.0), (-70.0, REC_Z0 - 14.0), (-130.0, REC_Z0 - 22.0), (-196.0, REC_Z0 - 22.0)],
-                   (-200.0, REC_Z0 - 30.0), 24.0)
-    out = stock("StockOut", [hinge, (-250.0, REC_Z0 - 8.0), (-300.0, -4.0), (MUZZLE_Y - 650.0 + 6.0, -4.0)], (MUZZLE_Y - 650.0 + 4.0, -62.0), 86.0)
+                v.co.x += sx * x_off * K.S
+            obs.append(ob)
+        return obs
+    hpin = lambda n: K.pin_x(n, hinge[0], hinge[1], 6.5, -17.5, 17.5, park)           # noqa: E731
+    mid = (BUTT_OUT + 95.0, -8.0)
+    out = strut("OutA", [hinge, ((hinge[0] + mid[0]) / 2.0, -16.0), mid], 14.0) + strut("OutB", [mid, (BUTT_OUT + 8.0, -2.0)], 11.0)
+    butt = K.slab("OutButt", [(BUTT_OUT, 14.0), (BUTT_OUT + 9.0, 16.0), (BUTT_OUT + 12.0, -40.0), (BUTT_OUT + 26.0, -118.0), (BUTT_OUT + 16.0, -122.0),
+                              (BUTT_OUT + 2.0, -60.0)], 16.0, park, bev=2.0)
+    joint = K.pin_x("OutJoint", mid[0], mid[1], 5.5, -15.5, 15.5, park)
+    stock_out = K.join(out + [butt, joint, hpin("OutHinge")], "StockOut")
+    z1, z2 = REC_Z0 - 9.0, REC_Z0 - 17.0
+    fold = strut("FoldA", [hinge, (PY(140.0), z1), (PY(196.0), z1)], 14.0) + strut("FoldB", [(PY(196.0), z2), (PY(130.0), z2)], 11.0)
+    fbutt = K.slab("FoldButt", [(PY(116.0), z2 + 5.0), (PY(125.0), z2 + 5.0), (PY(128.0), z2 - 40.0), (PY(134.0), z2 - 72.0), (PY(126.0), z2 - 74.0),
+                                (PY(118.0), z2 - 40.0)], 16.0, park, bev=2.0)
+    stock_folded = K.join(fold + [fbutt, hpin("FoldHinge")], "StockFolded")
 
-    K.markers(barrel, (0.0, MUZZLE_Y, 0.0), (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), (HW + 6.0, -8.0, 12.0))
-    tf = (21.0, REC_Z0 - 22.0)
-    return K.base_dims(MUZZLE_Y, REC_Y0 - 5.0, (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), barrel_in=10.2, length_out_mm=650.0,
-                       bolt_travel_mm=BOLT_TRAVEL, knob=[0.0, 30.0 * K.S, (REC_Z1 + 5.0) * K.S],
-                       **K.hold(frame, 31.0, (60.0, 128.0), 22.0, REC_Z0 + 7.0, tf, (-26.0, REC_Z0 + 8.0))), mag
+    K.markers(barrel, (0.0, MUZZLE_Y, 0.0), (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), (HW + 6.0, PY(232.0), PZ(146.0)))
+    tf = P(263.0, 210.0)
+    frame = {"front_top": [PY(237.0), PZ(192.0) + 20.0], "angle": 2.0, "depth": 56.0 * SCALE * 0.78}
+    return K.base_dims(MUZZLE_Y, REC_Y0 - 4.0, (0.0, FRONT_Y, SIGHT_Z), (0.0, PEEP_Y, SIGHT_Z), barrel_in=10.2, length_out_mm=650.0,
+                       bolt_travel_mm=BOLT_TRAVEL, knob=[0.0, PY(319.0) * K.S, PZ(120.0) * K.S],
+                       **K.hold(frame, 33.0, (PY(305.0), PY(385.0)), 24.0, PZ(170.0), tf, (PY(218.0), PZ(170.0)))), mag
 
 
 if __name__ == "__main__":
