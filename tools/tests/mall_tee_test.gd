@@ -45,6 +45,7 @@ func _next() -> void:
 		return
 	rs = load(SCENE).instantiate()
 	rs.layout_seed = 5000 + idx * 53
+	rs.want_plan = "block"          # (the other plans: layouts_test)
 	rs.spawn_enemies = false
 	root.add_child(rs)
 	wait = 0

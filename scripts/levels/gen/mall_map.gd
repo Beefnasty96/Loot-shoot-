@@ -23,6 +23,10 @@ extends SchoolMap
 ##                                      (restrooms, the stair or the office),
 ##                                      the food court behind the court
 ##   back svc    z in [Z0, ZB]          service corridor
+## Or a racetrack: two concourses round islands of stores back to back, cross concourses at
+## the ends and the court through the middle, a service corridor down the inside of each
+## island. Or a village: the same kind of plan out of doors, a street of shops under the sky
+## with awnings, trees and lamp posts, and open passages through both rows out to the lot.
 ## Sizes from mall design guides and tenant criteria: concourse 30-40 ft,
 ## inline stores 20-40 ft wide and 40-60 ft deep, storefront glass 10 ft,
 ## anchors 100-150 ft, escalators at 30 degrees, food court seating at the
@@ -81,6 +85,7 @@ var anchors: Array = []          ## Anchor rooms (both floors).
 var stores: Array = []           ## Inline stores (both floors).
 var food_court: Dictionary = {}
 var escalators: Array = []       ## {x0, x1, z, up} each (two levels).
+var village := false             ## Open air: the concourse is a street.
 var front_line := 0.0
 ## The T: a third concourse back from the court, {hw, dw, length, depth} or {} (own dice).
 var tee := {}
@@ -102,6 +107,10 @@ func build() -> void:
 		textures = TexturePool.new(MALL_ID, TexturePool.DEFAULT_ROOT, ["school", "bank", "theater"])
 	style = STYLES[_rng.randi() % STYLES.size()]
 	floors = 2 if _rng.randf() < 0.55 else 1
+	plan_type = roll_plan()
+	village = plan_type == "village"
+	if plan_type != "block":
+		floors = 1
 	ground_y = 0.0
 	var deco := RandomNumberGenerator.new()
 	deco.seed = layout_seed * 31 + 7
@@ -135,6 +144,7 @@ func build() -> void:
 	player_yaw = 0.0
 	look_target = entry + Vector3(0, 1.5, 0)
 	summary = "%s, %d level%s, %d stores%s" % [style, floors, "s" if floors > 1 else "", room_total, ", T-shaped" if not tee.is_empty() else ""]
+	summary += String({racetrack = ", a racetrack round islands of stores", village = ", an open-air street"}.get(plan_type, ""))
 	label3d("MALL  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.8, front_line + 1.5), 40)
 
 
@@ -165,12 +175,25 @@ func _shop_kind() -> String:
 	return bag[_rng.randi() % bag.size()]
 
 
+const MALL_PLANS := {block = 50, racetrack = 26, village = 24}
+const PASSAGE := 5.0             ## An open-air passage through a row of shops, 16 ft.
+
+
+func roll_plan() -> String:
+	return _roll_plan(MALL_PLANS, "mall plan")
+
+
 func _plan() -> void:
 	has = {gym = false, auditorium = false, cafeteria = false, pool = false, lockers = false}
 	atrium = false
 	_mirror = false
+	if plan_type == "racetrack":
+		_plan_racetrack()
+		return
 	var two := floors == 2
 	CWm = _rng.randf_range(10.5, 13.0) if two else _rng.randf_range(9.0, 11.5)
+	if village:
+		CWm += 2.5                   # a street's wider
 	wk = _rng.randf_range(3.0, 3.5) if two else 0.0
 	var DF := _rng.randf_range(12.5, 17.0)
 	var DB := _rng.randf_range(12.5, 17.0)
@@ -180,6 +203,9 @@ func _plan() -> void:
 	var EW := minf(_rng.randf_range(8.0, 12.0), CRT - 6.0)
 	var WL := _rng.randf_range(22.0, 44.0)
 	var WR := _rng.randf_range(22.0, 44.0)
+	if village:
+		WL += 10.0                   # room for the passages and a good row of shops
+		WR += 10.0
 	ZF = CWm / 2.0 + DF
 	Z1 = ZF + SCW
 	ZB = -CWm / 2.0 - DB
@@ -227,6 +253,7 @@ func _plan() -> void:
 	var front_items: Array = []
 	for wing in [[X0, cx0, WL], [cx1, X1, WR]]:
 		var side_entry: bool = wing[2] > 30.0 and _rng.randf() < 0.5
+		side_entry = side_entry or village          # every street of shops has ways in from the lot
 		var ws := _widths(wing[2] - (5.0 if side_entry else 0.0), 6.5, 12.0)
 		if side_entry:
 			ws.insert(_rng.randi_range(1, maxi(1, ws.size() - 1)), -5.0)
@@ -247,9 +274,18 @@ func _plan() -> void:
 	for wing in [[X0, cx0, -1.0], [cx1, X1, 1.0]]:
 		var span: float = wing[1] - wing[0]
 		var specials: Array = [-bay_w]
+		if village and wing[2] < 0.0:
+			specials = []                 # one set of restrooms does a street
 		if anchor3 and wing[2] == food_wing:
 			specials.append(-food_w - 1000.0)
 		var used := bay_w + (food_w if specials.size() > 1 else 0.0)
+		if village:
+			used = 0.0
+			for sp: float in specials:
+				used += food_w if sp < -999.0 else bay_w
+		if village and span - used >= PASSAGE + 6.5:
+			specials.append(-PASSAGE - 5000.0)       # and out the back
+			used += PASSAGE
 		var rest := span - used
 		var ws: Array = _widths(rest, 6.5, 12.0) if rest >= 6.5 else ([rest] if rest >= 3.0 else [])
 		for sp: float in specials:
@@ -258,7 +294,10 @@ func _plan() -> void:
 		for w: float in ws:
 			var kind := "store"
 			var ww := absf(w)
-			if w < -999.0:
+			if w < -4999.0:
+				kind = "passage"
+				ww = -w - 5000.0
+			elif w < -999.0:
 				kind = "food"
 				ww = -w - 1000.0
 			elif w < 0.0:
@@ -268,6 +307,7 @@ func _plan() -> void:
 		back_items.back()[1] = wing[1]
 	var numbers := 0
 	var front_cuts: Array = [Vector2(e0, e1)]
+	var back_cuts: Array = []
 	for f in floors:
 		for it: Array in front_items:
 			if it[3] == "entry":
@@ -285,6 +325,10 @@ func _plan() -> void:
 			match it[3]:
 				"bay":
 					_service_bay(it[0], it[1], f)
+				"passage":
+					var pa := _room_of("Back passage", "entrance", 0, it[0], it[1], Z0, -CWm / 2.0)
+					pa.side = true
+					back_cuts.append(Vector2(it[0], it[1]))
 				"food":
 					if f == floors - 1:
 						food_court = _room_of("Food court", "food_court", f, it[0], it[1], ZB, -CWm / 2.0)
@@ -313,7 +357,16 @@ func _plan() -> void:
 		sx = c.y
 	if X1 - sx > 1.0:
 		svcs.append(_room_of("Service corridor (north %d)" % (seg + 1), "service", 0, sx, X1, ZF, Z1))
-	if anchor3:
+	if not back_cuts.is_empty():
+		if anchor3:
+			back_cuts.append(Vector2(cx0, cx1))
+		back_cuts.sort_custom(func(p, q): return p.x < q.x)
+		var bx := X0
+		for c: Vector2 in back_cuts + [Vector2(X1, X1)]:
+			if c.x - bx > 1.0:
+				svcs.append(_room_of("Service corridor (south %d)" % (svcs.size() + 1), "service", 0, bx, c.x, Z0, ZB))
+			bx = c.y
+	elif anchor3:
 		svcs.append(_room_of("Service corridor (south-west)", "service", 0, X0, cx0, Z0, ZB))
 		svcs.append(_room_of("Service corridor (south-east)", "service", 0, cx1, X1, Z0, ZB))
 	else:
@@ -413,12 +466,18 @@ func _plan() -> void:
 						_connect(r, wkr, "open", wk - 0.3, {head = 2.9}, (wkr.z0 + wkr.z1) / 2.0)
 	if not tee.is_empty():
 		_build_tee(ct, svcs)
+	if village:
+		for r: Dictionary in plan:
+			if r.kind in OPEN:
+				r.open_air = true
+				r.nb = 1
+	_finish_mall()
+
+
+func _finish_mall() -> void:
 	mall_name = NAMES[_rng.randi() % NAMES.size()]
 	_count_rooms()
-	_bounds = Rect2()
-	for r: Dictionary in plan:
-		var rc := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
-		_bounds = rc if _bounds.size == Vector2.ZERO else _bounds.merge(rc)
+	_measure()
 	front_line = _bounds.end.y + 2.5
 	entry = Vector3(0.0, 0.0, Z1)
 
@@ -466,6 +525,288 @@ func _store(x0: float, x1: float, z0: float, z1: float, f: int, num: int, kind :
 ## faces -z, one in the back row +z, one down the T faces across it.
 func _store_front(r: Dictionary) -> String:
 	return r.get("front_side", "zmin" if r.z0 > 0.0 else "zmax")
+
+
+# ================================================================== the racetrack
+
+## Two concourses along x, stores down the outside of both, and between them two islands of
+## stores back to back (a service corridor down the inside of each), the court through the
+## middle and a cross concourse at each end in front of the anchors: the whole mall is one
+## big loop with a short cut. One level, tall, under skylights.
+func _plan_racetrack() -> void:
+	tee = {}
+	anchor3 = false
+	shape = "none"
+	CWm = _rng.randf_range(8.5, 10.5)
+	wk = 0.0
+	var DF := _rng.randf_range(12.0, 15.0)
+	var DB := _rng.randf_range(12.0, 15.0)
+	var DN := _rng.randf_range(8.5, 10.5)                 # the island's two rows
+	var DS := _rng.randf_range(8.5, 10.5)
+	var WC := _rng.randf_range(7.5, 9.5)                  # the cross concourses
+	var CRT := _rng.randf_range(14.0, 19.0)
+	var IW := [_rng.randf_range(15.0, 27.0), _rng.randf_range(15.0, 27.0)]
+	var EW := minf(_rng.randf_range(8.0, 11.0), CRT - 2.0)
+	cut = 0.0
+	var L: float = 2.0 * WC + CRT + IW[0] + IW[1]
+	X0 = -WC - IW[0] - CRT / 2.0
+	X1 = X0 + L
+	ZF = CWm / 2.0 + DF
+	Z1 = ZF + SCW
+	var zi1 := -CWm / 2.0                                 # the islands
+	var zn := zi1 - DN
+	var zs := zn - SCW
+	var zi0 := zs - DS
+	var zb1 := zi0                                        # the back concourse
+	var zb0 := zb1 - CWm
+	ZB = zb0 - DB
+	Z0 = ZB - SCW
+	court = Rect2(-CRT / 2.0, zi0, CRT, zi1 - zi0)
+	var ca := _room_of("North concourse", "concourse", 0, X0, X1, zi1, CWm / 2.0, 2)
+	var cb := _room_of("South concourse", "concourse", 0, X0, X1, zb0, zb1, 2)
+	var cw := _room_of("West concourse", "concourse", 0, X0, X0 + WC, zi0, zi1, 2)
+	var ce := _room_of("East concourse", "concourse", 0, X1 - WC, X1, zi0, zi1, 2)
+	var ct := _room_of("Center court", "court", 0, court.position.x, court.end.x, zi0, zi1, 2)
+	_room_of("Entrance", "entrance", 0, -EW / 2.0, EW / 2.0, CWm / 2.0, Z1, 2)
+	var num := 0
+	# The front row, either side of the entrance; a side door off the lot down the longer end.
+	var front_cuts: Array = [Vector2(-EW / 2.0, EW / 2.0)]
+	var made: Array = []                                  # [store, concourse]
+	for run: Array in [[X0, -EW / 2.0], [EW / 2.0, X1]]:
+		var span: float = run[1] - run[0]
+		var side_entry := span > 28.0 and _rng.randf() < 0.5
+		var ws := _widths(span - (5.0 if side_entry else 0.0), 6.5, 12.0)
+		if side_entry:
+			ws.insert(_rng.randi_range(1, maxi(1, ws.size() - 1)), -5.0)
+		var x: float = run[0]
+		for i in ws.size():
+			var x1: float = x + absf(ws[i]) if i < ws.size() - 1 else run[1]
+			if ws[i] < 0.0:
+				var en := _room_of("Side entrance", "entrance", 0, x, x1, CWm / 2.0, Z1, 1)
+				en.side = true
+				front_cuts.append(Vector2(x, x1))
+			else:
+				num += 1
+				made.append([_store(x, x1, CWm / 2.0, ZF, 0, num), ca])
+			x = x1
+	# The back row: the food court opposite the court, a service bay, a back door.
+	var fw := _rng.randf_range(16.0, 21.0)
+	var fx := _rng.randf_range(-2.0, 2.0)
+	food_court = _room_of("Food court", "food_court", 0, fx - fw / 2.0, fx + fw / 2.0, ZB, zb0)
+	var bay_w := 4.6 + 2.0 * 3.3
+	var bay_side := 0 if _rng.randf() < 0.5 else 1
+	var back_cuts: Array = []
+	var bays: Array = []
+	for k in 2:
+		var run: Array = [[X0, fx - fw / 2.0], [fx + fw / 2.0, X1]][k]
+		var specials: Array = [-bay_w] if k == bay_side else [-5.0]
+		var ws: Array = _widths(run[1] - run[0] + specials[0], 6.5, 12.0)
+		for sp: float in specials:
+			ws.insert(_rng.randi_range(0, maxi(0, ws.size() - 1)), sp)
+		var x: float = run[0]
+		for i in ws.size():
+			var x1: float = x + absf(ws[i]) if i < ws.size() - 1 else run[1]
+			if ws[i] < 0.0 and k == bay_side:
+				bays.append([x, x1])
+				_service_bay(x, x1, 0, ZB, zb0)
+			elif ws[i] < 0.0:
+				var en := _room_of("Back entrance", "entrance", 0, x, x1, Z0, zb0, 1)
+				en.side = true
+				back_cuts.append(Vector2(x, x1))
+			else:
+				num += 1
+				made.append([_store(x, x1, ZB, zb0, 0, num), cb])
+			x = x1
+	# The islands: a row facing each concourse, back to back across a service corridor.
+	var svcs: Array = []
+	for k in 2:
+		var ix0: float = X0 + WC if k == 0 else CRT / 2.0
+		var ix1: float = -CRT / 2.0 if k == 0 else X1 - WC
+		var sv := _room_of("Service corridor (%s island)" % ["west", "east"][k], "service", 0, ix0, ix1, zs, zn)
+		sv.inside = true
+		svcs.append(sv)
+		_connect(sv, cw if k == 0 else ce, "door", 0.95, _door("steel"))
+		_connect(sv, ct, "door", 0.95, _door("steel"))
+		for row: Array in [[zn, zi1, "zmax", ca], [zi0, zs, "zmin", cb]]:
+			var ws := _widths(ix1 - ix0, 6.0, 10.5)
+			var x := ix0
+			for i in ws.size():
+				var x1: float = x + ws[i] if i < ws.size() - 1 else ix1
+				num += 1
+				made.append([_store(x, x1, row[0], row[1], 0, num, "", row[2]), row[3]])
+				x = x1
+	# Service corridors behind the outside rows.
+	for e: Array in [[front_cuts, ZF, Z1, "north"], [back_cuts, Z0, ZB, "south"]]:
+		var cuts: Array = e[0]
+		cuts.sort_custom(func(p, q): return p.x < q.x)
+		var x := X0
+		var n := 0
+		for c: Vector2 in cuts + [Vector2(X1, X1)]:
+			if c.x - x > 1.0:
+				n += 1
+				svcs.append(_room_of("Service corridor (%s %d)" % [e[3], n], "service", 0, x, c.x, e[1], e[2]))
+			x = c.y
+	# The anchors, in front of the cross concourses.
+	var closed_one := _rng.randi_range(0, 1) if _rng.randf() < 0.2 else -1
+	for k in 2:
+		var s := -1.0 if k == 0 else 1.0
+		var nm: String = ANCHORS[_rng.randi() % ANCHORS.size()]
+		while anchors.any(func(q): return q.label == nm):
+			nm = ANCHORS[_rng.randi() % ANCHORS.size()]
+		var aw := _rng.randf_range(28.0, 38.0)
+		var za := Z0 - _rng.randf_range(0.0, 6.0)
+		var zb := Z1 + _rng.randf_range(0.0, 6.0)
+		var q := _room_of(nm, "anchor", 0, X0 - aw if s < 0.0 else X1, X0 if s < 0.0 else X1 + aw, za, zb, 2)
+		q.label = nm
+		q.end = s
+		q.mall_side = "xmax" if s < 0.0 else "xmin"
+		q.closed = k == closed_one
+		q.mouth = (zi0 + zi1) / 2.0
+		anchors.append(q)
+		_connect(q, cw if s < 0.0 else ce, "open", 9.0, {head = 3.0}, q.mouth)
+		for sv: Dictionary in svcs:
+			if not sv.get("inside", false) and not _shared(q, sv).is_empty():
+				_connect(q, sv, "door", 0.95, _door("steel"), (sv.z0 + sv.z1) / 2.0)
+	# Storefronts, back doors, the food court and the bay.
+	var behind := func(r: Dictionary) -> Dictionary:
+		for sv: Dictionary in svcs:
+			var e := _shared(r, sv)
+			if not e.is_empty() and e.hi - e.lo > 1.4:
+				return sv
+		return {}
+	for m: Array in made:
+		_storefront(m[0], m[1])
+	for r: Dictionary in plan.duplicate():
+		if r.kind not in ["store", "restroom", "office", "food_court"]:
+			continue
+		if r.kind == "food_court":
+			_connect(r, cb, "open", (r.x1 - r.x0) - 2.0, {head = 2.9}, (r.x0 + r.x1) / 2.0)
+		elif r.kind != "store":
+			_connect(r, cb, "door", 0.95, _door("wood" if r.kind == "office" else "steel"))
+		var sv: Dictionary = behind.call(r)
+		if not sv.is_empty():
+			_connect(r, sv, "door", 0.95, _door("steel"))
+	_finish_mall()
+
+
+# ================================================================== the village
+
+## No walls or roof round a street: only what faces onto it.
+func _make_pieces() -> void:
+	super()
+	if village:
+		_pieces = _pieces.filter(func(p): return not p.room.get("open_air", false))
+
+
+func _indoor_rects() -> Array:
+	if not village:
+		return super()
+	var keep: Array = plan
+	plan = plan.filter(func(r): return not r.get("open_air", false))
+	var out := super()
+	plan = keep
+	return out
+
+
+## The shops' fronts along the street: brick or stucco outside, paint inside, carried up as a parapet.
+func _street_wall(a: Dictionary, c: Dictionary, s: Dictionary, band: int) -> void:
+	var shop: Dictionary = c if a.get("open_air", false) else a
+	var side: String = s.side_b if shop == c else s.side_a
+	var inside := 1.0 if side in ["xmin", "zmin"] else -1.0           # from the wall into the shop
+	var ops: Array = _ops_between(a, c)
+	var tall: bool = shop.nb > 1
+	var face: Material = _m.brick if absi(hash(shop.name)) % 3 == 0 and shop.kind == "store" else _ext_mat(shop)
+	_wall_along(s.axis, s.c, s.lo, s.hi, [[INT_T / 2.0, "cmu", _paint(shop)], [INT_T / 2.0, "brick", face]], inside, ops, SH if tall else SH + ROOF_T + PARAPET)
+	if tall or band > 0:
+		return
+	# A pier at each end of its front (they also close the corners), a cap along the top.
+	var h := SH + ROOF_T + PARAPET + 0.12
+	for t: float in [s.lo, s.hi]:
+		var P := Vector2(t, s.c) if s.axis == "z" else Vector2(s.c, t)
+		var key := "%.1f,%.1f" % [P.x, P.y]
+		if _piers.has(key):
+			continue
+		_piers[key] = true
+		box(Vector3(0.3, h, 0.44), Vector3(P.x, h / 2.0, P.y), _m.cap_band, "brick") if s.axis == "z" else box(Vector3(0.44, h, 0.3), Vector3(P.x, h / 2.0, P.y), _m.cap_band, "brick")
+	var L: float = s.hi - s.lo
+	var m: float = (s.lo + s.hi) / 2.0
+	var y := SH + ROOF_T + PARAPET
+	box(Vector3(L, 0.14, 0.34) if s.axis == "z" else Vector3(0.34, 0.14, L), Vector3(m, y, s.c) if s.axis == "z" else Vector3(s.c, y, m), _m.cap_band, "concrete", 0.0, false)
+
+
+var _piers := {}
+
+
+## Out of doors: an awning over every shop's front, lamp posts down both sides of the street,
+## trees in planters, brick along the edges of the paving, and the name over the way in.
+func _build_village() -> void:
+	floor_y = 0.0
+	var canvas := [Color(0.16, 0.34, 0.26), Color(0.52, 0.13, 0.12), Color(0.16, 0.22, 0.42), Color(0.72, 0.52, 0.18), Color(0.36, 0.36, 0.38)]
+	for cn: Dictionary in _conns:
+		if not cn.has("s") or cn.kind == "window":
+			continue
+		var shop: Dictionary = cn.a if cn.b.get("open_air", false) else cn.b
+		if shop.kind not in ["store", "food_court"] or not (cn.a.get("open_air", false) or cn.b.get("open_air", false)):
+			continue
+		var side: String = cn.s.side_a if shop == cn.a else cn.s.side_b
+		var out := 1.0 if side in ["xmax", "zmax"] else -1.0
+		var span: float = cn.s.hi - cn.s.lo
+		var w: float = minf(span - 1.0, 7.0) if shop.kind == "store" else span - 2.0
+		var cc: float = (cn.s.lo + cn.s.hi) / 2.0
+		var col: Color = canvas[absi(hash(shop.name)) % canvas.size()]
+		var m := flat("canvas_%s" % col.to_html(), col, 0.9)
+		var at := Vector3(cc, 2.66, cn.s.c + out * 0.72) if cn.s.axis == "z" else Vector3(cn.s.c + out * 0.72, 2.66, cc)
+		var b := box(Vector3(w, 0.04, 1.3) if cn.s.axis == "z" else Vector3(1.3, 0.04, w), at, m, "upholstery", 0.0, false)
+		if cn.s.axis == "z":
+			b.rotation_degrees.x = out * 14.0
+		else:
+			b.rotation_degrees.z = -out * 14.0
+		var lip := at + (Vector3(0, -0.26, out * 0.63) if cn.s.axis == "z" else Vector3(out * 0.63, -0.26, 0))
+		box(Vector3(w, 0.24, 0.02) if cn.s.axis == "z" else Vector3(0.02, 0.24, w), lip, m, "upholstery", 0.0, false)
+	for r: Dictionary in plan:
+		if r.get("open_air", false):
+			_street_lamps(r)
+	# The name over the main way in, on two posts.
+	var ent: Dictionary = plan.filter(func(r): return r.kind == "entrance" and not r.get("side", false))[0]
+	var ew: float = ent.x1 - ent.x0
+	for s: float in [-1.0, 1.0]:
+		box(Vector3(0.7, 5.6, 0.7), Vector3(s * (ew / 2.0 + 0.1), 2.8, Z1 + 0.5), _m.brick, "brick")
+		box(Vector3(0.85, 0.2, 0.85), Vector3(s * (ew / 2.0 + 0.1), 5.7, Z1 + 0.5), _m.cap_band, "concrete", 0.0, false)
+	box(Vector3(ew + 0.8, 0.9, 0.3), Vector3(0, 4.9, Z1 + 0.5), _m.canopy, "sheet_metal")
+	_label("THE SHOPS AT %s" % mall_name, Vector3(0, 4.9, Z1 + 0.67), 52, Color(1.0, 0.94, 0.8), 0.0, Color(0.2, 0.15, 0.1, 0.6))
+	_pylon()
+
+
+func _street_lamps(r: Dictionary) -> void:
+	var along_z: bool = (r.z1 - r.z0) > (r.x1 - r.x0)
+	var L: float = (r.z1 - r.z0) if along_z else (r.x1 - r.x0)
+	var W: float = (r.x1 - r.x0) if along_z else (r.z1 - r.z0)
+	var lo: float = r.z0 if along_z else r.x0
+	var c: float = (r.x0 + r.x1) / 2.0 if along_z else (r.z0 + r.z1) / 2.0
+	var lights := _room_omnis(r, 3.7, Color(1.0, 0.86, 0.62), 1.3)
+	var head := SphereMesh.new()
+	head.radius = 0.2
+	head.height = 0.4
+	head.radial_segments = 10
+	head.rings = 6
+	if W < 7.0:
+		# A passage: one lantern hung across the middle of it.
+		var p := Vector3(c, 3.1, lo + L / 2.0) if along_z else Vector3(lo + L / 2.0, 3.1, c)
+		LightFixture.make(self, head, _m.can_glow, Vector3(0.4, 0.4, 0.4), p, [_nearest(lights, p)])
+		box(Vector3(W, 0.04, 0.04) if along_z else Vector3(0.04, 0.04, W), p + Vector3(0, 0.24, 0), _m.canopy, "steel", 0.0, false)
+		return
+	var n := maxi(2, int(L / 9.0))
+	var off := W / 2.0 - 2.3
+	for i in n:
+		for s: float in [-1.0, 1.0]:
+			if (i % 2 == 0) != (s > 0.0):
+				continue
+			var t := lo + L * (i + 0.5) / n
+			var p := Vector3(c + s * off, 0.0, t) if along_z else Vector3(t, 0.0, c + s * off)
+			cylinder(0.06, 3.5, p + Vector3(0, 1.75, 0), _m.canopy, "steel")
+			cylinder(0.14, 0.3, p + Vector3(0, 0.15, 0), _m.canopy, "steel", false)
+			LightFixture.make(self, head, _m.can_glow, Vector3(0.4, 0.4, 0.4), p + Vector3(0, 3.68, 0), [_nearest(lights, p)])
+			r.items.append(Rect2(p.x - 0.15, p.z - 0.15, 0.3, 0.3))
 
 
 # ================================================================== the T
@@ -553,25 +894,28 @@ func _build_tee(ct: Dictionary, svcs: Array) -> void:
 
 
 ## Restrooms (men's and women's), and the stair (two levels) or the mall office.
-func _service_bay(x0: float, x1: float, f: int) -> void:
+func _service_bay(x0: float, x1: float, f: int, z_lo := NAN, z_hi := NAN) -> void:
+	if is_nan(z_lo):
+		z_lo = ZB
+		z_hi = -CWm / 2.0
 	var two := floors == 2
 	var first := STAIR_W if two else 4.6
 	var a := x0 + first
 	var m := a + 3.3
 	if two:
-		var st := _room_of("Stair", "stair", f, x0, a, ZB, -CWm / 2.0)
+		var st := _room_of("Stair", "stair", f, x0, a, z_lo, z_hi)
 		st.end = -1.0 if x0 < 0.0 else 1.0
 	else:
-		_room_of("Mall office", "office", f, x0, a, ZB, -CWm / 2.0)
+		_room_of("Mall office", "office", f, x0, a, z_lo, z_hi)
 	# (A bay last in its wing gets clamped to the wing's end: share what's left, or one
 	# restroom if there's only room for one, rather than a sliver too narrow for a door.)
 	if x1 - a < 4.4:
-		_room_of("Restroom", "restroom", f, a, x1, ZB, -CWm / 2.0)
+		_room_of("Restroom", "restroom", f, a, x1, z_lo, z_hi)
 		return
 	if x1 - m < 2.2:
 		m = (a + x1) / 2.0
-	_room_of("Men's restroom", "restroom", f, a, m, ZB, -CWm / 2.0)
-	_room_of("Women's restroom", "restroom", f, m, x1, ZB, -CWm / 2.0)
+	_room_of("Men's restroom", "restroom", f, a, m, z_lo, z_hi)
+	_room_of("Women's restroom", "restroom", f, m, x1, z_lo, z_hi)
 
 
 ## A storefront onto the concourse: an open front under a rolling grille, or
@@ -610,7 +954,7 @@ func _exterior_openings() -> void:
 	for r: Dictionary in plan:
 		match r.kind:
 			"entrance":
-				for p: Dictionary in _pieces_of(r, "zmax"):
+				for p: Dictionary in _pieces_of(r, "zmax" if r.z0 > 0.0 else "zmin"):
 					var n := 1 if (r.x1 - r.x0) < 6.0 else (2 if (r.x1 - r.x0) < 10.0 else 3)
 					for i in n:
 						_add_op(p, (r.x0 + r.x1) / 2.0 + (i - (n - 1) / 2.0) * 2.6, 1.9, "door", {door = _door("glass", true), head = DOOR_HEAD})
@@ -632,7 +976,7 @@ func _exterior_openings() -> void:
 		var rel: int = p.band - r.floor
 		match r.kind:
 			"entrance":
-				if p.side == "zmax":
+				if p.side in ["zmin", "zmax"]:
 					if rel == 0:
 						_bank(p, 1.2, 0.3, 2.6, 1.4, 8)
 					else:
@@ -712,6 +1056,11 @@ func _build_walls() -> void:
 					continue
 				var ka: String = a.kind
 				var kc: String = c.kind
+				if village and ka in OPEN and kc in OPEN:
+					continue
+				if village and (a.get("open_air", false) or c.get("open_air", false)):
+					_street_wall(a, c, s, b)
+					continue
 				if ka in OPEN and kc in OPEN:
 					if (ka == "entrance" and b > a.floor) or (kc == "entrance" and b > c.floor):
 						_glass_railing(s, b)
@@ -787,6 +1136,9 @@ func _build_finishes() -> void:
 				if _overlap_area(r, q) > 0.01:
 					roofed = false
 		var h: float = r.nb * SH
+		if r.get("open_air", false):
+			box(Vector3(rc.size.x, 0.02, rc.size.y), Vector3(rc.get_center().x, 0.01, rc.get_center().y), _m.concrete if r.kind != "court" else _m.brick, "concrete", 0.0, false)
+			continue
 		if r.kind == "void":
 			if roofed:
 				_skylight(rc, h + r.floor * SH)
@@ -804,7 +1156,7 @@ func _build_finishes() -> void:
 				# A skylight down the middle, solid roof either side.
 				var sk := full.grow(-3.0)
 				if r.kind == "concourse":
-					sk = Rect2(full.get_center().x - 2.2, full.position.y, 4.4, full.size.y) if full.size.y > full.size.x else Rect2(full.position.x, -2.2, full.size.x, 4.4)
+					sk = Rect2(full.get_center().x - 2.2, full.position.y, 4.4, full.size.y) if full.size.y > full.size.x else Rect2(full.position.x, full.get_center().y - 2.2, full.size.x, 4.4)
 				for q: Rect2 in _minus(full, sk):
 					box(Vector3(q.size.x, ROOF_T, q.size.y), Vector3(q.get_center().x, h + ROOF_T / 2.0, q.get_center().y), _m.roof, "concrete")
 				_skylight(sk, h)
@@ -924,6 +1276,9 @@ func _build_specials() -> void:
 	for a: Dictionary in anchors:
 		if a.floor == 0:
 			_anchor_signs(a)
+	if village:
+		_build_village()
+		return
 	_court_dome()
 	_facade()
 
@@ -1078,7 +1433,7 @@ func _anchor_signs(a: Dictionary) -> void:
 	# Over its mall entrance, inside.
 	var xe: float = a.x1 if a.end < 0.0 else a.x0
 	var out := 1.0 if a.end < 0.0 else -1.0
-	_label(nm, Vector3(xe + out * (INT_T / 2.0 + 0.05), 3.3, 0.0), 120, Color(1, 1, 1), out * PI / 2.0, Color(0.1, 0.1, 0.1, 0.6))
+	_label(nm, Vector3(xe + out * (INT_T / 2.0 + 0.05), 3.3, a.get("mouth", 0.0)), 120, Color(1, 1, 1), out * PI / 2.0, Color(0.1, 0.1, 0.1, 0.6))
 
 
 ## A glass dome over the court on a short drum.
@@ -1372,7 +1727,7 @@ func _concourse(r: Dictionary) -> void:
 	while x < hi - 4.0:
 		match k % 3:
 			0:
-				_place(r, "planter", 1.8, 1.8, {at = R.call(x, 0.0, 1.8, 1.8), rot = 0.0, tries = 1})
+				_place(r, "street_tree" if village else "planter", 1.8, 1.8, {at = R.call(x, 0.0, 1.8, 1.8), rot = 0.0, tries = 1})
 				for s in [-1.0, 1.0]:
 					_place(r, "mall_bench", 1.8, 0.5, {at = R.call(x, s * 1.6, 1.8, 0.5), rot = turn + (0.0 if s > 0.0 else 180.0), tries = 1})
 			1:
@@ -1420,9 +1775,10 @@ func _walk(r: Dictionary) -> void:
 
 func _entrance(r: Dictionary) -> void:
 	for s in [-1.0, 1.0]:
-		_place(r, "planter", 1.4, 1.4, {sides = ["xmin" if s < 0.0 else "xmax"]})
+		_place(r, "hedge_planter" if plan_type != "block" else "planter", 1.4, 1.4, {sides = ["xmin" if s < 0.0 else "xmax"]})
 	_place(r, "directory", 1.2, 0.3, {sides = ["xmin", "xmax"]})
-	_hang_on(r, "zmax", "exit_sign", 0.4, (r.x0 + r.x1) / 2.0, [], true)
+	if not village:
+		_hang_on(r, "zmax" if r.z0 > 0.0 else "zmin", "exit_sign", 0.4, (r.x0 + r.x1) / 2.0, [], true)
 
 
 ## A store, stocked by what it sells.
@@ -1609,8 +1965,8 @@ func _anchor(r: Dictionary) -> void:
 	if r.end != 0.0:
 		var ix: float = (r.x1 - 8.0) if r.end < 0.0 else (r.x0 + 8.0)
 		for s in [-1.0, 1.0]:
-			_place(r, "jewelry_case", 2.4, 0.6, {at = Rect2(ix - 1.2, s * 4.0 - 0.3, 2.4, 0.6), rot = 0.0, tries = 1})
-			_place(r, "jewelry_case", 2.4, 0.6, {at = Rect2(ix - 1.2, s * 7.0 - 0.3, 2.4, 0.6), rot = 0.0, tries = 1})
+			_place(r, "jewelry_case", 2.4, 0.6, {at = Rect2(ix - 1.2, r.get("mouth", 0.0) + s * 4.0 - 0.3, 2.4, 0.6), rot = 0.0, tries = 1})
+			_place(r, "jewelry_case", 2.4, 0.6, {at = Rect2(ix - 1.2, r.get("mouth", 0.0) + s * 7.0 - 0.3, 2.4, 0.6), rot = 0.0, tries = 1})
 	else:
 		for s in [-1.0, 1.0]:
 			var cx: float = (r.x0 + r.x1) / 2.0 + s * 4.0
@@ -1630,7 +1986,7 @@ func _anchor(r: Dictionary) -> void:
 	_place(r, "fitting_rooms", 4.4, 1.3, {sides = ["zmin", "zmax"], tall = true})
 	for i in 2:
 		_place(r, "cash_wrap", 3.0, 0.8, {center = true})
-	_hang_on(r, mall_side, "exit_sign", 0.4, 0.0 if r.end != 0.0 else (r.x0 + r.x1) / 2.0, [], true)
+	_hang_on(r, mall_side, "exit_sign", 0.4, r.get("mouth", 0.0) if r.end != 0.0 else (r.x0 + r.x1) / 2.0, [], true)
 
 
 func _food_court(r: Dictionary) -> void:
