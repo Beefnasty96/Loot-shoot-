@@ -967,7 +967,7 @@ const WEAPONS := {
 		name = "FAMAS F1", short = "FAMAS", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "burst", "auto"], rpm = 950,
 		barrel_in = 19.2, weight = 3.45, size = Vector2i(5, 2), ergo = 48, recoil = 0.92, moa = 2.0,
 		scene = "res://assets/weapons/famas/famas.glb", sound = "shot_556", value = 2300,
-		description = "The French bullpup, \"the bugle\": a 19.2 in barrel in a rifle under 30 in long, lever-delayed blowback at 950 rounds a minute - fast for a rifle. The sights are inside the long carrying handle, the cocking handle under it; a bipod folds along the handguard. Its own straight 25-round magazines. Hold Y for semi / 3-round burst / auto.",
+		description = "The French bullpup, \"the bugle\": a 19.2 in barrel in a rifle under 30 in long, lever-delayed blowback at 950 rounds a minute - fast for a rifle. The sights sit in a trough along the top of the long carrying handle, the cocking handle under it; a bipod folds along the handguard. Its own straight 25-round magazines. Hold Y for semi / 3-round burst / auto.",
 		rig = {
 			anim = "rifle", travel = 0.08, cycle = 0.063, reload = 2.7, reload_empty = 3.1, mag_axis = Vector3(0.0, -1.0, 0.0),
 			mag_drop = 0.26, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.14,
