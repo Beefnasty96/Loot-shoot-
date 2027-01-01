@@ -17,6 +17,7 @@ const PLANS := {
 	bank = ["ring", "court"],
 	theater = ["loop", "palace"],
 	mall = ["racetrack", "village"],
+	suburban_house = ["bungalow", "split", "farmhouse"],
 }
 
 var fails := 0
@@ -342,3 +343,29 @@ func _is_village(tag: String) -> void:
 func _shops(tag: String) -> void:
 	var bad: Array = rs.stores.filter(func(st): return not st.openings.any(func(o): return o.side == rs._store_front(st) and o.kind in ["door", "open"]))
 	check(bad.is_empty() and rs.stores.size() >= 10, "%s: all %d stores open onto it %s" % [tag, rs.stores.size(), str(bad.map(func(b): return b.name)) if not bad.is_empty() else ""])
+
+
+func _rooms_are(tag: String, want: Dictionary) -> void:
+	var short := ""
+	for k: String in want:
+		if _kind(k).size() < int(want[k]):
+			short += " %s (%d)" % [k, _kind(k).size()]
+	check(short == "", "%s: has the rooms it should%s" % [tag, short])
+
+
+func _is_bungalow(tag: String) -> void:
+	_rooms_are(tag, {living = 1, dining = 1, kitchen = 1, bath = 1, bedroom = 2, master = 1})
+	check(rs.stories == 1 and rs.porch_d > 1.5 and rs.fz1 - rs.fz0 > (rs.fx1 - rs.fx0) * 1.1, "%s: one storey, narrow and deep, with a porch" % tag)
+	check(_kind("foyer").is_empty() and _kind("living")[0].openings.any(func(o): return o.side == "zmax" and o.kind == "door"), "%s: the front door opens into the living room" % tag)
+
+
+func _is_split(tag: String) -> void:
+	_rooms_are(tag, {living = 1, dining = 1, kitchen = 1, bath = 1, bedroom = 2, master = 1, master_bath = 1, office = 1, foyer = 1})
+	var m: Dictionary = _kind("master")[0]
+	var l: Dictionary = _kind("living")[0]
+	check(_kind("bedroom").all(func(b): return signf(b.x0 + b.x1 - l.x0 - l.x1) != signf(m.x0 + m.x1 - l.x0 - l.x1)), "%s: the living room's between the master suite and the other bedrooms" % tag)
+
+
+func _is_farmhouse(tag: String) -> void:
+	_rooms_are(tag, {"living": 1, "dining": 1, "kitchen": 1, "powder": 1, "bath": 1, "bedroom": 2, "master": 1, "foyer": 1, "void": 1})
+	check(rs.stories == 2 and rs.porch_d > 1.5 and _kind("bedroom").all(func(b): return b.floor == 1), "%s: two storeys, the bedrooms up, with a porch" % tag)

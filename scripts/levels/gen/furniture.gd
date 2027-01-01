@@ -486,7 +486,7 @@ func tool_chest(n: Node3D, w: float, d: float) -> void:
 
 func mower(n: Node3D, w: float, d: float) -> void:
 	_b(n, Vector3(w, 0.4, d), Vector3(0, 0.2, 0), k.flat("mower", Color(0.75, 0.15, 0.1), 0.4), "sheet_metal")
-	_b(n, Vector3(0.45, 0.04, 0.04), Vector3(0, 0.95, -d / 2.0 - 0.2), black, "sheet_metal", false)
+	_b(n, Vector3(0.45, 0.04, 0.04), Vector3(0, 0.95, -d / 2.0 + 0.02), black, "sheet_metal", false)
 
 
 func chest_freezer(n: Node3D, w: float, d: float) -> void:

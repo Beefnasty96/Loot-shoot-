@@ -26,6 +26,7 @@ func _build(seed_v: int, plain: bool) -> Node3D:
 		gd.reload()
 		lv.set_script(gd)
 	lv.layout_seed = seed_v
+	lv.want_plan = "block"          # (the other plans: layouts_test)
 	lv.spawn_enemies = false
 	root.add_child(lv)
 	return lv

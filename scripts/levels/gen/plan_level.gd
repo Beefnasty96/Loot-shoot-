@@ -89,6 +89,9 @@ func _resolve_connections() -> void:
 		var margin := 0.0 if cn.door.get("edge", false) else 0.15
 		var lo: float = s.lo + w / 2.0 + margin
 		var hi: float = s.hi - w / 2.0 - margin
+		if cn.has("past"):               # only along this stretch of the wall (past a stair's foot)
+			lo = maxf(lo, cn.past[0] + w / 2.0)
+			hi = maxf(lo, minf(hi, cn.past[1] - w / 2.0 - margin))
 		var c: float
 		if not is_nan(cn.at):
 			c = clampf(cn.at, lo, hi)
@@ -344,6 +347,23 @@ func _still_connected(r: Dictionary, before: PackedByteArray, rect: Rect2) -> bo
 	return _connected(r)
 
 
+## Is there still somewhere to stand in the middle of things, not only a way past them?
+## (A closet or a powder room needn't have one.)
+func _standing_room(r: Dictionary) -> bool:
+	var W: int = r.gw
+	var H: int = r.gh
+	if W * H * CELL * CELL < 3.5 or W * H > 2500:
+		return true
+	var g: PackedByteArray = r.grid
+	var reach: PackedByteArray = r.get("reach", PackedByteArray())
+	for y in range(1, H - 1):
+		for x in range(1, W - 1):
+			var i := y * W + x
+			if g[i] == 0 and g[i - 1] == 0 and g[i + 1] == 0 and g[i - W] == 0 and g[i + W] == 0 and (reach.size() != g.size() or reach[i] != 0):
+				return true
+	return false
+
+
 func _overlaps(rect: Rect2, list: Array, pad := 0.0) -> bool:
 	for o: Rect2 in list:
 		if rect.grow(pad).intersects(o, false) and rect.grow(pad).intersection(o).get_area() > 0.0005:
@@ -372,6 +392,7 @@ func _indoor_rects() -> Array:
 ## Every piece of furniture placed: {fn, room, aabb} (world AABB of its meshes, taken
 ## before batching merges them). Tests use it to check doorways stay clear.
 var furniture_log: Array = []
+var keep_standing := false               ## Leave room to stand in every room (see _standing_room).
 
 
 ## World-space box round everything a piece drew.
@@ -489,7 +510,7 @@ func _place(r: Dictionary, fn: String, w: float, d: float, opts := {}) -> Dictio
 				continue
 		var before: PackedByteArray = r.grid.duplicate()
 		_grid_mark(r, rect, 1)
-		if not _still_connected(r, before, rect):
+		if not _still_connected(r, before, rect) or (keep_standing and not _standing_room(r)):
 			r.grid = before
 			continue
 		r.items.append(rect)
