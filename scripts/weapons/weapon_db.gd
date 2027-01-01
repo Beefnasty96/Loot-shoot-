@@ -884,7 +884,7 @@ const WEAPONS := {
 				reload_pos = Vector3(-0.04, 0.05, -0.04), reload_rot = Vector3(10.0, 10.0, -34.0), kick_pos = Vector3(0.0, 0.008, 0.045), kick_rot = 8.0,
 				arms = "res://assets/viewmodels/arms/arms_tec9.glb",
 			},
-			tp = {grip = Vector3(0.0, -0.0224, 0.1034), left = Vector3(-0.03, -0.1249, 0.0265)},
+			tp = {grip = Vector3(0.0, -0.0224, 0.0994), left = Vector3(-0.03, -0.1249, 0.0265)},
 		},
 		slots = {
 			magazine = {accepts = ["tec9_9mm"], magazine = true},

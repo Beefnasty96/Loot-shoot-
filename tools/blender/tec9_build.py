@@ -71,35 +71,40 @@ def build():
     top = K.slab("TopCover", poly([(170, 8), (232, 8), (232, 12), (170, 12)]), 9.0, park, bev=0.6)
     fs = K.slab("FrontSight", poly([(23, 11), (25, 4.5), (29, 4.5), (31, 11)]), 1.4, park, bev=0.0)
     rs = K.notch_sight("RearSight", NOTCH_Y, PZ(9.0), SIGHT_Z, park, hw=6.0, notch=1.7, notch_d=2.6, depth=3.0)
-    receiver = K.join([tube, shroud, cap, top, fs, rs], "Receiver")
+    loop = K.guard(K.smooth_path(poly([(21, 9), (22, 3), (28, 0.5), (34, 3), (36, 9)]), 2), 3.0, steel, thick=1.3, name="SlingLoop")
+    rear_cap = K.cyl("RearCap", 9.0, PY(247), PY(240), steel, z=PZ(29.0), verts=14)
+    receiver = K.join([tube, shroud, cap, top, fs, rs, loop, rear_cap], "Receiver")
 
     barrel = K.barrel("BarrelTube", [(0.0, PY(20), 8.0), (PY(20), MUZZLE_Y, 7.4)], steel, dark, 4.6)
     threads = [K.cyl("Thread%d" % i, 8.2, PY(19.0 - i * 3.0), PY(17.5 - i * 3.0), steel, verts=12) for i in range(4)]
     barrel = K.join([barrel] + threads, "Barrel")
 
     # ---------------- bolt in the port, its round knob out of the left side.
-    bolt = K.cyl("BoltBody", TUBE_R - 2.8, PY(152), PY(110), m["bright"], verts=14)
-    knob = K.cyl_x("BoltKnob", 6.0, -TUBE_R - 13.0, -TUBE_R + 6.0, PY(126.5), PZ(9.0), poly_m, seg=12)
+    bolt = K.cyl("BoltBody", TUBE_R - 2.8, PY(152), PY(110), steel, verts=14)
+    knob = K.cyl_x("BoltKnob", 7.2, -TUBE_R - 13.0, -TUBE_R + 6.0, PY(126.5), PZ(9.0), poly_m, seg=12)
     bolt = K.join([bolt, knob], "Bolt")
 
     # ---------------- polymer frame: one moulding under the tube, the magazine housing, guard bar, grip.
-    body = K.slab("FrameBody", poly([(88, 30), (237, 30), (242, 20), (245, 35), (240, 43), (225, 50), (88, 50)]), 15.0, poly_m, bev=1.5)
-    back = K.slab("FrameBack", poly([(226, 8), (236, 8), (242, 18), (245, 34), (240, 43), (226, 43)]), 16.5, poly_m, bev=2.5, seg=2)
-    well = K.slab("MagHousing", poly([(93, 50), (141, 50), (141, 80), (147, 80), (147, 85), (103, 85), (103, 80), (106, 80), (106, 63)]), 13.5, poly_m, bev=1.0)
-    grip = K.soft("Grip", poly([(178, 50), (216, 50), (224, 62), (246, 118), (244, 124), (204, 126), (200, 120), (190, 84)]), 15.0, poly_m, rx=6.0, rz=2.5,
-                  keep=lambda p, q: False)
-    checker = [K.slab("Checker%d" % sx, poly([(199, 84), (218, 80), (236, 116), (208, 119)]), 0.5, dark, bev=0.0, x=sx * 15.1) for sx in (-1, 1)]
-    bar = K.slab("GuardBar", poly([(145, 70.5), (190, 70.5), (190, 74), (145, 74)]), 4.0, steel, bev=0.5)
+    body = K.slab("FrameBody", poly([(88, 30), (236, 30), (241.5, 24), (241.5, 37), (237, 43.5), (226, 48), (222, 50), (88, 50)]), 15.0, poly_m, bev=1.5)
+    back = K.slab("FrameBack", poly([(226, 8), (236, 8), (240, 12), (243, 20), (243, 38), (238, 44.5), (226, 47)]), 16.5, poly_m, bev=2.5, seg=2)
+    well = K.slab("MagHousing", poly([(93, 50), (145, 50), (145, 80), (149, 80), (149, 85), (103, 85), (103, 80), (106, 80), (106, 63)]), 13.5, poly_m, bev=1.0)
+    gp = [(173, 50), (173, 50), (225, 50), (225, 50), (220.5, 58), (223, 68), (231, 82), (239.5, 100), (244.5, 116), (245, 122), (245, 122), (202, 127), (202, 127),
+          (198.5, 112), (192.5, 95), (186.5, 75), (181, 62)]
+    grip = K.soft("Grip", K.curve(poly(gp), 3), 15.0, poly_m, rx=6.5, rz=2.5, seg=3, keep=lambda p, q: False)
+    checker = [K.slab("Checker%d" % sx, K.curve(poly([(200, 81), (200, 81), (216, 78), (223, 84), (231, 101), (235, 115), (235, 115), (212, 120), (212, 120), (205, 100)]), 2),
+                      0.5, dark, bev=0.0, x=sx * 15.1) for sx in (-1, 1)]
+    checker += [K.pin_x("GripLogo%d" % sx, PY(203), PZ(61), 5.5, min(sx * 14.4, sx * 15.5), max(sx * 14.4, sx * 15.5), park, 12) for sx in (-1, 1)]
+    bar = K.slab("GuardBar", poly([(144, 71.5), (190, 71.5), (191, 75.5), (144, 75.5)]), 4.5, poly_m, bev=0.8)
     pins = [K.pin_x("FramePin%d" % i, PY(x), PZ(y), 2.4, -15.4, 15.4, steel) for i, (x, y) in enumerate([(95, 44), (230, 38), (143, 86)])]
     frame = K.join([body, back, well, grip, bar] + checker + pins, "Frame")
-    trig = K.slab("Trigger", poly([(164, 50), (169, 50), (169, 58), (166, 64), (158, 69), (156, 67), (163, 61)]), 3.0, steel, bev=0.6)
+    trig = K.slab("Trigger", K.curve(poly([(163, 50), (163, 50), (169.5, 50), (169.5, 50), (169, 58), (165.5, 64.5), (157.5, 69.5), (156, 67.5), (156, 67.5), (162, 62), (164, 56)]), 3), 3.0, steel, bev=0.5)
     K.pivot(trig, (0.0, PY(166.0), PZ(50.0)))
 
     mag = K.box_mag("Magazine", (PY(110.0), PZ(40.0)), PZ(40.0) - PZ(204.0), 24.0 * SCALE, 10.5, steel, park, ribs=1, plate=3.5)
 
     K.markers(barrel, (0.0, MUZZLE_Y, 0.0), (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), (TUBE_R + 6.0, PY(131.0), PZ(19.0)))
     tf = P(160.0, 62.0)
-    strap = P(180.0, 56.0)
+    strap = P(177.0, 56.0)
     return K.base_dims(MUZZLE_Y, REAR_Y, (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), barrel_in=5.0, bolt_travel_mm=BOLT_TRAVEL,
                        knob=[-(TUBE_R + 8.0) * K.S, PY(126.5) * K.S, PZ(15.0) * K.S],
                        **K.hold({"front_top": [strap[0], strap[1] + 20.0], "angle": 20.0, "depth": 44.0}, 28.0,
