@@ -38,6 +38,13 @@ func _plastic() -> Material:
 	return plastic[rng.randi() % plastic.size()]
 
 
+## A potted plant that keeps inside its spot (the plain one's leaves reached through the
+## wall into the next room's doorway).
+func plant(n: Node3D, w: float, _d: float) -> void:
+	k.box(Vector3(0.35, 0.4, 0.35), Vector3(0, 0.2, 0), k.flat("terracotta", Color(0.65, 0.35, 0.22), 0.9), "porcelain", 0.0, true, n)
+	_ball(n, minf(0.35, w / 2.0 + 0.04), 0.9, Vector3(0, 0.8, 0), k.flat("leaves_in", Color(0.18, 0.4, 0.18), 1.0))
+
+
 # ------------------------------------------------------------------ halls
 
 ## A run of 12 in lockers, 6 ft tall on a 4 in base (one collider for the run).
