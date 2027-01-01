@@ -80,9 +80,9 @@ def build():
     nose = K.slab("NoseRail", poly([(415, 145), (478, 145), (478, 159), (415, 159)]), HW - 3.0, ano, bev=1.0)
     K.slots_x(nose, [(PY(450), PY(472), PZ(141.5), PZ(138.0))], HW, dark)
     top = K.rail("TopRail", PY(216), PY(477), RAIL_Z - 0.5, ano, h=4.5)
-    fs_base = K.slab("FrontBase", poly([(432, 96), (462, 96), (462, 90), (432, 90)]), 8.0, ano, bev=0.8)
+    fs_base = K.slab("FrontBase", poly([(432, 98.5), (462, 98.5), (462, 91.5), (459, 89.5), (435, 89.5), (432, 91.5)]), 8.5, ano, bev=0.8)
     fs = K.post_sight("FrontSight", FRONT_Y, PZ(91.0), SIGHT_Z, ano, hw=1.0, depth=3.0, ears=6.0, ear_h=SIGHT_Z + 3.0)
-    rs_base = K.slab("RearBase", poly([(238, 96), (262, 96), (262, 90), (238, 90)]), 8.0, ano, bev=0.8)
+    rs_base = K.slab("RearBase", poly([(236, 98.5), (264, 98.5), (264, 91.5), (261, 89.5), (239, 89.5), (236, 91.5)]), 8.5, ano, bev=0.8)
     rs = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, ano, r_in=1.6, r_out=5.0, base_z=PZ(91.0), hw=4.0, depth=2.4)
     pins = [K.pin_x("Pin%d" % i, PY(x), PZ(y), 3.2, -HW - 0.5, HW + 0.5, steel) for i, (x, y) in enumerate([(323, 113), (352, 107), (425, 113), (408, 143),
                                                                                                            (352, 165), (345, 204), (288, 208), (335, 208), (470, 141)])]
