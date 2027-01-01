@@ -305,6 +305,36 @@ static func k98k(ammo: AmmoType, rounds := 5, chamber := true) -> InvItem:
 	return it
 
 
+## Any gun, loaded: `rounds` in its magazine (the gun's first, or mag_id), tube, cylinder or
+## chambers, and one in the chamber if `chamber` (a revolver and a double barrel have
+## none of their own). stock_out: a folding stock swung out.
+static func loaded(id: String, ammo: AmmoType, rounds := -1, chamber := true, mag_id := "", stock_out := false) -> InvItem:
+	var it := create(id)
+	var w := WeaponDB.weapon(id)
+	if it.wpn_mag and it.wpn_mag.def.mag_tube:
+		var n: int = it.wpn_mag.def.mag_capacity if rounds < 0 else mini(rounds, it.wpn_mag.def.mag_capacity)
+		for i in n:
+			it.wpn_mag.tube_push(ammo)
+	else:
+		if mag_id == "":
+			mag_id = WeaponDB.default_mag(id)
+		var cap: int = ItemDB.get_def(mag_id).mag_capacity
+		it.wpn_mag = magazine(ammo, cap if rounds < 0 else mini(rounds, cap), mag_id)
+	if chamber and String(w.get("action", "")) != "revolver":
+		it.wpn_chamber = ammo
+	if stock_out and it.mods.has("stock"):
+		(it.mods.stock as InvItem).set_meta("extended", true)
+	return it
+
+
+## A loaded speedloader for the Model 29.
+static func speedloader_44(ammo: AmmoType, rounds := 6) -> InvItem:
+	var it := create("speedloader_44")
+	for i in mini(rounds, 6):
+		it.tube_push(ammo)
+	return it
+
+
 ## Tube magazines: load one shell (it goes to the back, so it feeds first). False if full.
 func tube_push(ammo: AmmoType) -> bool:
 	if shells.size() + fired >= def.mag_capacity:

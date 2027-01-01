@@ -44,7 +44,14 @@ extends Node
 ##   their chambers. X swings the cylinder out: with a loaded speedloader in your rig or
 ##   pockets you punch everything out (live rounds back into your pockets) and drop the
 ##   six in at once; otherwise just the empties fall out and you thumb in loose rounds one
-##   at a time (tap fire to stop). Then it swings shut. .38 Special fits a .357.
+##   at a time (tap fire to stop). Then it swings shut. .38 Special fits a .357, .44
+##   Special a .44 Magnum (the Model 29), and each takes its own speedloaders.
+## - Break actions (rig.break_action, the sawed-off double barrel) run on the revolver's
+##   code: the two chambers are its "cylinder", a pull fires the next one (mode "both":
+##   the two together), and X hinges the barrels down to pull the hulls and drop shells in.
+## - A gun with modes "semi" and "pump" (the SPAS-12) is a self-cycling shotgun until you
+##   switch it to pump: then it's worked by hand, rig.pump_cycle a stroke.
+## - rig.burst: rounds in a burst (3 unless it says: the Vector's is 2).
 ## - Variable scopes: while aiming, D-pad left/right turn the magnification down/up.
 ## - Sights are zeroed for the rig's zero load and distance (1911: 25 yd, 230gr ball;
 ##   M4: 50 yd, M193 - which crosses again near 200 yd). Aimed shots follow real
@@ -152,7 +159,8 @@ var _slam_ok := false                ## the trigger's been held since a shot (a 
 var bolt_gun := false                ## rig.anim == "bolt": the action is a turn-bolt.
 var _stripping := false              ## A bolt gun with rig.stripper: this load goes in as a whole stripper clip.
 var lever_gun := false               ## rig.anim == "lever": a lever action (tube magazine, brass cases).
-var autocycle := false               ## rig.autocycle: a pump gun whose bolt cycles itself after every shot.
+var autocycle := false               ## rig.autocycle: a pump gun whose bolt cycles itself after every shot (not in the SPAS-12's "pump" mode).
+var break_action := false            ## rig.break_action: a double barrel, handled as a two-chamber "cylinder" that hinges open.
 var spent := false                   ## Pump: a fired hull still in the chamber.
 var _pump := 1.0                     ## 0..1 through a pump stroke (1 = done).
 var _pump_stage := 0
@@ -173,7 +181,8 @@ var clips_ejected := 0                ## rig.enbloc: empty clips thrown out (the
 
 func _ready() -> void:
 	ammo_types = AmmoDB.all_for(".45 ACP")
-	for key in ["shot_45", "shot_357", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "shot_762t", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
+	for key in ["shot_45", "shot_357", "shot_45_supp", "shot_556", "shot_556_supp", "shot_12ga", "shot_9mm", "shot_9mm_supp", "shot_9mm_supp_sub", "shot_762t", "shot_762", "shot_762_supp", "shot_762_supp_sub",
+			"shot_44", "shot_50ae", "shot_57", "shot_46", "dry_fire", "mag_out", "mag_in", "slide_release", "casing",
 			"charge", "selector", "mag_out_rifle", "mag_in_rifle", "bolt_release", "pump_back", "pump_fwd", "shell_in", "hull",
 			"shot_308", "bolt_up", "bolt_back", "bolt_fwd", "bolt_down", "round_in", "scope_click", "garand_ping", "garand_clip_in"]:
 		var path := "res://assets/audio/%s.wav" % key
@@ -387,9 +396,10 @@ func bind(item: InvItem) -> void:
 	pump_gun = String(rig.anim) in ["pump", "bolt", "lever"]
 	bolt_gun = String(rig.anim) == "bolt"
 	lever_gun = String(rig.anim) == "lever"
-	autocycle = pump_gun and bool(rig.get("autocycle", false))
+	autocycle = _gas_on()
 	slam_fire = can_slam()
 	revolver = String(rig.anim) == "revolver"
+	break_action = revolver and bool(rig.get("break_action", false))
 	_crane = 0.0
 	_build_models()
 	dust_open = false
@@ -529,8 +539,8 @@ func _process(delta: float) -> void:
 	_still_t = _still_t + delta if player.aiming and Vector2(player.velocity.x, player.velocity.z).length() < 0.2 else 0.0
 	if Input.is_action_just_pressed("fire"):
 		_press_t = now
-	# Fan the Hammer: the Python at the hip, trigger held past the first shot.
-	fanning = revolver and not player.aiming and not reloading and Input.is_action_pressed("fire") and now - _press_t > FAN_AFTER \
+	# Fan the Hammer: a revolver at the hip, trigger held past the first shot.
+	fanning = revolver and not break_action and not player.aiming and not reloading and Input.is_action_pressed("fire") and now - _press_t > FAN_AFTER \
 		and player.perks.has("fan_the_hammer")
 	if fanning:
 		_try_fire(now, true)
@@ -540,7 +550,7 @@ func _process(delta: float) -> void:
 				_next_shot = maxf(_next_shot, now)
 			# Catch up within the frame so the rate is the gun's, not the frame rate's.
 			# (3-round burst: up to three per pull; let go early and it stops.)
-			while now >= _next_shot and Input.is_action_pressed("fire") and (mode == "auto" or _shots_in_burst < 3):
+			while now >= _next_shot and Input.is_action_pressed("fire") and (mode == "auto" or _shots_in_burst < int(rig.get("burst", 3))):
 				if not _try_fire(now, true):
 					break
 				_next_shot += 60.0 / maxf(1.0, float(WeaponDB.weapon(gun.def.weapon_id).get("rpm", 600)))
@@ -727,6 +737,20 @@ func zoom_scope(step: int) -> bool:
 	return true
 
 
+## Does the gas work the action? A self-loader (rig.autocycle), unless it's switched to
+## "pump" (the SPAS-12).
+func _gas_on() -> bool:
+	return pump_gun and bool(rig.get("autocycle", false)) and mode != "pump"
+
+
+## One stroke of the action, seconds: rig.cycle, or rig.pump_cycle when a gun that can
+## do both is being pumped by hand.
+func _cycle_time() -> float:
+	if pump_gun and mode == "pump" and rig.has("pump_cycle"):
+		return float(rig.pump_cycle)
+	return float(rig.cycle)
+
+
 ## Flip the fire selector (hold Y). Returns the new mode, or "" if the gun has one mode.
 func toggle_mode() -> String:
 	if gun == null:
@@ -735,6 +759,8 @@ func toggle_mode() -> String:
 	if modes.size() < 2:
 		return ""
 	mode = modes[(modes.find(mode) + 1) % modes.size()]
+	autocycle = _gas_on()
+	slam_fire = can_slam()
 	_play("selector")
 	_notify("Selector: %s" % mode.to_upper())
 	changed.emit()
@@ -991,7 +1017,7 @@ func _advance_pump(delta: float) -> void:
 		return
 	var was := _pump
 	var quick := player.perks.pick("mad_minute", 1.25, 1.0) if player and (bolt_gun or lever_gun) else 1.0
-	_pump = minf(1.0, _pump + delta * quick / float(rig.cycle))
+	_pump = minf(1.0, _pump + delta * quick / _cycle_time())
 	var eject_at := BOLT_T.back if bolt_gun else 0.4
 	var feed_at := (BOLT_T.back + BOLT_T.fwd) / 2.0 if bolt_gun else 0.55
 	if bolt_gun:
@@ -1456,6 +1482,11 @@ func _fire_revolver(now: float) -> bool:
 	mag_item.fired += 1
 	_shots_in_burst += 1
 	_shoot(ammo)
+	if mode == "both" and not mag_item.shells.is_empty():
+		# Both triggers at once: the other barrel goes with it.
+		var other := mag_item.tube_pop()
+		mag_item.fired += 1
+		_shoot(other)
 	_cycle = 0.0
 	_flash_time = 0.07
 	shot_fired.emit(ammo)
@@ -1471,7 +1502,8 @@ func speedloaders() -> Array:
 	for grid: InvGrid in player.character.equipment.grids(false):
 		for e in grid.entries:
 			var it: InvItem = e.item
-			if it.def.id == "speedloader_357" and not it.shells.is_empty() and AmmoDB.fits(String(stats.caliber), it.def.caliber):
+			if it.def.mag_family.begins_with("speedloader") and not it.shells.is_empty() and AmmoDB.fits(String(stats.caliber), it.def.caliber) \
+					and not break_action:
 				out.append({item = it, grid = grid})
 	return out
 
@@ -1498,7 +1530,9 @@ func _start_revolver() -> void:
 		sl = {}
 	if sl.is_empty() and cyl.fired == 0 and (cyl.tube_full() or _next_shell_stack().is_empty()):
 		if cyl.tube_full():
-			_notify("The cylinder's full.")
+			_notify("Both barrels are loaded." if break_action else "The cylinder's full.")
+		elif break_action:
+			_notify("No %s shells in your rig or pockets." % stats.caliber)
 		else:
 			_notify("No %s rounds or speedloaders in your rig or pockets." % stats.caliber)
 		return
@@ -1594,7 +1628,7 @@ func _pocket_rounds(list: Array) -> void:
 
 ## An empty case falling out of the swung-out cylinder.
 func _drop_case() -> void:
-	_eject_casing(false, true)
+	_eject_casing(break_action, true)
 
 
 # ------------------------------------------------------------------ animation + effects
@@ -1625,7 +1659,7 @@ func _animate(delta: float) -> void:
 	if revolver:
 		_crane = move_toward(_crane, 1.0 if (reloading and _rv_stage < 3) else 0.0, delta / 0.3)
 		_cyl_angle = move_toward(_cyl_angle, _cyl_target, delta * 900.0)
-	_cycle = minf(1.0, _cycle + delta / float(rig.cycle))
+	_cycle = minf(1.0, _cycle + delta / _cycle_time())
 	_charge = minf(1.0, _charge + delta / CHARGE_TIME)
 	# Charging handle: pulled back over the first 45%, rides home with the bolt.
 	var charge_k := 0.0
@@ -1704,7 +1738,9 @@ func _animate(delta: float) -> void:
 				d.hammer.rotation = d.hammer_rest + Vector3(deg_to_rad(float(rig.get("hammer_cock", 40.0)) * cock), 0, 0)
 			if d.get("crane"):
 				var ck := smoothstep(0.0, 1.0, _crane)
-				d.crane.rotation = d.crane_rest + Vector3(0, 0, deg_to_rad(float(rig.get("crane_deg", 78.0)) * ck))
+				var open := deg_to_rad(float(rig.get("crane_deg", 78.0)) * ck)
+				# A revolver's crane swings out about the bore; a break action's barrels hinge down.
+				d.crane.rotation = d.crane_rest + (Vector3(open, 0, 0) if break_action else Vector3(0, 0, open))
 			if d.get("cylinder"):
 				d.cylinder.rotation = d.cyl_rest + Vector3(0, 0, deg_to_rad(_cyl_angle))
 			var held := 0

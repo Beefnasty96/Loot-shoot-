@@ -7,7 +7,9 @@ extends RefCounted
 ## .308 Winchester from the 24" SAAMI test barrel (a 20" Remington 700 loses ~25 fps an inch),
 ## 7.62x39mm from the AKM's own 16.3" (415 mm) barrel, the usual test length for it,
 ## .357 Magnum and .38 Special from a 4" revolver barrel (a revolver's cylinder gap
-## costs it a little against the same length of auto pistol barrel).
+## costs it a little against the same length of auto pistol barrel), .44 Magnum and
+## .44 Special likewise, .50 AE from the Desert Eagle's 6" barrel, 5.7x28mm from the P90's
+## 10.4" and 4.6x30mm from the MP7's 7.1".
 ## A gun takes its own calibre and any in FITS (a .357 chambers .38 Special: same rim
 ## and diameter, shorter case).
 ## Add new calibers the same way.
@@ -15,7 +17,7 @@ extends RefCounted
 static var _cache: Dictionary = {}
 
 ## Shorter cartridges that chamber in a longer one's gun.
-const FITS := {".357 Magnum": [".38 Special"]}
+const FITS := {".357 Magnum": [".38 Special"], ".44 Magnum": [".44 Special"]}
 
 
 ## Every load a gun of this calibre takes (its own, then the ones that fit it).
@@ -240,6 +242,8 @@ static func _ensure() -> void:
 	_add_792x57()
 	_add_762x25()
 	_add_357()
+	_add_magnums()
+	_add_pdw()
 
 
 static func _add_357() -> void:
@@ -282,6 +286,104 @@ static func _add_357() -> void:
 		construction = T.LEAD, mass_grains = 148.0, muzzle_fps = 700.0, reference_barrel_in = 4.0, fps_per_inch = 20.0,
 		bc_g1 = 0.06, diameter_in = 0.357, gel_unexpanded_in = 14.0, hard_barrier_factor = 1.6, ricochet_factor = 0.7, vel_sd_fps = 12.0,
 		dispersion_moa = 1.5, notes = "Target ammunition: slow, gentle, very accurate, punches clean round holes. Fits the .357."})
+
+
+static func _add_magnums() -> void:
+	var T := AmmoType.Construction
+	# ---------------------------------------------------------------- .44 Magnum / .44 Special
+	# From a 4" revolver barrel; the magnum gains ~45 fps an inch, so the Model 29's 6.5"
+	# gives about 1,340 fps with 240 grains: twice the energy of a .45. Same .429 in bullet;
+	# the Special's case is 1/8 in shorter, so it chambers in a magnum.
+
+	# 240gr JHP: the standard. ~1,230 fps / 4", opens to .70-.75 in, 15-17 in of gel.
+	_add({id = "44_1_jhp240", display_name = ".44 Mag 240gr JHP", short_name = "44 JHP", caliber = ".44 Magnum",
+		construction = T.JHP, mass_grains = 240.0, muzzle_fps = 1230.0, reference_barrel_in = 4.0, fps_per_inch = 45.0,
+		bc_g1 = 0.17, diameter_in = 0.429, expanded_in = 0.72, expand_min_fps = 950.0, gel_expanded_in = 16.0, gel_unexpanded_in = 30.0,
+		clog_chance = 0.1, hard_barrier_factor = 1.15, ricochet_factor = 0.75, vel_sd_fps = 22.0,
+		notes = "The most powerful handgun load here but one: opens wide, goes deep. A heavy kick and a long flash."})
+	# 240gr JSP: a soft point for deer and car doors. Opens to ~.60 in, 20 in and more.
+	_add({id = "44_2_jsp240", display_name = ".44 Mag 240gr JSP", short_name = "44 JSP", caliber = ".44 Magnum",
+		construction = T.JHP, mass_grains = 240.0, muzzle_fps = 1230.0, reference_barrel_in = 4.0, fps_per_inch = 45.0,
+		bc_g1 = 0.19, diameter_in = 0.429, expanded_in = 0.6, expand_min_fps = 1050.0, gel_expanded_in = 21.0, gel_unexpanded_in = 32.0,
+		hard_barrier_factor = 1.0, ricochet_factor = 0.85, vel_sd_fps = 20.0,
+		notes = "Soft point: mushrooms less than the hollow point and keeps going, through people and through cover."})
+	# .44 Special 246gr LRN: the old mild load, ~755 fps / 4".
+	_add({id = "44s_1_lrn246", display_name = ".44 Spl 246gr LRN", short_name = "44S LRN", caliber = ".44 Special",
+		construction = T.LEAD, mass_grains = 246.0, muzzle_fps = 755.0, reference_barrel_in = 4.0, fps_per_inch = 20.0,
+		bc_g1 = 0.15, diameter_in = 0.429, gel_unexpanded_in = 20.0, hard_barrier_factor = 1.5, ricochet_factor = 1.2, vel_sd_fps = 15.0,
+		notes = "A big, slow, soft lead bullet: an easy push instead of a magnum's slap. Fits the .44 Magnum's cylinder."})
+	# .44 Special 200gr JHP: ~870 fps / 4", opens to ~.65 in when it's going fast enough, ~13 in.
+	_add({id = "44s_2_jhp200", display_name = ".44 Spl 200gr JHP", short_name = "44S JHP", caliber = ".44 Special",
+		construction = T.JHP, mass_grains = 200.0, muzzle_fps = 870.0, reference_barrel_in = 4.0, fps_per_inch = 22.0,
+		bc_g1 = 0.13, diameter_in = 0.429, expanded_in = 0.65, expand_min_fps = 780.0, gel_expanded_in = 13.0, gel_unexpanded_in = 19.0,
+		clog_chance = 0.15, hard_barrier_factor = 1.3, ricochet_factor = 0.75, vel_sd_fps = 15.0,
+		notes = "A defensive .44 Special: a wide hollow point at modest speed. Fits the .44 Magnum."})
+
+	# ---------------------------------------------------------------- .50 Action Express
+	# From the Desert Eagle's 6" barrel (a gas-operated auto: no cylinder gap). Half an inch
+	# across, 300 grains, about 1,450 ft-lb: a third more than the .44 from a revolver.
+
+	# 300gr JHP (XTP-class): 1,475 fps / 6", opens to ~.78 in, 16-18 in of gel.
+	_add({id = "50_1_jhp300", display_name = ".50 AE 300gr JHP", short_name = "50 JHP", caliber = ".50 AE",
+		construction = T.JHP, mass_grains = 300.0, muzzle_fps = 1475.0, reference_barrel_in = 6.0, fps_per_inch = 30.0,
+		bc_g1 = 0.12, diameter_in = 0.5, expanded_in = 0.78, expand_min_fps = 1000.0, gel_expanded_in = 17.0, gel_unexpanded_in = 32.0,
+		clog_chance = 0.1, hard_barrier_factor = 1.1, ricochet_factor = 0.75, vel_sd_fps = 22.0,
+		notes = "Half an inch of hollow point at rifle-ish energy. Deafening, a fireball, and the gun comes back at you."})
+	# 325gr JSP: 1,400 fps / 6", a bonded soft point: ~.66 in, well past 20 in.
+	_add({id = "50_2_jsp325", display_name = ".50 AE 325gr JSP", short_name = "50 JSP", caliber = ".50 AE",
+		construction = T.JHP, mass_grains = 325.0, muzzle_fps = 1400.0, reference_barrel_in = 6.0, fps_per_inch = 28.0,
+		bc_g1 = 0.15, diameter_in = 0.5, expanded_in = 0.66, expand_min_fps = 1100.0, gel_expanded_in = 23.0, gel_unexpanded_in = 34.0,
+		hard_barrier_factor = 0.95, ricochet_factor = 0.85, vel_sd_fps = 20.0,
+		notes = "Heavier and harder: opens less, drives deeper, shrugs off car doors and block walls better than any pistol round."})
+
+
+static func _add_pdw() -> void:
+	var T := AmmoType.Construction
+	# ---------------------------------------------------------------- 5.7x28mm
+	# From the P90's 10.4" barrel. A small-bore bottlenecked round: light bullets at
+	# 2,000-2,350 fps that tumble early instead of expanding. Light recoil, flat to 150 m.
+
+	# SS190: 31gr, steel penetrator over an aluminium core, 2,350 fps (716 m/s) from the P90.
+	# Yaws within 2 in and goes 11-13 in base-first; through soft armour and helmets.
+	_add({id = "57_1_ss190", display_name = "SS190 31gr AP", short_name = "57 SS190", caliber = "5.7x28mm",
+		construction = T.PENETRATOR, mass_grains = 31.0, muzzle_fps = 2350.0, reference_barrel_in = 10.4, fps_per_inch = 38.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0,
+		bc_g1 = 0.14, diameter_in = 0.224, gel_unexpanded_in = 12.0, gel_nose_in = 40.0, hard_ref_in = 18.0,
+		yaw_neck_in = 2.0, tumble_wound_ratio = 1.6, hard_barrier_factor = 0.6, ricochet_factor = 0.9,
+		notes = "The duty load: a steel tip at 2,350 fps. Goes through soft armour, tumbles in the target. Light kick."})
+	# SS197SR: 40gr polymer-tipped (V-Max), ~2,030 fps from the P90. Breaks up: 10-11 in.
+	_add({id = "57_2_ss197", display_name = "SS197SR 40gr V-Max", short_name = "57 SS197", caliber = "5.7x28mm",
+		construction = T.JHP, mass_grains = 40.0, muzzle_fps = 2030.0, reference_barrel_in = 10.4, fps_per_inch = 32.0,
+		dispersion_moa = 2.0, vel_sd_fps = 22.0,
+		bc_g1 = 0.2, diameter_in = 0.224, expanded_in = 0.4, expand_min_fps = 1400.0, gel_expanded_in = 10.5, gel_unexpanded_in = 15.0,
+		hard_barrier_factor = 1.4, ricochet_factor = 0.6,
+		notes = "The sporting load: a blue plastic tip over lead. Comes apart in the target; poor against armour and hard cover."})
+
+	# ---------------------------------------------------------------- 4.6x30mm
+	# From the MP7's 7.1" barrel. Smaller still: a 31 grain bullet at 2,360 fps.
+
+	# DM11 Penetrator: 31gr (2.0 g) copper-plated steel, 2,360 fps (720 m/s). Through the
+	# CRISAT plate (titanium and Kevlar) at 200 m; yaws early, ~11 in of gel.
+	_add({id = "46_1_dm11", display_name = "DM11 31gr steel", short_name = "46 DM11", caliber = "4.6x30mm",
+		construction = T.PENETRATOR, mass_grains = 31.0, muzzle_fps = 2360.0, reference_barrel_in = 7.1, fps_per_inch = 45.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0,
+		bc_g1 = 0.14, diameter_in = 0.183, gel_unexpanded_in = 11.0, gel_nose_in = 38.0, hard_ref_in = 18.0,
+		yaw_neck_in = 2.0, tumble_wound_ratio = 1.7, hard_barrier_factor = 0.55, ricochet_factor = 0.9,
+		notes = "A solid steel bullet: the armour load. A needle of a hole unless it tumbles, which it usually does."})
+	# Action: 31gr solid copper hollow point, ~2,300 fps. Opens to about .30 in, ~11 in.
+	_add({id = "46_2_action", display_name = "Action 31gr copper HP", short_name = "46 Action", caliber = "4.6x30mm",
+		construction = T.SOLID_COPPER, mass_grains = 31.0, muzzle_fps = 2300.0, reference_barrel_in = 7.1, fps_per_inch = 45.0,
+		dispersion_moa = 2.0, vel_sd_fps = 22.0,
+		bc_g1 = 0.13, diameter_in = 0.183, expanded_in = 0.3, expand_min_fps = 1500.0, gel_expanded_in = 11.0, gel_unexpanded_in = 15.0,
+		hard_barrier_factor = 1.1, ricochet_factor = 0.7,
+		notes = "The police load: solid copper, opens up and stays in the target. Weaker than the steel one against armour."})
+	# Ball: 40gr (2.6 g) FMJ at ~2,000 fps (620 m/s): the training round.
+	_add({id = "46_3_fmj40", display_name = "40gr FMJ (ball)", short_name = "46 FMJ", caliber = "4.6x30mm",
+		construction = T.FMJ, mass_grains = 40.0, muzzle_fps = 2000.0, reference_barrel_in = 7.1, fps_per_inch = 40.0,
+		dispersion_moa = 2.5, vel_sd_fps = 25.0,
+		bc_g1 = 0.17, diameter_in = 0.183, gel_unexpanded_in = 13.0, gel_nose_in = 36.0, hard_ref_in = 14.0,
+		yaw_neck_in = 2.5, tumble_wound_ratio = 1.5, hard_barrier_factor = 0.9, ricochet_factor = 1.0,
+		notes = "Plain ball: heavier and slower than the steel load, cheap, less through armour."})
 
 
 static func _add_308() -> void:

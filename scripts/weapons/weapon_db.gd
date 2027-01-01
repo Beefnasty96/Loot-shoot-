@@ -800,6 +800,260 @@ const WEAPONS := {
 			magazine = {accepts = ["ppsh_762t"], magazine = true},
 		},
 	},
+	# --- Movie classics and modern oddballs (their builders: tools/blender/fun_kit.py and <gun>_build.py).
+	"deagle": {
+		name = "Desert Eagle .50 AE", short = "Deagle", kind = "pistol", slot = "sidearm", caliber = ".50 AE", action = "semi", modes = ["semi"], rpm = 0,
+		barrel_in = 6.0, weight = 1.83, size = Vector2i(3, 2), ergo = 34, recoil = 0.78, moa = 2.5,   # gas-operated and 4 lb: it soaks up some of the .50
+		scene = "res://assets/weapons/deagle/deagle.glb", sound = "shot_50ae", value = 3400,
+		description = "Magnum Research's hand cannon in .50 Action Express, in brushed stainless: gas-operated like a rifle, a fixed 6 in barrel with a ported brake at the muzzle and a rail along the top, 10.75 in long and 4 lb 6 oz empty. Seven rounds in a single-stack magazine. More energy than any other pistol here; a slow second shot, a big flash, and it's a lot to carry in a holster.",
+		rig = {
+			anim = "pistol", travel = 0.05, cycle = 0.1, reload = 2.0, reload_empty = 2.6, mag_axis = Vector3(0.0, -0.994, 0.113),
+			mag_drop = 0.17, zero_m = 22.86, zero_ammo = "50_1_jhp300", casing = Vector2(0.0069, 0.0326), flash = 0.2,
+			recoil_k = 0.6, view_kick = 1.0 / 3.2, bloom = 0.65, sight_hold = 0.14, hip_spread = 1.9, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.078, -0.07, -0.25), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0221, -0.4317), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.03), reload_rot = Vector3(18.0, -10.0, 32.0), kick_pos = Vector3(0.0, 0.014, 0.06), kick_rot = 20.0,
+				arms = "res://assets/viewmodels/arms/arms_deagle.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0859, 0.0585), left = Vector3(-0.035, -0.1209, 0.1035)},
+		},
+		slots = {
+			magazine = {accepts = ["deagle_50"], magazine = true},
+		},
+	},
+	"m29": {
+		name = "S&W Model 29", short = "M29", kind = "pistol", slot = "sidearm", caliber = ".44 Magnum", action = "revolver", modes = ["semi"], rpm = 0,
+		barrel_in = 6.5, weight = 1.36, size = Vector2i(3, 2), ergo = 46, recoil = 1.0, moa = 2.0,
+		scene = "res://assets/weapons/m29/m29.glb", sound = "shot_44", value = 2900,
+		description = "Smith & Wesson's N-frame .44 Magnum with the 6.5 in barrel, blued, red ramp front sight, walnut target grips: six shots, double action. Takes .44 Special too. Swing the cylinder out to reload: a speedloader, or a round at a time. Do you feel lucky?",
+		rig = {
+			anim = "revolver", travel = 0.0, cycle = 0.34, reload = 0.9, reload_empty = 0.8, speed_time = 0.75,
+			crane_deg = 76.0, cyl_step = 60.0, hammer_cock = 40.0, da_interval = 0.34,
+			mag_axis = Vector3(0.0, -1.0, 0.0), mag_drop = 0.0, zero_m = 22.86, zero_ammo = "44_1_jhp240",
+			casing = Vector2(0.0058, 0.0326), flash = 0.18,
+			recoil_k = 0.66, view_kick = 1.0 / 3.0, bloom = 0.6, sight_hold = 0.11, hip_spread = 1.8, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.075, -0.065, -0.25), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0187, -0.3663), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.07, 0.05, 0.05), reload_rot = Vector3(60.0, 45.0, -20.0), kick_pos = Vector3(0.0, 0.014, 0.06), kick_rot = 22.0,
+				arms = "res://assets/viewmodels/arms/arms_m29.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.106, 0.0544), left = Vector3(-0.035, -0.141, 0.0994)},
+		},
+		slots = {
+			magazine = {accepts = ["cyl_m29"], magazine = true, required = true, default = "cyl_m29"},
+		},
+	},
+	"uzi": {
+		name = "IMI Uzi", short = "Uzi", kind = "smg", slot = "primary", caliber = "9x19mm", action = "auto", modes = ["semi", "auto"], rpm = 600,
+		barrel_in = 10.2, weight = 3.2, size = Vector2i(3, 2), ergo = 46, recoil = 0.78, moa = 4.5,
+		# (3.5 kg empty with the folding stock, 0.3 of it: IMI's figure)
+		scene = "res://assets/weapons/uzi/uzi.glb", sound = "shot_9mm", value = 1500,
+		description = "Israeli 9mm submachine gun: a pressed-steel box with the bolt wrapped round the barrel, fires from an open bolt 600 rounds a minute, the 32-round magazine up through the grip so your hands find each other in the dark. 10.2 in barrel, grip safety. The steel stock folds under: open the gun (Y) and press Y on the stock to swing it out - steadier and less kick, but longer. Hold Y for semi / auto.",
+		rig = {
+			# open_bolt: the bolt rests back (cocked) and runs forward to fire; the cocking knob rides in the slot on top.
+			anim = "rifle", open_bolt = true, travel = 0.07, cycle = 0.1, reload = 2.3, reload_empty = 3.0, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.3, zero_m = 45.72, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.1,
+			recoil_k = 0.32, view_kick = 0.085, bloom = 0.2, sight_hold = 0.065, hip_spread = 1.2, auto_climb = 0.6,
+			view = {
+				hip = Vector3(0.1, -0.13, -0.36), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0622, -0.4342), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.005, 0.04), kick_rot = 5.0,
+				arms = "res://assets/viewmodels/arms/arms_uzi.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0181, 0.0508), left = Vector3(-0.03, -0.0342, -0.0864)},
+		},
+		slots = {
+			stock = {accepts = ["stock_uzi"], default = "stock_uzi"},
+			magazine = {accepts = ["uzi_9mm"], magazine = true},
+		},
+	},
+	"tec9": {
+		name = "Intratec TEC-9", short = "TEC-9", kind = "pistol", slot = "sidearm", caliber = "9x19mm", action = "auto", modes = ["semi", "auto"], rpm = 850,
+		barrel_in = 5.0, weight = 1.3, size = Vector2i(3, 2), ergo = 40, recoil = 1.0, moa = 6.5,
+		scene = "res://assets/weapons/tec9/tec9.glb", sound = "shot_9mm", value = 850,
+		description = "A cheap 9mm pistol the size of a small submachine gun: a steel tube on a plastic frame, the ventilated shroud round its 5 in barrel, a 32-round magazine ahead of the trigger guard. No stock and nowhere good to put your other hand but the magazine. Sold as a semi-auto; somebody has been inside this one with a file, and it runs about 850 a minute. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.055, cycle = 0.07, reload = 2.3, reload_empty = 3.0, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.26, zero_m = 22.86, zero_ammo = "9_1_fmj124", casing = Vector2(0.00495, 0.0192), flash = 0.1,
+			recoil_k = 0.5, view_kick = 0.15, bloom = 0.34, sight_hold = 0.1, hip_spread = 1.6, auto_climb = 1.1,
+			view = {
+				hip = Vector3(0.1, -0.11, -0.4), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0259, -0.4644), sprint = Vector3(0.05, -0.15, -0.26), sprint_rot = Vector3(-30.0, 30.0, 12.0),
+				reload_pos = Vector3(-0.04, 0.05, -0.04), reload_rot = Vector3(10.0, 10.0, -34.0), kick_pos = Vector3(0.0, 0.008, 0.045), kick_rot = 8.0,
+				arms = "res://assets/viewmodels/arms/arms_tec9.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0224, 0.0994), left = Vector3(-0.03, -0.1249, 0.0265)},
+		},
+		slots = {
+			magazine = {accepts = ["tec9_9mm"], magazine = true},
+		},
+	},
+	"mp7": {
+		name = "HK MP7A1", short = "MP7", kind = "smg", slot = "primary", caliber = "4.6x30mm", action = "auto", modes = ["semi", "auto"], rpm = 950,
+		barrel_in = 7.1, weight = 1.7, size = Vector2i(3, 2), ergo = 66, recoil = 0.85, moa = 3.0,
+		# (1.9 kg empty with the stock, 0.2 of it: HK's figure)
+		scene = "res://assets/weapons/mp7/mp7.glb", sound = "shot_46", value = 2700,
+		description = "HK's personal defence weapon in 4.6x30mm: a gas-operated rifle action in a gun you could holster, 950 rounds a minute of small, fast, steel-cored bullets that go through soft armour. 40-round magazine up through the grip, folding foregrip, flip-up sights on a full-length rail (an optic fits). The stock slides out: open the gun (Y) and press Y on it. Very light kick. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.06, cycle = 0.063, reload = 2.3, reload_empty = 2.9, mag_axis = Vector3(0.0, -0.9744, -0.225),
+			mag_drop = 0.24, zero_m = 45.72, zero_ammo = "46_1_dm11", casing = Vector2(0.004, 0.0305), flash = 0.09,
+			recoil_k = 0.3, view_kick = 0.07, bloom = 0.16, sight_hold = 0.055, hip_spread = 1.0, auto_climb = 0.6,
+			view = {
+				hip = Vector3(0.1, -0.13, -0.36), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0734, -0.4163), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0,
+				arms = "res://assets/viewmodels/arms/arms_mp7.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0279, 0.0643), left = Vector3(-0.03, -0.0757, -0.0887)},
+		},
+		slots = {
+			stock = {accepts = ["stock_mp7"], default = "stock_mp7"},
+			# The rail on top: an optic rides between the flip-up sights.
+			optic = {accepts = ["optic"], at = Vector3(0.0, 0.0478, 0.05)},
+			magazine = {accepts = ["mp7_46"], magazine = true},
+		},
+	},
+	"vector": {
+		name = "KRISS Vector", short = "Vector", kind = "smg", slot = "primary", caliber = ".45 ACP", action = "auto", modes = ["semi", "burst", "auto"], rpm = 1200,
+		barrel_in = 5.5, weight = 2.4, size = Vector2i(3, 2), ergo = 56, recoil = 0.55, moa = 4.0,   # the Super V: the bolt goes down, not back
+		# (2.7 kg empty with the stock, 0.3 of it)
+		scene = "res://assets/weapons/vector/vector.glb", sound = "shot_45", value = 2900, enemy_mag = "mag_g21_25",
+		description = "A .45 submachine gun built round a trick: the bolt drops down behind the magazine well instead of slamming straight back, and the barrel sits in line with your hand, so it hardly climbs at all - at 1,200 rounds a minute. 5.5 in barrel, Glock 21 magazines (13 rounds, or 25 with the extension), flip-up sights on a rail (an optic fits). The stock folds to the right: open the gun (Y) and press Y on it. Hold Y for semi / 2-round burst / auto.",
+		rig = {
+			anim = "rifle", travel = 0.05, cycle = 0.05, burst = 2, reload = 2.4, reload_empty = 3.0, mag_axis = Vector3(0.0, -0.940, 0.342),
+			mag_drop = 0.22, zero_m = 22.86, zero_ammo = "45_1_fmj230", casing = Vector2(0.006, 0.023), flash = 0.1,
+			mag_models = {mag_g21_25 = "Mag25", mag_g21 = "Mag13", mag_g30 = "Mag13"},
+			recoil_k = 0.26, view_kick = 0.07, bloom = 0.2, sight_hold = 0.06, hip_spread = 1.1, auto_climb = 0.42,
+			view = {
+				hip = Vector3(0.1, -0.15, -0.34), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0786, -0.464), sprint = Vector3(0.05, -0.15, -0.28), sprint_rot = Vector3(-28.0, 32.0, 12.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.003, 0.03), kick_rot = 3.0,
+				arms = "res://assets/viewmodels/arms/arms_vector.glb",
+			},
+			tp = {grip = Vector3(0.0, 0.0018, 0.1903), left = Vector3(-0.03, -0.0094, -0.0602)},
+		},
+		slots = {
+			stock = {accepts = ["stock_vector"], default = "stock_vector"},
+			optic = {accepts = ["optic"], at = Vector3(0.0, 0.0586, 0.08)},
+			magazine = {accepts = ["glock_45"], magazine = true},
+		},
+	},
+	"p90": {
+		name = "FN P90", short = "P90", kind = "smg", slot = "primary", caliber = "5.7x28mm", action = "auto", modes = ["semi", "auto"], rpm = 900,
+		barrel_in = 10.4, weight = 2.5, size = Vector2i(4, 2), ergo = 64, recoil = 0.8, moa = 3.0, irons = false,
+		scene = "res://assets/weapons/p90/p90.glb", sound = "shot_57", value = 3100,
+		description = "Belgian bullpup in 5.7x28mm, 19.7 in long with a 10.4 in barrel inside it: 900 rounds a minute of light, fast, pointed bullets, 50 of them in a clear magazine lying along the top. Both thumbs go through the stock; the empties fall out of the bottom, so it doesn't care which shoulder. A ring sight is built in (a circle and a dot, no magnification). Light kick. Hold Y for semi / auto.",
+		rig = {
+			anim = "rifle", travel = 0.06, cycle = 0.066, reload = 3.0, reload_empty = 3.5, mag_axis = Vector3(0.0, 0.6, 0.8),
+			mag_drop = 0.2, zero_m = 45.72, zero_ammo = "57_1_ss190", casing = Vector2(0.004, 0.0288), flash = 0.1,
+			recoil_k = 0.28, view_kick = 0.07, bloom = 0.16, sight_hold = 0.055, hip_spread = 0.95, auto_climb = 0.55,
+			view = {
+				hip = Vector3(0.12, -0.15, -0.12), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0846, 0.0153), sprint = Vector3(0.06, -0.16, -0.1), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.04, 0.02, -0.04), reload_rot = Vector3(4.0, 14.0, 30.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0,
+				arms = "res://assets/viewmodels/arms/arms_p90.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.022, -0.1037), left = Vector3(-0.03, -0.0666, -0.1555)},
+		},
+		slots = {
+			magazine = {accepts = ["p90_57"], magazine = true},
+			# The ring sight is part of the gun: it can only be swapped for another one, at a bench.
+			sight = {accepts = ["sight_p90"], required = true, default = "sight_p90", at = Vector3(0.0, 0.0846, -0.1053)},
+		},
+	},
+	"famas": {
+		name = "FAMAS F1", short = "FAMAS", kind = "rifle", slot = "primary", caliber = "5.56 NATO", action = "auto", modes = ["semi", "burst", "auto"], rpm = 950,
+		barrel_in = 19.2, weight = 3.45, size = Vector2i(5, 2), ergo = 48, recoil = 0.92, moa = 2.0,
+		scene = "res://assets/weapons/famas/famas.glb", sound = "shot_556", value = 2300,
+		description = "The French bullpup, \"the bugle\": a 19.2 in barrel in a rifle under 30 in long, lever-delayed blowback at 950 rounds a minute - fast for a rifle. The sights sit in a trough along the top of the long carrying handle, the cocking handle under it; a bipod folds along the handguard. Its own straight 25-round magazines. Hold Y for semi / 3-round burst / auto.",
+		rig = {
+			anim = "rifle", travel = 0.08, cycle = 0.063, reload = 2.7, reload_empty = 3.1, mag_axis = Vector3(0.0, -1.0, 0.0),
+			mag_drop = 0.26, zero_m = 45.72, zero_ammo = "556_1_m193", casing = Vector2(0.0048, 0.045), flash = 0.14,
+			recoil_k = 0.4, view_kick = 0.11, bloom = 0.22, sight_hold = 0.06, hip_spread = 1.2, auto_climb = 0.85,
+			view = {
+				hip = Vector3(0.13, -0.17, -0.2), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.079, -0.0654), sprint = Vector3(0.06, -0.16, -0.2), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.05, 0.06, -0.05), reload_rot = Vector3(8.0, 12.0, -38.0), kick_pos = Vector3(0.0, 0.004, 0.035), kick_rot = 5.0,
+				arms = "res://assets/viewmodels/arms/arms_famas.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0205, -0.0874), left = Vector3(-0.03, -0.0301, -0.261)},
+		},
+		slots = {
+			magazine = {accepts = ["famas_556"], magazine = true},
+		},
+	},
+	"m60": {
+		name = "M60", short = "M60", kind = "rifle", slot = "primary", caliber = ".308 Win", action = "auto", modes = ["auto"], rpm = 550,
+		barrel_in = 22.0, weight = 10.2, size = Vector2i(6, 2), ergo = 16, recoil = 0.5, moa = 3.5,   # 23 lb of gun under a .308
+		scene = "res://assets/weapons/m60/m60.glb", sound = "shot_308", value = 6500,
+		description = "\"The Pig\": the American 7.62mm machine gun. Belt-fed from a 100-round bandolier hung on its left side, fires from an open bolt a steady 550 rounds a minute, full auto only; 22 in barrel, 43.5 in long, 23 lb before the belt. It is slow to bring up and slower to reload (cover up, belt in the tray, cover down), and nothing else here keeps a doorway shut like it. Short bursts: it climbs.",
+		rig = {
+			# open_bolt: the bolt rests back and runs forward to fire. The \"magazine\" is the bandolier and its belt.
+			anim = "rifle", open_bolt = true, travel = 0.12, cycle = 0.109, reload = 7.0, reload_empty = 8.0, mag_axis = Vector3(-0.7, -0.7, 0.0),
+			mag_drop = 0.3, zero_m = 91.44, zero_ammo = "308_1_m80", casing = Vector2(0.006, 0.051), flash = 0.22,
+			recoil_k = 0.3, view_kick = 0.085, bloom = 0.3, sight_hold = 0.11, hip_spread = 2.2, auto_climb = 0.6,
+			view = {
+				hip = Vector3(0.14, -0.16, -0.4), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0768, -0.3227), sprint = Vector3(0.07, -0.2, -0.36), sprint_rot = Vector3(-20.0, 38.0, 12.0),
+				reload_pos = Vector3(-0.03, 0.04, -0.03), reload_rot = Vector3(10.0, 16.0, -30.0), kick_pos = Vector3(0.0, 0.004, 0.04), kick_rot = 4.0,
+				arms = "res://assets/viewmodels/arms/arms_m60.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0421, 0.164), left = Vector3(-0.03, -0.0683, -0.0813)},
+		},
+		slots = {
+			magazine = {accepts = ["m60_belt"], magazine = true},
+		},
+	},
+	"spas12": {
+		name = "Franchi SPAS-12", short = "SPAS-12", kind = "shotgun", slot = "primary", caliber = "12 gauge", action = "auto", modes = ["semi", "pump"], rpm = 0,
+		barrel_in = 21.5, weight = 4.0, size = Vector2i(5, 2), ergo = 36, recoil = 0.85, moa = 3.5,
+		# (4.4 kg empty with the folding stock, 0.4 of it: Franchi's figure)
+		scene = "res://assets/weapons/spas12/spas12.glb", sound = "shot_12ga", value = 2700,
+		description = "The Italian combat shotgun from every film of the eighties: 12 gauge, 21.5 in barrel under a heat shield, 8 + 1. It works two ways - gas-operated, a shot a pull, or pumped by hand: hold Y to switch (SEMI / PUMP). Ghost-ring rear sight, blade front. The steel stock with its hook folds over the top: open the gun (Y) and press Y on it to swing it out. X loads shells one at a time (any mix; the last one in comes out first). Heavy: 9.7 lb.",
+		rig = {
+			# autocycle: the gas works the bolt after every shot, unless the mode is \"pump\" (then the forend does, pump_cycle a stroke).
+			anim = "pump", autocycle = true, travel = 0.09, cycle = 0.1, pump_cycle = 0.44, reload = 0.42, reload_empty = 0.3, mag_axis = Vector3.ZERO, mag_drop = 0.0,
+			zero_m = 22.86, zero_ammo = "12_1_00buck", casing = Vector2(0.0105, 0.064), flash = 0.26,
+			recoil_k = 0.34, view_kick = 0.07, bloom = 0.62, sight_hold = 0.1, hip_spread = 1.3, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.11, -0.1, -0.42), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0328, -0.4935), sprint = Vector3(0.06, -0.12, -0.36), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.007, 0.055), kick_rot = 7.0,
+				arms = "res://assets/viewmodels/arms/arms_spas12.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.065, 0.1735), left = Vector3(-0.03, -0.062, -0.2507)},
+		},
+		slots = {
+			stock = {accepts = ["stock_spas"], default = "stock_spas"},
+			magazine = {accepts = ["tube_spas"], magazine = true, required = true, default = "tube_spas"},
+		},
+	},
+	"sawedoff": {
+		name = "Sawed-off double barrel", short = "Sawed-off", kind = "shotgun", slot = "sidearm", caliber = "12 gauge", action = "revolver", modes = ["semi", "both"], rpm = 0,
+		barrel_in = 12.5, weight = 2.2, size = Vector2i(3, 1), ergo = 44, recoil = 1.5, moa = 6.0,   # 5 lb and no stock: all of the kick
+		scene = "res://assets/weapons/sawedoff/sawedoff.glb", sound = "shot_12ga", value = 500,
+		description = "Somebody's side-by-side 12 gauge with the barrels cut to 12.5 in and the stock cut off behind the wrist, tape round what's left: 19.5 in long, it goes in a holster. Two shots - one a pull, or hold Y for BOTH and it empties both barrels at once. X breaks it open: the hulls come out and two more go in, one at a time (any mix). Short barrels throw a wide pattern and lose some speed. It kicks like a mule.",
+		rig = {
+			# break_action: handled like a two-chamber revolver - the chambers are its \"cylinder\", and it hinges open (crane_deg) to reload.
+			anim = "revolver", break_action = true, travel = 0.0, cycle = 0.2, reload = 0.75, reload_empty = 0.7,
+			crane_deg = -34.0, cyl_step = 0.0, da_interval = 0.14,
+			mag_axis = Vector3(0.0, -1.0, 0.0), mag_drop = 0.0, zero_m = 13.72, zero_ammo = "12_1_00buck",
+			casing = Vector2(0.0105, 0.064), flash = 0.3,
+			recoil_k = 0.5, view_kick = 0.12, bloom = 0.8, sight_hold = 0.12, hip_spread = 1.6, auto_climb = 1.0,
+			view = {
+				hip = Vector3(0.09, -0.08, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0),
+				aim = Vector3(0.0, -0.0137, -0.3466), sprint = Vector3(0.05, -0.15, -0.22), sprint_rot = Vector3(-38.0, 22.0, 12.0),
+				reload_pos = Vector3(-0.04, 0.03, 0.02), reload_rot = Vector3(24.0, 20.0, -24.0), kick_pos = Vector3(0.0, 0.012, 0.07), kick_rot = 16.0,
+				arms = "res://assets/viewmodels/arms/arms_sawedoff.glb",
+			},
+			tp = {grip = Vector3(0.0, -0.0617, 0.0638), left = Vector3(-0.03, -0.0432, -0.1903)},
+		},
+		slots = {
+			magazine = {accepts = ["chambers_sawedoff"], magazine = true, required = true, default = "chambers_sawedoff"},
+		},
+	},
 	"kabar": {
 		name = "USMC Ka-Bar", kind = "knife", slot = "melee", weight = 0.45, size = Vector2i(3, 1), ergo = 80, value = 80,
 		scene = "res://assets/weapons/kabar/kabar.glb", description = "7 in clip-point fighting knife, with its leather sheath.",
@@ -1046,6 +1300,35 @@ const PARTS := {
 			# Shouldered: the eye on the stock arms, 9.5 in behind the rear notch, 2 in behind the hinge plate.
 			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0291, -0.4292),
 			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.003, 0.025), kick_rot = 3.0}}},
+	# --- Uzi, MP7, Vector, SPAS-12: their stocks are pieces of their own models (StockFolded / StockOut).
+	"stock_uzi": {name = "Uzi folding stock", type = "stock_uzi", weight = 0.3, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 140,
+		description = "Two steel struts hinged in the middle, folded up under the back of the receiver. Out (Y on it in the gun's parts) the Uzi is 25.6 in long and on your shoulder: much less kick and climb, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.3, ergo = -2, size_add = Vector2i(1, 0), view = {
+			hip = Vector3(0.12, -0.135, -0.29), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0622, -0.2641),
+			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
+	"stock_mp7": {name = "MP7 sliding stock", type = "stock_mp7", weight = 0.2, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 180,
+		description = "Two steel rods and a plastic butt that slide into the receiver. In, the MP7 is 16.3 in long; out (Y on it in the gun's parts) it's 25 in and on your shoulder: steadier, less climb, a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.25, ergo = -2, size_add = Vector2i(1, 0), view = {
+			hip = Vector3(0.12, -0.135, -0.3), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0734, -0.2391),
+			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
+	"stock_vector": {name = "Vector folding stock", type = "stock_vector", weight = 0.3, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 170,
+		description = "A polymer skeleton stock on a hinge at the back. Folded along the right side the Vector is 16 in long; out (Y on it in the gun's parts) it's 24 in and on your shoulder: steadier still, a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.25, ergo = -2, size_add = Vector2i(1, 0), view = {
+			hip = Vector3(0.12, -0.15, -0.26), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.0786, -0.299),
+			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
+	# --- FN P90: its ring sight (part of the body: model_node). No magnification; a circle with a dot in it.
+	"sight_p90": {name = "P90 ring sight", type = "sight_p90", optic = true, weight = 0.0, size = Vector2i(2, 1),
+		model_node = "Optic", axis_h = 0.0, magnification = 1.0, reticle = {kind = "holo", moa = 2.5, ring = 60.0, color = Color(1.0, 0.75, 0.25)}, value = 400,
+		description = "The P90's built-in reflex sight: an amber circle with a dot in the middle, both eyes open. Comes off only at a bench, and only for another one."},
+	"stock_spas": {name = "SPAS-12 folding stock", type = "stock_spas", weight = 0.4, scene = "", model_node = "StockFolded",
+		size = Vector2i(2, 1), value = 220,
+		description = "Two steel arms and a butt plate with a hook that goes under your forearm. Folded over the top the SPAS-12 is 32 in long; out (Y on it in the gun's parts) it's about 43 in and on your shoulder: much less kick, but a square longer.",
+		fold = {model_node = "StockOut", recoil = -0.3, ergo = -2, size_add = Vector2i(1, 0), view = {
+			hip = Vector3(0.1, -0.06, -0.32), hip_rot = Vector3(1.5, 2.5, -5.0), aim = Vector3(0.0, -0.03, -0.3435),
+			sprint = Vector3(0.06, -0.16, -0.29), sprint_rot = Vector3(-24.0, 40.0, 14.0), kick_pos = Vector3(0.0, 0.004, 0.03), kick_rot = 4.0}}},
 	# --- FN SCAR-L: the side-folding stock is a piece of its own model (StockFolded / StockOut).
 	"stock_scar": {name = "SCAR folding stock", type = "stock_scar", weight = 0.45, scene = "", model_node = "StockFolded",
 		size = Vector2i(2, 1), value = 250,
@@ -1075,7 +1358,9 @@ const PARTS := {
 }
 
 ## Magazines (items in ItemDB with mag_family): family -> calibre, for reference.
-const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_m1897": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum", "box_k98": "7.92x57 Mauser"}
+const MAG_FAMILIES := {"mag_1911": ".45 ACP", "stanag": "5.56 NATO", "tube_m500": "12 gauge", "tube_m1897": "12 gauge", "tube_benelli": "12 gauge", "mp5_9mm": "9x19mm", "box_r700": ".308 Win", "mac10_45": ".45 ACP", "glock_45": ".45 ACP", "beretta_9": "9x19mm", "cyl_python": ".357 Magnum", "speedloader_357": ".357 Magnum", "ak_762": "7.62x39", "ump_45": ".45 ACP", "thompson_45": ".45 ACP", "mp40_9mm": "9x19mm", "m14_762": ".308 Win", "fal_762": ".308 Win", "glock_9mm": "9x19mm", "garand_clip": ".30-06", "stg44_792": "7.92x33 Kurz", "saiga_12": "12 gauge", "ppsh_762t": "7.62x25 Tokarev", "aug_556": "5.56 NATO", "tube_1894": ".357 Magnum", "box_k98": "7.92x57 Mauser",
+	"deagle_50": ".50 AE", "cyl_m29": ".44 Magnum", "speedloader_44": ".44 Magnum", "uzi_9mm": "9x19mm", "tec9_9mm": "9x19mm", "mp7_46": "4.6x30mm",
+	"p90_57": "5.7x28mm", "famas_556": "5.56 NATO", "m60_belt": ".308 Win", "tube_spas": "12 gauge", "chambers_sawedoff": "12 gauge"}
 
 ## How a gun is handled and animated (a weapon's `rig` overrides these; the 1911's are the defaults).
 ##   anim: "pistol" (Slide/Hammer), "rifle" (Bolt carrier, ChargingHandle, DustCover, Selector) or
@@ -1300,6 +1585,67 @@ static func loot_part(rng: RandomNumberGenerator) -> InvItem:
 
 ## A long gun someone left behind: an MP5, an M4 or a Mossberg, partly loaded, sometimes with
 ## a few parts already on it.
+## The magazine a gun comes with: the one it names (enemy_mag: the Vector's 25-rounder),
+## or the first of the family it takes. "" for a gun with a tube, cylinder or chambers.
+static func default_mag(id: String) -> String:
+	var w := weapon(id)
+	if w.has("enemy_mag"):
+		return String(w.enemy_mag)
+	var fam: Array = w.get("slots", {}).get("magazine", {}).get("accepts", [])
+	for d: ItemDef in ItemDB.all():
+		if d.is_mag() and d.mag_family in fam and not d.mag_tube:
+			return d.id
+	return ""
+
+
+## The movie classics and the modern oddballs, as loot: how often each turns up (the M60 rarely).
+const FUN_GUNS := {deagle = 8, m29 = 10, uzi = 12, tec9 = 12, mp7 = 8, vector = 8, p90 = 8, famas = 9, spas12 = 9, sawedoff = 13, m60 = 3}
+
+
+## One of them as somebody left it: partly loaded, and what goes with it - a spare magazine
+## (or a speedloader for the Model 29) and some loose rounds. [gun, the rest...].
+## only: pick from these ids.
+static func loot_fun_gun(rng: RandomNumberGenerator, only: Array = []) -> Array[InvItem]:
+	var ids: Array = FUN_GUNS.keys() if only.is_empty() else only
+	var total := 0
+	for k: String in ids:
+		total += int(FUN_GUNS[k])
+	var pick := rng.randi() % total
+	var id := ""
+	for k: String in ids:
+		id = k
+		pick -= int(FUN_GUNS[k])
+		if pick < 0:
+			break
+	var w := weapon(id)
+	var loads := AmmoDB.all_for(String(w.caliber))
+	var ammo: AmmoType = loads[rng.randi() % loads.size()]
+	var gun := InvItem.create(id)
+	var out: Array[InvItem] = [gun]
+	var mag := gun.wpn_mag
+	if mag and mag.def.mag_tube:
+		for i in rng.randi_range(0, mag.def.mag_capacity):
+			mag.tube_push(ammo)
+		if id == "m29" and rng.randf() < 0.6:
+			out.append(InvItem.speedloader_44(ammo))
+		out.append(InvItem.rounds(ammo.id, rng.randi_range(6, 20)))
+	else:
+		var mag_id := default_mag(id)
+		var cap: int = ItemDB.get_def(mag_id).mag_capacity
+		gun.wpn_mag = InvItem.magazine(ammo, rng.randi_range(0, cap), mag_id)
+		if gun.wpn_mag.mag_count > 0 and rng.randf() < 0.5:
+			gun.wpn_chamber = ammo
+		if rng.randf() < 0.7:
+			out.append(InvItem.magazine(ammo, rng.randi_range(cap / 3, cap), mag_id))
+		out.append(InvItem.rounds(ammo.id, rng.randi_range(10, 40)))
+	var stock := gun.mods.get("stock") as InvItem
+	if stock and part(stock.def.part_id).has("fold") and rng.randf() < 0.5:
+		stock.set_meta("extended", true)
+	if slots_of(gun).has("optic") and rng.randf() < 0.25:
+		gun.mods.optic = InvItem.create(["rds_micro", "holo"][rng.randi() % 2])
+	return out
+
+
 ## A MAC-10 as loot: some magazine in it, sometimes a strap or the can on.
 static func loot_machine_pistol(rng: RandomNumberGenerator) -> InvItem:
 	var loads := AmmoDB.all_for(".45 ACP")

@@ -90,7 +90,7 @@ PALETTE = {
 }
 
 CLASSES = {
-    "walnut": "GarandWalnut M14Walnut M97Walnut M97Slide MarlinWalnut ThompsonWood K98Walnut PyWalnut",
+    "walnut": "GarandWalnut M14Walnut M97Walnut M97Slide MarlinWalnut ThompsonWood K98Walnut PyWalnut WalnutStock",
     "birch": "PPShWood StgWood",
     "ak_wood": "AkWood",
     "bakelite": "MP40Bakelite",
@@ -101,7 +101,7 @@ CLASSES = {
     "worn": "M97Worn GarandSteel M14Steel StgBright CarrierSteel finish_secondary",
     "gunmetal": "FalSteel ScarSteel MP40Steel SightSteel PPShWorn ThompsonSteel M9Medal BarrelSteel Steyr_AUG_A1_3_Material_2",
     "bright": "BoltSteel K98Bolt SaigaBright chromed ScrewSteel BarrelSS finish_bright Steyr_AUG_A1_3_Material_4 Steyr_AUG_A1_3_Material_10",
-    "stainless": "PyStainless PyShieldShade",
+    "stainless": "PyStainless PyShieldShade Stainless",
     "polished": "PyPolished",
     "anodized": "Anodized Anodised finish finish_dark finish_alu TriggerAlu",
     "dark": "GarandDark M14Dark K98Dark M97Dark MarlinDark MP40Dark PPShDark SaigaDark StgDark ThompsonDark FalDark Inside FalInside "
@@ -113,9 +113,9 @@ CLASSES = {
     "fde": "ScarFDE",
     "fde_alu": "ScarFDEAlu",
     "brass": "Brass Bead M97Bead MarlinBrass GarandBrass PyMedal StanagBrass",
-    "copper": "GarandCopper StanagBullet",
+    "copper": "GarandCopper StanagBullet Copper",
     "polymer_own": "Steyr_AUG_A1_3_Material_3 Steyr_AUG_A1_3_Material_6 Steyr_AUG_A1_3_Material_7 Steyr_AUG_A1_3_Material_8 "
-                   "StanagFollower Sleeve",
+                   "StanagFollower Sleeve MagSmoke Canvas HullRed",
 }
 CLASS_OF = {name: cls for cls, names in CLASSES.items() for name in names.split()}
 

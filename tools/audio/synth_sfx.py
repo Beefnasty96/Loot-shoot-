@@ -458,3 +458,42 @@ blast = lowpass(n, 700) * env(len(n), 0.0002, 0.08) * 5.0
 thump = lowpass(n, 90) * env(len(n), 0.002, 0.32) * 8.0
 rumble = lowpass(noise(2.8), 260) * env(len(n), 0.05, 0.9) * 2.0
 save("dynamite_blast.wav", crack + blast + thump + rumble, 0.99)
+
+# --- .44 Magnum from the Model 29's 6.5 in barrel: the .357's crack with more behind it -
+#     a heavier blast and a deeper, longer boom. A revolver: no action noise.
+n = noise(1.1)
+crack = highpass(n, 2900) * env(len(n), 0.0002, 0.007) * 2.5
+blast = lowpass(n, 900) * env(len(n), 0.0003, 0.055) * 4.4
+gap = highpass(lowpass(n, 4500), 1600) * env(len(n), 0.0003, 0.013) * 1.2
+boom = lowpass(n, 140) * env(len(n), 0.001, 0.11) * 5.2
+tail = lowpass(noise(1.1), 900) * env(len(n), 0.02, 0.4) * 1.05
+save("shot_44.wav", crack + blast + gap + boom + tail + ring(82, 1.1, 0.07, 1.1), 0.98)
+
+# --- .50 AE from the Desert Eagle: the biggest handgun sound here - a flat, hard crack,
+#     a huge blast and boom, and the heavy slide slamming back and home behind it.
+n = noise(1.2)
+crack = highpass(n, 2600) * env(len(n), 0.0002, 0.008) * 2.6
+blast = lowpass(n, 800) * env(len(n), 0.0003, 0.065) * 5.0
+boom = lowpass(n, 120) * env(len(n), 0.001, 0.13) * 6.0
+tail = lowpass(noise(1.2), 850) * env(len(n), 0.02, 0.45) * 1.1
+slam = np.roll(pad(mix(burst(0.035, 800, 0.0003, 0.012), ring(1200, 0.12, 0.025, 0.5), ring(2600, 0.06, 0.012, 0.25)), 1.2), int(SR * 0.05))
+save("shot_50ae.wav", crack + blast + boom + tail + slam[:len(n)] * 0.7 + ring(70, 1.2, 0.08, 1.2), 0.99)
+
+# --- 5.7x28mm from the P90: a small, sharp, supersonic crack with not much behind it,
+#     and the light bolt rattling.
+n = noise(0.7)
+crack = highpass(n, 3600) * env(len(n), 0.0002, 0.005) * 2.6
+blast = lowpass(n, 1500) * env(len(n), 0.0004, 0.022) * 2.2
+boom = lowpass(n, 260) * env(len(n), 0.001, 0.04) * 1.8
+tail = lowpass(noise(0.7), 1600) * env(len(n), 0.012, 0.2) * 0.7
+rattle = np.roll(pad(mix(burst(0.02, 1500, 0.0003, 0.006), ring(2400, 0.06, 0.012, 0.3)), 0.7), int(SR * 0.022))
+save("shot_57.wav", crack + blast + boom + tail + rattle[:len(n)] * 0.6, 0.93)
+
+# --- 4.6x30mm from the MP7's 7 in barrel: sharper and thinner still.
+n = noise(0.65)
+crack = highpass(n, 4000) * env(len(n), 0.0002, 0.0045) * 2.7
+blast = lowpass(n, 1700) * env(len(n), 0.0004, 0.02) * 2.0
+boom = lowpass(n, 300) * env(len(n), 0.001, 0.035) * 1.5
+tail = lowpass(noise(0.65), 1800) * env(len(n), 0.012, 0.18) * 0.65
+rattle = np.roll(pad(mix(burst(0.018, 1800, 0.0003, 0.005), ring(2900, 0.05, 0.01, 0.3)), 0.65), int(SR * 0.02))
+save("shot_46.wav", crack + blast + boom + tail + rattle[:len(n)] * 0.6, 0.92)
