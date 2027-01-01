@@ -38,17 +38,18 @@ func treadmill(n: Node3D, w: float, d: float) -> void:
 	_b(n, Vector3(0.3, 0.12, 0.005), Vector3(0, 1.32, -d / 2.0 + 0.253), _glow("tread_lcd", Color(0.3, 0.9, 0.6), 1.0), "glass", false)
 
 
+## (w x d is the whole thing, bar and plates too: they're wider than the bench.)
 func weight_bench(n: Node3D, w: float, d: float) -> void:
 	var st := _steel()
 	var pad := k.flat("gym_vinyl", Color(0.1, 0.1, 0.11), 0.55)
 	_b(n, Vector3(0.3, 0.08, d - 0.35), Vector3(0, 0.45, 0.15), pad, "rubber")
 	_b(n, Vector3(0.08, 0.4, d - 0.5), Vector3(0, 0.2, 0.15), st, "steel")
 	for s in [-1.0, 1.0]:
-		_b(n, Vector3(0.05, 1.15, 0.05), Vector3(s * 0.45, 0.58, -d / 2.0 + 0.12), st, "steel")
-	_cyl_x(n, 0.014, w + 0.4, Vector3(0, 1.12, -d / 2.0 + 0.12), _chrome())
+		_b(n, Vector3(0.05, 1.15, 0.05), Vector3(s * 0.45, 0.58, -d / 2.0 + 0.22), st, "steel")
+	_cyl_x(n, 0.014, w, Vector3(0, 1.12, -d / 2.0 + 0.25), _chrome())
 	for s in [-1.0, 1.0]:
 		for i in 2:
-			_cyl_x(n, 0.22 - i * 0.05, 0.04, Vector3(s * (0.62 + i * 0.045), 1.12, -d / 2.0 + 0.12), black)
+			_cyl_x(n, 0.22 - i * 0.05, 0.04, Vector3(s * (w / 2.0 - 0.1 + i * 0.045), 1.12, -d / 2.0 + 0.25), black)
 
 
 func dumbbell_rack(n: Node3D, w: float, d: float) -> void:
@@ -70,6 +71,7 @@ func dumbbell_rack(n: Node3D, w: float, d: float) -> void:
 
 
 func squat_rack(n: Node3D, w: float, d: float) -> void:
+	w -= 0.55                     # the bar sticks out past the rack
 	var st := _steel()
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -78,9 +80,9 @@ func squat_rack(n: Node3D, w: float, d: float) -> void:
 	for sz in [-1.0, 1.0]:
 		_b(n, Vector3(w, 0.07, 0.07), Vector3(0, 2.17, sz * (d / 2.0 - 0.04)), st, "steel", false)
 	_b(n, Vector3(w, 0.02, d), Vector3(0, 0.01, 0), k.flat("gym_mat", Color(0.12, 0.12, 0.12), 0.95), "rubber", false)
-	_cyl_x(n, 0.014, w + 0.5, Vector3(0, 1.35, d / 2.0 - 0.08), _chrome())
+	_cyl_x(n, 0.014, w + 0.5, Vector3(0, 1.35, d / 2.0 - 0.24), _chrome())
 	for s in [-1.0, 1.0]:
-		_cyl_x(n, 0.225, 0.05, Vector3(s * (w / 2.0 + 0.12), 1.35, d / 2.0 - 0.08), k.flat("bumper_red", Color(0.6, 0.08, 0.06), 0.6))
+		_cyl_x(n, 0.225, 0.05, Vector3(s * (w / 2.0 + 0.12), 1.35, d / 2.0 - 0.24), k.flat("bumper_red", Color(0.6, 0.08, 0.06), 0.6))
 
 
 func punching_bag(n: Node3D, _w: float, _d: float) -> void:
@@ -185,7 +187,13 @@ func drum_kit(n: Node3D, w: float, d: float) -> void:
 	_solid(n, Vector3(w, 0.9, d), Vector3(0, 0.45, 0), "wood")
 
 
+## (w is the amp and the guitar together.)
 func guitar_amp(n: Node3D, w: float, d: float) -> void:
+	w -= 0.4
+	var spot := n
+	n = Node3D.new()
+	n.position.x = -0.2
+	spot.add_child(n)
 	_b(n, Vector3(w, 0.5, d), Vector3(0, 0.25, 0), black, "cabinet")
 	_b(n, Vector3(w - 0.08, 0.32, 0.01), Vector3(0, 0.22, d / 2.0 + 0.002), k.flat("amp_grille", Color(0.2, 0.18, 0.15), 0.9), "cabinet", false)
 	_b(n, Vector3(w - 0.08, 0.07, 0.01), Vector3(0, 0.44, d / 2.0 + 0.002), k.flat("amp_panel", Color(0.75, 0.7, 0.55), 0.4, 0.4), "cabinet", false)

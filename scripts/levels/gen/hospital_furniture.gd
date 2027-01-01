@@ -171,11 +171,13 @@ func med_cart(n: Node3D, w: float, d: float) -> void:
 
 ## The red crash cart: drawers, the defibrillator on top, the oxygen bottle on its side.
 func crash_cart(n: Node3D, w: float, d: float) -> void:
-	_b(n, Vector3(w, 1.0, d), Vector3(0, 0.58, 0), crash_red, "sheet_metal")
+	w -= 0.12                     # the oxygen bottle's on its side, inside the spot
+	var x := -0.06
+	_b(n, Vector3(w, 1.0, d), Vector3(x, 0.58, 0), crash_red, "sheet_metal")
 	for i in 5:
-		_b(n, Vector3(w - 0.06, 0.006, 0.01), Vector3(0, 0.25 + i * 0.17, d / 2.0 + 0.005), black, "sheet_metal", false)
-	_b(n, Vector3(0.36, 0.2, 0.28), Vector3(0, 1.18, 0), k.flat("defib_yellow", Color(0.85, 0.72, 0.15), 0.5), "sheet_metal", false)
-	_cyl(n, 0.06, 0.7, Vector3(w / 2.0 + 0.06, 0.6, 0), k.flat("o2_bottle", Color(0.2, 0.55, 0.3), 0.4, 0.4))
+		_b(n, Vector3(w - 0.06, 0.006, 0.01), Vector3(x, 0.25 + i * 0.17, d / 2.0 + 0.005), black, "sheet_metal", false)
+	_b(n, Vector3(0.36, 0.2, 0.28), Vector3(x, 1.18, 0), k.flat("defib_yellow", Color(0.85, 0.72, 0.15), 0.5), "sheet_metal", false)
+	_cyl(n, 0.06, 0.7, Vector3(w / 2.0, 0.6, 0), k.flat("o2_bottle", Color(0.2, 0.55, 0.3), 0.4, 0.4))
 
 
 func wheelchair(n: Node3D, _w: float, _d: float) -> void:

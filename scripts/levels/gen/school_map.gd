@@ -16,6 +16,10 @@ extends PlanLevel
 ## Sizes from US school design guides: classrooms 750-900 sq ft (24 ft+ wide),
 ## 10 ft corridors, 9.5 ft drop ceilings, a 50 x 84 ft court, a 25 yd 6-lane pool.
 ## Every room also has `nb`: how many storeys tall it is (bands of SH).
+##
+## That's the "block" plan. A school can also be a loop of two halls round a core of inside
+## rooms, a two-storey commons with the upstairs halls looking down into it, or a campus of
+## separate buildings joined by covered walks: see plan_type and "ring plans" below.
 
 const MAP_ID := "school"
 const SH := 3.6                  ## Floor to floor, 11 ft 10 in.
@@ -71,6 +75,19 @@ var shape := "none"
 var wings: Array = []
 ## The back block that closes a courtyard: {floors, halls []} or {}.
 var wing_court := {}
+## The plan: "block" (one hall, the shapes above), "ring" (two halls round a core of inside
+## rooms, joined at both ends, so there's always another way round), "commons" (the same round
+## a tall open hall, the halls upstairs looking down into it) or "campus" (a school's separate
+## buildings and covered walks). Own dice: one that stays a block comes out as it always did.
+var plan_type := "block"
+var want_plan := ""              ## Tests: this plan instead of a roll.
+## A ring's frame: {depth, zc0, zc1 (the core), zb0, zb1 (the back hall), cross [[x0, x1]],
+## segs [[x0, x1]] (the core's pieces), ends [w, e] (rooms outside the end cross halls), hole
+## (index of the open piece, -1 none), halls_b [], crosses []} or {}.
+var ring := {}
+## A campus: {fingers [], walks [Rect2, high], posts [Vector3]} or {}.
+var campus := {}
+var _end_z0 := NAN               ## How far back the gym and auditorium on the ends run (NAN: the block's full depth).
 
 var _budget := 0
 var _mirror := false
@@ -130,6 +147,8 @@ func build() -> void:
 	for k in ["gym", "fieldhouse", "auditorium", "cafeteria", "pool"]:
 		if has.get(k, false):
 			extras.append(k)
+	if plan_type != "block":
+		extras.push_front({ring = "two halls in a loop", commons = "round a commons", campus = "a campus of %d buildings" % (1 + campus.get("fingers", []).size())}[plan_type])
 	if shape != "none":
 		extras.push_front({L = "L-shaped", T = "T-shaped", U = "U-shaped", E = "three wings", courtyard = "courtyard"}[shape])
 	summary = "%d-storey, %d rooms%s" % [floors, room_total, (", " + ", ".join(extras)) if not extras.is_empty() else ""]
@@ -235,7 +254,23 @@ func _special_classrooms(order: Dictionary, keys: Array) -> void:
 
 # ================================================================== plan
 
+const PLAN_ODDS := {block = 46, ring = 19, commons = 20, campus = 15}
+
+
+## Which plan this seed gets.
+func roll_plan() -> String:
+	return _roll_plan(PLAN_ODDS, "school plan")
+
+
 func _plan() -> void:
+	plan_type = roll_plan()
+	match plan_type:
+		"ring", "commons":
+			_plan_ring_school()
+			return
+		"campus":
+			_plan_campus()
+			return
 	# Storeys first (mostly two or three), then enough rooms to fill them.
 	var roll := _rng.randf()
 	floors = 1 if roll < 0.15 else (2 if roll < 0.55 else 3)
@@ -382,35 +417,56 @@ func _plan() -> void:
 	for r: Dictionary in plan:
 		if r.floor >= floors or r.get("special", false):
 			continue
-		var hall: Dictionary = r.get("hall", halls[r.floor])
-		match r.kind:
-			"corridor":
-				pass
-			"principal":
-				_connect(r, main_office if not main_office.is_empty() else lobby_r, "door", 0.95, _door("wood"))
-			"main_office":
-				_connect(r, lobby_r, "door", 0.95, _door("wood"))
-				_connect(r, hall, "door", 0.95, _door("wood"))
-			"lobby":
-				_connect(r, hall, "open", minf(r.x1 - r.x0 - 1.2, 4.5), {head = 2.6}, (r.x0 + r.x1) / 2.0)
-			"stair":
-				_connect(r, hall, "open", 1.8, {head = 2.4}, (r.x0 + r.x1) / 2.0)
-			"passage":
-				_connect(r, hall, "open", CW - 0.4, {head = 2.6, edge = true}, (r.x0 + r.x1) / 2.0)
-			"restroom", "janitor", "locker_room", "storage":
-				_connect(r, hall, "door", 0.95, _door("steel"))
-			_:
-				_connect(r, hall, "door", 0.95, _door("wood"))
+		_connect_room(r, r.get("hall", halls[r.floor]), lobby_r, main_office)
+	_finish_plan()
+
+
+## A room's way in: off its hall, or off the lobby / the main office.
+func _connect_room(r: Dictionary, hall: Dictionary, lobby_r: Dictionary, main_office: Dictionary) -> void:
+	match r.kind:
+		"corridor":
+			pass
+		"principal":
+			_connect(r, main_office if not main_office.is_empty() else lobby_r, "door", 0.95, _door("wood"))
+		"main_office":
+			_connect(r, lobby_r, "door", 0.95, _door("wood"))
+			_connect(r, hall, "door", 0.95, _door("wood"))
+		"lobby":
+			_connect(r, hall, "open", minf(r.x1 - r.x0 - 1.2, 4.5), {head = 2.6}, (r.x0 + r.x1) / 2.0)
+		"stair":
+			_connect(r, hall, "open", 1.8, {head = 2.4}, (r.x0 + r.x1) / 2.0)
+		"passage":
+			_connect(r, hall, "open", CW - 0.4, {head = 2.6, edge = true}, (r.x0 + r.x1) / 2.0)
+		"restroom", "janitor", "locker_room", "storage", "kitchen":
+			_connect(r, hall, "door", 0.95, _door("steel"))
+		_:
+			_connect(r, hall, "door", 0.95, _door("wood"))
+
+
+## The last of the plan: half of them mirrored, then the footprint.
+func _finish_plan() -> void:
 	# Half of them the other way round (the gym on the east end).
 	if _rng.randf() < 0.5:
 		_mirror = true
-		for r: Dictionary in plan:
-			var a: float = r.x0
-			r.x0 = -r.x1
-			r.x1 = -a
-		for cn: Dictionary in _conns:
-			if not is_nan(cn.at):
-				cn.at = -cn.at       # along x (the gym's and auditorium's are at z = 0)
+		_flip_plan()
+	_measure()
+
+
+## Every room and door the other way round (x -> -x), before the openings are resolved.
+func _flip_plan() -> void:
+	for cn: Dictionary in _conns:
+		# (One in a wall along z keeps its place. In a block they've always been flipped too,
+		# the odd hall's end door a foot to the other side: left alone, so old seeds stay put.)
+		if not is_nan(cn.at) and (plan_type == "block" or _edge(cn.a, cn.b).get("axis", "z") == "z"):
+			cn.at = -cn.at
+	for r: Dictionary in plan:
+		var a: float = r.x0
+		r.x0 = -r.x1
+		r.x1 = -a
+
+
+## The footprint (and where the pool is, if there is one).
+func _measure() -> void:
 	_bounds = Rect2()
 	for r: Dictionary in plan:
 		if r.kind == "natatorium":
@@ -1083,6 +1139,628 @@ func _wing_rooms(halls: Array, counters: Dictionary) -> void:
 			it.room = r
 
 
+# ================================================================== ring plans
+
+const CORE_MIN := 2.4            ## Narrowest room a leftover becomes.
+
+
+func _roll_plan(odds: Dictionary, what: String) -> String:
+	if want_plan != "":
+		return want_plan
+	var pr := RandomNumberGenerator.new()
+	pr.seed = hash([layout_seed, what])
+	var total := 0
+	for k: String in odds:
+		total += int(odds[k])
+	var roll := pr.randi() % total
+	for k: String in odds:
+		roll -= int(odds[k])
+		if roll < 0:
+			return k
+	return "block"
+
+
+## Lay out a ring's frame round x = 0: the front row, the front hall, the core between two
+## cross halls (its pieces `cores` wide, another cross hall between each two unless the
+## middle one is the commons), the back hall, the back row. `ends`: the widths of the rooms
+## outside the end cross halls (0: the cross hall is on the outside wall). Sets X0..Z1.
+func _ring_frame(ends: Array, cores: Array, hole: int, depth: float, front: float, back: float) -> void:
+	var L: float = ends[0] + ends[1] + 2.0 * CW
+	for w: float in cores:
+		L += w
+	if hole < 0:
+		L += CW * (cores.size() - 1)
+	X0 = -L / 2.0
+	X1 = L / 2.0
+	Z1 = CW / 2.0 + front
+	var zc1 := -CW / 2.0
+	var zc0 := zc1 - depth
+	Z0 = zc0 - CW - back
+	ring = {depth = depth, zc0 = zc0, zc1 = zc1, zb0 = zc0 - CW, zb1 = zc0, cross = [], segs = [], ends = ends, hole = hole, halls_b = [], crosses = []}
+	var x: float = X0 + ends[0]
+	ring.cross.append([x, x + CW])
+	x += CW
+	for i in cores.size():
+		ring.segs.append([x, x + cores[i]])
+		x += cores[i]
+		if i == cores.size() - 1 or hole < 0:
+			ring.cross.append([x, x + CW])
+			x += CW
+
+
+## A storey's halls: the front one, the back one, and the cross halls joining them.
+func _ring_halls(f: int, label := "Hall") -> Array:
+	var tag := " (floor %d)" % (f + 1) if floors > 1 else ""
+	var a := _room_of("%s%s" % [label, tag], "corridor", f, X0, X1, ring.zc1, CW / 2.0)
+	var b := _room_of("Back %s%s" % [label.to_lower(), tag], "corridor", f, X0, X1, ring.zb0, ring.zb1)
+	b.wing = -1
+	b.loop = "back"
+	ring.halls_b.append(b)
+	var cs: Array = []
+	for i in ring.cross.size():
+		var c: Array = ring.cross[i]
+		var r := _room_of("Cross %s %s%s" % [label.to_lower(), String.chr(65 + i), tag], "corridor", f, c[0], c[1], ring.zc0, ring.zc1)
+		r.wing = -1
+		r.loop = "cross"
+		r.cross = true
+		for h: Dictionary in [a, b]:
+			_connect(r, h, "open", CW - 0.4, {head = 2.6, edge = true}, (c[0] + c[1]) / 2.0)
+		cs.append(r)
+	ring.crosses.append(cs)
+	return [a, b, cs]
+
+
+## Fill a..b along x: `first` at its start and `last` at its end (stretched only if there's
+## nothing else), in between the `wanted` rooms that fit (taken off the list), then fillers;
+## what's left over is shared out, or becomes a storeroom if it's big enough to be one.
+## Returns the items in order with x0 / x1 set.
+func _fill_run(a: float, b: float, first: Array, last: Array, wanted: Array, more: Callable) -> Array:
+	var left := b - a
+	for it: Dictionary in first + last:
+		left -= it.w
+	var mid: Array = []
+	for it: Dictionary in wanted.duplicate():
+		if it.w <= left + 0.01:
+			mid.append(it)
+			wanted.erase(it)
+			left -= it.w
+	var misses := 0
+	while left > CORE_MIN and misses < 10:
+		var it: Dictionary = more.call()
+		if it.kind == "storage" and mid.any(func(m): return m.kind == "storage"):
+			misses += 1                   # one storeroom a run is plenty
+			continue
+		if it.w <= left + 0.01:
+			mid.append(it)
+			left -= it.w
+		else:
+			misses += 1
+	_shuffle(mid)
+	if left >= CORE_MIN + 0.4 and not mid.any(func(m): return m.kind == "storage"):
+		mid.insert(0 if _rng.randf() < 0.5 else mid.size(), {kind = "storage", label = "Storage", w = minf(left, 3.6), where = "any", stretch = true})
+		left -= minf(left, 3.6)
+	var out: Array = first + mid + last
+	# The slack goes to the rooms that can take it, in proportion to their size.
+	var flex: Array = mid.filter(func(i): return i.kind != "stair")
+	if flex.is_empty():
+		flex = out.filter(func(i): return i.kind not in ["stair", "passage"])
+	var total := 0.0
+	for it: Dictionary in flex:
+		total += it.w
+	var x := a
+	for it: Dictionary in out:
+		var w: float = it.w + (left * it.w / total if it in flex else 0.0)
+		it.x0 = x
+		it.x1 = x + w
+		x += w
+	if not out.is_empty():
+		out.back().x1 = b
+	return out
+
+
+func _stair_item(end: float) -> Dictionary:
+	return {kind = "stair", label = "West stair" if end < 0.0 else "East stair", w = STAIR_W, where = "fixed", stretch = false, end = end}
+
+
+## Make the rooms of a laid-out run, from z0 to z1 on storey f, off `hall`.
+func _make_run(items: Array, f: int, z0: float, z1: float, hall: Dictionary, counters: Dictionary) -> Array:
+	var out: Array = []
+	for it: Dictionary in items:
+		if it.kind == "atrium":
+			continue
+		var r := _room_of(_wing_label(it, f, counters), it.kind, f, it.x0, it.x1, z0, z1)
+		r.hall = hall
+		for k: String in ["end", "annex", "variant"]:
+			if it.has(k):
+				r[k] = it[k]
+		it.room = r
+		out.append(r)
+	return out
+
+
+## The commons itself: the open piece of the core, `nb` storeys tall, with openings onto both halls.
+func _make_commons(nm: String, nb: int, ha: Dictionary, hb: Dictionary) -> Dictionary:
+	var s: Array = ring.segs[ring.hole]
+	var c := _room_of(nm, "commons", 0, s[0], s[1], ring.zc0, ring.zc1, nb)
+	c.hall = ha
+	var w: float = s[1] - s[0]
+	var n := maxi(2, int(w / 5.5))
+	var ow := minf(3.8, w / n - 0.9)
+	for h: Dictionary in [ha, hb]:
+		for i in n:
+			_conns.append({a = c, b = h, kind = "open", w = ow, door = {head = 2.6}, at = s[0] + w * (i + 0.5) / n})
+	return c
+
+
+# ------------------------------------------------------------------ the school's
+
+## Rooms that want daylight (the outside rows) and ones that don't mind having none.
+func _ring_wants() -> Array:
+	var lit: Array = []
+	if _rng.randf() < 0.6:
+		lit.append(_item("library", "Library", 12.0, 15.0))
+	for i in _rng.randi_range(1, 1 + floors):
+		lit.append(_item("science_lab", "Science lab", 9.0, 10.5))
+	if _rng.randf() < 0.75:
+		lit.append(_item("art_room", "Art room", 8.5, 10.0))
+	var dark: Array = []
+	if _rng.randf() < 0.75:
+		dark.append(_item("computer_lab", "Computer lab", 8.0, 9.5))
+	if _rng.randf() < 0.7:
+		dark.append(_item("music_room", "Music room", 8.0, 10.0))
+	dark.append(_item("teachers_lounge", "Teachers' lounge", 5.5, 7.0))
+	_shuffle(lit)
+	_shuffle(dark)
+	return [lit, dark]
+
+
+func _core_more() -> Dictionary:
+	var roll := _rng.randf()
+	if roll < 0.3:
+		return _item("storage", "Storage", 2.6, 3.6)
+	if roll < 0.5:
+		return _item("computer_lab", "Computer lab", 7.0, 9.0)
+	return _item("classroom", "Room", 7.4, 9.0)
+
+
+func _lit_more() -> Dictionary:
+	return _item("classroom", "Room", 7.6, 9.2)
+
+
+## A loop: classrooms round the outside of two halls, a core of inside rooms (restrooms,
+## labs, the lounge, stores) between them, cross halls at both ends and through the middle
+## of a long one. Or the same round a commons: a two-storey open hall where the school eats,
+## its doors straight ahead through the lobby, the upstairs halls looking down into it.
+func _plan_ring_school() -> void:
+	wings = []
+	wing_court = {}
+	shape = "none"
+	atrium = false
+	var commons := plan_type == "commons"
+	var roll := _rng.randf()
+	floors = 1 if roll < 0.25 else (2 if roll < 0.8 else 3)
+	has = {gym = _rng.randf() < 0.75, auditorium = _rng.randf() < 0.4, cafeteria = not commons and _rng.randf() < 0.75,
+		pool = false, lockers = false, fieldhouse = false}
+	has.pool = has.gym and not has.cafeteria and _rng.randf() < 0.4
+	has.lockers = has.pool
+	has.fieldhouse = has.gym and floors < 3 and _rng.randf() < 0.25
+	var ends: Array = [0.0, 0.0]
+	for i in 2:
+		if _rng.randf() < (0.35 if commons else 0.55):
+			ends[i] = _rng.randf_range(7.6, 9.0)
+	var cores: Array
+	if commons:
+		cores = [_rng.randf_range(10.8, 12.6), _rng.randf_range(13.0, 19.0), _rng.randf_range(10.8, 12.6)]
+	elif floors < 3 and _rng.randf() < 0.55:
+		cores = [_rng.randf_range(13.0, 16.5), _rng.randf_range(11.5, 15.0)]
+	else:
+		cores = [_rng.randf_range(20.0, 27.0)]
+	_ring_frame(ends, cores, 1 if commons else -1, _rng.randf_range(11.0, 14.5) if commons else _rng.randf_range(8.2, 9.8),
+		_rng.randf_range(8.2, 9.5), _rng.randf_range(8.2, 9.5))
+	_end_z0 = ring.zc1 - 9.0
+	var stair_far := floors >= 2 and _rng.randf() < 0.5      # the east stair off the back hall, not the front
+	# The front row: the lobby (facing the commons, if there is one), the offices beside it.
+	var lw := _rng.randf_range(6.5, 8.0)
+	var cx := 0.0
+	if commons:
+		cx = (ring.segs[1][0] + ring.segs[1][1]) / 2.0
+	else:
+		cx = _rng.randf_range(-0.15, 0.15) * (X1 - X0)
+	var lobby_it := {kind = "lobby", label = "Lobby", w = lw, where = "fixed", stretch = true, x0 = cx - lw / 2.0, x1 = cx + lw / 2.0}
+	atrium = floors >= 2 and _rng.randf() < 0.5
+	var wants := _ring_wants()
+	var lit: Array = wants[0]
+	var dark: Array = wants[1]
+	var runs: Array = []              # [items, floor, row ("front", "back", "core", "end0", "end1")]
+	for f in floors:
+		if f == 0:
+			var near: Array = [_item("nurse", "Nurse", 4.0, 5.0)]
+			if _rng.randf() < 0.7:
+				near.append(_item("counselor", "Counselor", 3.6, 4.2))
+			runs.append([_fill_run(X0, lobby_it.x0, [], [_item("principal", "Principal's office", 4.0, 4.8), _item("main_office", "Main office", 6.0, 7.5)], lit, _lit_more), f, "front"])
+			runs.append([[lobby_it], f, "front"])
+			runs.append([_fill_run(lobby_it.x1, X1, near, [], lit, _lit_more), f, "front"])
+		elif f == 1 and atrium:
+			runs.append([_fill_run(X0, lobby_it.x0, [], [], lit, _lit_more), f, "front"])
+			runs.append([_fill_run(lobby_it.x1, X1, [], [], lit, _lit_more), f, "front"])
+		else:
+			runs.append([_fill_run(X0, X1, [], [], lit, _lit_more), f, "front"])
+		# The back row: the way through to the pool (behind the gym end) or the cafeteria.
+		var b0: Array = []
+		var b1: Array = []
+		if f == 0 and has.pool:
+			b0.append({kind = "passage", label = "Pool passage", w = CW, where = "fixed", stretch = false, end = -1.0, annex = "pool"})
+		if f == 0 and has.cafeteria:
+			b1.append({kind = "passage", label = "Cafeteria passage", w = CW, where = "fixed", stretch = false, end = 1.0, annex = "cafeteria"})
+		if stair_far:
+			b1.append(_stair_item(1.0))
+		runs.append([_fill_run(X0, X1, b0, b1, lit, _lit_more), f, "back"])
+		# The core.
+		for i in ring.segs.size():
+			if i == ring.hole:
+				continue
+			var s: Array = ring.segs[i]
+			var c0: Array = []
+			var c1: Array = []
+			if i == 0:
+				if floors >= 2:
+					c0.append(_stair_item(-1.0))
+				c0.append(_item("restroom", "Boys' restroom", 3.4, 3.7))
+				c0.append(_item("restroom", "Girls' restroom", 3.4, 3.7))
+			if i == ring.segs.size() - 1 and floors >= 2 and not stair_far:
+				c1.append(_stair_item(1.0))
+			if commons and f == 0 and i == 2:
+				c0.append(_item("kitchen", "Kitchen", 6.6, 7.4))
+			runs.append([_fill_run(s[0], s[1], c0, c1, dark, _core_more), f, "core"])
+		for i in 2:
+			if ends[i] > 0.0:
+				var e0: float = X0 if i == 0 else X1 - ends[1]
+				runs.append([_fill_run(e0, e0 + ends[i], [], [], [], func(): return _item("classroom", "Room", ends[i], ends[i])), f, "end%d" % i])
+	var order := {}
+	for i in runs.size():
+		order[str(i)] = runs[i][0]
+	_special_classrooms(order, order.keys())
+	# Rooms.
+	var halls: Array = []
+	for f in floors:
+		halls.append(_ring_halls(f))
+	var counters := {}
+	var lobby_r: Dictionary = {}
+	var office_r: Dictionary = {}
+	for e: Array in runs:
+		var f: int = e[1]
+		var ha: Dictionary = halls[f][0]
+		var hb: Dictionary = halls[f][1]
+		match e[2]:
+			"front":
+				for r: Dictionary in _make_run(e[0], f, CW / 2.0, Z1, ha, counters):
+					if r.kind == "lobby":
+						lobby_r = r
+						r.nb = 2 if atrium else 1
+					elif r.kind == "main_office":
+						office_r = r
+			"back":
+				_make_run(e[0], f, Z0, ring.zb0, hb, counters)
+			"core":
+				for r: Dictionary in _make_run(e[0], f, ring.zc0, ring.zc1, ha, counters):
+					# Inside rooms open onto either hall; some of the bigger ones onto both.
+					if r.kind != "stair" and _rng.randf() < 0.5:
+						r.hall = hb
+					r.through = r.kind in ["classroom", "computer_lab", "music_room", "teachers_lounge", "kitchen"] and _rng.randf() < 0.55
+			_:
+				var k := int(String(e[2]).right(1))
+				_make_run(e[0], f, ring.zc0, ring.zc1, halls[f][2][0 if k == 0 else halls[f][2].size() - 1], counters)
+	var cm: Dictionary = {}
+	if commons:
+		cm = _make_commons("Commons", 2, halls[0][0], halls[0][1])
+	_count_rooms()
+	_specials(halls[0][0])
+	for r: Dictionary in plan:
+		if r.get("special", false) or r.kind in ["corridor", "commons"]:
+			continue
+		_connect_room(r, r.hall, lobby_r, office_r)
+		if r.get("through", false):
+			_connect(r, halls[r.floor][0] if r.hall == halls[r.floor][1] else halls[r.floor][1], "door", 0.95, _door("steel" if r.kind == "kitchen" else "wood"))
+		if r.kind == "kitchen" and not cm.is_empty():
+			_connect(r, cm, "door", 0.95, _door("steel"))
+	_finish_plan()
+
+
+## The commons: lunch tables one side of a clear way through from the lobby, benches,
+## planters and the trophy cases round the walls, banners up high, the serving line by the kitchen.
+func _commons(r: Dictionary) -> void:
+	var kit_side := ""
+	for q: Dictionary in plan:
+		if q.kind == "kitchen":
+			var s := _edge(r, q)
+			if not s.is_empty():
+				kit_side = s.side_a
+	var board := kit_side if kit_side != "" else "xmax"
+	if kit_side != "":
+		_place(r, "serving_line", minf(4.5, r.z1 - r.z0 - 4.0), 0.7, {sides = [kit_side]})
+	_grid_of(r, board, "lunch_table", 3.0, 1.6, 3.9, 2.8, 2.6, 2.2, 1.9)
+	var far := _opposite(board)
+	_place(r, "trophy_case", 2.4, 0.5, {sides = [far], tall = true})
+	_place(r, "vending_machine", 0.95, 0.85, {sides = [far], tall = true})
+	_place(r, "vending_machine", 0.95, 0.85, {sides = [far], tall = true})
+	_place(r, "display_case", 1.6, 0.5, {sides = [far, board], tall = true})
+	for k in 3:
+		_place(r, "plant", 0.6, 0.6, {})
+	for k in 2:
+		_place(r, "hall_bench", 1.8, 0.35, {sides = [far, board]})
+	for k in 3:
+		_place(r, "trash_can", 0.6, 0.6, {})
+	_place(r, "condiment_cart", 1.2, 0.6, {sides = [board]})
+	_place(r, "drinking_fountain", 0.5, 0.45, {sides = [far]})
+	var mid: float = (r.z0 + r.z1) / 2.0
+	for side: String in [far, board]:
+		_hang_on(r, side, "banner", minf(3.6, r.z1 - r.z0 - 3.0), mid, [], true)
+	_hang_on(r, far, "clock", 0.4, mid + 2.4)
+	_hang_on(r, far, "bulletin_board", 2.0, mid - 2.6)
+	_hang_on(r, board, "pa_speaker", 0.3, mid + 3.0, [], true)
+
+
+# ------------------------------------------------------------------ campus
+
+const WALK_W := 2.6              ## Covered walks, 8 ft 6 in.
+
+
+## A campus: a small main building (the lobby, the offices, the library, restrooms) with the
+## gym or the auditorium on its ends, and behind it, across a quad, two to four one-storey
+## buildings of classrooms that open straight outside, the cafeteria in one of its own,
+## all joined by covered walks. Mid-century California, and most of Florida.
+func _plan_campus() -> void:
+	wings = []
+	wing_court = {}
+	shape = "none"
+	atrium = false
+	ring = {}
+	floors = 1
+	has = {gym = _rng.randf() < 0.7, auditorium = _rng.randf() < 0.35, cafeteria = false, pool = false, lockers = false, fieldhouse = false}
+	# The main building: front row, hall, back row with the way through to the quad.
+	var L := _rng.randf_range(30.0, 40.0)
+	X0 = -L / 2.0
+	X1 = L / 2.0
+	Z1 = CW / 2.0 + _rng.randf_range(8.2, 9.5)
+	Z0 = -CW / 2.0 - _rng.randf_range(8.2, 9.5)
+	var lw := _rng.randf_range(6.5, 8.0)
+	var cx := _rng.randf_range(-3.0, 3.0)
+	var wants: Array = [_item("library", "Library", 10.0, 12.5), _item("teachers_lounge", "Teachers' lounge", 5.5, 7.0)]
+	if _rng.randf() < 0.6:
+		wants.append(_item("computer_lab", "Computer lab", 8.0, 9.5))
+	if _rng.randf() < 0.5:
+		wants.append(_item("music_room", "Music room", 8.0, 10.0))
+	_shuffle(wants)
+	var near: Array = [_item("nurse", "Nurse", 3.8, 4.6)]
+	var small := func():
+		return _item("counselor", "Counselor", 3.4, 4.2) if _rng.randf() < 0.4 else _item("classroom", "Room", 7.0, 8.6)
+	var gx := cx + _rng.randf_range(-3.0, 3.0)              # the way through to the quad, about opposite the doors
+	var wc: Array = [_item("restroom", "Boys' restroom", 4.2, 4.8), _item("restroom", "Girls' restroom", 4.2, 4.8)]
+	var order := {
+		a = _fill_run(X0, cx - lw / 2.0, [], [_item("principal", "Principal's office", 3.8, 4.4), _item("main_office", "Main office", 5.6, 6.6)], wants, small),
+		b = [{kind = "lobby", label = "Lobby", w = lw, x0 = cx - lw / 2.0, x1 = cx + lw / 2.0}],
+		c = _fill_run(cx + lw / 2.0, X1, near, [], wants, small),
+		d = _fill_run(X0, gx - CW / 2.0, [], wc if _rng.randf() < 0.5 else [], wants, small),
+		e = [],
+	}
+	order.e = _fill_run(gx + CW / 2.0, X1, [] if wc[0].has("x0") else wc, [_item("janitor", "Janitor's closet", 2.4, 3.0)], wants, small)
+	# The classroom buildings.
+	var fingers: Array = []
+	var n := _rng.randi_range(2, 4)
+	var gap := _rng.randf_range(6.5, 10.0)                  # lawn between the walks of two buildings
+	for i in n:
+		var double := _rng.randf() < (0.35 if n >= 4 else 0.6)
+		var west := double or _rng.randf() < 0.5
+		fingers.append({dw = _rng.randf_range(7.8, 9.0) if west else 0.0, de = _rng.randf_range(7.8, 9.0) if double or not west else 0.0, count = _rng.randi_range(2, 4 if n < 4 else 3)})
+	# The cafeteria and its kitchen in a building of their own, at one end or the other.
+	if _rng.randf() < 0.8:
+		has.cafeteria = true
+		var cb := {caf = true, dw = 0.0, de = 0.0, w = _rng.randf_range(15.0, 18.0), depth = _rng.randf_range(12.0, 15.0), kd = _rng.randf_range(6.5, 8.0)}
+		if _rng.randf() < 0.5:
+			fingers.push_front(cb)
+		else:
+			fingers.append(cb)
+	var span := 0.0
+	for i in fingers.size():
+		var fg: Dictionary = fingers[i]
+		if not fg.has("w"):
+			fg.w = fg.dw + fg.de
+		fg.lead = WALK_W if fg.dw > 0.0 else 0.0
+		fg.tail = WALK_W if fg.de > 0.0 else 0.0
+		span += fg.w + fg.lead + fg.tail + (gap if i > 0 else 0.0)
+	var quad := _rng.randf_range(8.0, 13.0)
+	var zt := Z0 - quad - WALK_W - 0.5                     # the buildings' near ends
+	var x := gx - span / 2.0
+	for i in fingers.size():
+		var fg: Dictionary = fingers[i]
+		x += fg.lead
+		fg.x0 = x
+		fg.x1 = x + fg.w
+		x += fg.w + fg.tail + gap
+		order["f%dw" % i] = []
+		order["f%de" % i] = []
+		if fg.has("caf"):
+			continue
+		for k in fg.count:
+			var d := _rng.randf_range(7.6, 9.2)
+			for side: String in ["w", "e"]:
+				if (fg.dw if side == "w" else fg.de) > 0.0:
+					var it: Dictionary = _item("science_lab", "Science lab", d, d) if _rng.randf() < 0.14 else (_item("art_room", "Art room", d, d) if _rng.randf() < 0.1 else _item("classroom", "Room", d, d))
+					it.w = d
+					order["f%d%s" % [i, side]].append(it)
+	_special_classrooms(order, order.keys())
+	# Rooms: the main building first.
+	var hall := _room_of("Hall", "corridor", 0, X0, X1, -CW / 2.0, CW / 2.0)
+	var counters := {}
+	var lobby_r: Dictionary = {}
+	var office_r: Dictionary = {}
+	for k: String in ["a", "b", "c", "d", "e"]:
+		for r: Dictionary in _make_run(order[k], 0, CW / 2.0 if k in ["a", "b", "c"] else Z0, Z1 if k in ["a", "b", "c"] else -CW / 2.0, hall, counters):
+			if r.kind == "lobby":
+				lobby_r = r
+			elif r.kind == "main_office":
+				office_r = r
+	var way := _room_of("Hall to the quad", "corridor", 0, gx - CW / 2.0, gx + CW / 2.0, Z0, -CW / 2.0)
+	way.wing = -1
+	_connect(way, hall, "open", CW - 0.4, {head = 2.6, edge = true}, gx)
+	_specials(hall)
+	for r: Dictionary in plan:
+		if r.get("special", false) or r.kind == "corridor":
+			continue
+		_connect_room(r, r.hall, lobby_r, office_r)
+	# Then the buildings behind, each room with a door straight outside, and the walks.
+	var walks: Array = [[Rect2(gx - WALK_W / 2.0, zt + 0.5 + WALK_W, WALK_W, Z0 - zt - 0.5 - WALK_W), 2.96, "x"]]
+	var lo := gx - WALK_W
+	var hi := gx + WALK_W
+	for i in fingers.size():
+		var fg: Dictionary = fingers[i]
+		if fg.has("caf"):
+			var caf := _room_of("Cafeteria", "cafeteria", 0, fg.x0, fg.x1, zt - fg.depth, zt)
+			caf.outdoor = "zmax"
+			var kit := _room_of("Kitchen", "kitchen", 0, fg.x0, fg.x1, zt - fg.depth - fg.kd, zt - fg.depth)
+			for r: Dictionary in [caf, kit]:
+				r.detached = true
+			_connect(caf, kit, "door", 0.95, _door("steel"))
+			lo = minf(lo, (fg.x0 + fg.x1) / 2.0 - WALK_W)
+			hi = maxf(hi, (fg.x0 + fg.x1) / 2.0 + WALK_W)
+			fg.z0 = zt - fg.depth - fg.kd
+			continue
+		var z := zt
+		for k in fg.count:
+			var d := 0.0
+			for side: String in ["w", "e"]:
+				var row: Array = order["f%d%s" % [i, side]]
+				if row.is_empty():
+					continue
+				var it: Dictionary = row[k]
+				d = it.w
+				var x0: float = fg.x0 if side == "w" else fg.x1 - fg.de
+				var x1: float = fg.x0 + fg.dw if side == "w" else fg.x1
+				var r := _room_of(_wing_label(it, 0, counters), it.kind, 0, x0, x1, z - d, z)
+				r.outdoor = "xmin" if side == "w" else "xmax"
+				r.door_lo = _rng.randf() < 0.5
+				r.detached = true
+			z -= d
+		fg.z0 = z
+		if fg.dw > 0.0:
+			walks.append([Rect2(fg.x0 - WALK_W, z, WALK_W, zt + 0.5 - z), 2.84, "x0"])
+			lo = minf(lo, fg.x0 - WALK_W)
+			hi = maxf(hi, fg.x0)
+		if fg.de > 0.0:
+			walks.append([Rect2(fg.x1, z, WALK_W, zt + 0.5 - z), 2.84, "x1"])
+			lo = minf(lo, fg.x1)
+			hi = maxf(hi, fg.x1 + WALK_W)
+	walks.append([Rect2(lo, zt + 0.5, hi - lo, WALK_W), 2.9, "z"])
+	campus = {fingers = fingers, walks = walks, zt = zt, quad = Rect2(X0, zt + 0.5 + WALK_W, L, quad), gx = gx}
+	_count_rooms()
+	_finish_plan()
+	if _mirror:
+		campus.gx = -campus.gx
+		for w: Array in campus.walks:
+			var rc: Rect2 = w[0]
+			w[0] = Rect2(-rc.end.x, rc.position.y, rc.size.x, rc.size.y)
+			w[2] = {x0 = "x1", x1 = "x0"}.get(w[2], w[2])
+		for fg: Dictionary in campus.fingers:
+			var a: float = fg.x0
+			fg.x0 = -fg.x1
+			fg.x1 = -a
+			var t: float = fg.dw
+			fg.dw = fg.de
+			fg.de = t
+		for r: Dictionary in plan:
+			if r.get("outdoor", "") in ["xmin", "xmax"]:
+				r.outdoor = _opposite(r.outdoor)
+
+
+## The covered walks (a flat roof on steel posts over a concrete path), and the quad and the
+## courts between the buildings: picnic tables, planters, a few trees.
+func _build_campus() -> void:
+	if campus.is_empty():
+		return
+	floor_y = 0.0
+	var post := flat("walk_post", Color(0.3, 0.34, 0.38), 0.5, 0.4)
+	var roof := flat("walk_roof", Color(0.86, 0.87, 0.86), 0.6)
+	var edge := flat("walk_fascia", [Color(0.2, 0.36, 0.5), Color(0.5, 0.18, 0.16), Color(0.2, 0.38, 0.26), Color(0.82, 0.62, 0.22)][layout_seed % 4], 0.6)
+	for w: Array in campus.walks:
+		var rc: Rect2 = w[0]
+		var y: float = w[1]
+		var c := rc.get_center()
+		box(Vector3(rc.size.x, 0.02, rc.size.y), Vector3(c.x, 0.012, c.y), _m.concrete, "concrete", 0.0, false)
+		box(Vector3(rc.size.x, 0.1, rc.size.y), Vector3(c.x, y, c.y), roof, "sheet_metal")
+		var along_x: bool = w[2] == "z"
+		var L: float = rc.size.x if along_x else rc.size.y
+		# A coloured fascia down the open edges, posts under it every 12 ft or so.
+		var lines: Array = []
+		match w[2]:
+			"x": lines = [rc.position.x + 0.1, rc.end.x - 0.1]
+			"x0": lines = [rc.position.x + 0.1]
+			"x1": lines = [rc.end.x - 0.1]
+			"z": lines = [rc.end.y - 0.1]
+		for ln: float in lines:
+			box(Vector3(L, 0.24, 0.05) if along_x else Vector3(0.05, 0.24, L), Vector3(c.x, y, ln + signf(ln - c.y) * 0.12) if along_x else Vector3(ln + signf(ln - c.x) * 0.12, y, c.y), edge, "sheet_metal", 0.0, false)
+			var n := maxi(2, int(L / 3.8) + 1)
+			for i in n:
+				var t: float = (rc.position.x if along_x else rc.position.y) + 0.3 + (L - 0.6) * i / (n - 1)
+				if along_x and absf(t - campus.gx) < WALK_W / 2.0 + 0.1:
+					continue                   # the link from the main building comes in here
+				box(Vector3(0.1, y, 0.1), Vector3(t, y / 2.0, ln) if along_x else Vector3(ln, y / 2.0, t), post, "steel")
+	# The quad, and the courts between the buildings.
+	var gr := RandomNumberGenerator.new()
+	gr.seed = hash([layout_seed, "campus grounds"])
+	var lawns: Array = [campus.quad]
+	var fs: Array = campus.fingers.duplicate()
+	fs.sort_custom(func(a, b): return a.x0 < b.x0)
+	for i in range(1, fs.size()):
+		var a: Dictionary = fs[i - 1]
+		var b: Dictionary = fs[i]
+		var x0: float = a.x1 + (WALK_W if a.de > 0.0 else 0.0)
+		var x1: float = b.x0 - (WALK_W if b.dw > 0.0 else 0.0)
+		lawns.append(Rect2(x0, maxf(a.z0, b.z0), x1 - x0, campus.zt - maxf(a.z0, b.z0)))
+	var used: Array = []
+	for w: Array in campus.walks:
+		used.append((w[0] as Rect2).grow(0.5))
+	for lawn: Rect2 in lawns:
+		if lawn.size.x < 4.0 or lawn.size.y < 4.0:
+			continue
+		var tries := int(lawn.get_area() / 28.0) + 3
+		for i in tries:
+			var tree := gr.randf() < 0.45
+			var s := Vector2(1.2, 1.2) if tree else Vector2(2.6, 1.8)
+			if lawn.size.x < s.x + 1.6 or lawn.size.y < s.y + 1.6:
+				continue
+			var at := Vector2(gr.randf_range(lawn.position.x + 0.8 + s.x / 2.0, lawn.end.x - 0.8 - s.x / 2.0), gr.randf_range(lawn.position.y + 0.8 + s.y / 2.0, lawn.end.y - 0.8 - s.y / 2.0))
+			var rc := Rect2(at - s / 2.0, s)
+			if used.any(func(u): return (u as Rect2).intersects(rc.grow(1.1))):
+				continue
+			used.append(rc)
+			if tree:
+				_campus_tree(Vector3(at.x, 0, at.y), gr)
+			elif gr.randf() < 0.7:
+				var n := Node3D.new()
+				n.position = Vector3(at.x, 0.0, at.y)
+				n.rotation_degrees.y = 90.0 if gr.randf() < 0.5 else 0.0
+				add_child(n)
+				_f.callv("lunch_table", [n, 1.8, 1.6])
+			else:
+				# A raised brick planter you can get down behind.
+				box(Vector3(2.4, 0.55, 1.3), Vector3(at.x, 0.275, at.y), _m.brick, "brick")
+				box(Vector3(2.1, 0.4, 1.0), Vector3(at.x, 0.72, at.y), flat("hedge", Color(0.16, 0.32, 0.14), 1.0), "upholstery", 0.0, false)
+
+
+func _campus_tree(at: Vector3, gr: RandomNumberGenerator) -> void:
+	cylinder(0.16, 2.8, at + Vector3(0, 1.4, 0), flat("bark", Color(0.3, 0.22, 0.15)), "wood")
+	var crown := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = gr.randf_range(1.3, 1.9)
+	sm.height = sm.radius * 1.7
+	sm.radial_segments = 10
+	sm.rings = 6
+	crown.mesh = sm
+	crown.material_override = flat("leaves", Color(0.2, 0.38, 0.16), 1.0)
+	crown.position = at + Vector3(0, 2.8 + sm.radius * 0.55, 0)
+	add_child(crown)
+
+
 func _room_of(nm: String, kind: String, fl: int, x0: float, x1: float, z0: float, z1: float, nb := 1) -> Dictionary:
 	var n := nm
 	var i := 2
@@ -1111,9 +1789,10 @@ func _count_rooms() -> void:
 
 ## Gym and auditorium on the ends, cafeteria / pool annexes behind the back row.
 func _specials(hall0: Dictionary) -> void:
+	var ez0: float = Z0 if is_nan(_end_z0) else _end_z0
 	if has.gym:
 		var gw := _rng.randf_range(26.0, 30.0)
-		var g := _room_of("Gym", "gym", 0, X0 - gw, X0, Z0, Z1, 2)
+		var g := _room_of("Gym", "gym", 0, X0 - gw, X0, ez0, Z1, 2)
 		g.special = true
 		_connect(g, hall0, "door", 1.8, _door("steel", true), 0.0)
 		if has.get("fieldhouse", false):
@@ -1123,12 +1802,12 @@ func _specials(hall0: Dictionary) -> void:
 			frng.seed = layout_seed * 31 + 11
 			var fw := frng.randf_range(36.0, 44.0)
 			var back := frng.randf_range(6.0, 10.0)
-			var fh := _room_of("Fieldhouse", "fieldhouse", 0, g.x0 - fw, g.x0, Z0 - back, Z1, 3)
+			var fh := _room_of("Fieldhouse", "fieldhouse", 0, g.x0 - fw, g.x0, ez0 - back, Z1, 3)
 			fh.special = true
-			_connect(fh, g, "door", 1.8, _door("steel", true), (Z0 + Z1) / 2.0)
+			_connect(fh, g, "door", 1.8, _door("steel", true), (ez0 + Z1) / 2.0)
 	if has.auditorium:
 		var aw := _rng.randf_range(18.0, 24.0)
-		var a := _room_of("Auditorium", "auditorium", 0, X1, X1 + aw, Z0, Z1, 2)
+		var a := _room_of("Auditorium", "auditorium", 0, X1, X1 + aw, ez0, Z1, 2)
 		a.special = true
 		_connect(a, hall0, "door", 1.8, _door("wood", true), 0.0)
 	for r: Dictionary in plan.duplicate():
@@ -1170,6 +1849,7 @@ func _specials(hall0: Dictionary) -> void:
 ## The upstairs hall's edge over the lobby counts as an opening (lockers and
 ## furniture keep off it, and the walkability check treats it as a way in).
 func _atrium_openings() -> void:
+	_commons_rails()
 	if not atrium:
 		return
 	for r: Dictionary in plan:
@@ -1178,6 +1858,20 @@ func _atrium_openings() -> void:
 		for h: Dictionary in plan:
 			if h.kind == "corridor" and h.floor == r.floor + 1 and not h.has("wing"):
 				h.openings.append({side = "zmax", c = (r.x0 + r.x1) / 2.0, w = r.x1 - r.x0, kind = "rail"})
+	# (A commons' are _commons_rails.)
+
+
+## The halls round a commons' upper storeys: the same along each edge over it.
+func _commons_rails() -> void:
+	for r: Dictionary in plan:
+		if r.kind != "commons":
+			continue
+		for h: Dictionary in plan:
+			if h.kind != "corridor" or h.floor <= r.floor or h.floor >= r.floor + r.nb:
+				continue
+			var e := _edge(h, r)
+			if not e.is_empty():
+				h.openings.append({side = e.side_a, c = (e.lo + e.hi) / 2.0, w = e.hi - e.lo, kind = "rail"})
 
 
 func _door(kind: String, double := false) -> Dictionary:
@@ -1293,7 +1987,9 @@ func _exterior_openings() -> void:
 				for p: Dictionary in _pieces_of(r, "zmin"):
 					_add_op(p, (p.lo + p.hi) / 2.0, 0.95, "door", {door = _door("steel"), head = DOOR_HEAD})
 			"corridor":
-				if r.floor == 0 and r.has("wing"):
+				if r.get("cross", false):
+					pass                  # a loop's cross halls: windows, no doors
+				elif r.floor == 0 and r.has("wing"):
 					# A wing's hall: out at its far end; the courtyard block's at both ends and into the court.
 					for side in ["xmin", "xmax", "zmin", "zmax"]:
 						for p: Dictionary in _pieces_of(r, side):
@@ -1302,6 +1998,7 @@ func _exterior_openings() -> void:
 					for side in ["xmin", "xmax"]:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+		_outdoor_doors(r)
 	# Keep a stretch of outside wall clear of windows for the roof ladder.
 	_reserve_outside_ladder()
 	# Windows.
@@ -1309,6 +2006,9 @@ func _exterior_openings() -> void:
 		var r: Dictionary = p.room
 		var rel: int = p.band - r.floor
 		match r.kind:
+			"commons":
+				if rel >= 1:
+					_bank(p, 2.0, 0.8, 2.9, 2.5, 12)         # glass all round above the roofs
 			"classroom", "science_lab", "art_room", "music_room", "computer_lab", "library", "teachers_lounge", "storage", \
 					"wood_shop", "home_ec", "robotics_lab", "tv_studio", "detention", "kindergarten", "weight_room":
 				if rel == 0:
@@ -1328,6 +2028,8 @@ func _exterior_openings() -> void:
 						_add_op(p, (p.lo + p.hi) / 2.0, 1.2, "window", {sill = 0.9, head = 2.4})
 				elif p.side in ["xmin", "xmax"]:
 					_add_op(p, 0.0, 1.2, "window", {sill = 0.9, head = 2.4})
+				elif not ring.is_empty():
+					_bank(p, 1.6, 0.9, 2.35, 3.0)              # out over the commons' roof
 			"stair":
 				_add_op(p, (p.lo + p.hi) / 2.0, 1.0, "window", {sill = 2.3, head = 3.2})
 			"gym", "natatorium":
@@ -1343,13 +2045,23 @@ func _exterior_openings() -> void:
 					_bank(p, 1.5, 0.6, 2.4, 2.6, 3)
 
 
+## A campus room opens straight outside, onto the covered walk along its side.
+func _outdoor_doors(r: Dictionary) -> void:
+	if not r.has("outdoor"):
+		return
+	var big: bool = r.kind in ["cafeteria"]
+	for p: Dictionary in _pieces_of(r, r.outdoor):
+		var c: float = (p.lo + p.hi) / 2.0 if big else (p.lo + 1.1 if r.get("door_lo", true) else p.hi - 1.1)
+		_add_op(p, c, 1.8 if big else 0.95, "door", {door = _door("steel", big), head = DOOR_HEAD})
+
+
 func _paint(r: Dictionary) -> Material:
 	match r.kind:
 		"natatorium":
 			return _m.pool_wall
 		"restroom", "locker_room", "kitchen":
 			return _m.wall_tile
-		"corridor", "lobby", "passage", "stair":
+		"corridor", "lobby", "passage", "stair", "commons":
 			return _m.hall_paint
 		"gym", "fieldhouse":
 			return _m.gym_paint
@@ -1382,6 +2094,16 @@ func _expand(o: Dictionary) -> Array:
 	return [{c = o.c - o.w / 4.0, w = o.w / 2.0, kind = "door", door = d, head = head}, {c = o.c + o.w / 4.0, w = o.w / 2.0, kind = "door", door = d.merged({}), head = head}]
 
 
+## Two rooms with no wall between them on this band (a map builds whatever's there instead,
+## a balcony's front, say, and returns true).
+func _open_edge(_a: Dictionary, _b: Dictionary, _band: int, _s: Dictionary) -> bool:
+	return false
+
+
+## Tall rooms the halls upstairs look down into over a railing.
+const OVERLOOKED := ["lobby", "commons"]
+
+
 func _build_walls() -> void:
 	var by := _bands()
 	var nb := by.size()
@@ -1396,9 +2118,9 @@ func _build_walls() -> void:
 				var a: Dictionary = here[i]
 				var c: Dictionary = here[j]
 				var s := _edge(a, c)
-				if s.is_empty():
+				if s.is_empty() or _open_edge(a, c, b, s):
 					continue
-				if (a.kind == "lobby" and c.kind == "corridor" and b > a.floor) or (c.kind == "lobby" and a.kind == "corridor" and b > c.floor):
+				if (a.kind in OVERLOOKED and c.kind == "corridor" and b > a.floor) or (c.kind in OVERLOOKED and a.kind == "corridor" and b > c.floor):
 					_railing(s, [])          # the upstairs hall looks down into the lobby
 					# A bulkhead from the hall's drop ceiling up to the deck hides the plenum.
 					floor_y = b * SH + CEIL
@@ -1426,9 +2148,12 @@ func _ext_mat(_r: Dictionary) -> Material:
 
 
 func _covers(p: Dictionary, P: Vector2, q: Vector2i) -> bool:
-	if p.axis == "z":
-		return absf(P.y - p.c) < 0.01 and ((q.x < 0 and p.lo < P.x - 0.01) or (q.x > 0 and p.hi > P.x + 0.01))
-	return absf(P.x - p.c) < 0.01 and ((q.y < 0 and p.lo < P.y - 0.01) or (q.y > 0 and p.hi > P.y + 0.01))
+	# (It has to reach P: another building's wall further along the same line doesn't count.)
+	var t := P.x if p.axis == "z" else P.y
+	var side := q.x if p.axis == "z" else q.y
+	if absf((P.y if p.axis == "z" else P.x) - p.c) >= 0.01:
+		return false
+	return (p.lo < t - 0.01 and p.hi > t - 0.01) if side < 0 else (p.hi > t + 0.01 and p.lo < t + 0.01)
 
 
 ## Where two outside walls meet at a corner, each stops on the other's centre line:
@@ -1478,7 +2203,7 @@ func _corner_posts() -> void:
 
 func _floor_mat(r: Dictionary) -> Material:
 	match r.kind:
-		"corridor", "lobby", "passage":
+		"corridor", "lobby", "passage", "commons":
 			return _m.hall_floor
 		"principal", "main_office", "counselor", "teachers_lounge", "library", "auditorium":
 			return _m.carpet
@@ -1528,12 +2253,18 @@ func _build_finishes() -> void:
 		var h: float = r.nb * SH
 		if roofed:
 			var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
-			for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
+			var sky := _sky_rect(r)
+			for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else ([full] if sky.size == Vector2.ZERO else _minus(full, sky))):
 				box(Vector3(q.size.x, ROOF_T, q.size.y), Vector3(q.get_center().x, h + ROOF_T / 2.0, q.get_center().y), _m.roof, "concrete")
+			if sky.size != Vector2.ZERO:
+				_roof_glass(sky, h)
 		if r.nb > 1 or r.kind in ["cafeteria"]:
 			# Open to the deck: painted joists and deck, lights hung down from them.
 			var under: float = h - 0.012 if roofed else h - SLAB - 0.012       # under the roof, or under the floor above
-			box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, under, (r.z0 + r.z1) / 2.0), _m.deck, "concrete", 0.0, false)
+			var whole := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+			var open := _sky_rect(r) if roofed else Rect2()
+			for q: Rect2 in ([whole] if open.size == Vector2.ZERO else _minus(whole, open)):
+				box(Vector3(q.size.x, 0.02, q.size.y), Vector3(q.get_center().x, under, q.get_center().y), _m.deck, "concrete", 0.0, false)
 			_lights(r, h - (1.2 if r.nb > 1 else 0.4), false)
 		elif r.kind == "stair":
 			if r.floor == floors - 1:
@@ -1551,6 +2282,38 @@ func _build_finishes() -> void:
 		else:
 			_ceiling(r, CEIL)
 	floor_y = 0.0
+
+
+## The skylight over a commons (none over anything else).
+func _sky_rect(r: Dictionary) -> Rect2:
+	if r.kind != "commons":
+		return Rect2()
+	var full := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
+	return full.grow(-minf(full.size.x, full.size.y) * 0.26)
+
+
+## Glass in the roof over a rect, `h` above the floor being built: panes on a white frame.
+func _roof_glass(rc: Rect2, h: float) -> void:
+	var glass := mat("roof_glass", func():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.75, 0.86, 0.95, 0.3)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.1
+		m.emission_enabled = true
+		m.emission = Color(0.55, 0.68, 0.85)
+		m.emission_energy_multiplier = 0.35
+		return m)
+	var frame := flat("roof_frame", Color(0.93, 0.93, 0.92), 0.5)
+	var top := h + ROOF_T
+	var c := rc.get_center()
+	var g := box(Vector3(rc.size.x, 0.03, rc.size.y), Vector3(c.x, top - 0.02, c.y), glass, "glass", 0.0, false) as MeshInstance3D
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_solid_body(Vector3(rc.size.x, 0.05, rc.size.y), Vector3(c.x, top - 0.02, c.y), "glass")
+	var nx := maxi(2, int(rc.size.x / 1.5))
+	for i in nx + 1:
+		box(Vector3(0.08, 0.14, rc.size.y), Vector3(rc.position.x + rc.size.x * i / nx, top - 0.08, c.y), frame, "steel", 0.0, false)
+	for s in [0.0, 1.0]:
+		box(Vector3(rc.size.x, 0.16, 0.08), Vector3(c.x, top - 0.08, rc.position.y + rc.size.y * s), frame, "steel", 0.0, false)
 
 
 ## The parts of a rect outside a hole (up to four).
@@ -1830,7 +2593,7 @@ func _plan_roof_access() -> void:
 				bad.append(Vector2(o.c - o.w / 2.0 - 0.8, o.c + o.w / 2.0 + 0.8))
 		var exterior := not _pieces_of(hall, side, floors - 1).is_empty()
 		for q: Dictionary in by.get(floors - 1, []):
-			if q.kind == "lobby":
+			if q.kind in OVERLOOKED:
 				var e := _edge(hall, q)
 				if not e.is_empty() and e.side_a == side:
 					bad.append(Vector2(e.lo - 1.0, e.hi + 1.0))
@@ -1878,7 +2641,7 @@ func _reserve_outside_ladder() -> void:
 	for side: String in ["zmin", "xmin", "xmax", "zmax"]:
 		var spots: Array = []
 		for p: Dictionary in _pieces:
-			if p.side != side or not p.top or p.band != floors - 1 or p.room.floor + p.room.nb != floors:
+			if p.side != side or not p.top or p.band != floors - 1 or p.room.floor + p.room.nb != floors or p.room.get("detached", false):
 				continue
 			var t: float = p.lo + 1.0
 			while t < p.hi - 1.0:
@@ -2005,6 +2768,7 @@ func _build_specials() -> void:
 				_build_pool(r)
 			"auditorium":
 				_build_stage(r)
+	_build_campus()
 
 
 func _build_pool(r: Dictionary) -> void:
@@ -2342,6 +3106,7 @@ func _furnish_room(r: Dictionary) -> void:
 		"fieldhouse": _fieldhouse(r)
 		"auditorium": _auditorium(r)
 		"cafeteria": _cafeteria(r)
+		"commons": _commons(r)
 		"kitchen": _kitchen(r)
 		"natatorium": _natatorium(r)
 
@@ -2702,9 +3467,9 @@ func _kindergarten(r: Dictionary) -> void:
 
 func _weight_room(r: Dictionary) -> void:
 	for i in _rng.randi_range(2, 3):
-		_place(r, "power_rack", 1.3, 1.3, {tall = true})
+		_place(r, "power_rack", 1.9, 1.7, {tall = true})
 	for i in _rng.randi_range(2, 3):
-		_place(r, "weight_bench", 0.6, 1.4)
+		_place(r, "weight_bench", 1.0, 1.4)
 	_place(r, "dumbbell_rack", 1.6, 0.5)
 	_place(r, "cable_machine", 1.2, 1.3, {tall = true})
 	if _rng.randf() < 0.5:

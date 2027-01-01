@@ -29,6 +29,7 @@ func _load(seed_v: int) -> void:
 	t.clear()
 	rs = load(SCENE).instantiate()
 	rs.layout_seed = seed_v
+	rs.want_plan = "block"          # (the kills below go by who is in that house)
 	rs.spawn_enemies = true
 	root.add_child(rs)
 	f = 0

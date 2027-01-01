@@ -38,6 +38,7 @@ func _load(seed_v: int) -> void:
 		rs.free()
 	rs = load(SCENE).instantiate()
 	rs.layout_seed = seed_v
+	rs.want_plan = "block"          # (the other plans: layouts_test)
 	rs.spawn_enemies = false
 	root.add_child(rs)
 	wait = 0

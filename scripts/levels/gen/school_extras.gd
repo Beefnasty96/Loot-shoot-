@@ -166,7 +166,10 @@ func sewing_table(n: Node3D, w: float, d: float) -> void:
 
 # ------------------------------------------------------------------ weight room
 
+## (w x d is the whole thing: the platform and the bar stick out past the rack.)
 func power_rack(n: Node3D, w: float, d: float) -> void:
+	w -= 0.6
+	d -= 0.4
 	var st := _dark_steel()
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -181,6 +184,7 @@ func power_rack(n: Node3D, w: float, d: float) -> void:
 
 
 func weight_bench(n: Node3D, w: float, d: float) -> void:
+	w -= 0.4                      # the bar sticks out past the bench
 	var st := _dark_steel()
 	var pad := k.flat("bench_vinyl", Color(0.45, 0.06, 0.06), 0.55)
 	_b(n, Vector3(0.3, 0.08, d - 0.35), Vector3(0, 0.45, 0.15), pad, "rubber")
@@ -293,7 +297,7 @@ func studio_camera(n: Node3D, _w: float, _d: float) -> void:
 
 func studio_light(n: Node3D, _w: float, _d: float) -> void:
 	_cyl(n, 0.015, 1.9, Vector3(0, 0.95, 0), black)
-	_b(n, Vector3(0.5, 0.03, 0.5), Vector3(0, 0.015, 0), black, "sheet_metal", false, 45.0)
+	_b(n, Vector3(0.32, 0.03, 0.32), Vector3(0, 0.015, 0), black, "sheet_metal", false, 45.0)      # (0.45 across: inside its spot)
 	_b(n, Vector3(0.55, 0.45, 0.25), Vector3(0, 1.95, 0.08), black, "sheet_metal", false)
 	_b(n, Vector3(0.5, 0.4, 0.01), Vector3(0, 1.95, 0.205), _lit("softbox", Color(1.0, 0.97, 0.9), 1.5), "glass", false)
 	_solid(n, Vector3(0.4, 2.1, 0.4), Vector3(0, 1.05, 0), "sheet_metal")

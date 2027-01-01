@@ -27,6 +27,11 @@ extends SchoolMap
 ## house's shallow steps. You come in from the corridor down a passage along
 ## one side wall to the screen end (where the exit door is), like real
 ## multiplexes; the aisle stairs go up from the crossover.
+## Or a loop: the back row's auditoriums sit between two corridors joined at both ends (the
+## booth goes round over them too), with more screens along the far side of the second one.
+## Or a movie palace: one grand house, three storeys tall, with a stage, a flat floor of old
+## seats and a balcony over the back of it, a stair up at each end of the mezzanine, and a
+## small screen or two either side of the lobby. See _plan_back_block and _plan_palace.
 ## Sizes from cinema design guides (UNIC, SMPTE EG18, THX): rows 44-48 in back
 ## to back (recliners 70 in), seats 21 in (recliners 35 in), first row at least
 ## half the picture width from the screen, the screen 3-4 ft off the wall, the
@@ -62,6 +67,8 @@ var cinemas: Array = []          ## Auditorium rooms, in screen order.
 ## "west", "east"), widths [], depth, offset} or {} (own dice).
 var back_block := {}
 var main_booth: Dictionary = {}
+var grand := {}                  ## A palace's grand house: {house, rear, balcony (rooms), zb (the balcony's front)} or {}.
+var _staff_back := NAN           ## How far back the staff bays run (NAN: to the back of the back row).
 var seat_total := 0
 var concession_at := "back"      ## back: the stand across the back of the lobby; side: along a side wall.
 var stand := Rect2()             ## Where the concession stand goes.
@@ -82,6 +89,9 @@ func build() -> void:
 	if textures == null:
 		textures = TexturePool.new(THEATER_ID, TexturePool.DEFAULT_ROOT, ["school", "bank"])
 	style = STYLES[_rng.randi() % STYLES.size()]
+	plan_type = roll_plan()
+	if plan_type == "palace":
+		style = "marquee"                # they're all downtown
 	floors = 2
 	ground_y = 0.0
 	_f = TheaterFurniture.new(self, _rng)
@@ -115,7 +125,9 @@ func build() -> void:
 	player_start = Vector3(entry.x, 0.05, lot_rect.end.y - 3.0)
 	player_yaw = 0.0
 	look_target = entry + Vector3(0, 1.5, 0)
-	summary = "%s, %d screens, %d seats%s" % [style, screens, seat_total, (", a back block (%s)" % shape) if not back_block.is_empty() else ""]
+	summary = "%s, %d screens, %d seats%s" % [style, screens, seat_total, (", a back block (%s)" % shape) if not back_block.is_empty() and plan_type == "block" else ""]
+	if plan_type != "block":
+		summary += {loop = ", two corridors in a loop", palace = ", a movie palace with a balcony"}[plan_type]
 	label3d("THEATER  #%d\n%s" % [layout_seed, summary], Vector3(entry.x, 3.6, front_line + 1.5), 40)
 
 
@@ -129,10 +141,20 @@ func _aud_width() -> float:
 	return _rng.randf_range(16.0, 20.0) if _rng.randf() < 0.2 else _rng.randf_range(11.5, 15.5)
 
 
+const THEATER_PLANS := {block = 54, loop = 24, palace = 22}
+
+
+func roll_plan() -> String:
+	return _roll_plan(THEATER_PLANS, "theater plan")
+
+
 func _plan() -> void:
 	has = {gym = false, auditorium = false, cafeteria = false, pool = false, lockers = false}
 	atrium = false
 	_mirror = false
+	if plan_type == "palace":
+		_plan_palace()
+		return
 	var fw: float
 	match style:
 		"strip":
@@ -153,6 +175,9 @@ func _plan() -> void:
 			Z1 = CW / 2.0 + _rng.randf_range(17.0, 21.0)
 			Z0 = -CW / 2.0 - _rng.randf_range(18.0, 23.0)
 			seating = "stadium" if _rng.randf() < 0.55 else "recliner"
+	if plan_type == "loop":
+		# Fewer along the two main rows: the far side of the loop has plenty more.
+		screens = _rng.randi_range(5, 7) if style in ["strip", "marquee"] else _rng.randi_range(7, 9)
 	var widths: Array = []
 	for i in screens:
 		widths.append(_aud_width())
@@ -171,7 +196,7 @@ func _plan() -> void:
 	# to it takes a slot in the back row.
 	_plan_back_block()
 	if not back_block.is_empty():
-		back_len += CW
+		back_len += CW * (2.0 if back_block.place == "loop" else 1.0)
 	var fa: Array = []
 	var ba: Array = []
 	for w: float in widths:
@@ -226,7 +251,11 @@ func _plan() -> void:
 			if back[i].kind == "cinema":
 				cins.append(i)
 		var at: int
-		if cins.is_empty():
+		if back_block.place == "loop":
+			# At both ends of the back row's screens: the corridors make a loop round them.
+			at = cins[0] if not cins.is_empty() else 0
+			back.insert(cins[cins.size() - 1] + 1 if not cins.is_empty() else back.size(), {kind = "link", w = CW})
+		elif cins.is_empty():
 			at = back.size() / 2
 		elif back_block.place == "middle":
 			at = cins[cins.size() / 2]
@@ -262,11 +291,11 @@ func _plan() -> void:
 				var st := _room_of("Storage", "storage", 0, it.x0, it.x1, CW / 2.0, Z1)
 				_connect(st, corr, "door", 0.95, _door("steel"))
 	var back_cin: Array = []
-	var link: Dictionary = {}
+	var links: Array = []
 	for it: Dictionary in back:
 		match it.kind:
 			"link":
-				link = it
+				links.append(it)
 			"cinema":
 				back_cin.append(it)
 			"staff":
@@ -279,9 +308,14 @@ func _plan() -> void:
 	for it: Dictionary in back_cin:
 		num += 1
 		house.append(_cinema(num, it.x0, it.x1, Z0, -CW / 2.0))
-	if not link.is_empty():
-		num = _build_back_block(link, corr, booth, house, num)
+	if not links.is_empty():
+		num = _build_back_block(links, corr, booth, house, num)
 	cinemas = house
+	_finish_theater(front, corr)
+
+
+## The bays' doors, the lobby, the name, the footprint.
+func _finish_theater(front: Array, corr: Dictionary) -> void:
 	# Bay rooms open off the lobby.
 	for it: Dictionary in front:
 		if it.kind == "bay":
@@ -290,10 +324,7 @@ func _plan() -> void:
 	_plan_foyer(corr)
 	_count_rooms()
 	theater_name = NAMES[style][_rng.randi() % NAMES[style].size()]
-	_bounds = Rect2()
-	for r: Dictionary in plan:
-		var rc := Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0)
-		_bounds = rc if _bounds.size == Vector2.ZERO else _bounds.merge(rc)
+	_measure()
 	front_line = Z1 + 3.4
 	if style == "rotunda":
 		var a := clampf(foyer_w() * 0.32, 4.2, 6.0)
@@ -344,6 +375,284 @@ func _cinema(num: int, x0: float, x1: float, z0: float, z1: float, hall: Diction
 	return r
 
 
+# ================================================================== the movie palace
+
+const STAGE_D := 4.6             ## The stage, 15 ft deep,
+const STAGE_H := 1.0             ## 3 ft 3 in high.
+
+
+## A 1920s palace: the lobby and a small screen or two along the front (the old shopfronts),
+## the corridor, and behind it one grand house with a stair bay at each end. The house is three
+## storeys tall: a stage under the screen, a flat floor of seats, and over the back of them a
+## balcony off the mezzanine corridor upstairs, which the projection booth shares.
+func _plan_palace() -> void:
+	back_block = {}
+	shape = "none"
+	seating = "sloped"
+	var W := _rng.randf_range(21.0, 27.0)
+	var GD := _rng.randf_range(27.0, 33.0)
+	var BD := _rng.randf_range(7.6, 9.4)
+	var fw := _rng.randf_range(12.0, 15.0)
+	var bw := _rng.randf_range(6.6, 8.4)
+	Z1 = CW / 2.0 + _rng.randf_range(15.5, 18.5)
+	Z0 = -CW / 2.0 - GD
+	_staff_back = -CW / 2.0 - _rng.randf_range(12.5, 14.5)
+	var L := W + 2.0 * (STAIR_W + STAFF_B)
+	X0 = -L / 2.0
+	X1 = L / 2.0
+	# The front row: the lobby about opposite the house, its bay beside it, the small screens.
+	var rest := L - fw - bw
+	var small: Array = [rest / 2.0, rest / 2.0] if rest >= 19.5 else [minf(rest, 15.0)]
+	var front: Array = [{kind = "bay", w = bw, back = "office"}, {kind = "foyer", w = fw}]
+	if _rng.randf() < 0.5:
+		front.reverse()
+	front.append({kind = "cinema", w = small[0]})
+	if small.size() > 1:
+		front.push_front({kind = "cinema", w = small[1]})
+	elif rest - small[0] > 2.4:
+		front.push_front({kind = "fill", w = rest - small[0]})
+	else:
+		front.back().w = rest
+	if _rng.randf() < 0.5:
+		front.reverse()
+	var x := X0
+	for it: Dictionary in front:
+		it.x0 = x
+		it.x1 = x + it.w
+		x += it.w
+	front.back().x1 = X1
+	var corr := _room_of("Corridor", "corridor", 0, X0, X1, -CW / 2.0, CW / 2.0)
+	var booth := _room_of("Mezzanine", "corridor", 1, X0, X1, -CW / 2.0, CW / 2.0)
+	booth.booth = true
+	main_booth = booth
+	# The grand house is number one.
+	var gx0 := X0 + STAIR_W + STAFF_B
+	var gx1 := X1 - STAIR_W - STAFF_B
+	var zb := -CW / 2.0 - BD
+	var wall: Material = _m.drapes[_rng.randi() % _m.drapes.size()]
+	var g := _room_of("Auditorium 1", "cinema", 0, gx0, gx1, Z0, zb, 3)
+	var rear := _room_of("Auditorium 1 (under the balcony)", "house_rear", 0, gx0, gx1, zb, -CW / 2.0)
+	var bal := _room_of("Balcony", "balcony", 1, gx0, gx1, zb, -CW / 2.0, 2)
+	for r: Dictionary in [g, rear, bal]:
+		r.wall_mat = wall
+		r.num = 1
+	g.grand = true
+	g.seating = "palace"
+	g.hall = corr
+	var cx := (gx0 + gx1) / 2.0
+	g.pass_x = cx
+	grand = {house = g, rear = rear, balcony = bal, zb = zb}
+	_connect(g, rear, "open", W - 0.4, {head = CEIL}, cx)
+	var pad := {ballistic = "solid_door", color = Color(0.42, 0.1, 0.1), label = "auditorium door", double = true}
+	for s: float in [-1.0, 1.0]:
+		_conns.append({a = rear, b = corr, kind = "door", w = 1.8, door = pad, at = cx + s * W * 0.2})
+		_conns.append({a = bal, b = booth, kind = "door", w = 0.95, door = _door("wood"), at = cx + s * (W / 2.0 - 1.2)})
+	screens = 1
+	var house: Array = [g]
+	for it: Dictionary in front:
+		match it.kind:
+			"cinema":
+				screens += 1
+				house.append(_cinema(screens, it.x0, it.x1, CW / 2.0, Z1))
+			"foyer":
+				foyer = _room_of("Lobby", "foyer", 0, it.x0, it.x1, CW / 2.0, Z1, 2)
+			"bay":
+				it.rooms = _service_bay(it, corr)
+			"fill":
+				var st := _room_of("Storage", "storage", 0, it.x0, it.x1, CW / 2.0, Z1)
+				_connect(st, corr, "door", 0.95, _door("steel"))
+	cinemas = house
+	for e: float in [-1.0, 1.0]:
+		_staff_bay({x0 = X0 if e < 0.0 else gx1, x1 = gx0 if e < 0.0 else X1, end = e}, corr, booth)
+	_finish_theater(front, corr)
+
+
+## Two staff bays in a small theater want their own names (see _staff_bay).
+func _two_bays() -> bool:
+	return screens >= 10 or not grand.is_empty()
+
+
+## Nothing between the grand house and the seats under its balcony; the balcony's front is
+## a solid wall at leaning height, its face carried down over the edge of the floor.
+func _open_edge(a: Dictionary, b: Dictionary, band: int, s: Dictionary) -> bool:
+	if grand.is_empty() or not ((a == grand.house and b in [grand.rear, grand.balcony]) or (b == grand.house and a in [grand.rear, grand.balcony])):
+		return false
+	if band == 1:
+		var L: float = s.hi - s.lo
+		var m: float = (s.lo + s.hi) / 2.0
+		var gilt := flat("palace_gilt", Color(0.72, 0.56, 0.26), 0.5, 0.35)
+		var plaster := flat("palace_plaster", Color(0.82, 0.74, 0.58), 0.8)
+		var low := CEIL - SH                 # from the ceiling under it
+		box(Vector3(L - 0.2, 0.95 - low, 0.22), Vector3(m, (0.95 + low) / 2.0, s.c), plaster, "drywall_partition")
+		box(Vector3(L - 0.2, 0.08, 0.3), Vector3(m, 0.97, s.c), gilt, "wood", 0.0, false)
+		box(Vector3(L - 0.2, 0.1, 0.26), Vector3(m, -0.05, s.c), gilt, "wood", 0.0, false)
+		var n := int(L / 2.6)
+		for i in n:
+			box(Vector3(0.5, 0.34, 0.04), Vector3(s.lo + L * (i + 0.5) / n, 0.44, s.c - 0.12), gilt, "wood", 0.0, false)
+	return true
+
+
+## A block of old theater seats in rows facing the screen (-z), from z_lo to z_hi.
+func _seat_rows(r: Dictionary, blocks: Array, z_lo: float, z_hi: float, y: float, pitch: float, xfs: Array) -> void:
+	var sw := 0.54
+	var n := int((z_hi - z_lo) / pitch)
+	for k in n:
+		var z := z_lo + k * pitch
+		for bl: Vector2 in blocks:
+			var c := int((bl.y - bl.x) / sw)
+			if c < 1:
+				continue
+			var start := (bl.x + bl.y) / 2.0 - c * sw / 2.0 + sw / 2.0
+			var zc := z + pitch - 0.1 - 0.36
+			for i in c:
+				xfs.append(Transform3D(Basis(Vector3.UP, PI), Vector3(start + i * sw, y, zc)))
+			_solid_body(Vector3(c * sw, 1.0, 0.65), Vector3((bl.x + bl.y) / 2.0, y + 0.5, zc), "upholstery")
+	for bl: Vector2 in blocks:
+		if n > 0:
+			r.items.append(Rect2(bl.x, z_lo, bl.y - bl.x, n * pitch))
+
+
+func _build_grand(r: Dictionary) -> void:
+	var rear: Dictionary = grand.rear
+	var bal: Dictionary = grand.balcony
+	var zb: float = grand.zb
+	var xi0: float = r.x0 + 0.16
+	var xi1: float = r.x1 - 0.16
+	var W := xi1 - xi0
+	var cx := (xi0 + xi1) / 2.0
+	var H := 3.0 * SH
+	var z0: float = r.z0 + EXT_T / 2.0
+	var zsf: float = r.z0 + STAGE_D           # the stage's front edge
+	var gilt := flat("palace_gilt", Color(0.72, 0.56, 0.26), 0.5, 0.35)
+	var plaster := flat("palace_plaster", Color(0.82, 0.74, 0.58), 0.8)
+	# The stage, with steps up at both ends.
+	box(Vector3(W, STAGE_H, zsf - z0), Vector3(cx, STAGE_H / 2.0, (z0 + zsf) / 2.0), _m.stage, "wood")
+	box(Vector3(W, 0.02, zsf - z0), Vector3(cx, STAGE_H + 0.01, (z0 + zsf) / 2.0), _m.stage, "wood", 0.0, false)
+	box(Vector3(W, 0.12, 0.05), Vector3(cx, STAGE_H - 0.06, zsf + 0.02), gilt, "wood", 0.0, false)
+	for s: float in [-1.0, 1.0]:
+		var sx := cx + s * (W / 2.0 - 1.1)
+		for i in 4:
+			var top := STAGE_H * (4 - i) / 5.0
+			box(Vector3(1.5, top, 0.3), Vector3(sx, top / 2.0, zsf + 0.15 + i * 0.3), _m.stage, "wood")
+		_ramp(sx - 0.75, sx + 0.75, zsf + 1.5, 0.0, zsf, STAGE_H)
+	r.items.append(Rect2(r.x0, r.z0, r.x1 - r.x0, STAGE_D + 1.5))
+	# The screen, in a gilded proscenium with the curtains drawn back; room in the wings either side.
+	var Ws := minf(W - 7.0, 13.4)
+	var Hs := Ws / 2.0
+	var y_sb := STAGE_H + 1.0
+	var zs := z0 + 1.1
+	var film := film_in(1)
+	r.film = film
+	var sm: Material = _film_screen(film) if not film.is_empty() else _m.screens[layout_seed % _m.screens.size()]
+	box(Vector3(Ws + 0.7, Hs + 0.7, 0.04), Vector3(cx, y_sb + Hs / 2.0, zs - 0.05), _m.black, "drywall", 0.0, false)
+	var scr := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(Ws, Hs)
+	scr.mesh = qm
+	scr.material_override = sm
+	scr.position = Vector3(cx, y_sb + Hs / 2.0, zs)
+	scr.name = "Screen 1"
+	add_child(scr)
+	r.screen = {c = scr.position, w = Ws, h = Hs}
+	var zp := zsf - 0.9
+	var ow := Ws + 1.0                        # the proscenium's opening
+	var oh := y_sb + Hs + 0.5
+	var pw := (W - ow) / 2.0
+	for s: float in [-1.0, 1.0]:
+		var px := cx + s * (ow / 2.0 + pw / 2.0)
+		box(Vector3(pw, H - STAGE_H, 0.35), Vector3(px, (H + STAGE_H) / 2.0, zp), plaster, "drywall_partition")
+		box(Vector3(0.35, oh - STAGE_H, 0.45), Vector3(cx + s * (ow / 2.0 + 0.1), (oh + STAGE_H) / 2.0, zp), gilt, "wood", 0.0, false)
+		box(Vector3(1.1, oh - STAGE_H - 0.1, 0.18), Vector3(cx + s * (ow / 2.0 - 0.5), (oh + STAGE_H) / 2.0, zp - 0.3), r.wall_mat, "upholstery", 0.0, false)
+		# Organ pipes either side.
+		var n := int(pw / 0.34)
+		for i in n:
+			var t := absf((i + 0.5) / n - 0.5) * 2.0
+			cylinder(0.11, 2.4 + 1.6 * (1.0 - t), Vector3(px - pw / 2.0 + pw * (i + 0.5) / n, 4.6 + 0.8 * (1.0 - t), zp + 0.28), gilt, "steel", false)
+	box(Vector3(ow, H - oh, 0.35), Vector3(cx, (H + oh) / 2.0, zp), plaster, "drywall_partition")
+	box(Vector3(ow + 0.5, 0.35, 0.45), Vector3(cx, oh + 0.1, zp), gilt, "wood", 0.0, false)
+	# The floor: three blocks of seats between four aisles, a cross aisle under the balcony's edge.
+	var AW := 1.35
+	var side := (W - 4.0 * AW) * 0.26
+	var b0 := xi0 + AW
+	var b1 := b0 + side + AW
+	var b2 := xi1 - AW - side
+	var blocks: Array = [Vector2(b0, b0 + side), Vector2(b1, b2 - AW), Vector2(b2, xi1 - AW)]
+	var xfs: Array = []
+	var back := -CW / 2.0
+	_seat_rows(r, blocks, zsf + 3.4, zb - 0.95, 0.0, 1.05, xfs)
+	_seat_rows(rear, blocks, zb + 1.3, back - 1.9, 0.0, 1.05, xfs)
+	_seat_rows(bal, [Vector2(xi0 + AW, cx - AW / 2.0), Vector2(cx + AW / 2.0, xi1 - AW)], zb + 1.1, back - 1.9, SH, 1.05, xfs)
+	# Columns under the balcony's edge.
+	for x: float in [b0 + side + AW / 2.0, b2 - AW / 2.0]:
+		for s: float in [-1.0, 1.0]:
+			var px := x + s * (AW / 2.0 + 0.25)
+			cylinder(0.17, CEIL, Vector3(px, CEIL / 2.0, zb + 0.28), gilt, "concrete")
+			rear.items.append(Rect2(px - 0.2, zb + 0.08, 0.4, 0.4))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _seat_mesh("rocker", _m.seat_fabrics[0], _m.seat_frame)
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.name = "Seats 1"
+	add_child(mmi)
+	r.seats = xfs.size()
+	r.seat_xf = xfs
+	seat_total += xfs.size()
+	r.rows = int((back - zsf) / 1.05)
+	r.top_h = 0.0
+	r.aisles = []
+	r.blocks = blocks
+	# Light: the screen's glow, the chandelier and the cans round it, cans under and over the balcony.
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(cx, y_sb + Hs * 0.45, zs + 3.0)
+	glow.light_color = (sm as StandardMaterial3D).emission
+	glow.light_energy = 0.9
+	glow.omni_range = 18.0
+	glow.omni_attenuation = 1.1
+	add_child(glow)
+	var can := CylinderMesh.new()
+	can.top_radius = 0.16
+	can.bottom_radius = 0.16
+	can.height = 0.05
+	can.radial_segments = 10
+	var warm := Color(1.0, 0.84, 0.62)
+	for e: Array in [[r, H - 2.6, H - 0.03, 1.5, 3], [rear, CEIL - 0.3, CEIL - 0.02, 0.9, 3], [bal, 3.0 * SH - 0.9, 3.0 * SH - 0.03, 0.9, 3]]:
+		var q: Dictionary = e[0]
+		var l := OmniLight3D.new()
+		l.position = Vector3(cx, e[1], (q.z0 + q.z1) / 2.0)
+		l.light_color = warm
+		l.light_energy = e[3]
+		l.omni_range = clampf(Vector3(W / 2.0, e[1] - q.floor * SH, (q.z1 - q.z0) / 2.0).length() + 1.0, 8.0, 20.0)
+		l.omni_attenuation = 0.7
+		l.add_to_group(LightFixture.GROUP)
+		add_child(l)
+		for i in int(e[4]):
+			LightFixture.make(self, can, _m.can_glow, Vector3(0.34, 0.06, 0.34), Vector3(xi0 + W * (i + 0.5) / e[4], e[2], l.position.z), [l])
+	var ch := Node3D.new()
+	ch.position = Vector3(cx, H, (r.z0 + STAGE_D + zb) / 2.0)
+	ch.scale = Vector3(2.0, 1.0, 2.0)
+	add_child(ch)
+	_f.call("chandelier", ch, 2.2)
+	# Pilasters and sconces down the side walls.
+	var z := zsf + 4.6
+	while z < zb - 1.0:
+		for s: float in [-1.0, 1.0]:
+			box(Vector3(0.14, H - 0.4, 0.6), Vector3(cx + s * (W / 2.0 - 0.03), (H - 0.4) / 2.0, z), plaster, "drywall", 0.0, false)
+			box(Vector3(0.18, 0.3, 0.7), Vector3(cx + s * (W / 2.0 - 0.03), H - 0.9, z), gilt, "wood", 0.0, false)
+			box(Vector3(0.1, 0.4, 0.22), Vector3(cx + s * (W / 2.0 - 0.14), 3.1, z), _m.sconce, "sheet_metal", 0.0, false)
+		z += 4.2
+	# The projector's port, high over the balcony, and its beam.
+	var py := SH + 2.45
+	for off: float in [-0.105, 0.105]:
+		box(Vector3(0.8, 0.45, 0.01), Vector3(cx, py, back + off), _m.port_glass, "glass", 0.0, false)
+	r.port = Vector3(cx, py, back)
+	_beam(Vector3(cx, py, back - 0.12), r.screen)
+
+
 # ================================================================== back block
 
 ## Multiplexes sometimes have more screens in a block behind the back row: a corridor
@@ -359,6 +668,11 @@ func _plan_back_block() -> void:
 	var wr := _wrng
 	# A downtown house or a strip-mall cinema sometimes has an added annex of a screen or two.
 	var small: bool = style in ["marquee", "strip"]
+	if plan_type == "loop":
+		# (How many screens, and how wide, comes from how far apart the two ways through are.)
+		back_block = {place = "loop", widths = [], depth = wr.randf_range(14.5, 17.0) if small else wr.randf_range(17.0, 21.0), each = wr.randf_range(11.0, 13.0) if small else wr.randf_range(13.0, 16.0)}
+		shape = "loop"
+		return
 	if wr.randf() >= (0.35 if small else 0.6):
 		return
 	var n := wr.randi_range(1, 2) if small else wr.randi_range(2, 5)
@@ -377,15 +691,22 @@ func _plan_back_block() -> void:
 
 ## The back block's rooms, once the main rows are laid: its corridor and booth, the
 ## corridor and booth bridge through to them, its auditoriums. Returns the last screen number.
-func _build_back_block(link: Dictionary, corr: Dictionary, booth: Dictionary, house: Array, num: int) -> int:
+func _build_back_block(links: Array, corr: Dictionary, booth: Dictionary, house: Array, num: int) -> int:
 	var widths: Array = back_block.widths
 	var span := 0.0
 	for w: float in widths:
 		span += w
-	var lx0: float = link.x0
-	var lx1: float = link.x1
+	var lx0: float = links[0].x0
+	var lx1: float = links[links.size() - 1].x1
 	var bx0: float
+	if back_block.place == "loop":
+		var n := clampi(roundi((lx1 - lx0 + 2.0) / back_block.each), 2, 6)
+		span = lx1 - lx0 + 2.0
+		for i in n:
+			widths.append(span / n)
 	match back_block.place:
+		"loop":
+			bx0 = lx0 - 1.0
 		"middle":
 			bx0 = (lx0 + lx1) / 2.0 - span / 2.0 + back_block.shift * span * 0.5
 		"west":
@@ -396,23 +717,27 @@ func _build_back_block(link: Dictionary, corr: Dictionary, booth: Dictionary, ho
 	var bx1: float = maxf(bx0 + span, lx1 + 1.0)
 	var zc: float = Z0 - CW
 	var G: float = back_block.depth
-	# The way through, and the booth's bridge over it.
-	var lk := _room_of("Corridor to the back", "corridor", 0, lx0, lx1, Z0, -CW / 2.0)
-	lk.wing = 0
-	lk.link = true
-	var bridge := _room_of("Booth bridge", "corridor", 1, lx0, lx1, Z0, -CW / 2.0)
-	bridge.wing = 0
-	bridge.link = true
-	bridge.booth = true
 	var bc := _room_of("Back corridor", "corridor", 0, bx0, bx1, zc, Z0)
 	bc.wing = 0
 	var bb := _room_of("Projection booth (back)", "corridor", 1, bx0, bx1, zc, Z0)
 	bb.wing = 0
 	bb.booth = true
-	_connect(lk, corr, "open", CW - 0.4, {head = 2.6, edge = true}, (lx0 + lx1) / 2.0)
-	_connect(lk, bc, "open", CW - 0.4, {head = 2.6, edge = true}, (lx0 + lx1) / 2.0)
-	_connect(bridge, booth, "open", CW - 0.4, {head = 2.4, edge = true}, (lx0 + lx1) / 2.0)
-	_connect(bridge, bb, "open", CW - 0.4, {head = 2.4, edge = true}, (lx0 + lx1) / 2.0)
+	# The way through (one, or one at each end of a loop), and the booth's bridge over it.
+	for i in links.size():
+		var tag := "" if links.size() == 1 else " (%s)" % ["west", "east"][i]
+		var x0: float = links[i].x0
+		var x1: float = links[i].x1
+		var lk := _room_of("Corridor to the back" + tag, "corridor", 0, x0, x1, Z0, -CW / 2.0)
+		lk.wing = 0
+		lk.link = true
+		var bridge := _room_of("Booth bridge" + tag, "corridor", 1, x0, x1, Z0, -CW / 2.0)
+		bridge.wing = 0
+		bridge.link = true
+		bridge.booth = true
+		_connect(lk, corr, "open", CW - 0.4, {head = 2.6, edge = true}, (x0 + x1) / 2.0)
+		_connect(lk, bc, "open", CW - 0.4, {head = 2.6, edge = true}, (x0 + x1) / 2.0)
+		_connect(bridge, booth, "open", CW - 0.4, {head = 2.4, edge = true}, (x0 + x1) / 2.0)
+		_connect(bridge, bb, "open", CW - 0.4, {head = 2.4, edge = true}, (x0 + x1) / 2.0)
 	# The back row's screens behind it: their exits open onto the back corridor now.
 	for c: Dictionary in house:
 		if c.z1 <= 0.01 and minf(c.x1, bx1) - maxf(c.x0, bx0) > 1.6:
@@ -455,20 +780,21 @@ func _staff_bay(it: Dictionary, corr: Dictionary, booth: Dictionary) -> void:
 	var bx0: float = sx1 if outer else it.x0
 	var bx1: float = bx0 + STAFF_B
 	var zs := -CW / 2.0 - SD
+	var z_back: float = Z0 if is_nan(_staff_back) else _staff_back
 	var zb := -CW / 2.0 - _rng.randf_range(6.0, 7.5)
-	var tag := "" if screens < 10 else (" (west)" if outer else " (east)")
+	var tag := "" if not _two_bays() else (" (west)" if outer else " (east)")
 	var st0 := _room_of("Booth stair" + tag, "stair", 0, sx0, sx1, zs, -CW / 2.0)
 	var st1 := _room_of("Booth stair" + tag + " (upstairs)", "stair", 1, sx0, sx1, zs, -CW / 2.0)
 	st0.end = it.end
 	st1.end = it.end
-	var stock := _room_of("Stock room" + tag, "stock", 0, sx0, sx1, Z0, zs)
+	var stock := _room_of("Stock room" + tag, "stock", 0, sx0, sx1, z_back, zs)
 	var brk := _room_of("Break room" + tag, "break_room", 0, bx0, bx1, zb, -CW / 2.0)
-	var cs := _room_of("Concession stock" + tag, "stock", 0, bx0, bx1, Z0, zb)
+	var cs := _room_of("Concession stock" + tag, "stock", 0, bx0, bx1, z_back, zb)
 	_connect(st0, corr, "open", 1.8, {head = 2.4}, (sx0 + sx1) / 2.0)
 	_connect(st1, booth, "open", 1.8, {head = 2.4}, (sx0 + sx1) / 2.0)
 	_connect(brk, corr, "door", 0.95, _door("wood"))
 	_connect(cs, brk, "door", 0.95, _door("steel"))
-	_connect(stock, cs, "door", 0.95, _door("steel"), (Z0 + zs) / 2.0)
+	_connect(stock, cs, "door", 0.95, _door("steel"), (z_back + zs) / 2.0)
 
 
 ## The lobby's openings onto the corridor, round the concession stand.
@@ -531,6 +857,12 @@ func _exterior_openings() -> void:
 						for p: Dictionary in _pieces_of(r, side):
 							_add_op(p, 0.0, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
 			"cinema":
+				if r.has("grand"):
+					# The grand house: an exit in each side wall, down by the stage.
+					for side: String in ["xmin", "xmax"]:
+						for p: Dictionary in _pieces_of(r, side):
+							_add_op(p, r.z0 + STAGE_D + 2.6, 1.8, "door", {door = _door("steel", true), head = DOOR_HEAD})
+					continue
 				# The exit at the screen end, where the passage comes out.
 				var side := "zmax" if r.z0 > 0.0 else "zmin"
 				for p: Dictionary in _pieces_of(r, side):
@@ -568,7 +900,7 @@ func _exterior_openings() -> void:
 
 func _paint(r: Dictionary) -> Material:
 	match r.kind:
-		"cinema":
+		"cinema", "house_rear", "balcony":
 			return r.wall_mat
 		"foyer":
 			return _m.foyer_wall
@@ -598,7 +930,7 @@ func _floor_mat(r: Dictionary) -> Material:
 			return _m.lobby_carpet
 		"corridor":
 			return _m.lobby_carpet if r.floor == 0 else _m.booth_floor
-		"cinema":
+		"cinema", "house_rear", "balcony":
 			return _m.aud_carpet
 		"restroom":
 			return _m.restroom_floor
@@ -634,8 +966,10 @@ func _build_finishes() -> void:
 			for q: Rect2 in (_minus(full, roof_access.hatch) if _is_hatch_room(r) else [full]):
 				box(Vector3(q.size.x, ROOF_T, q.size.y), Vector3(q.get_center().x, h + ROOF_T / 2.0, q.get_center().y), _m.roof, "concrete")
 		match r.kind:
-			"cinema":
+			"cinema", "balcony":
 				box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h - 0.012, (r.z0 + r.z1) / 2.0), _m.aud_ceiling, "concrete", 0.0, false)
+			"house_rear":
+				box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, CEIL + 0.01, (r.z0 + r.z1) / 2.0), _m.aud_ceiling, "drywall", 0.0, false)
 			"foyer":
 				box(Vector3(r.x1 - r.x0, 0.02, r.z1 - r.z0), Vector3((r.x0 + r.x1) / 2.0, h - 0.012, (r.z0 + r.z1) / 2.0), _m.foyer_ceiling, "concrete", 0.0, false)
 				_foyer_lights(r, h)
@@ -688,7 +1022,10 @@ func _foyer_lights(r: Dictionary, h: float) -> void:
 func _build_specials() -> void:
 	floor_y = 0.0
 	for r: Dictionary in cinemas:
-		_build_cinema(r)
+		if r.has("grand"):
+			_build_grand(r)
+		else:
+			_build_cinema(r)
 	_facade()
 
 
@@ -1497,6 +1834,13 @@ func _furnish_room(r: Dictionary) -> void:
 				_theater_corridor(r)
 		"foyer": _lobby_room(r)
 		"cinema": _cinema_room(r)
+		"house_rear":
+			_place(r, "trash_cabinet", 0.6, 0.45, {sides = ["zmax"]})
+			_place(r, "standee", 0.9, 0.5, {sides = ["zmax"]})
+			_hang_on(r, "zmax", "exit_sign", 0.4, (r.x0 + r.x1) / 2.0, [], true)
+		"balcony":
+			_hang_on(r, "zmax", "exit_sign", 0.4, r.x0 + 2.0, [], true)
+			_hang_on(r, "zmax", "exit_sign", 0.4, r.x1 - 2.0, [], true)
 		"restroom": _restroom(r)
 		"party_room": _party_room(r)
 		"office": _manager_office(r)
@@ -1560,6 +1904,10 @@ func _booth(r: Dictionary) -> void:
 
 
 func _cinema_room(r: Dictionary) -> void:
+	if r.has("grand"):
+		for side: String in ["xmin", "xmax"]:
+			_hang_on(r, side, "exit_sign", 0.4, r.z0 + STAGE_D + 2.6, [], true)
+		return
 	var back := "zmin" if r.z0 > 0.0 else "zmax"
 	var screen_side := _opposite(back)
 	_hang_on(r, back, "exit_sign", 0.4, r.pass_x, [], true)
@@ -1695,11 +2043,11 @@ func _stock(r: Dictionary) -> void:
 func _spawn_enemies() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed * 7 + 9
-	var n := clampi(5 + roundi(screens * 0.6) + rng.randi_range(-1, 1), 6, 16)
+	var n := clampi(5 + roundi(screens * 0.6) + rng.randi_range(-1, 1) + (3 if not grand.is_empty() else 0), 6, 16)
 	var cands: Array = plan.filter(func(r): return r.kind not in ["stair", "storage"] and r.spots.size() > 4)
 	_shuffle(cands, rng)
 	# Someone watches the doors from the lobby, someone's up in the booth.
-	for k: String in ["booth", "foyer"]:
+	for k: String in (["booth", "balcony", "foyer"] if not grand.is_empty() else ["booth", "foyer"]):
 		for r: Dictionary in cands:
 			if (k == "booth" and r.get("booth", false)) or r.kind == k:
 				cands.erase(r)
