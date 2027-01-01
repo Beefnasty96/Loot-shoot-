@@ -10,7 +10,7 @@ extends SceneTree
 
 const PX_PER_FT := 36.0
 const TOLERANCE := 2.5          ## px per ft (sizes round to 4 px)
-const SCENES := ["bank", "hospital", "mall", "school", "shoot_house", "shooting_range", "stash_house", "strip_mall", "suburban_house", "theater"]
+const SCENES := ["bank", "hospital", "hotel", "mall", "school", "shoot_house", "shooting_range", "stash_house", "strip_mall", "suburban_house", "theater"]
 
 var fails := 0
 var si := -1

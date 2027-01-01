@@ -28,6 +28,7 @@ const TIPS := [
 	"Enemies hear doors too. Crouch to open one quietly.",
 	"Every level gives you a perk point. Spend them at the laptop or on the Character page.",
 	"L1 at a wall or a counter takes cover; L2 peeks round or over it.",
+	"A hotel's room walls are studs and drywall: bullets go through them.",
 ]
 
 

@@ -18,6 +18,7 @@ const TYPES := [
 	{id = "car_shop", name = "Car shop", scene = "", ready = false},
 	{id = "mall", name = "Mall", scene = "res://scenes/mall.tscn", ready = true},
 	{id = "hospital", name = "Hospital", scene = "res://scenes/hospital.tscn", ready = true},
+	{id = "hotel", name = "Hotel", scene = "res://scenes/hotel.tscn", ready = true},
 	{id = "museum", name = "Museum", scene = "", ready = false},
 	{id = "airplane", name = "Airplane", scene = "", ready = false},
 ]
