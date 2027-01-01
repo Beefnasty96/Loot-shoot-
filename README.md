@@ -70,7 +70,7 @@ Code: `scripts/save/save_codec.gd` (items, gear, kit, looks <-> dictionaries), `
 
 Where a character lives between missions (`scripts/levels/stash_house.gd`, `scenes/stash_house.tscn`): a two-storey, 32 x 24 ft log cabin with a basement, in a clearing in the pines. Gravel drive and a covered porch out front, a small range out back.
 
-- **Ground floor:** a leather sofa and armchair on a lodge rug round a river-stone fireplace with a live fire, a green kitchen with a farmhouse sink in the corner, an oak trestle table under a pendant lamp, coats and boots by the door, and the **laptop** on a walnut desk beside the map board. A on the laptop opens FIELD OPS: your record (missions, extractions, deaths, kills, cash) and the mission board (see *Missions*).
+- **Ground floor:** a leather sofa and armchair on a lodge rug round a river-stone fireplace with a live fire, a green kitchen with a farmhouse sink in the corner, an oak trestle table under a pendant lamp, coats and boots by the door, and the **laptop** on a walnut desk beside the map board. A on the laptop opens FIELD OPS: your record (missions, extractions, duels won, deaths, kills, cash), the mission board and the duels (see *Missions*).
 - **Upstairs:** a loft with a couch, a TV and the **gear locker** (8 x 10), and a bedroom with a log bed, a dresser with a working mirror and a **footlocker** (10 x 4) with your character's name on the lid.
 - **Basement:** poured concrete under the joists, shop lights, the **gun safe** (8 x 10), **storage shelves** (14 x 8), a gunsmith's workbench with its pegboard, a table in the middle, a training corner and the washing machines.
 - **Porch:** two Adirondack chairs, a wood stack and lanterns.
@@ -140,6 +140,22 @@ The laptop's mission board offers three jobs, each a map type and a layout (hous
 - The stash house (or the main menu after an Ironman death) shows how the last mission went.
 
 Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_mission / roll_offers`, `scripts/levels/extract_point.gd`, `MissionLevel.cleared() / hostiles_left()`.
+
+### Duels (the laptop's second tab)
+
+The laptop has two tabs: **MISSION BOARD** and **DUELS**. A duel is one opponent in one of the ordinary places (any map, any layout, day or night), one life each: kill him, get back to where you came in, and the prize is yours. Die and you lose what you carried, as on any job.
+
+| Difficulty | Opponent | Prize |
+|---|---|---|
+| EASY | a regular | $1,000 |
+| HARD | a veteran | $2,500 |
+| BRUTAL | a leader, in good plates | $6,000 |
+
+A night duel pays 25% more, like a night job. The prize is the whole pay: nothing by the head. You keep his kit if you carry it out. Three new duels are rolled whenever the board is (each somewhere different, against someone from a different crowd), and the record shows "Duels won".
+
+- **Bonuses:** each duel has a bonus objective too, from the ones that make sense against one man (no "three headshots", no leader ones, no clock): 28 of them, with the usual easy / hard / brutal odds and pay.
+- **He knows it's one life each** (`Enemy.duelist`). He has no post to stand: he sweeps the place room by room and goes round again when he's been everywhere (the easy one works outward from where he starts, the hard one from the middle, the brutal one from where you came in). In a fight he shoots for two or three seconds and gets back behind cover, and always takes cover when hit. When he loses sight of you he holds the angle first (about 2 s easy, 4 s hard, 5 s brutal) and then comes on, creeping if he's hard or brutal. Out of your sight and bleeding, he dresses the wound (once easy, twice hard, three times brutal; the better ones stop arterial bleeds too). Hurt, he stays in cover longer. He doesn't panic and doesn't run.
+- **The rest:** the place keeps its supply cache, Case the Joint shows the gun he carries, and Double Down doesn't apply (there's no second wave to a duel).
 
 ### Bonus objectives (`scripts/levels/mission_bonus.gd`)
 
@@ -1001,6 +1017,7 @@ godot --headless --fixed-fps 60 -s tools/tests/profiles_test.gd   # characters: 
 godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house: stash from the save, stash saved, laptop screen, stairs up and down, range, forest, furniture (merged, no overlaps, everything can be walked up to)
 godot --headless --fixed-fps 60 -s tools/tests/vehicles_test.gd   # parked cars: models, collision against what's drawn, how often each kind and colour turns up, cars in garages, a table in every dining room
 godot --headless --fixed-fps 60 -s tools/tests/house_furniture_test.gd # the houses' modelled furniture: every kind of piece has a look, 8 houses laid out exactly as without it, triangle budget
+godot --headless --fixed-fps 60 -s tools/tests/duel_test.gd        # duels: the laptop's second tab, three difficulties and prizes, one opponent at the right rank, how he plays it (hunts, cover, holds, patches up, no running), win and loss: 44 checks
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/bonus_more_test.gd  # the 27 newer bonuses in a real house: what loses each on the spot, and what each makes of your kills
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA

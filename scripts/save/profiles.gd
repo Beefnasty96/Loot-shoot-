@@ -38,6 +38,15 @@ const LEADER_BONUS := 300          ## Headhunter: cash for each leader down.
 ## How many hostiles each kind of place holds (Case the Joint).
 const HOSTILES := {suburban_house = [4, 7], school = [6, 20], bank = [5, 14], theater = [6, 16], mall = [8, 18], hospital = [6, 20]}
 ## What dead Ironman characters leave behind: {plaques = [{name, level, missions, kills}], will = item}.
+## Duels (the laptop's second tab): one opponent, one life each, winner takes the prize.
+## The difficulty is the man: his rank (EnemyRank), so his aim, his reactions and his armour.
+const DUEL := {
+	easy = {name = "EASY", rank = "regular", prize = 1000},
+	hard = {name = "HARD", rank = "veteran", prize = 2500},
+	brutal = {name = "BRUTAL", rank = "leader", prize = 6000},
+}
+const DUEL_ORDER := ["easy", "hard", "brutal"]
+
 const ESTATE := "estate.dat"
 
 
@@ -199,6 +208,8 @@ func play(p: Profile) -> void:
 		notice = "You never made it back from the %s (the game closed mid-mission).\nEverything you carried is lost." % where
 	if p.offers.is_empty():
 		roll_offers(p)
+	if p.duels.size() != DUEL_ORDER.size():
+		roll_duels(p)
 	save(p)
 	get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
 
@@ -234,6 +245,34 @@ func roll_offers(p: Profile) -> void:
 		var t: Dictionary = deck.pop_back()
 		p.offers.append(_offer(t.id, rng, who[i % who.size()]))
 	p.offers.shuffle()
+	roll_duels(p)
+
+
+## The duels: one for each difficulty, each somewhere different against someone different.
+## The job is an ordinary one (a place, a layout, maybe at night, a bonus) with `duel` set.
+func roll_duels(p: Profile) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	p.duels = []
+	var types := MapTypes.available()
+	var who := Faction.ALL.duplicate()
+	for list: Array in [types, who]:
+		for k in range(list.size() - 1, 0, -1):
+			var j := rng.randi_range(0, k)
+			var tmp = list[k]
+			list[k] = list[j]
+			list[j] = tmp
+	for i in DUEL_ORDER.size():
+		var tier: String = DUEL_ORDER[i]
+		var faction: String = who[i % who.size()]
+		var o := _offer(String(types[i % types.size()].id), rng, faction)
+		o.duel = tier
+		o.reward = int(DUEL[tier].prize)
+		if o.night:
+			o.reward = roundi(o.reward * Night.PAY / 10.0) * 10
+		o.leader_gun = Faction.roll_gun(faction, rng, tier == "brutal")      # what he carries (the board says)
+		o.bonus = MissionBonus.roll_duel(rng)
+		p.duels.append(o)
 
 
 ## A job: the kind of place, its layout, who's holding it (Faction) and the gun their leader carries.
@@ -320,7 +359,7 @@ func start_mission(offer: Dictionary, player: Node) -> void:
 	current.stats.missions += 1
 	save(current)
 	var t := MapTypes.get_type(String(offer.type))
-	get_node("/root/Loader").go(t.scene, String(t.name).to_lower() + (" at night" if offer.get("night", false) else ""))
+	get_node("/root/Loader").go(t.scene, ("a duel at the " if offer.get("duel", "") != "" else "") + String(t.name).to_lower() + (" at night" if offer.get("night", false) else ""))
 
 
 func on_mission() -> bool:
@@ -403,8 +442,9 @@ func extract(player: Node) -> void:
 	var kills := _kills(level)
 	var pk := current.perks
 	var eq0: Equipment = player.character.equipment
-	var pay := int(mission.get("reward", 500)) + kills * PER_KILL
-	if pk.has("headhunter"):
+	var duel := String(mission.get("duel", ""))
+	var pay := int(mission.get("reward", 500)) + (0 if duel != "" else kills * PER_KILL)       # a duel pays its prize, not by the head
+	if pk.has("headhunter") and duel == "":
 		for e in level.enemies:
 			if is_instance_valid(e) and e.dead and e.rank == "leader":
 				pay += LEADER_BONUS
@@ -438,6 +478,10 @@ func extract(player: Node) -> void:
 	current.in_mission = {}
 	notice = "Extracted from the %s.\n%d kill%s, paid $%d. Everything you brought out is yours." % [
 		_type_name(String(mission.type)), kills, "" if kills == 1 else "s", pay]
+	if duel != "":
+		current.stats.duels = int(current.stats.get("duels", 0)) + 1
+		notice = "You won the %s duel at the %s.\nPrize $%d. Everything you brought out is yours, his kit included." % [
+			String(DUEL.get(duel, DUEL.easy).name).to_lower(), _type_name(String(mission.type)), pay]
 	notice += bonus_line
 	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d%s" % [xp.kills, xp.clear, xp.out, xp.loot,
 		("  bonus %d" % MissionBonus.pay(tracker.id, String(mission.type)).xp) if tracker and bonus_line.begins_with("\nBONUS") else ""])
@@ -482,6 +526,8 @@ func mission_death(player: Node) -> void:
 	current.equipment = SaveCodec.equipment_to(eq0)       # (for the pouch, as it was when you died)
 	_lose_kit(current)
 	notice = "You were killed in the %s.\nEverything you carried is lost. Your stash is still here." % where
+	if mission.get("duel", "") != "":
+		notice = "You lost the duel at the %s: one life, and he took it.\nEverything you carried is lost. Your stash is still here." % where
 	if not current.claims.is_empty():
 		notice += "\nYou were insured: half of it comes back after your next mission."
 	if current.perks.has("rainy_day_kit"):

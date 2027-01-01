@@ -88,6 +88,21 @@ var _armour_t := 0.0
 
 
 ## The bonus for a job (rolled with the job; the same for a layout every time).
+## The bonuses that make sense against one man: nothing that needs several kills, a
+## leader, or the place's size for a clock.
+const DUEL := ["rifleman", "travel_light", "sharp", "no_sprint", "semi_only",
+	"sidearm", "smg", "scattergun", "irons", "quiet", "thrifty", "no_meds", "deadeye", "close", "period", "wheelgun", "bolt", "hipfire", "light",
+	"untouched", "blade", "ghost", "bare", "headhunter", "surgeon", "one_shot", "iron_will", "demolition"]
+
+
+## A duel's bonus: the same odds of easy, hard and brutal, from the list above.
+static func roll_duel(rng: RandomNumberGenerator) -> String:
+	var r := rng.randf()
+	var tier := 1 if r < TIER_ODDS[0] else (2 if r < TIER_ODDS[1] else 3)
+	var ids: Array = DUEL.filter(func(k): return int(ALL[k].tier) == tier)
+	return ids[rng.randi() % ids.size()]
+
+
 static func roll(rng: RandomNumberGenerator) -> String:
 	var r := rng.randf()
 	var tier := 1 if r < TIER_ODDS[0] else (2 if r < TIER_ODDS[1] else 3)

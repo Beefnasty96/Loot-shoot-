@@ -11,6 +11,7 @@ var player: Player
 var _panel: PanelContainer
 var _body: VBoxContainer
 var perk_page: PerkPage           ## The perk trees, over the laptop.
+var tab := "jobs"                 ## Which tab is showing: "jobs" (the mission board) or "duels".
 
 
 func _ready() -> void:
@@ -105,15 +106,39 @@ func _fill() -> void:
 	_label("FIELD OPS", 46, Color(0.55, 0.9, 1.0))
 	if prof:
 		_label("%s   -   LEVEL %d%s" % [prof.name, prof.perks.level(), "   -   IRONMAN" if prof.ironman else ""], 30)
-		_label("Missions %d    Extracted %d    Bonuses %d    Deaths %d    Kills %d    Cash $%d" % [prof.stats.missions, prof.stats.extracts,
-			int(prof.stats.get("bonuses", 0)), prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
+		_label("Missions %d    Extracted %d    Bonuses %d    Duels won %d    Deaths %d    Kills %d    Cash $%d" % [prof.stats.missions, prof.stats.extracts,
+			int(prof.stats.get("bonuses", 0)), int(prof.stats.get("duels", 0)), prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
 	else:
 		_label("No character (test level)", 26)
-	_label("MISSION BOARD", 30, Color(0.55, 0.9, 1.0))
-	_label("Clear the place, get back to where you came in, extract. You go in with what you're wearing.\nEach job has a bonus: kit up for it if you want the extra pay. Skip it and you just don't get the bonus.", 22, Color(0.65, 0.78, 0.8))
+	# Two tabs: the ordinary jobs, and the duels.
+	var tabs := HBoxContainer.new()
+	tabs.name = "Tabs"
+	tabs.add_theme_constant_override("separation", 12)
+	_body.add_child(tabs)
+	for id: String in ["jobs", "duels"]:
+		var tb := Button.new()
+		tb.name = "Tab_" + id
+		tb.text = "MISSION BOARD" if id == "jobs" else "DUELS"
+		tb.toggle_mode = true
+		tb.button_pressed = tab == id
+		tb.custom_minimum_size = Vector2(300, 54)
+		tb.add_theme_font_size_override("font_size", 26)
+		tb.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0) if tab == id else Color(0.6, 0.7, 0.72))
+		tb.pressed.connect(func():
+			tab = id
+			_fill()
+			(_body.find_child("Tab_" + id, true, false) as Button).grab_focus.call_deferred())
+		tabs.add_child(tb)
+	if tab == "duels":
+		_label("One opponent, one life each. Kill him, get back to where you came in, and the prize is yours.\nHe knows the rules too: he hunts you, fights from cover and doesn't run. Each duel has a bonus as well.", 22, Color(0.65, 0.78, 0.8))
+	else:
+		_label("Clear the place, get back to where you came in, extract. You go in with what you're wearing.\nEach job has a bonus: kit up for it if you want the extra pay. Skip it and you just don't get the bonus.", 22, Color(0.65, 0.78, 0.8))
 	if prof:
 		if prof.offers.is_empty():
 			pr.roll_offers(prof)
+		if prof.duels.size() != pr.DUEL_ORDER.size():
+			pr.roll_duels(prof)
+			pr.save(prof)
 		var added := false
 		for o: Dictionary in prof.offers:
 			if not o.has("bonus"):
@@ -121,14 +146,23 @@ func _fill() -> void:
 				added = true
 		if added:
 			pr.save(prof)
-		for o: Dictionary in prof.offers:
+		for o: Dictionary in (prof.duels if tab == "duels" else prof.offers):
 			var t := MapTypes.get_type(String(o.type))
+			var duel := String(o.get("duel", ""))
 			var b := Button.new()
-			b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
-			b.text = "%s%s   -   %s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), "  (NIGHT)" if o.get("night", false) else "",
-				Faction.info(String(o.get("faction", ""))).name, int(o.seed), int(o.reward), pr.PER_KILL]
-			if player and player.perks.has("case_the_joint"):
-				b.text += "\n%s" % intel(o)
+			if duel != "":
+				b.name = "Duel_" + duel
+				b.text = "%s   -   %s%s   -   against one %s   -   layout %06d   -   prize $%d" % [pr.DUEL[duel].name, t.get("name", "?"),
+					"  (NIGHT)" if o.get("night", false) else "", Faction.title(String(o.get("faction", "")), String(pr.DUEL[duel].rank)), int(o.seed), int(o.reward)]
+				var gun := ItemDB.get_def(String(o.get("leader_gun", "")))
+				if gun and player and player.perks.has("case_the_joint"):
+					b.text += "\n      he carries: %s" % gun.display_name
+			else:
+				b.name = "Mission_%s_%d" % [o.type, int(o.seed)]
+				b.text = "%s%s   -   %s   -   layout %06d   -   pays $%d + $%d a kill" % [t.get("name", "?"), "  (NIGHT)" if o.get("night", false) else "",
+					Faction.info(String(o.get("faction", ""))).name, int(o.seed), int(o.reward), pr.PER_KILL]
+				if player and player.perks.has("case_the_joint"):
+					b.text += "\n%s" % intel(o)
 			var bl := MissionBonus.board_line(o)
 			if bl != "":
 				b.text += "\n      " + bl
@@ -199,5 +233,5 @@ static func intel(o: Dictionary) -> String:
 func _first_button() -> Button:
 	for c in _body.get_children():
 		if c is Button and not c.disabled:
-			return c
+			return c                      # (the first job: the tabs are a row above it, one press up)
 	return null
