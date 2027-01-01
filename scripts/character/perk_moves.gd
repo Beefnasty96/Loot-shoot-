@@ -2,8 +2,9 @@ class_name PerkMoves
 extends Node
 ## The perks that are something you do (a child of the Player): sliding, knocking people
 ## over, dashing between cover, firing blind, dragging bodies, holding someone in front of
-## you, throwing a grenade back, tossing a coin; and the ones a kill sets off (The Zone,
-## Momentum). Everything works off buttons the game already has. The player asks this node
+## you, throwing a grenade back, tossing a coin; the ones a kill sets off (The Zone,
+## Momentum, On a Roll, Unstoppable, Adrenaline Rush, Cut the Head Off) and what a kill or
+## one of your hits is worth (kill_xp, hit_mult); and who can see you right now. Everything works off buttons the game already has. The player asks this node
 ## at the right moments; with no perks it does nothing.
 
 const SLIDE_TIME := 0.85
@@ -18,6 +19,12 @@ const ZONE_TIME := 1.0           ## Real seconds.
 const ZONE_SCALE := 0.35
 const ZONE_WAIT := 30.0
 const MOMENTUM_TIME := 5.0
+const ROLL_TIME := 3.0           ## On a Roll: seconds your next aimed shot stays dead on.
+const UNSTOPPABLE_TIME := 5.0
+const RUSH_TIME := 10.0          ## Adrenaline Rush: seconds without pain.
+const NOON_WAIT := 45.0          ## High Noon: real seconds before it can happen again.
+const DEAD_EYE := 100.0 * 0.3048 ## Dead Eye: a kill from further than this, m.
+const POINT_BLANK := 10.0 * 0.3048
 
 var player: Player
 var slide_t := 0.0
@@ -36,6 +43,16 @@ var momentum: Array[float] = []   ## Seconds left on each stack.
 var second_wind_used := false
 var _coin_t := -1.0
 var _coin_wait := 0.0
+var roll_t := 0.0                 ## On a Roll: seconds left.
+var unstoppable_t := 0.0          ## Unstoppable: seconds left.
+var noon_wait := 0.0              ## High Noon: real seconds until it's ready again.
+var seen_by := 0                  ## Hostiles who can see you right now (looked at 5 times a second).
+var engaged := 0                  ## Hostiles who know where you are.
+var _watch_t := 0.0
+var hot := {}                     ## Bullets of yours that hit harder (Last Round): instance id -> true.
+var hit_from := Vector3.ZERO      ## Which way the last hit on you was travelling (Head on a Swivel),
+var hit_t := 0.0                  ## and how long its mark has left to show.
+const HIT_MARK := 1.6
 
 
 func _exit_tree() -> void:
@@ -54,6 +71,8 @@ func busy() -> bool:
 ## How much faster or slower these make you.
 func speed_mult() -> float:
 	var k := 1.0 + 0.1 * momentum.size()
+	if seen_by == 0 and has("flank_speed"):
+		k *= 1.1
 	if drag:
 		k *= 0.5
 	if shield:
@@ -70,7 +89,15 @@ func _process(delta: float) -> void:
 		if zone_t <= 0.0:
 			_end_zone()
 	zone_wait = maxf(0.0, zone_wait - real)
+	noon_wait = maxf(0.0, noon_wait - real)
 	funnel_t = maxf(0.0, funnel_t - delta)
+	roll_t = maxf(0.0, roll_t - delta)
+	unstoppable_t = maxf(0.0, unstoppable_t - delta)
+	hit_t = maxf(0.0, hit_t - delta)
+	_watch_t -= delta
+	if _watch_t <= 0.0:
+		_watch_t = 0.2
+		_watch()
 	# How that looks from outside: down on the ground in a slide, or when it wasn't today.
 	var down := slide_t > 0.0 or player.vitals.down_t > 0.0
 	if down or player.character.sit > 0.0:
@@ -97,11 +124,97 @@ func _process(delta: float) -> void:
 			b.use(player)
 
 
-# ------------------------------------------------------------------ kills
+## Who can see you, and who knows where you are (Flank Speed, Showdown).
+func _watch() -> void:
+	seen_by = 0
+	engaged = 0
+	if not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or e.dead:
+			continue
+		if e.can_see_target:
+			seen_by += 1
+		if e.awareness >= 1.0:
+			engaged += 1
+
+
+# ------------------------------------------------------------------ kills and hits
+
+## What this kill's XP is multiplied by: Dead Eye, Old Iron, the Show-Off.
+func kill_xp(e: Node) -> float:
+	var k := 1.0
+	if has("dead_eye") and e is Node3D and player.global_position.distance_to((e as Node3D).global_position) > DEAD_EYE:
+		k *= 1.5
+	var fa := player.firearm
+	if has("old_iron") and player.active_weapon in ["rifle", "pistol"] and fa and fa.gun and fa.gun.def.weapon_id in MissionBonus.PERIOD_GUNS:
+		k *= 1.25
+	if has("showoff"):
+		k *= 1.5 if String(e.get("killed_zone")) == "head" else 0.75
+	return k
+
+
+## What one of your rounds' damage to a hostile is multiplied by (Enemy.take_hit asks):
+## Ambush, Point Blank, Last Round.
+func hit_mult(info: Dictionary, e: Enemy) -> float:
+	var k := 1.0
+	if has("ambush") and e.awareness < 0.5:
+		k *= 1.5
+	if has("point_blank") and float(info.get("distance", 99.0)) < POINT_BLANK:
+		k *= 1.25
+	if hot.has(info.get("bullet", 0)):
+		k *= 1.3
+	return k
+
+
+## Last Round: this bullet's the last out of the pistol.
+func mark_hot(b: Object) -> void:
+	if hot.size() > 48:
+		hot.clear()
+	hot[b.get_instance_id()] = true
+
+
+## You've been hit: which way it came from (Head on a Swivel).
+func took_hit(info: Dictionary) -> void:
+	var d: Vector3 = info.get("direction", Vector3.ZERO)
+	if d.length() > 0.01 and has("head_on_a_swivel"):
+		hit_from = d
+		hit_t = HIT_MARK
+
+
+## Where the hit came from, as an angle round the crosshair: 0 ahead, a quarter turn
+## (PI / 2) to your right, PI behind.
+func hit_angle() -> float:
+	var back := player.global_transform.basis.inverse() * -hit_from
+	return atan2(back.x, -back.z)
+
+
+## High Noon: someone's just spotted you with a pistol in your hand.
+func high_noon() -> void:
+	if not has("high_noon") or noon_wait > 0.0 or zone_t > 0.0 or player.active_weapon != "pistol" or player.vitals.dead:
+		return
+	noon_wait = NOON_WAIT
+	zone_t = ZONE_TIME
+	Engine.time_scale = ZONE_SCALE
+	AudioServer.playback_speed_scale = 0.6
+
 
 func on_kill(e: Node) -> void:
 	if player.vitals.dead:
 		return
+	if has("on_a_roll"):
+		roll_t = ROLL_TIME
+	if has("unstoppable"):
+		unstoppable_t = UNSTOPPABLE_TIME
+	if has("adrenaline_rush"):
+		player.vitals.rush_t = RUSH_TIME
+	if has("confirmed_kill"):
+		player._med_note("%s down" % ("Their leader's" if String(e.get("rank")) == "leader" else "One"))
+	if has("cut_the_head_off") and String(e.get("rank")) == "leader" and is_inside_tree():
+		for n in get_tree().get_nodes_in_group("enemy"):
+			if n != e and n is Enemy and not (n as Enemy).dead:
+				(n as Enemy).panic()
 	if has("momentum"):
 		player.stamina.value = player.stamina.max_value
 		player.stamina.winded = false

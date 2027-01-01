@@ -30,6 +30,7 @@ var extracts := 0                 ## How many times they've got out (Reputation)
 var scars := 0                    ## Scar Tissue: a scar and 1% more stamina each.
 var streak := 0                   ## Extractions in a row (War Stories).
 var pint := -1                    ## The mission count when the last pint of blood was put by.
+var charm_used := false           ## Lucky Charm: it's saved their life once already.
 ## Made after the Basics perks came in: they have to learn sprinting, the crosshair, the ammo
 ## counter and the rest. Older characters (and test levels, and tests) know them already.
 var fresh := false
@@ -170,7 +171,7 @@ func apply_items() -> void:
 # ---------------------------------------------------------------- saving
 
 func to_dict() -> Dictionary:
-	return {xp = xp, owned = owned.duplicate(), scars = scars, streak = streak, pint = pint, fresh = fresh}
+	return {xp = xp, owned = owned.duplicate(), scars = scars, streak = streak, pint = pint, fresh = fresh, charm_used = charm_used}
 
 
 static func from_dict(d: Dictionary) -> Perks:
@@ -180,6 +181,7 @@ static func from_dict(d: Dictionary) -> Perks:
 	p.streak = maxi(0, int(d.get("streak", 0)))
 	p.pint = int(d.get("pint", -1))
 	p.fresh = bool(d.get("fresh", false))        # older saves: they know the basics
+	p.charm_used = bool(d.get("charm_used", false))
 	for id in d.get("owned", []):
 		if PerkDB.PERKS.has(String(id)) and not p.has(String(id)):
 			p.owned.append(String(id))

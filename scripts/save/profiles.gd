@@ -384,6 +384,17 @@ func _bank_xp(earned: int, how: String) -> String:
 	return text
 
 
+## What perks and quirks make of a job's pay: Sunday Best, Graveyard Shift, Hazard Pay.
+static func perk_pay(pay: int, pk: Perks, job: Dictionary, eq: Equipment) -> int:
+	if pk.has("sunday_best") and in_sunday_best(eq):
+		pay = roundi(pay * 1.15)
+	if pk.has("graveyard_shift"):
+		pay = roundi(pay * (1.3 if job.get("night", false) else 0.9))
+	if pk.has("hazard_pay"):
+		pay = roundi(pay * 1.2)
+	return pay
+
+
 ## Made it out: keep everything you're carrying, get paid, go home.
 func extract(player: Node) -> void:
 	if not on_mission():
@@ -399,8 +410,7 @@ func extract(player: Node) -> void:
 				pay += LEADER_BONUS
 	if mission.get("double", false):
 		pay *= 2
-	if pk.has("sunday_best") and in_sunday_best(eq0):
-		pay = roundi(pay * 1.15)
+	pay = perk_pay(pay, pk, mission, eq0)
 	var paid_out := not current.claims.is_empty()
 	_pay_claims()
 	current.insured = false

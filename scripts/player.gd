@@ -480,6 +480,8 @@ func place_charge(door: Door) -> BreachCharge:
 ## A perk's just been bought or dropped: whatever shows on you straight away.
 func perks_changed() -> void:
 	_perk_gear()
+	for fa in firearms:
+		fa.slam_fire = fa.can_slam()        # Slam Fire
 
 
 ## The Secure Pouch.
@@ -547,7 +549,13 @@ func felt_weight() -> float:
 
 ## Weight that doesn't count (Pack Mule: 10 lb).
 func free_kg() -> float:
-	return perks.pick("pack_mule", 10.0 * Perks.POUND, 0.0)
+	var free := perks.pick("pack_mule", 10.0 * Perks.POUND, 0.0)
+	if perks.has("iron_shoulders"):
+		var plates := Armor.plates_of(character.equipment)
+		for side: String in ["front", "back"]:
+			if plates[side] != null:
+				free += (plates[side] as InvItem).weight() * 0.5
+	return free
 
 
 ## Everything you carry: worn gear, what's in it, the pistol and the knife.
@@ -593,11 +601,17 @@ func hitbox_rids() -> Array[RID]:
 
 ## Hit by a bullet or a blade (hitboxes on your body report here).
 func take_hit(info: Dictionary) -> void:
+	var unstoppable := moves.unstoppable_t > 0.0
+	if unstoppable:
+		info.damage = float(info.damage) * 0.67
 	vitals.take_hit(info)
-	if info.get("result", "") == "plate" and perks.has("shake_it_off"):
+	moves.took_hit(info)
+	if unstoppable or (info.get("result", "") == "plate" and perks.has("shake_it_off")):
 		return
 	# The hit jolts your view.
 	var k := clampf(info.damage / 25.0, 0.3, 1.5)
+	if cover.active and perks.has("dug_in"):
+		k *= 0.5
 	_turn(randf_range(-2.0, 2.0) * k, randf_range(1.0, 3.0) * k)
 
 
@@ -616,13 +630,16 @@ func go_down() -> void:
 ## An enemy died (Enemy.die).
 func on_kill(e: Node) -> void:
 	# Adrenaline Junkie, Loud and Proud: what this one's worth.
-	e.xp_mult = perks.pick("loud_and_proud", 1.25, 1.0) * (2.0 if perks.has("adrenaline_junkie") and vitals.badly_hurt() else 1.0)
+	e.xp_mult = perks.pick("loud_and_proud", 1.25, 1.0) * (2.0 if perks.has("adrenaline_junkie") and vitals.badly_hurt() else 1.0) * moves.kill_xp(e)
 	moves.on_kill(e)
 
 
 ## Someone's got a proper look at you.
 func spotted_by(_e: Node) -> void:
 	spotted = true
+	if perks.has("hair_on_your_neck") and not vitals.dead:
+		_med_note("You've been seen")
+	moves.high_noon()
 
 
 ## A door just broke (Fatal Funnel).
@@ -1098,9 +1115,9 @@ func _physics_process(delta: float) -> void:
 		sprinting = false
 	var speed := walk_speed
 	if crouching:
-		speed = crouch_speed
+		speed = crouch_speed * perks.pick("duck_walk", 1.3, 1.0)
 	elif sprinting and input.y < 0.0:  # sprint only while moving forward
-		speed = sprint_speed
+		speed = sprint_speed * perks.pick("sprinter", 1.15, 1.0)
 	elif aiming:
 		speed = walk_speed * 0.6
 	speed *= Encumbrance.speed_factor(kg) * vitals.speed_factor() * skills.speed_mult() * moves.speed_mult()
@@ -1236,7 +1253,8 @@ func _exert(delta: float) -> void:
 	var running := sprinting and flat > walk_speed * 1.05
 	stamina.max_value = skills.stamina_max() * (1.0 + 0.01 * perks.scars)
 	stamina.winded_until = perks.pick("catch_your_breath", 0.5, 1.0) * Stamina.WINDED_UNTIL
-	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult())
+	stamina.drain_k = perks.pick("sprinter", 1.4, 1.0)
+	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult() * (2.0 if cover.active and perks.has("dug_in") else 1.0))
 	moves.second_wind()
 	if vitals.dead or flat < 0.5:
 		return

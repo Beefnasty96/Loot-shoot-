@@ -56,6 +56,9 @@ signal shot_fired(ammo: AmmoType)
 const SPEED_OF_SOUND_FPS := 1125.0  ## Under this a bullet doesn't crack.
 const MIN_SHOT_INTERVAL := 0.09     ## Fastest you can work a semi-auto trigger.
 const MAG_CHECK_HOLD := 0.35
+const FAN_AFTER := 0.2              ## Fan the Hammer: the trigger held this long after the first shot starts it,
+const FAN_INTERVAL := 0.12          ## and then a round this often (about 8 a second),
+const FAN_SPREAD := 3.5             ## this many degrees wilder.
 const CHARGE_TIME := 0.4            ## Pulling the charging handle / racking.
 const MAX_CASINGS := 30
 static var FUMBLE := 0.05            ## Butterfingers: the chance of dropping the new magazine.
@@ -124,6 +127,10 @@ var _rv_hits := {}                   ## Bullets from this cylinder that hit some
 var _rv_time := 1.0                  ## How long the revolver's reload takes, of the usual.
 var _blind := Vector3.INF            ## Firing blind out of cover: where the gun is (INF: no).
 var _rested := false                 ## This shot comes after 2+ s without one (First Shot Counts).
+var _dumped := false                 ## Run dry in one long burst: the next reload is quicker (Mag Dump).
+var _still_t := 0.0                  ## Seconds aiming without moving (Hold Your Breath).
+var _press_t := -10.0                ## When the trigger last went down.
+var fanning := false                 ## Slapping the Python's hammer with the trigger held (Fan the Hammer).
 var _clock := 0.0  ## Game time (pauses with the game).
 var _cycle := 1.0
 var _flash_time := 0.0
@@ -378,10 +385,10 @@ func bind(item: InvItem) -> void:
 	if not (mode in modes):
 		mode = modes[0]
 	pump_gun = String(rig.anim) in ["pump", "bolt", "lever"]
-	slam_fire = bool(rig.get("slam_fire", false))
 	bolt_gun = String(rig.anim) == "bolt"
 	lever_gun = String(rig.anim) == "lever"
 	autocycle = pump_gun and bool(rig.get("autocycle", false))
+	slam_fire = can_slam()
 	revolver = String(rig.anim) == "revolver"
 	_crane = 0.0
 	_build_models()
@@ -394,6 +401,14 @@ func bind(item: InvItem) -> void:
 	slide_locked = not pump_gun and not revolver and gun != null and gun.wpn_chamber == null and (gun.wpn_mag == null or gun.wpn_mag.mag_count == 0)
 	hammer_down = false
 	refresh()
+
+
+## Hold the trigger and it fires as the slide closes: the 1897 by its build, any other
+## pump shotgun with the Slam Fire perk (not a bolt, a lever or a gas gun).
+func can_slam() -> bool:
+	if bool(rig.get("slam_fire", false)):
+		return true
+	return String(rig.anim) == "pump" and not autocycle and player != null and player.perks.has("slam_fire_all")
 
 
 ## Re-read stats and rebuild part models (after modding the gun).
@@ -507,8 +522,18 @@ func _process(delta: float) -> void:
 
 	if not player.can_act() or player.active_weapon != serves:
 		_shots_in_burst = 0
+		_still_t = 0.0
+		fanning = false
 		_animate(delta)
 		return
+	_still_t = _still_t + delta if player.aiming and Vector2(player.velocity.x, player.velocity.z).length() < 0.2 else 0.0
+	if Input.is_action_just_pressed("fire"):
+		_press_t = now
+	# Fan the Hammer: the Python at the hip, trigger held past the first shot.
+	fanning = revolver and not player.aiming and not reloading and Input.is_action_pressed("fire") and now - _press_t > FAN_AFTER \
+		and player.perks.has("fan_the_hammer")
+	if fanning:
+		_try_fire(now, true)
 	if mode == "auto" or mode == "burst":
 		if Input.is_action_pressed("fire"):
 			if Input.is_action_just_pressed("fire"):
@@ -623,6 +648,7 @@ func _try_fire(now: float, auto := false) -> bool:
 	else:
 		chambered = null
 		slide_locked = true
+		_dumped = auto and _shots_in_burst >= 8
 		if rig.get("enbloc", false) and has_mag:
 			_eject_clip()
 	_cycle = 0.0
@@ -668,6 +694,8 @@ func _perk_kick() -> float:
 		k *= 0.7
 	if pk.has("glass_cannon"):
 		k *= 0.75
+	if pk.has("wood_and_steel") and gun and gun.def.weapon_id in PerkDB.WOOD_GUNS:
+		k *= 0.9
 	return k
 
 
@@ -743,6 +771,11 @@ func _shoot(ammo: AmmoType) -> void:
 		origin = _blind                  # held out of cover, pointed roughly where you're looking
 		dir = fwd
 	dir = _apply_spread(dir)
+	if player.aiming:
+		player.moves.roll_t = 0.0         # On a Roll: that was the shot
+	# Last Round: the last one out of a pistol hits harder (PerkMoves.hit_mult).
+	var last := serves == "pistol" and player.perks.has("last_round") \
+		and (mag_item.shells.is_empty() if revolver else (not has_mag or mag_count == 0))
 	# Through a suppressor a subsonic load has no crack: it's quieter still (the can's
 	# loudness_sub, and its "_sub" sound if there is one).
 	var subsonic_can := float(stats.loudness) < 1.0 and ammo.muzzle_fps * velocity_factor(ammo) < SPEED_OF_SOUND_FPS
@@ -762,6 +795,8 @@ func _shoot(ammo: AmmoType) -> void:
 		var b := Ballistics.fire(origin, pd, ammo, player.get_rid(), vf, player.hitbox_rids(), loudness, i == 0)
 		# Last Call: the last three out of a magazine burn.
 		b.tracer = player.perks.has("last_call") and not pump_gun and not revolver and mag_count <= 2
+		if last:
+			player.moves.mark_hot(b)
 
 	# Recoil from the momentum of the bullet (or the whole shot charge) (+P loads kick
 	# harder). A rifle's stock and weight keep each kick small, but in auto it adds up
@@ -813,20 +848,33 @@ func spread_degrees() -> float:
 	var s := moa / 60.0 * 0.5
 	if player.perks.has("lucky_seven") and _mag_shots == 7:
 		return 0.0
-	if _rested and player.aiming and player.perks.has("first_shot"):
+	var pk := player.perks
+	if player.aiming and ((_rested and pk.has("first_shot")) or player.moves.roll_t > 0.0):
 		return s + (player.vitals.shake() * 2.5 if player.vitals else 0.0)      # only the gun's own accuracy (and your wounds)
 	if player.aiming:
-		s += float(rig.sight_hold) / _handling()
+		var hold := float(rig.sight_hold) / _handling()
+		if String(sight.get("kind", "irons")) == "irons":
+			hold *= pk.pick("peep_sight", 0.7, 1.0)
+		s += hold
 		if sight.get("kind", "irons") == "none":
 			s += 0.8      # no rear sight or optic: only the front post to point with
-		if player.get("stamina") and not player.perks.has("steady_lungs"):
+		if player.get("stamina") and not pk.has("steady_lungs"):
 			s += player.stamina.breathless() * 0.3      # out of breath: the sights won't settle
 	else:
-		s += float(rig.get("hip_spread", 1.6)) / _handling()
+		s += float(rig.get("hip_spread", 1.6)) / _handling() * pk.pick("hip_shooter", 0.65, 1.0) * pk.pick("tunnel_vision", 2.0, 1.0)
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
-	s += clampf(speed / 3.2, 0.0, 1.5) * (0.5 if player.aiming else 1.0)
+	var moving := clampf(speed / 3.2, 0.0, 1.5) * (0.5 if player.aiming else 1.0) * pk.pick("walking_fire", 0.5, 1.0)
+	if serves == "pistol" and pk.has("pistolero"):
+		moving = 0.0
+	s += moving
 	if player.crouching:
 		s *= 0.8
+	if player.aiming:
+		s *= pk.pick("tunnel_vision", 0.8, 1.0)
+		if _still_t >= 1.5 and pk.has("hold_your_breath"):
+			s *= 0.5
+		if player.moves.engaged == 1 and pk.has("showdown"):
+			s *= 0.7
 	if player.vitals:
 		s += player.vitals.shake() * 2.5     # hurt arms, pain, blood loss
 		if player.perks.has("nerves_of_steel"):
@@ -837,6 +885,8 @@ func spread_degrees() -> float:
 		s += 4.0
 	if player.perks.has("lucky_seven") and _mag_shots == 13:
 		s += 6.0
+	if fanning:
+		s += FAN_SPREAD
 	return s + bloom
 
 
@@ -940,7 +990,8 @@ func _advance_pump(delta: float) -> void:
 	if _pump >= 1.0:
 		return
 	var was := _pump
-	_pump = minf(1.0, _pump + delta / float(rig.cycle))
+	var quick := player.perks.pick("mad_minute", 1.25, 1.0) if player and (bolt_gun or lever_gun) else 1.0
+	_pump = minf(1.0, _pump + delta * quick / float(rig.cycle))
 	var eject_at := BOLT_T.back if bolt_gun else 0.4
 	var feed_at := (BOLT_T.back + BOLT_T.fwd) / 2.0 if bolt_gun else 0.55
 	if bolt_gun:
@@ -1119,7 +1170,7 @@ func _take_loose() -> AmmoType:
 func _update_shells(delta: float) -> void:
 	_shell_t += delta
 	reload_progress += delta
-	var step := _shell_step() if not _stripping else float(rig.get("stripper_time", 1.4)) / _thumbs()
+	var step := _shell_step() if not _stripping else float(rig.get("stripper_time", 1.4)) / _thumbs() * player.perks.pick("clip_fed", 0.65, 1.0)
 	if _shell_t < step:
 		return
 	_shell_t -= step
@@ -1224,11 +1275,16 @@ func _start_reload() -> void:
 	_reload_len = (float(rig.reload_empty) if _reload_empty and not player.perks.has("mag_juggler") else float(rig.reload)) / _reload_k()
 	if not _reload_empty:
 		_reload_len *= player.perks.pick("topped_off", 0.75, 1.0)
+	if _dumped:
+		_reload_len *= player.perks.pick("mag_dump", 0.7, 1.0)
+	_dumped = false
+	if serves == "pistol":
+		_reload_len *= player.perks.pick("quick_hands", 0.75, 1.0)
 	if enbloc:
 		# An en-bloc clip: pull the op rod back (the round in the chamber flies out: you
 		# catch it), press the clip latch (a part-used clip pops out), thumb a full one in
 		# and the bolt slams home on its first round. Quicker into an empty, locked-open gun.
-		_reload_len = (float(rig.reload) if has_mag else float(rig.reload_empty)) / _reload_k()
+		_reload_len = (float(rig.reload) if has_mag else float(rig.reload_empty)) / _reload_k() * player.perks.pick("clip_fed", 0.65, 1.0)
 		if chambered != null:
 			_pocket_rounds([chambered])
 			chambered = null
@@ -1388,7 +1444,7 @@ func _mag_check() -> void:
 ## One pull of a double-action revolver: the cylinder turns a chamber and the hammer falls
 ## on whatever is under it - a live round fires, an empty or a fired case just clicks.
 func _fire_revolver(now: float) -> bool:
-	if now - _last_shot < float(rig.get("da_interval", 0.3)):
+	if now - _last_shot < (FAN_INTERVAL if fanning else float(rig.get("da_interval", 0.3))):
 		return false
 	_count_shot(now, false)
 	_cyl_target += float(rig.get("cyl_step", -60.0))

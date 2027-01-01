@@ -482,7 +482,7 @@ func _perceive(dt: float) -> void:
 	if can_see_target:
 		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * hide * float(EnemyRank.info(rank).notice)
 		if "crouching" in target and target.crouching:
-			rate *= 0.6
+			rate *= 0.35 if "perks" in target and target.perks.has("low_profile") else 0.6
 		if awareness > 0.3:
 			rate *= 2.0
 		var was := awareness
@@ -494,6 +494,8 @@ func _perceive(dt: float) -> void:
 			if rank == "thug" and "perks" in target and target.perks.reputation() and _rng.randf() < 0.4:
 				run_away()                  # they've heard about you
 			_react = _rng.randf_range(0.25, 0.6) * (1.6 - damage.steadiness() * 0.6) * float(EnemyRank.info(rank).react)
+			if "perks" in target and target.perks.has("stare_down") and target.active_weapon == "pistol" and target.aiming:
+				_react *= 1.5               # looking down a pistol's barrel
 	else:
 		# Footsteps.
 		var speed := Vector2(target.velocity.x, target.velocity.z).length() if "velocity" in target else 0.0
@@ -662,18 +664,30 @@ func _on_impact(info: Dictionary) -> void:
 		return
 	# A round cracking past or smacking the wall next to them: get down.
 	if (info.position as Vector3).distance_to(global_position + Vector3(0, 1.0, 0)) < 1.6:
-		_suppressed = 2.5
+		_suppressed = 5.0 if _by_target(info) and target.perks.has("pin_down") else 2.5
 		if state == State.COMBAT and weapon != "knife" and _rng.randf() < 0.5:
 			_set_state(State.COVER)
 
 
+## One of the player's own rounds (not a blade, not somebody else's)?
+func _by_target(info: Dictionary) -> bool:
+	return target != null and is_instance_valid(target) and "perks" in target and info.get("shooter") is RID \
+		and info.get("shooter") == (target as CollisionObject3D).get_rid()
+
+
 func take_hit(info: Dictionary) -> void:
+	var yours := _by_target(info)
+	if yours and not dead and info.has("damage"):
+		info.damage = float(info.damage) * float(target.moves.hit_mult(info, self))      # Ambush, Point Blank, Last Round
 	super.take_hit(info)
 	if dead:
 		return
 	_mobility = damage.mobility()
 	_cant_move = downed() or incapacitated()
-	_flinch = 0.35 + info.damage / 60.0
+	_flinch = (0.35 + info.damage / 60.0) * (2.0 if yours and target.perks.has("stopping_power") else 1.0)
+	if yours and String(info.get("zone", "")).begins_with("leg") and info.get("result", "") != "plate" and target.perks.has("kneecapper"):
+		var away: Vector3 = info.get("direction", Vector3.FORWARD)
+		knock_down(Vector3(away.x, 0.0, away.z).normalized())
 	var from: Vector3 = global_position - (info.get("direction", Vector3.FORWARD) as Vector3) * 5.0
 	last_known = target.global_position if target and is_instance_valid(target) else from
 	awareness = 1.0
@@ -687,7 +701,7 @@ func take_hit(info: Dictionary) -> void:
 ## Caught in a blast: hurt as anyone (Npc), then stunned - deafened and dazed for a few
 ## seconds by how close it was (no shooting back), and they know where it came from.
 func take_blast(kpa: float, dir: Vector3) -> void:
-	set_meta("bonus_by", {kind = "explosive", optic = false, quiet = false})     # (MissionBonus: a blast got them)
+	set_meta("bonus_by", {kind = "explosive", id = "explosive", optic = false, quiet = false})     # (MissionBonus: a blast got them)
 	super.take_blast(kpa, dir)
 	if dead:
 		return
@@ -846,6 +860,8 @@ func aim_error_deg() -> float:
 		e *= 1.6
 	if panicked:
 		e *= 1.6
+	if "perks" in target and target.perks.has("hard_target") and (target.sprinting or target.moves.slide_t > 0.0):
+		e *= 1.25
 	return e
 
 

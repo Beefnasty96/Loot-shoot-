@@ -146,10 +146,18 @@ Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_
 Every job on the board comes with a bonus objective, shown on the laptop under the job so you can kit up for it before you go. Do it and extract to get extra cash (added to the pay) and XP. If you skip it or break it, nothing bad happens: you just don't get the bonus.
 
 - **Difficulty:** about 45% are EASY, 35% HARD and 20% BRUTAL. They pay $300 / $600 / $1,200 and 150 / 300 / 600 XP, plus a quarter more for each step up in map size (a mall pays 1.75x a house).
+- **There are 42:** 10 easy, 22 hard, 10 brutal.
 - **Easy:**
   - Marksman: 3 headshot kills.
   - Rifleman: every kill with a rifle.
   - Travel light: no plates and nothing armoured, the whole way.
+  - Sharpshooter: at least half of your shots hit a hostile.
+  - Steady pace: never sprint.
+  - One-two: two kills within 3 seconds.
+  - Icebreaker: your first kill with the knife.
+  - Finders keepers: open every supply cache.
+  - Trigger discipline: never fire on full auto or burst.
+  - Old faithful: every kill with the same weapon.
 - **Hard:**
   - Sidearm only: every kill with a pistol.
   - Bullet hose: every kill with an SMG.
@@ -159,12 +167,33 @@ Every job on the board comes with a bonus objective, shown on the laptop under t
   - Make them count: no more than 3 rounds per hostile, reinforcements included.
   - Walk it off: use no medical supplies.
   - In and out: clear it and extract in time (7:00 for a house, 13:30 for a mall).
+  - Deadeye: three quarters of your shots hit a hostile.
+  - Up close: every kill from within 25 feet (blasts don't count).
+  - Period piece: every kill with a gun from WWII or before (the 1911 and the WWI 1911, Garand, Kar98k, Thompson, MP40, PPSh, StG 44, both 1897s, the Marlin).
+  - Cowboy up: every kill with the Python or the Marlin.
+  - One at a time: every kill with a bolt or lever action (Remington, Kar98k, Marlin).
+  - From the hip: never fire while aiming down your sights.
+  - Decapitation: kill their leader before anyone else.
+  - Best for last: kill their leader last.
+  - Message sent: kill their leader with a headshot.
+  - Hat trick: three kills within 5 seconds.
+  - Fire in the hole: at least 3 kills with explosives.
+  - Variety pack: kills with three kinds of weapon (rifle, pistol, SMG, shotgun, knife, explosives).
+  - Featherweight: carry no more than 30 lb, the whole way.
+  - Clean work: at least half of your kills headshots.
 - **Brutal:**
   - Untouchable: don't get hit.
   - Blade work: every kill with a knife; thrown knives count.
   - Ghost: never be spotted.
   - Bare minimum: pistol kills only, and no armour.
-- **On the mission:** the HUD shows the bonus under the objective, with a live count where it has one (time left, rounds fired, headshots). The moment you break it, a note says so and why. A kill counts for whatever of yours hit that hostile last, so bleeding out counts too, and a grenade or C4 blast counts as an explosive. The record on the laptop counts the bonuses you've done.
+  - Headhunter: every kill a headshot.
+  - Blitz: clear it and extract in 60% of In and out's time (4:30 for a house).
+  - Demolition: every kill with explosives.
+  - Surgeon: every kill a headshot with a pistol.
+  - One shot, one kill: fire no more rounds than there are hostiles.
+  - Iron will: no armour, and no medical supplies.
+- **How shots are counted:** a round "hits" when it strikes a hostile; one bullet counts once however many parts of him it goes through, and each shotgun pellet counts for its share of the shell.
+- **On the mission:** the HUD shows the bonus under the objective, with a live count where it has one (time left, rounds fired, headshots, percent on target, caches opened). The moment you break it, a note says so and why. A kill counts for whatever of yours hit that hostile last, so bleeding out counts too, and a grenade or C4 blast counts as an explosive. The record on the laptop counts the bonuses you've done.
 
 ## Model viewer (main menu > Model viewer, `scripts/ui/model_viewer.gd`)
 
@@ -211,9 +240,14 @@ Dying still pays for the kills. Missing in action pays nothing. A character save
 
 **Basics:** a new character starts without six things everyone used to have: **Sprint**, the hip **Crosshair**, the **Ammo Counter** (holding X to check the magazine still works), the **Stamina Meter**, the **Body Check** diagram and the **Head Count** on the objective line ("Clear the building" until then). They're on their own Basics tab, 1 point each, no tier rules: one a level early on. Shoulder Check, Baseball Slide, Linebacker and Run and Gun need Sprint first. Characters made before the Basics came in, test levels and tests know them all already (`Perks.fresh` is false for them).
 
-**Perks:** 114 of them. The six Basics, six trees (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger) of 15, plus 12 quirks and 6 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
+**Perks:** 165 of them. The six Basics, nine trees of 15 (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger, and the newer Enforcer, Tactician and Gunslinger), plus 16 quirks and 8 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
 
 - **The perk screen:** pause > Character > Perks, or Perks on the laptop. L1 / R1 changes tree, A picks a perk and A again buys it. There are no refunds, and no buying on a mission.
+- **Enforcer** (standing your ground): Walking Fire, Hip Shooter, Pin Down, Brace for It, Stopping Power; Stand Your Ground, Kneecapper, Hard Target, Mag Dump, Dug In; Point Blank, Iron Shoulders, Cut the Head Off, Adrenaline Rush; capstone Unstoppable.
+- **Tactician** (reading the fight): Range Finder, Confirmed Kill, Hair on Your Neck, Low Profile, Duck Walk; Ambush, Count Their Rounds, Wound Tracker, Head on a Swivel, Flank Speed; Spotter, Fire in the Hole, Read the Room, On a Roll; capstone The Plan.
+- **Gunslinger** (pistols, wheel guns and old iron): Mad Minute, Clip Fed, Peep Sight, Pistolero, Wood and Steel; Slam Fire, Quick Hands, Dead Eye, Last Round, Old Iron; Stare Down, Fan the Hammer, Hold Your Breath, Showdown; capstone High Noon.
+- **New quirks:** Sprinter, Show-Off, Graveyard Shift, Tunnel Vision. **New Ironman perks:** Hazard Pay, Lucky Charm.
+- **Where the newer ones live:** damage and XP multipliers, kill timers and "who can see you" are in `PerkMoves` (`hit_mult`, `kill_xp`, `on_kill`, `_watch`); what you see is in `PerkSenses` (`_read_aim`, `mark_near`, `_plan`, `_warn`); the HUD draws the grenade warning and the hit mark.
 - **Test levels** give you all 50 points to try perks with. Nothing there is saved.
 - **Quirks** are free, two at most, and can be dropped again at the cabin. Trust Fund is only for a new character (on the creation screen). **Ironman perks** cost two points each and are only for Ironman characters.
 - **Where they live:** most are a line where the thing happens (search for the id). Things you *do* are in `perk_moves.gd` (sliding, tackling, dashing between cover, blind fire, dragging bodies, holding someone in front of you, the coin, slow time), things you *see* in `perk_senses.gd` (what you're aiming at, outlines, the last-seen ghost). They all use the buttons the game already had.
@@ -920,6 +954,7 @@ godot --headless --fixed-fps 60 -s tools/tests/perk_guns_test.gd   # Marksman an
 godot --headless --fixed-fps 60 -s tools/tests/perk_moves_test.gd  # Ghost and Scrapper past tier 1, enemies finding bodies
 godot --headless --fixed-fps 60 -s tools/tests/perk_body_test.gd   # Survivor past tier 1, the other quirks, inventory perks, quirk and Ironman rules
 godot --headless --fixed-fps 60 -s tools/tests/perk_jobs_test.gd   # Scavenger past tier 1, Fuse Box, Blood Bank, Ironman perks, through whole missions
+godot --headless --fixed-fps 60 -s tools/tests/perk_more_test.gd   # the 51 newer perks (Enforcer, Tactician, Gunslinger, four quirks, two Ironman), each tried in a yard: 121 checks
 godot --headless --fixed-fps 60 -s tools/tests/faction_test.gd    # factions: 69 pieces of gear, everyone in uniform with one of the faction's guns and spares, ninjas suppressed, plates in their own armour, leaders, football teams and numbers, gold-plated guns, a house of each (same places), the mission board
 godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
 godot --headless --fixed-fps 60 -s tools/tests/model_viewer_test.gd  # model viewer: every gun, part and magazine loads; sight view at the aiming eye (1.5x); action opens; hands; back to the menu
@@ -937,6 +972,7 @@ godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house
 godot --headless --fixed-fps 60 -s tools/tests/vehicles_test.gd   # parked cars: models, collision against what's drawn, how often each kind and colour turns up, cars in garages, a table in every dining room
 godot --headless --fixed-fps 60 -s tools/tests/house_furniture_test.gd # the houses' modelled furniture: every kind of piece has a look, 8 houses laid out exactly as without it, triangle budget
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
+godot --headless --fixed-fps 60 -s tools/tests/bonus_more_test.gd  # the 27 newer bonuses in a real house: what loses each on the spot, and what each makes of your kills
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload

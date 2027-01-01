@@ -2,7 +2,7 @@ extends SceneTree
 ## XP, levels and perks:
 ##  - The curve (100 x n^1.5 in total, capped at 50), one point a level, costs by tier,
 ##    tiers opening with what you own in the tree.
-##  - The list: 114 perks (6 Basics), 15 a tree, names and texts for all.
+##  - The list: 165 perks (6 Basics), 15 in each of the nine trees, names and texts for all.
 ##  - Saved with the character; a save from before XP gets credit for its record.
 ##  - Every tier 1 perk changes what it says it changes, in the shoot house. (The rest:
 ##    perk_guns_test, perk_moves_test, perk_body_test, perk_jobs_test.)
@@ -97,7 +97,7 @@ func _numbers() -> void:
 	check(pk.points_left() == 0 and not pk.buy("follow_through"), "no points, no perk (%s)" % pk.why_not("follow_through"))
 	check(pk.count_in("scrapper") == 3 and pk.count_in("ghost") == 0, "counted by tree")
 	# The list.
-	check(PerkDB.PERKS.size() == 114, "114 perks")
+	check(PerkDB.PERKS.size() == 165, "165 perks")
 	var bad := []
 	var ready := 0
 	for id: String in PerkDB.PERKS:
@@ -107,7 +107,7 @@ func _numbers() -> void:
 		if i.ready:
 			ready += 1
 	check(bad.is_empty(), "all with a name, a text and a tree %s" % [bad])
-	check(ready == 114, "all of them in the game")
+	check(ready == 165, "all of them in the game")
 	# Something in the game asks about every one of them.
 	var code := _all_code("res://scripts")
 	var idle := []
@@ -115,7 +115,7 @@ func _numbers() -> void:
 		if not code.contains("\"%s\"" % id):
 			idle.append(id)
 	check(idle.is_empty(), "and every one does something somewhere %s" % [idle])
-	for t: String in PerkDB.TREES.slice(1, 7):
+	for t: String in PerkDB.TIERED:
 		if PerkDB.in_tree(t).size() != 15 or PerkDB.in_tree(t, 1).size() != 5 or PerkDB.in_tree(t, 4).size() != 1:
 			check(false, "%s: 5 / 5 / 4 / 1" % t)
 	# Tiers open.
