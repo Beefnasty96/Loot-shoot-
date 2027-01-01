@@ -57,10 +57,14 @@ def build():
     poly_m, dark, steel, park, rubber = m["polymer"], m["dark"], m["gunmetal"], m["parked"], m["rubber"]
 
     # ---------------- stock, receiver and the lower body down to the grip's arch.
-    stock = K.soft("Stock", poly([(16, 45), (78, 41), (90, 50), (212, 52), (212, 100), (135, 100), (100, 112), (50, 133), (16, 138)]), HW, poly_m,
-                   rx=7.0, rz=3.0, keep=K.vertical)
+    stock = K.soft("Stock", poly([(16, 44), (78, 42), (90, 52), (212, 52), (212, 101), (133, 101), (130, 111), (62, 111), (44, 137), (16, 139)]), HW, poly_m,
+                   rx=7.0, rz=2.5, keep=K.vertical)
     K.cut(stock, K.box("Port", HW - 6.0, HW + 2.0, PY(150), PY(196), PZ(72), PZ(58), dark))
     pad = K.soft("ButtPad", poly([(5, 50), (10, 44), (18, 44), (18, 139), (10, 139), (5, 130)]), HW + 0.5, rubber, rx=5.0, rz=2.5)
+    # The dark lower section of the butt, with the block that carries the sling swivel.
+    sole = K.soft("ButtSole", poly([(8, 121), (22, 120), (60, 108.5), (100, 108.5), (104, 118), (98, 132), (76, 133), (70, 126), (46, 135), (42, 139.5), (8, 139.5)]),
+                  HW + 0.7, rubber, rx=6.0, rz=2.0, keep=K.vertical)
+    wedge = K.slab("WellWedge", poly([(180, 98), (187, 98), (202, 126.5), (187, 129), (178, 112)]), 12.0, park, bev=1.0)
     cheek = K.slab("CheekCover", poly([(112, 48), (200, 48), (204, 56), (112, 56)]), HW + 0.8, dark, bev=1.0)
     rec = K.slab("RecBody", poly([(205, 52), (250, 52), (250, 90), (230, 88), (212, 94), (200, 100), (183, 104), (183, 60)]), HW - 1.0, park, bev=1.5)
     pivot = [K.pin_x("Pivot%d" % sx, PY(188), PZ(90), 9.0, min(sx * (HW - 1.0), sx * (HW + 1.6)), max(sx * (HW - 1.0), sx * (HW + 1.6)), steel, 14) for sx in (-1, 1)]
@@ -71,10 +75,11 @@ def build():
     K.cut(handle, K.slab("Window", poly([(243, 34), (250, 28), (442, 28), (450, 34), (450, 50), (243, 50)]), 14.0, dark, bev=0.0))
     K.cut(handle, K.box("Channel", -6.0, 6.0, PY(205), PY(482), PZ(50.0), PZ(26.0), dark))
     discs = [K.pin_x("Drum%d_%d" % (sx, i), PY(228), PZ(y), 7.0, min(sx * 9.6, sx * 11.6), max(sx * 9.6, sx * 11.6), steel, 14) for sx in (-1, 1) for i, y in enumerate((29, 52))]
+    discs += [K.pin_x("FrontDrum%d" % sx, PY(468), PZ(30), 5.0, min(sx * 9.6, sx * 11.2), max(sx * 9.6, sx * 11.2), steel, 12) for sx in (-1, 1)]
     rs = K.peep_sight("RearSight", PEEP_Y, SIGHT_Z, park, r_in=1.6, r_out=4.0, depth=2.4, base_z=PZ(50.0), hw=1.6)
     fs = K.post_sight("FrontSight", FRONT_Y, PZ(50.0), SIGHT_Z, park, hw=1.0, depth=2.6)
     upper = K.slab("Upper", poly([(240, 50), (477, 50), (477, 68), (240, 68)]), 13.0, park, bev=1.5)
-    receiver = K.join([stock, pad, cheek, rec, well, lower, handle, rs, fs, upper] + pivot + discs, "Receiver")
+    receiver = K.join([stock, pad, sole, wedge, cheek, rec, well, lower, handle, rs, fs, upper] + pivot + discs, "Receiver")
 
     barrel = K.barrel("BarrelTube", [(PY(470), PY(482), 11.0), (PY(482), PY(548), 6.8)], steel, dark, 2.9)
     rings = [K.cyl("GrenadeRing%d" % i, 8.0, PY(487 + i * 7.5), PY(490.5 + i * 7.5), steel, verts=12) for i in range(8)]
@@ -83,27 +88,30 @@ def build():
     K.slots_x(hider, [(PY(560), PY(580), -1.8, 1.8)], 14.0, dark)
     barrel = K.join([barrel, hider] + rings, "Barrel")
 
-    bolt = K.block("Bolt", -HW + 6.0, HW - 4.5, PY(148), PY(198), PZ(73), PZ(57), m["bright"], bev=0.5)
+    bolt = K.block("Bolt", -HW + 6.0, HW - 4.5, PY(148), PY(198), PZ(73), PZ(57), steel, bev=0.5)
     ch = K.slab("ChargingHandle", poly([(338, 50), (340, 36), (346, 28), (353, 29), (350, 36), (352, 50)]), 4.5, park, bev=1.2)
     K.pivot(ch, (0.0, PY(345.0), PZ(50.0)))
 
     # ---------------- handguard with its finger waves, the bipod legs folded along it.
-    hg_pts = [(250, 66), (474, 66), (474, 82), (468, 94), (456, 98), (445, 89), (431, 98), (418, 89), (404, 98), (391, 89), (377, 98), (364, 89), (352, 96), (352, 78),
-              (250, 78)]
-    hg = K.soft("HandguardBody", poly(hg_pts), HW, poly_m, rx=8.0, rz=2.0, keep=K.vertical)
+    # The handguard: a plain upper part, and under it the row of rounded finger lobes.
+    hg = K.soft("HandguardBody", poly([(250, 66), (474, 66), (475, 82), (472, 88), (352, 88), (352, 78), (250, 78)]), HW, poly_m, rx=8.0, rz=2.0, keep=K.vertical)
+    lobes = []
+    for i, (c, w) in enumerate(((359.0, 8.5), (379.5, 11.5), (408.0, 11.5), (436.0, 11.5), (462.0, 10.0))):
+        pts = [(c - w, 84), (c + w, 84), (c + w, 89), (c + w * 0.7, 94), (c + w * 0.3, 97), (c - w * 0.3, 97), (c - w * 0.7, 94), (c - w, 89)]
+        lobes.append(K.soft("HandguardLobe%d" % i, poly(pts), HW - 0.3, poly_m, rx=8.0, rz=2.5, seg=3, keep=lambda p, q: False))
     legs = []
     for sx in (-1, 1):
         legs.append(K.slab("BipodLeg%d" % sx, poly([(262, 56), (452, 56), (452, 63), (262, 63)]), 2.6, park, bev=1.0, x=sx * (HW - 4.5)))
         legs.append(K.slab("BipodFoot%d" % sx, poly([(256, 54), (264, 54), (264, 65), (256, 65)]), 3.4, park, bev=1.0, x=sx * (HW - 4.5)))
     yoke = K.slab("BipodYoke", poly([(448, 52), (458, 52), (458, 66), (448, 66)]), HW - 1.5, park, bev=1.5)
     stud = K.pin_x("HandguardStud", PY(384), PZ(84), 4.0, -HW - 1.0, HW + 1.0, steel, 10)
-    handguard = K.join([hg, yoke, stud] + legs, "Handguard")
+    handguard = K.join([hg, yoke, stud] + lobes + legs, "Handguard")
 
-    g = [(250, 98), (279, 100), (276, 116), (278, 126), (274, 138), (275, 150), (263, 178), (248, 175), (231, 169), (231, 152), (240, 130)]
-    grip = K.soft("GripBody", poly(g), 14.0, poly_m, rx=6.0, rz=2.0, keep=lambda p, q: False)
-    guard = K.guard(K.smooth_path(poly([(337, 102), (336, 118), (326, 127), (305, 128), (292, 121), (288, 104)]), 2), 5.0, park, thick=2.6)
+    g = [(248, 96), (248, 96), (281, 98), (281, 98), (277, 118), (272, 140), (270, 156), (264, 179), (264, 179), (248, 176), (231, 170), (231, 170), (231, 152), (239, 130)]
+    grip = K.soft("GripBody", K.curve(poly(g), 3), 14.0, poly_m, rx=6.0, rz=2.0, seg=3, keep=lambda p, q: False)
+    guard = K.guard(K.smooth_path(poly([(338, 100), (337, 117), (328, 126.5), (306, 128), (293, 121), (287.5, 102)]), 3), 5.0, park, thick=2.8)
     grip = K.join([grip, guard], "Grip")
-    trig = K.slab("Trigger", poly([(300, 103), (306, 103), (304, 112), (307, 120), (304, 122), (300, 113)]), 3.2, park, bev=0.6)
+    trig = K.slab("Trigger", K.curve(poly([(301, 101), (301, 101), (307.5, 101), (307.5, 101), (306, 110), (308, 118), (306.5, 122.5), (304, 121.5), (304, 121.5), (301.5, 112)]), 3), 3.2, park, bev=0.5)
     K.pivot(trig, (0.0, PY(303.0), PZ(103.0)))
     sel = K.slab("Selector", poly([(321, 103), (327, 103), (330, 113), (326, 114)]), 3.0, park, bev=0.8)
     sel.name = "Selector"
