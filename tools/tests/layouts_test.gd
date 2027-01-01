@@ -14,6 +14,7 @@ extends SceneTree
 const PLANS := {
 	school = ["ring", "commons", "campus"],
 	hospital = ["ring", "atrium"],
+	bank = ["ring", "court"],
 }
 
 var fails := 0
