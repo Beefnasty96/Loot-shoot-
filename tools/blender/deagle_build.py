@@ -81,7 +81,7 @@ def build():
     barrel = K.join([body, nose, core, chamber, rail, bore, gas, fs], "Barrel")
 
     # ---------------- slide: the block behind the breech, two tall arms along the barrel.
-    back = K.slab("SlideBack", poly([(130.0, 52.6), (160.0, 52.6), (172.0, 55.4), (193.5, 58.0), (198.0, 72.0), (202.0, 88.5), (130.0, 88.5)]), HW, ss, bev=1.3, seg=2)
+    back = K.slab("SlideBack", poly([(130.0, 52.6), (191.5, 52.6), (195.0, 56.0), (198.5, 72.0), (202.0, 88.5), (130.0, 88.5)]), HW, ss, bev=1.3, seg=2)
     # The ejection port, up the right side and over the top, as two inset-looking dark plates.
     port = K.join([K.box("PortTop", 3.0, HW - 1.5, PY(157.0), PY(135.0), PZ(52.6) - 0.5, PZ(52.6) + 0.12, dark),
                    K.box("PortSide", HW - 0.5, HW + 0.12, PY(157.0), PY(135.0), PZ(66.0), PZ(54.4), dark)], "Port")
@@ -97,7 +97,7 @@ def build():
     safety = [K.slab("Safety%d" % sx, poly([(164.0, 64.0), (170.0, 60.5), (187.0, 61.0), (190.5, 67.0), (187.0, 74.0), (172.0, 75.0), (165.5, 70.0)]),
                      1.5, black, bev=0.8, x=sx * (HW + 1.3)) for sx in (-1, 1)]
     bolt = K.box("BoltFace", HW - 0.5, HW + 0.22, PY(154.0), PY(138.0), PZ(64.5), PZ(57.0), steel)
-    rs = K.slab("RearBase", poly([(172.5, 57.0), (176.0, 51.5), (183.0, 48.8), (187.5, 48.8), (187.5, 58.5)]), 8.0, black, bev=0.5)
+    rs = K.slab("RearBase", poly([(173.0, 53.2), (176.5, 50.2), (182.0, 48.8), (187.5, 48.8), (187.5, 53.2)]), 8.0, black, bev=0.5)
     K.cut(rs, K.box("Notch", -1.7, 1.7, PY(190.0), PY(170.0), SIGHT_Z - 3.2, SIGHT_Z + 1.0, dark))
     slide = K.join([back, left_wall, port, bolt, rs] + arms + serr + safety, "Slide")
 
