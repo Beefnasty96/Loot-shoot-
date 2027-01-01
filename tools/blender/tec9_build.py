@@ -81,7 +81,18 @@ def build():
 
     # ---------------- bolt in the port, its round knob out of the left side.
     bolt = K.cyl("BoltBody", TUBE_R - 2.8, PY(152), PY(110), steel, verts=14)
-    knob = K.cyl_x("BoltKnob", 7.2, -TUBE_R - 13.0, -TUBE_R + 6.0, PY(126.5), PZ(9.0), poly_m, seg=12)
+    # The cocking handle comes out of the slot on the left, angled up: a stem and a ringed knob.
+    KNOB_UP = 36.0
+    parts = [K.cyl_x("KnobStem", 3.6, -TUBE_R - 8.0, -TUBE_R + 5.0, PY(126.5), 0.0, steel, seg=10),
+             K.cyl_x("BoltKnob", 7.0, -TUBE_R - 21.0, -TUBE_R - 6.0, PY(126.5), 0.0, poly_m, seg=14)]
+    parts += [K.cyl_x("KnobRing%d" % i, 7.6, -TUBE_R - 9.5 - i * 4.0, -TUBE_R - 8.0 - i * 4.0, PY(126.5), 0.0, poly_m, seg=14) for i in range(3)]
+    knob = K.join(parts, "Knob")
+    knob.rotation_euler = (0.0, math.radians(KNOB_UP), 0.0)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    knob.select_set(True)
+    bpy.context.view_layer.objects.active = knob
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
     bolt = K.join([bolt, knob], "Bolt")
 
     # ---------------- polymer frame: one moulding under the tube, the magazine housing, guard bar, grip.
@@ -106,7 +117,7 @@ def build():
     tf = P(160.0, 62.0)
     strap = P(177.0, 56.0)
     return K.base_dims(MUZZLE_Y, REAR_Y, (0.0, FRONT_Y, SIGHT_Z), (0.0, NOTCH_Y, SIGHT_Z), barrel_in=5.0, bolt_travel_mm=BOLT_TRAVEL,
-                       knob=[-(TUBE_R + 8.0) * K.S, PY(126.5) * K.S, PZ(15.0) * K.S],
+                       knob=[-(TUBE_R + 13.0) * math.cos(math.radians(36.0)) * K.S, PY(126.5) * K.S, (TUBE_R + 13.0) * math.sin(math.radians(36.0)) * K.S],
                        **K.hold({"front_top": [strap[0], strap[1] + 20.0], "angle": 20.0, "depth": 44.0}, 28.0,
                                 (PY(134.0), PY(110.0)), 20.0, PZ(60.0), tf, (PY(122.0), PZ(40.0))),
                        vfg={"y": PY(122.0), "z_top": PZ(88.0), "len": 110.0, "r": 15.0, "rake": 0.0}), mag
