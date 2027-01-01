@@ -68,11 +68,13 @@ def build():
     tray = K.slab("FeedTray", poly([(232, 134.5), (256, 134.5), (256, 136.5), (232, 136.5)]), HW + 8.0, park, bev=0.5, x=-4.0)
     latch = K.slab("CoverLatch", poly([(203, 131.5), (208, 131.5), (208, 136), (203, 136)]), HW + 4.5, park, bev=1.2)
     # Rear sight: a block with a protective ear each side; you look over the block, between the ears.
-    leaf = K.block("RearSight", -8.0, 8.0, LEAF_Y - 1.8, LEAF_Y + 1.8, PZ(133.0), SIGHT_Z - 2.8, park, bev=0.5)
-    staff = [K.flat(K.prism_xz("SightEar%d" % sx, [(sx * 5.6, PZ(133.0)), (sx * 12.0, PZ(133.0)), (sx * 11.0, SIGHT_Z + 11.0), (sx * 8.4, SIGHT_Z + 14.0), (sx * 5.6, SIGHT_Z + 11.0)][::sx],
-                                    LEAF_Y - 2.4, LEAF_Y + 2.4, park)) for sx in (-1, 1)]
-    staff.append(K.slab("CoverPlate", poly([(208, 128.6), (250, 127.0), (250, 129.5), (208, 131.0)]), 10.0, park, bev=0.5))
-    staff.append(K.block("CoverCatch", -7.0, 7.0, PY(199), PY(207), PZ(133.5), PZ(128.5), park, bev=1.0))
+    leaf = K.block("RearSight", -12.0, 12.0, LEAF_Y - 2.2, LEAF_Y + 2.2, PZ(133.0), SIGHT_Z - 4.5, park, bev=0.6)
+    staff = [K.flat(K.prism_xz("SightEar%d" % sx, [(sx * 8.0, PZ(133.0)), (sx * 17.0, PZ(133.0)), (sx * 15.5, SIGHT_Z + 15.0), (sx * 12.5, SIGHT_Z + 20.0), (sx * 9.5, SIGHT_Z + 20.0), (sx * 8.0, SIGHT_Z + 15.0)][::sx],
+                                    LEAF_Y - 3.0, LEAF_Y + 3.0, park)) for sx in (-1, 1)]
+    staff.append(K.block("SightKnob", 16.5, 22.0, LEAF_Y - 3.5, LEAF_Y + 3.5, SIGHT_Z - 14.0, SIGHT_Z - 7.0, steel, bev=1.2))
+    staff.append(K.slab("CoverPlate", poly([(207, 127.6), (252, 125.4), (252, 129.5), (207, 131.5)]), 15.0, park, bev=1.0))
+    staff.append(K.slab("CoverLabel", poly([(214, 126.9), (240, 125.6), (240, 126.6), (214, 127.9)]), 9.0, steel, bev=0.0))
+    staff.append(K.block("CoverCatch", -10.0, 10.0, PY(197), PY(207), PZ(134.0), PZ(126.8), park, bev=1.4))
     leaf_base = K.slab("LeafBase", poly([(255, 130.5), (263, 130.5), (263, 134), (255, 134)]), 9.0, park, bev=0.8)
     stock = K.soft("Stock", K.curve(poly([(106, 130.5), (106, 130.5), (135, 135.5), (166, 136.5), (166, 136.5), (166, 163), (166, 163), (158, 166), (150, 169), (135, 178.5), (121, 184.5), (107, 185.5), (107, 185.5)]), 3), HW + 1.0, rubber, rx=9.0, rz=3.0, seg=3, keep=K.vertical)
     plate = K.slab("ButtPlate", poly([(103, 129.5), (107, 129.5), (107, 185.5), (103, 183.5)]), HW, park, bev=2.0)
@@ -90,9 +92,9 @@ def build():
     gas_plug = K.hex_y("GasPlug", 9.5, PY(415), PY(420), park, z=GAS_Z, n=6)
     gas_block = K.slab("GasBlock", poly([(386, 140), (394, 140), (394, 162), (386, 162)]), 12.5, park, bev=2.0)
     # Front sight: a blade up to a round hood, the post standing in the middle of the ring.
-    fs = K.join([K.slab("FrontBlade", poly([(433.5, 141), (436.6, 123.2), (439.4, 123.2), (442.5, 141)]), 1.8, park, bev=0.0),
-                 K.ring_y("FrontHood", 12.5, 10.2, FRONT_Y - 3.0, FRONT_Y + 3.0, SIGHT_Z, park, seg=18),
-                 K.box("FrontPost", -1.4, 1.4, FRONT_Y - 1.2, FRONT_Y + 1.2, SIGHT_Z - 10.8, SIGHT_Z, park)], "FrontSight")
+    fs = K.join([K.slab("FrontBlade", poly([(433.5, 141), (436.3, 124.6), (439.7, 124.6), (442.5, 141)]), 2.2, park, bev=0.0),
+                 K.ring_y("FrontHood", 16.0, 13.2, FRONT_Y - 3.0, FRONT_Y + 3.0, SIGHT_Z, park, seg=18),
+                 K.box("FrontPost", -1.8, 1.8, FRONT_Y - 1.2, FRONT_Y + 1.2, SIGHT_Z - 14.0, SIGHT_Z, park)], "FrontSight")
     fs_base = K.slab("FrontBase", poly([(433, 140), (443, 140), (443, 151), (433, 151)]), 9.0, park, bev=1.5)
     handle = K.flat(K.sweep("CarryHandle", [P(280, 139), P(284, 133.5), P(346, 133.5), P(350, 139)], 12.0, 5.0, park))
     heat = K.slab("BarrelCover", poly([(268, 138), (278, 138), (279.5, 135), (290, 135), (291.5, 138), (354, 139), (357, 144), (357, 152), (268, 152)]), 19.0, park, bev=2.0)
