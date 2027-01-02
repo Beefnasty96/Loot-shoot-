@@ -1002,6 +1002,7 @@ godot --headless --fixed-fps 60 -s tools/tests/hospital_wings_test.gd # hospital
 godot --headless --fixed-fps 60 -s tools/tests/hospital_rooms_test.gd # hospital variety over 18 hospitals: physical therapy, MRI, morgue, records, on-call, dialysis, newborn nursery with their pieces; private, semi-private, children's and maternity rooms with the right beds; the lab always stays
 godot --headless --fixed-fps 60 -s tools/tests/bank_wings_test.gd    # bank shapes over 30 banks: one block, L, T, U come up; no overlaps; every room can be walked to; wing corridors join the main one and go outside at the far end; wing rooms furnished; clear of the drive-up
 godot --headless --fixed-fps 60 -s tools/tests/bank_rooms_test.gd    # bank variety over 20 banks: security office, coin room, viewing booths, wealth office, mail room with their pieces; cubicles, trading floor, call centre; gold, cash, art and coin in the vault; kiosks
+godot --headless --fixed-fps 60 -s tools/tests/dept_store_test.gd  # department stores over 10 seeds: 2-4 floors, three styles, both layouts; floors filled wall to wall; every department stocked; every room reachable; the escalators walked up and down by occupants and by you
 godot --headless --fixed-fps 60 -s tools/tests/mall_tee_test.gd     # mall shapes over 16 malls: dumbbell and T come up; no overlaps; every room can be walked to; stores down the T face it, have a service door and are stocked; the T's anchor
 godot --headless --fixed-fps 60 -s tools/tests/house_annex_test.gd  # house outlines over 90 houses (30 blocks): plain, front wing, rear addition and side wing come up; no overlaps; off the garage and out of the sidewalk; it opens onto the house, has windows and is furnished
 godot --headless --fixed-fps 60 -s tools/tests/house_uses_test.gd   # house variety over 32 houses: every room use comes up (spare-room gym, nursery, craft, music, library, junk; teen, bunks; game room, home theater, playroom; gaming den; garage workshop, gym, band, hoard) with its signature piece; the small touches turn up
@@ -1167,7 +1168,7 @@ Y swaps between the 1911 and a USMC Ka-Bar (tools/blender/kabar_build.py: 7 in c
 
 ## Generated levels (map types)
 
-Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank", "Movie theater", "Mall", "Hospital" and "Hotel" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank, movie theater, mall, hospital and hotel are ready. Capitol building, car shop, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
+Main menu > Test levels > "Random mission" picks a map type for the level; "Suburban house", "School", "Bank", "Movie theater", "Mall", "Hospital", "Hotel" and "Department store" go straight to one (test kit, nothing saved). Each map type is a `MissionLevel` scene that builds a fresh layout every time it loads. Restarting from the pause menu builds a new one too. The registry is `scripts/levels/map_types.gd`. Suburban house, school, bank, movie theater, mall, hospital, hotel and department store are ready. Capitol building, car shop, museum and airplane are listed as coming soon. The generators sit on `PlanLevel` (`scripts/levels/gen/plan_level.gd`): rooms as rectangles, doors where two rooms share an edge, walls, rails, and furniture placed on a walkability grid.
 
 ### Parked cars (`scripts/levels/vehicles.gd`)
 The cars in every lot, drive-up lane and garage, in the same angular style as the pickup you drive.
@@ -1430,6 +1431,20 @@ Built on the school's generator (corridor, stairs, roof ladder and hatch), with 
   - **Booth:** upstairs, the projection booth carries on over the corridor through (a bridge) and along the back corridor, with a projector at every new port.
   - **Exits:** the back corridor has doors out at both ends.
   - Screens are numbered on round, and the lineup, signs and summary count them.
+
+### Department store (`scripts/levels/gen/dept_store_map.gd`)
+
+A store standing on its own, built on the mall's generator (its escalators, glass railings and racks) with its own floor plan, fixtures (`dept_furniture.gd`) and site. Pays like a mall, tier 3, 9-20 hostiles.
+
+- **Buildings:** downtown (3-4 floors: limestone, rows of tall windows, awnings over the show windows, a bronze canopy, a blade sign; on a street with parked cars, lamps and a building each side, and a small lot across it where you start), 1960s (2-4 floors: a pale box with thin fins and a long flat canopy) or modern (2-4 floors: stone, a wall of glass over the doors). 130-190 ft wide.
+- **A floor:** a 10 ft aisle runs round the well where the escalators are stacked, a pair from each floor to the next. Half the stores have a light court beside it, open from the ground floor to a skylight. Departments fill the space out to the walls. On the ground floor the main aisle runs in from two pairs of front doors with cosmetics by them, and two stores in three have side doors.
+- **Departments:** 36 kinds, each with its own fixtures, floor and hanging sign. Cosmetics, jewelry, handbags, shoes and menswear are at street level; women's above; then children's, toys and luggage; furniture, beds, lamps, rugs, china, housewares, appliances, TVs and a tea room at the top. They're open to the aisles. Between them it's open, or a partition with a wide gap (more partitions downtown, fewer in a modern store). Up to two a floor are shops of their own, walled off with one way in.
+- **Behind the scenes:** a strip along the back wall. A stair at each end (with a fire door outside), the elevators, stockrooms with pallet racking, receiving with its dock door and a back door, the security office and its camera screens, fitting rooms with stalls you can step into, restrooms, offices and the break room. The staff's rooms join up with doors, so there's a way round behind the sales floor.
+- **Show windows:** dressed mannequins on a raised floor with a panel behind them, so the street can't see in past them.
+- **Christmas:** 1 in 5, like the mall: a tree in the light court, presents in the windows, Santa's chair in the toy department.
+- **Lights:** one a department (two in a long one), the aisles on a few between them. They stay on from further off than in other maps (`far`, read by `Settings.fade_light`), since you can see clear across a floor.
+- **Cover:** most racks stop sight but not bullets. Partitions are studs and drywall; the stairs, shafts and stockrooms are block.
+- **Not done yet:** frame rate on the Thor not measured (the four-floor one is about the size of a two-level mall). The escalators and elevators don't run.
 
 ### Mall (`scripts/levels/gen/mall_map.gd`)
 

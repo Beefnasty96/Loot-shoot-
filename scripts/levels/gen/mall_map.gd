@@ -1293,13 +1293,14 @@ func _escalators() -> void:
 		_escalator(xb, xt, z)
 
 
-func _escalator(xb: float, xt: float, z: float) -> void:
+## One escalator from (xb, y0) up a storey to (xt, y0 + SH).
+func _escalator(xb: float, xt: float, z: float, y0 := 0.0) -> void:
 	var ang := atan2(SH, xt - xb)
 	var L := Vector2(xt - xb, SH).length()
 	var ext := 0.6
 	var dir := Vector3(cos(ang), sin(ang), 0)
-	var a := Vector3(xb, 0, z) - dir * ext
-	var b := Vector3(xt, SH, z)
+	var a := Vector3(xb, y0, z) - dir * ext
+	var b := Vector3(xt, y0 + SH, z)
 	var mid := (a + b) / 2.0
 	var len := a.distance_to(b)
 	var normal := Vector3(-sin(ang), cos(ang), 0)
@@ -1354,11 +1355,11 @@ func _escalator(xb: float, xt: float, z: float) -> void:
 		side.rotation.z = ang
 		add_child(side)
 	# Comb plates at both ends, and a link for the AI.
-	box(Vector3(1.2, 0.03, ESC_W), Vector3(xb - 0.6 - ext, 0.015, z), _m.chrome, "steel", 0.0, false)
+	box(Vector3(1.2, 0.03, ESC_W), Vector3(xb - 0.6 - ext, y0 + 0.015, z), _m.chrome, "steel", 0.0, false)
 	var link := NavigationLink3D.new()
 	link.bidirectional = true
-	link.start_position = Vector3(xb - ext - 0.5, 0.0, z)
-	link.end_position = Vector3(xt + 0.6, SH, z)
+	link.start_position = Vector3(xb - ext - 0.5, y0, z)
+	link.end_position = Vector3(xt + 0.6, y0 + SH, z)
 	add_child(link)
 
 
@@ -2038,13 +2039,22 @@ func _service(r: Dictionary) -> void:
 
 # ================================================================== occupants
 
+func _how_many(rng: RandomNumberGenerator) -> int:
+	return clampi(7 + roundi(stores.size() * 0.22) + rng.randi_range(-1, 1), 8, 18)
+
+
+## Kinds of room someone is always in (the last first).
+func _first_kinds() -> Array:
+	return ["food_court", "court"]
+
+
 func _spawn_enemies() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed * 7 + 11
-	var n := clampi(7 + roundi(stores.size() * 0.22) + rng.randi_range(-1, 1), 8, 18)
-	var cands: Array = plan.filter(func(r): return r.kind not in ["stair", "void", "service"] and r.spots.size() > 4)
+	var n := _how_many(rng)
+	var cands: Array = plan.filter(func(r): return r.kind not in ["stair", "void", "service", "elevator"] and r.spots.size() > 4)
 	_shuffle(cands, rng)
-	for k: String in ["food_court", "court"]:
+	for k: String in _first_kinds():
 		for r: Dictionary in cands:
 			if r.kind == k:
 				cands.erase(r)

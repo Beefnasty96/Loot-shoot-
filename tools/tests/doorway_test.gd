@@ -12,6 +12,7 @@ const LEVELS := [
 	["res://scenes/bank.tscn", 1], ["res://scenes/bank.tscn", 3], ["res://scenes/bank.tscn", 4], ["res://scenes/bank.tscn", 7],
 	["res://scenes/theater.tscn", 1], ["res://scenes/theater.tscn", 2], ["res://scenes/theater.tscn", 7], ["res://scenes/theater.tscn", 12],
 	["res://scenes/mall.tscn", 1], ["res://scenes/mall.tscn", 2], ["res://scenes/mall.tscn", 7],
+	["res://scenes/department_store.tscn", 1], ["res://scenes/department_store.tscn", 4], ["res://scenes/department_store.tscn", 5],
 	["res://scenes/hotel.tscn", 1], ["res://scenes/hotel.tscn", 5], ["res://scenes/hotel.tscn", 13],
 ]
 var fails := 0

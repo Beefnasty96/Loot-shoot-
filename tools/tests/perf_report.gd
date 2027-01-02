@@ -22,6 +22,8 @@ var LEVELS := [
 	["theater #7 (strip 5)", "res://scenes/theater.tscn", 7],
 	["mall #1 (2 levels)", "res://scenes/mall.tscn", 1],
 	["mall #3 (1 level)", "res://scenes/mall.tscn", 3],
+	["dept store #4 (4 floors)", "res://scenes/department_store.tscn", 4],
+	["dept store #5 (2 floors)", "res://scenes/department_store.tscn", 5],
 	["hotel #13 (2 st, L)", "res://scenes/hotel.tscn", 13],
 	["hotel #5 (4 st, U, pool court)", "res://scenes/hotel.tscn", 5],
 	["hotel #9 (5 st, straight)", "res://scenes/hotel.tscn", 9],
