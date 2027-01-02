@@ -41,14 +41,14 @@ const HOSTILES := {suburban_house = [4, 7], school = [6, 20], bank = [5, 14], th
 ## Duels (the laptop's second tab): one opponent, one life each, winner takes the prize.
 ## The difficulty is the man: his rank (EnemyRank), so his aim, his reactions and his armour.
 const DUEL := {
-	easy = {name = "EASY", rank = "regular", prize = 1000},
-	hard = {name = "HARD", rank = "veteran", prize = 2500},
-	brutal = {name = "BRUTAL", rank = "leader", prize = 6000},
+	easy = {name = "EASY", rank = "regular", prize = 400},
+	hard = {name = "HARD", rank = "veteran", prize = 800},
+	brutal = {name = "BRUTAL", rank = "leader", prize = 1500},
 }
 const DUEL_ORDER := ["easy", "hard", "brutal"]
 ## Team duels: how many a side, and what that does to the prize (Crew: who you bring).
 const DUEL_SIZES := [1, 2, 3]
-const DUEL_PRIZE := {1: 1.0, 2: 1.75, 3: 2.5}
+const DUEL_PRIZE := {1: 1.0, 2: 1.5, 3: 2.0}
 
 const ESTATE := "estate.dat"
 
@@ -213,6 +213,8 @@ func play(p: Profile) -> void:
 		roll_offers(p)
 	if p.duels.size() != DUEL_ORDER.size() * DUEL_SIZES.size():
 		roll_duels(p)
+	for o: Dictionary in p.duels:
+		o.reward = duel_prize(o)           # (duels saved before the prizes changed)
 	save(p)
 	get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
 
@@ -251,6 +253,12 @@ func roll_offers(p: Profile) -> void:
 	roll_duels(p)
 
 
+## What winning a duel pays: by difficulty and how many a side, a quarter more at night.
+static func duel_prize(o: Dictionary) -> int:
+	var prize: float = DUEL.get(String(o.get("duel", "easy")), DUEL.easy).prize * DUEL_PRIZE.get(int(o.get("size", 1)), 1.0)
+	return roundi(prize * (Night.PAY if o.get("night", false) else 1.0) / 10.0) * 10
+
+
 ## The duels: one for each size and difficulty, each somewhere different against someone different.
 ## The job is an ordinary one (a place, a layout, maybe at night, a bonus) with `duel` set.
 func roll_duels(p: Profile) -> void:
@@ -277,9 +285,7 @@ func roll_duels(p: Profile) -> void:
 		var o := _offer(String(types[i % types.size()].id), rng, faction)
 		o.duel = tier
 		o.size = size
-		o.reward = int(DUEL[tier].prize * DUEL_PRIZE[size])
-		if o.night:
-			o.reward = roundi(o.reward * Night.PAY / 10.0) * 10
+		o.reward = duel_prize(o)
 		o.leader_gun = Faction.roll_gun(faction, rng, tier == "brutal")      # what he carries (the board says)
 		o.bonus = MissionBonus.roll_duel(rng)
 		p.duels.append(o)
