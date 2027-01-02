@@ -48,7 +48,7 @@ func _limbs() -> void:
 	var broken: float = dm.mobility()
 	check(broken < 0.5 and not v.use_meds().begins_with("Splint"), "a broken leg: %.0f%% speed, and no fixing it" % (broken * 100.0))
 	only(["field_splint"])
-	check(v.use_meds() == "Splinting the leg..." and v.using == "splint", "Field Splint: D-pad up starts on it")
+	check(v.use_meds() == "Splinting the leg..." and v.using == "improvised_splint", "Field Splint: D-pad up starts on it")
 	await seconds(6.2)
 	check(v.using == "" and dm.mobility() > broken * 1.8, "splinted: %.0f%% speed" % (dm.mobility() * 100.0))
 	check(v.use_meds() != "Splinting the leg...", "once is enough")

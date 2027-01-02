@@ -464,17 +464,49 @@ func is_bleeding_heavily(outside_only := false) -> bool:
 	return false
 
 
+## The arm or leg that's bleeding worst where a tourniquet can stop it ("" = none of them).
+func worst_limb() -> String:
+	var by := {}
+	for w: Dictionary in wounds:
+		var z := String(w.zone)
+		if w.rate > 0.02 and not w.get("internal", false) and (z.begins_with("arm") or z.begins_with("leg")):
+			by[z] = float(by.get(z, 0.0)) + float(w.rate)
+	var worst := ""
+	for z: String in by:
+		if worst == "" or by[z] > by[worst]:
+			worst = z
+	return worst
+
+
+## Arterial bleeds on the outside of the body or the neck, where a tourniquet's no use.
+func heavy_outside_limbs() -> int:
+	var n := 0
+	for w: Dictionary in wounds:
+		var limb: bool = String(w.zone).begins_with("arm") or String(w.zone).begins_with("leg")
+		if w.heavy and w.rate > 0.0 and not limb and not w.get("internal", false):
+			n += 1
+	return n
+
+
+## Any ordinary bleed a bandage would stop.
+func bleeding_lightly() -> bool:
+	return wounds.any(func(w): return not w.heavy and w.rate > 0.02 and not w.get("internal", false))
+
+
 ## Bleed rate (ml/s) from wounds a dressing can reach.
 func external_bleed_rate() -> float:
 	return bleed_rate() - internal_bleed_rate()
 
 
 ## Medical treatment: stop light bleeds; `heavy_too` (tourniquet/chest seal) also stops arterial ones.
-func treat(heavy_too: bool, started := -1.0) -> int:
+## `limb`: only there (a tourniquet).
+func treat(heavy_too: bool, started := -1.0, limb := "") -> int:
 	var n := 0
 	for w: Dictionary in wounds:
 		if w.get("internal", false):
 			continue   # bleeding inside the chest or belly: needs a surgeon
+		if limb != "" and String(w.zone) != limb:
+			continue
 		if w.rate > 0.0 and (heavy_too or not w.heavy):
 			w.rate = 0.0
 			n += 1

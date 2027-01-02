@@ -19,6 +19,8 @@ var test_money := 3000
 var keeper_title := "the pawnbroker"
 ## Closed for now with nobody behind it (the keeper was killed: until the next mission).
 var shut := false
+## The only kind of thing it buys (an ItemDef.Category; -1 = anything): the pharmacy.
+var only := -1
 
 
 func _init(name_text := "Shop", w := 12, h := 14) -> void:
@@ -118,6 +120,11 @@ static func value_of(it: InvItem) -> float:
 ## What the shop asks for an item (n of a stack: -1 = all of it).
 func buy_price(it: InvItem, n := -1) -> int:
 	return ceili(_value_n(it, n) * markup())
+
+
+## Will they take it off you? (A pharmacy isn't buying rifles.)
+func wants(it: InvItem) -> bool:
+	return only < 0 or int(it.def.category) == only
 
 
 ## What the shop pays for an item (n of a stack: -1 = all of it).

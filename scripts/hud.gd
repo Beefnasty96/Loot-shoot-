@@ -254,11 +254,15 @@ func _update_body() -> void:
 		lines.append("Can't feel your legs")
 	for inj: String in dm.injuries.slice(maxi(0, dm.injuries.size() - 4)):
 		lines.append(inj.substr(0, 1).to_upper() + inj.substr(1))
+	if v.epi_t > 0.0:
+		lines.append("Adrenaline %ds" % ceili(v.epi_t))
+	if v.caffeine_t > 0.0:
+		lines.append("Caffeine %ds" % ceili(v.caffeine_t))
 	var blood := v.damage.blood_fraction()
 	if blood < 0.995:
 		lines.append("Blood %d%%" % roundi(blood * 100.0))
 	if v.painkiller_time > 0.0:
-		lines.append("Painkillers %ds" % ceili(v.painkiller_time))
+		lines.append("%s %ds" % [MedDB.PAIN[v.pain_drug].name, ceili(v.painkiller_time)])
 	elif v.felt_pain() > 0.25:
 		lines.append("In pain")
 	if v.using != "":
@@ -309,7 +313,7 @@ func _build_pause_panel() -> void:
 		"L1 ................ take / leave cover (L2 peeks over / round it, stick slides along)",
 		"R1 ................ vault over / climb up (nothing in front: jump)",
 		"SELECT ............ inventory",
-		"D-pad up .......... treat yourself (IFAK, bandages, painkillers)",
+		"D-pad up .......... treat yourself with the right thing you have on you",
 		"",
 		"Sights are zeroed at 25 yd (75 ft) for 230gr ball.",
 		"Bullet paths: white = flying, orange = after penetrating, yellow = ricochet.",

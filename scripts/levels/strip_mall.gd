@@ -7,7 +7,10 @@ extends LevelKit
 ##     optics, magazines, ammo and gear. The stock is on the counter (A at the
 ##     register); it changes after every mission. Glass cases, the gun wall behind
 ##     the counter, guitars, tools and electronics; a back room with the safe.
-##   The other four: storefronts with their windows papered over, "Coming soon".
+##   Pine Creek Drug (next door): everything medical (MedDB.STOCK), from gauze to a surgery
+##     kit. It only buys medical things. Aisles of shelves, the pharmacist's counter at the
+##     back with the drug shelves behind it.
+##   The other three: storefronts with their windows papered over, "Coming soon".
 ## The pickup is parked in the lot: A on it to drive home.
 ## Built once in code, the same every time (no random layout); the pawn shop's stock
 ## is rolled per character and saved with them.
@@ -18,6 +21,7 @@ const BACK_Z := -UNIT_D
 const BLD_X0 := -20.5
 const BLD_X1 := 20.5
 const PAWN_X1 := -11.35               ## The pawn shop: 30 ft wide, the west end.
+const DRUG_X1 := -3.39                ## The pharmacy: 26 ft wide, next door.
 const ROOF_Y := 4.6
 const PARAPET_Y := 5.8
 const CANOPY_Z := 2.7                 ## The covered sidewalk.
@@ -27,16 +31,19 @@ const DIVIDE_Z := -12.2               ## Sales floor / back room.
 const COUNTER_Z := -8.4               ## The back counter's customer face.
 const WALL_T := 0.3
 const UNITS := [  # x0, x1, sign
-	[BLD_X0, PAWN_X1, "LUCKY PAWN"], [PAWN_X1, -3.39, "COMING SOON"], [-3.39, 4.57, "COMING SOON"],
+	[BLD_X0, PAWN_X1, "LUCKY PAWN"], [PAWN_X1, DRUG_X1, "PINE CREEK DRUG"], [DRUG_X1, 4.57, "COMING SOON"],
 	[4.57, 12.53, "COMING SOON"], [12.53, BLD_X1, "COMING SOON"],
 ]
 const TRUCK_AT := Vector3(6.0, 0.0, 18.4)
 const STOCK_SIZE := Vector2i(12, 14)
+const DRUG_STOCK_SIZE := Vector2i(8, 10)
 
 var player: Player
 var truck: Truck
 var counter: ShopCounter
 var pawnbroker: Npc
+var drug_counter: ShopCounter
+var pharmacist: Npc
 var _f: Furniture
 var _hud: Node
 var _inv_was_open := false
@@ -62,9 +69,10 @@ func _ready() -> void:
 	_ground()
 	_lot()
 	_building()
-	for i in range(1, UNITS.size()):
+	for i in range(2, UNITS.size()):
 		_closed_unit(UNITS[i])
 	_pawn_shop()
+	_pharmacy()
 	_trees()
 	floor_y = 0.0
 	batch_meshes()
@@ -111,6 +119,8 @@ func save_shops() -> void:
 		return
 	pr.current.shops["pawn"] = {missions = int(pr.current.stats.missions), stock = SaveCodec.grid_to(counter.grid),
 		closed = counter.is_closed(), held = _held_back}
+	if drug_counter:
+		pr.current.shops["pharmacy"] = {missions = int(pr.current.stats.missions), stock = SaveCodec.grid_to(drug_counter.grid), closed = drug_counter.is_closed()}
 
 
 # ------------------------------------------------------------------ look
@@ -212,8 +222,8 @@ func _lot() -> void:
 	cylinder(0.15, 6.0, Vector3(-10.0, 3.0, rz - 3.5), steel, "steel")
 	box(Vector3(5.0, 2.4, 0.4), Vector3(-12.0, 6.6, rz - 3.5), flat("sm_pylon", Color(0.2, 0.2, 0.22)), "steel")
 	box(Vector3(4.6, 2.0, 0.42), Vector3(-12.0, 6.6, rz - 3.5), _glow("sm_pylon_face", Color(0.95, 0.93, 0.85), 0.6), "plastic", 0.0, false)
-	label3d_flat("PINE CREEK PLAZA\nLUCKY PAWN", Vector3(-12.0, 6.6, rz - 3.5 + 0.22), 96, Color(0.12, 0.12, 0.14))
-	label3d_flat("PINE CREEK PLAZA\nLUCKY PAWN", Vector3(-12.0, 6.6, rz - 3.5 - 0.22), 96, Color(0.12, 0.12, 0.14), false, 180.0)
+	label3d_flat("PINE CREEK PLAZA\nLUCKY PAWN\nPINE CREEK DRUG", Vector3(-12.0, 6.6, rz - 3.5 + 0.22), 84, Color(0.12, 0.12, 0.14))
+	label3d_flat("PINE CREEK PLAZA\nLUCKY PAWN\nPINE CREEK DRUG", Vector3(-12.0, 6.6, rz - 3.5 - 0.22), 84, Color(0.12, 0.12, 0.14), false, 180.0)
 
 
 ## Flat text on a face (not turned to the camera): signs, windows, paint on the lot.
@@ -313,7 +323,7 @@ func _building() -> void:
 	for u: Array in UNITS:
 		box(Vector3(0.22, 0.01, 0.22), Vector3((u[0] + u[1]) / 2.0, CANOPY_Y - 0.025, 1.5), _glow("sm_can", Color(1.0, 0.95, 0.85), 0.5), "glass", 0.0, false)
 	# The units' signs: light boxes on the facade above the canopy.
-	var faces := [Color(0.95, 0.82, 0.25), Color(0.92, 0.92, 0.9), Color(0.92, 0.92, 0.9), Color(0.92, 0.92, 0.9), Color(0.92, 0.92, 0.9)]
+	var faces := [Color(0.95, 0.82, 0.25), Color(0.9, 0.96, 0.92), Color(0.92, 0.92, 0.9), Color(0.92, 0.92, 0.9), Color(0.92, 0.92, 0.9)]
 	for i in UNITS.size():
 		var u: Array = UNITS[i]
 		var cx: float = (u[0] + u[1]) / 2.0
@@ -321,8 +331,8 @@ func _building() -> void:
 		box(Vector3(sw, 1.0, 0.22), Vector3(cx, 4.35, FRONT_Z + 0.46), flat("sm_signcan", Color(0.15, 0.15, 0.16), 0.5), "plastic", 0.0, false)
 		box(Vector3(sw - 0.12, 0.88, 0.02), Vector3(cx, 4.35, FRONT_Z + 0.58), _glow("sm_signface_%d" % i, faces[i], 0.55), "plastic", 0.0, false)
 		var txt: String = u[2]
-		label3d_flat(txt, Vector3(cx, 4.35, FRONT_Z + 0.6), 150 if i == 0 else 110,
-			Color(0.6, 0.08, 0.06) if i == 0 else Color(0.35, 0.35, 0.37))
+		label3d_flat(txt, Vector3(cx, 4.35, FRONT_Z + 0.6), [150, 125, 110, 110, 110][i],
+			[Color(0.6, 0.08, 0.06), Color(0.05, 0.42, 0.28), Color(0.35, 0.35, 0.37)][mini(i, 2)])
 		# The unit number on the pier.
 		label3d_flat(str(101 + i), Vector3(u[0] + 0.5, 2.85, FRONT_Z + 0.02), 40, Color(0.9, 0.9, 0.9))
 	# Service doors round the back.
@@ -363,9 +373,33 @@ func _pawn_shop() -> void:
 	var x0 := BLD_X0
 	var x1 := PAWN_X1 - 0.1
 	var cx := (x0 + x1) / 2.0
+	_shopfront(x0, x1, true)
+	# Neon in the windows.
+	var red_neon := _glow("sm_neon_red", Color(1.0, 0.2, 0.15), 3.0)
+	var blue_neon := _glow("sm_neon_blue", Color(0.3, 0.6, 1.0), 3.0)
+	label3d_neon("PAWN", Vector3(x0 + 2.2, 2.1, FRONT_Z - 0.1), 160, Color(1.0, 0.25, 0.2))
+	label3d_neon("OPEN", Vector3(x1 - 2.2, 2.2, FRONT_Z - 0.1), 110, Color(0.35, 0.7, 1.0))
+	box(Vector3(1.3, 0.03, 0.03), Vector3(x0 + 2.2, 1.65, FRONT_Z - 0.1), red_neon, "glass", 0.0, false)
+	box(Vector3(0.9, 0.03, 0.03), Vector3(x1 - 2.2, 1.9, FRONT_Z - 0.1), blue_neon, "glass", 0.0, false)
+	label3d_flat("WE BUY GOLD\nGUNS - TOOLS - ELECTRONICS", Vector3(x0 + 2.2, 1.2, FRONT_Z - 0.03), 40, Color(1.0, 0.9, 0.3), false, 0.0).double_sided = true
+	label3d_flat("HOURS\nMON-SAT 9-7", Vector3(cx + 0.33, 1.55, FRONT_Z + 0.03), 28, Color(0.95, 0.95, 0.95))
+
+	var door_x := x1 - 1.4
+	_shell(x0, x1, door_x, slat, vct)
+
+	floor_y = 0.15
+	_counters(x0, x1)
+	_gun_wall(x0, x1)
+	_floor_stock(x0, x1)
+	_back_room(x0, x1, door_x)
+	floor_y = 0.0
+
+
+## An open shop's front: a knee wall, two breakable windows either side of the glass door,
+## and (the pawn shop) a steel grille over each window.
+func _shopfront(x0: float, x1: float, barred: bool) -> void:
+	var cx := (x0 + x1) / 2.0
 	var alum: Material = _mats["trim"]
-	# Storefront: knee wall, two breakable windows either side of the glass door, a
-	# steel grille over each window.
 	var door_w := 1.0
 	# The knee wall stops either side of the door (nothing to step over).
 	for side in [-1.0, 1.0]:
@@ -398,10 +432,10 @@ func _pawn_shop() -> void:
 			box(Vector3(0.06, 2.25, 0.12), Vector3(minf(wx0, wx1) + pw * k, 1.725, FRONT_Z), alum, "steel", 0.0, false)
 		box(Vector3(0.06, 2.25, 0.12), Vector3(maxf(wx0, wx1), 1.725, FRONT_Z), alum, "steel", 0.0, false)
 		# Security bars outside the glass.
-		var bars := int(ww / 0.13)
+		var bars := int(ww / 0.13) if barred else 0
 		for b in bars:
 			box(Vector3(0.016, 2.2, 0.016), Vector3(minf(wx0, wx1) + (b + 0.5) * ww / bars, 1.75, FRONT_Z + 0.12), steel, "steel", 0.0, false)
-		for y in [0.75, 2.75]:
+		for y in ([0.75, 2.75] if barred else []):
 			box(Vector3(ww, 0.04, 0.02), Vector3(wc, y, FRONT_Z + 0.12), steel, "steel", 0.0, false)
 	var door := Door.new()
 	door.width = door_w - 0.02
@@ -413,42 +447,30 @@ func _pawn_shop() -> void:
 	door.position = Vector3(cx, 0.15, FRONT_Z)
 	add_child(door)
 	box(Vector3(door_w + 0.1, 2.85 - 2.25, 0.2), Vector3(cx, 2.25 + 0.3, FRONT_Z), alum, "steel")      # transom over the door
-	# Neon in the windows.
-	var red_neon := _glow("sm_neon_red", Color(1.0, 0.2, 0.15), 3.0)
-	var blue_neon := _glow("sm_neon_blue", Color(0.3, 0.6, 1.0), 3.0)
-	label3d_neon("PAWN", Vector3(x0 + 2.2, 2.1, FRONT_Z - 0.1), 160, Color(1.0, 0.25, 0.2))
-	label3d_neon("OPEN", Vector3(x1 - 2.2, 2.2, FRONT_Z - 0.1), 110, Color(0.35, 0.7, 1.0))
-	box(Vector3(1.3, 0.03, 0.03), Vector3(x0 + 2.2, 1.65, FRONT_Z - 0.1), red_neon, "glass", 0.0, false)
-	box(Vector3(0.9, 0.03, 0.03), Vector3(x1 - 2.2, 1.9, FRONT_Z - 0.1), blue_neon, "glass", 0.0, false)
-	label3d_flat("WE BUY GOLD\nGUNS - TOOLS - ELECTRONICS", Vector3(x0 + 2.2, 1.2, FRONT_Z - 0.03), 40, Color(1.0, 0.9, 0.3), false, 0.0).double_sided = true
-	label3d_flat("HOURS\nMON-SAT 9-7", Vector3(cx + 0.33, 1.55, FRONT_Z + 0.03), 28, Color(0.95, 0.95, 0.95))
 
+
+## An open shop's inside: the floor, the walls in `finish`, the lay-in ceiling with its
+## lights, and the wall across the back with a door at `door_x` to the back room.
+func _shell(x0: float, x1: float, door_x: float, finish: Material, tile: Material) -> void:
+	var cx := (x0 + x1) / 2.0
 	# ---- inside: floor, the wall finish, the lay-in ceiling with troffers.
 	box(Vector3(x1 - x0, 0.15, UNIT_D), Vector3(cx, 0.075, -UNIT_D / 2.0), flat("sm_slab", Color(0.6, 0.6, 0.58)), "concrete")
 	floor_y = 0.15
-	box(Vector3(x1 - x0, 0.01, -DIVIDE_Z), Vector3(cx, 0.005, DIVIDE_Z / 2.0), vct, "concrete", 0.0, false)
+	box(Vector3(x1 - x0, 0.01, -DIVIDE_Z), Vector3(cx, 0.005, DIVIDE_Z / 2.0), tile, "concrete", 0.0, false)
 	box(Vector3(x1 - x0, 0.01, UNIT_D + DIVIDE_Z), Vector3(cx, 0.005, (DIVIDE_Z + BACK_Z) / 2.0), flat("sm_sealed", Color(0.55, 0.55, 0.53)), "concrete", 0.0, false)
 	for x in [x0 + 0.01, x1 - 0.01]:
-		box(Vector3(0.02, CEIL_Y - 0.15, -DIVIDE_Z), Vector3(x, (CEIL_Y - 0.15) / 2.0, DIVIDE_Z / 2.0), slat, "drywall", 0.0, false)
+		box(Vector3(0.02, CEIL_Y - 0.15, -DIVIDE_Z), Vector3(x, (CEIL_Y - 0.15) / 2.0, DIVIDE_Z / 2.0), finish, "drywall", 0.0, false)
 	floor_y = 0.0
 	var room := {x0 = x0, z0 = DIVIDE_Z, x1 = x1, z1 = FRONT_Z, nb = 1, kind = "sales"}
 	box(Vector3(x1 - x0, 0.02, -DIVIDE_Z), Vector3(cx, CEIL_Y + 0.01, DIVIDE_Z / 2.0), act, "drywall", 0.0, false)
 	_shop_lights(room)
 	# The wall between the sales floor and the back room, a door behind the counter.
-	var door_x := x1 - 1.4
 	floor_y = 0.15
-	wall(Vector2(x0, DIVIDE_Z), Vector2(x1, DIVIDE_Z), [[0.12, "drywall", slat]], 1.0,
+	wall(Vector2(x0, DIVIDE_Z), Vector2(x1, DIVIDE_Z), [[0.12, "drywall", finish]], 1.0,
 		[{at = door_x - x0, w = 0.92, kind = "door", door = {label = "back room door", color = Color(0.5, 0.36, 0.22), ballistic = "solid_door"}}], CEIL_Y - 0.15)
 	floor_y = 0.0
 	box(Vector3(x1 - x0, 0.02, UNIT_D + DIVIDE_Z), Vector3(cx, CEIL_Y + 0.01, (DIVIDE_Z + BACK_Z) / 2.0), act, "drywall", 0.0, false)
 	_shop_lights({x0 = x0, z0 = BACK_Z, x1 = x1, z1 = DIVIDE_Z, nb = 1, kind = "back"})
-
-	floor_y = 0.15
-	_counters(x0, x1)
-	_gun_wall(x0, x1)
-	_floor_stock(x0, x1)
-	_back_room(x0, x1, door_x)
-	floor_y = 0.0
 
 
 func label3d_neon(text: String, pos: Vector3, size: int, col: Color) -> void:
@@ -688,6 +710,112 @@ func _back_room(x0: float, x1: float, _door_x: float) -> void:
 	_piece("desk", 1.5, 0.75, Vector2(x1 - 1.2, BACK_Z + 1.4), 180.0)
 	_piece("boxes", 1.2, 1.0, Vector2(x1 - 0.8, DIVIDE_Z - 1.0), 0.0)
 	_piece("filing_cabinet", 0.5, 0.6, Vector2(x0 + 0.35, BACK_Z + 2.4), 90.0)
+
+
+# ------------------------------------------------------------------ Pine Creek Drug
+
+func _pharmacy() -> void:
+	var x0 := PAWN_X1 + 0.1
+	var x1 := DRUG_X1 - 0.1
+	var cx := (x0 + x1) / 2.0
+	_shopfront(x0, x1, false)
+	var green := Color(0.1, 0.85, 0.5)
+	label3d_neon("Rx", Vector3(x0 + 1.9, 2.05, FRONT_Z - 0.1), 190, green)
+	label3d_neon("OPEN", Vector3(x1 - 1.9, 2.2, FRONT_Z - 0.1), 110, Color(0.35, 0.7, 1.0))
+	label3d_flat("FIRST AID - COLD & FLU\nPRESCRIPTIONS FILLED", Vector3(x0 + 1.9, 1.1, FRONT_Z + 0.03), 38, Color(0.95, 1.0, 0.97))
+	label3d_flat("HOURS\nMON-SUN 8-10", Vector3(cx + 0.33, 1.55, FRONT_Z + 0.03), 28, Color(0.95, 0.95, 0.95))
+	var paint := textured("sm_drug_wall", img_noise(Color(0.88, 0.92, 0.89), 0.02, 32, 26), 1.2)
+	var tile := textured("sm_drug_vct", img_checker(Color(0.86, 0.87, 0.85), Color(0.74, 0.8, 0.77), 32, 2), 0.61)
+	var door_x := x1 - 0.65
+	_shell(x0, x1, door_x, paint, tile)
+	# A green band round the walls at picture height.
+	var band := flat("sm_drug_band", Color(0.08, 0.45, 0.32), 0.6)
+	for x in [x0 + 0.03, x1 - 0.03]:
+		box(Vector3(0.02, 0.22, -DIVIDE_Z), Vector3(x, 2.75, DIVIDE_Z / 2.0), band, "drywall", 0.0, false)
+
+	floor_y = 0.15
+	# The pharmacist's counter: across the back but for a gap at the east end, which leads
+	# behind it and to the back room. The drug shelves stand against the wall behind.
+	var deep := COUNTER_Z - DIVIDE_Z - 0.1
+	var cw := (x1 - 1.35) - (x0 + 0.05)
+	var ccx := x0 + 0.05 + cw / 2.0
+	_piece("pharmacy_counter", cw, deep, Vector2(ccx, COUNTER_Z - deep / 2.0), 0.0)
+	label3d_flat("PHARMACY", Vector3(ccx, 2.72, DIVIDE_Z + 0.14), 170, Color(0.08, 0.45, 0.32))
+	# Three aisles of shelves, what's in them on a sign over each.
+	var names := ["FIRST AID", "COLD & FLU", "VITAMINS"]
+	for i in 3:
+		var gx := x0 + 1.95 + i * 1.93
+		for k in 2:
+			_piece("gondola", 2.2, 0.75, Vector2(gx, -2.9 - k * 2.24), 90.0)
+		var sign := Vector3(gx, 2.55, -1.75)
+		box(Vector3(1.15, 0.3, 0.03), sign, band, "plastic", 0.0, false)
+		label3d_flat(names[i], sign + Vector3(0, 0, 0.02), 46, Color(0.97, 0.98, 0.97))
+		for s in [-0.45, 0.45]:
+			box(Vector3(0.01, CEIL_Y - 2.7, 0.01), Vector3(sign.x + s, (CEIL_Y + 2.7) / 2.0, sign.z), steel, "steel", 0.0, false)
+	# Shelves down both walls, the cooler, somewhere to sit while you wait.
+	for k in 2:
+		_piece("wall_shelves", 2.3, 0.36, Vector2(x0 + 0.22, -3.0 - k * 2.4), 90.0)
+		_piece("wall_shelves", 2.3, 0.36, Vector2(x1 - 0.22, -3.0 - k * 2.4), -90.0)
+	_piece("waiting_chairs", 1.7, 0.55, Vector2(x0 + 0.95, -0.75), 180.0)
+	_piece("magazine_rack", 0.7, 0.35, Vector2(x1 - 0.6, -0.6), 180.0)
+	_ball_fixture(Vector3(ccx, CEIL_Y - 0.08, COUNTER_Z + 0.6))
+
+	# Where you trade: the counter top, or the pharmacist.
+	drug_counter = ShopCounter.new("Pine Creek Drug", DRUG_STOCK_SIZE.x, DRUG_STOCK_SIZE.y)
+	drug_counter.name = "DrugCounter"
+	drug_counter.keeper_title = "the pharmacist"
+	drug_counter.only = ItemDef.Category.MEDICAL
+	drug_counter.position = Vector3(ccx, floor_y + 1.09, COUNTER_Z - 0.3)
+	add_child(drug_counter)
+	Interact.zone(drug_counter, Vector3(cw, 0.5, 0.7), Vector3(0, -0.05, 0.0))
+	drug_counter.shut = _stock_pharmacy()
+	if not drug_counter.shut:
+		_spawn_pharmacist(Vector3(ccx, floor_y, COUNTER_Z - 1.35))
+	# The back room: cartons, a desk, the fridge the vaccines are in.
+	_piece("shelving", 3.0, 0.6, Vector2(x0 + 1.7, BACK_Z + 0.4), 0.0)
+	_piece("desk", 1.5, 0.75, Vector2(x1 - 1.2, BACK_Z + 1.4), 180.0)
+	_piece("boxes", 1.2, 1.0, Vector2(x0 + 0.9, DIVIDE_Z - 1.0), 0.0)
+	_piece("filing_cabinet", 0.5, 0.6, Vector2(x0 + 0.35, BACK_Z + 2.4), 90.0)
+	floor_y = 0.0
+
+
+## The pharmacist, in a white coat: the same person every visit.
+func _spawn_pharmacist(at: Vector3) -> void:
+	var prng := RandomNumberGenerator.new()
+	prng.seed = 4120
+	pharmacist = Npc.new()
+	pharmacist.name = "Pharmacist"
+	pharmacist.title = "Pharmacist"
+	pharmacist.position = at
+	pharmacist.rotation.y = PI
+	add_child(pharmacist)
+	pharmacist.randomize_person(prng)
+	var eq: Equipment = pharmacist.model.equipment
+	for slot: String in ["head", "face", "vest", "back", "belt", "torso_outer"]:
+		if eq.get_slot(slot):
+			eq.unequip(slot)
+	eq.equip(GearInstance.create("blazer", 0))
+	var white := flat("sm_white_coat", Color(0.93, 0.94, 0.95), 0.9)
+	for mi: MeshInstance3D in pharmacist.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).to_lower().contains("blazer") or String(mi.get_parent().name).to_lower().contains("blazer"):
+			mi.material_override = white
+	drug_counter.keeper = pharmacist
+	pharmacist.set_meta("interact_as", drug_counter)
+
+
+## The pharmacy's shelves: what was left last time, or a new delivery after a mission.
+## True if it's still closed (the pharmacist was killed since the last mission).
+func _stock_pharmacy() -> bool:
+	var pr := _profiles()
+	var saved: Dictionary = pr.current.shops.get("pharmacy", {}) if pr else {}
+	var missions: int = int(pr.current.stats.missions) if pr else 0
+	if not saved.is_empty() and int(saved.get("missions", -1)) == missions:
+		SaveCodec.grid_fill(drug_counter.grid, saved.get("stock", {}))
+		return bool(saved.get("closed", false))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s/%d/pharmacy" % [pr.current.id if pr else "test", missions])
+	MedDB.roll_stock(drug_counter.grid, rng)
+	return false
 
 
 # ------------------------------------------------------------------ the stock

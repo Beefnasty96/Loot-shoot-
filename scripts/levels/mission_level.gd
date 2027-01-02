@@ -339,6 +339,7 @@ func make_teams(bring: Array) -> void:
 		c.mates = us
 
 
+var medical := false                ## A hospital: the caches have medicine in them.
 var caches: Array[LootContainer] = []     ## Supply caches the hostiles are sitting on.
 var breaker: BreakerPanel          ## Fuse Box.
 var jackpot: LootContainer         ## Jackpot.
@@ -616,7 +617,14 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 	var l2 := AmmoDB.all_for(cal2)
 	c.add(InvItem.rounds(l2[rng.randi() % l2.size()].id, rng.randi_range(10, 25)))
 	if rng.randf() < 0.5:
-		c.add(InvItem.create(["ifak", "painkillers"][rng.randi() % 2]))
+		c.add(MedDB.vary(["ifak", "painkillers"][rng.randi() % 2], rng))
+	if medical:                                      # a hospital: they've been through the cupboards
+		var mrng := RandomNumberGenerator.new()
+		mrng.seed = hash(str(rng.state) + "ward")
+		var ids: Array = MedDB.STOCK.keys()
+		for i in mrng.randi_range(2, 4):
+			var id: String = ids[mrng.randi() % ids.size()]
+			c.add(MedDB.make(id, mrng.randi_range(2, 5) if id == "bandage" else 1))
 	var crng := RandomNumberGenerator.new()          # its own dice: the rest of the loot doesn't change
 	crng.seed = hash(str(rng.state) + "c4")
 	if crng.randf() < 0.08:
