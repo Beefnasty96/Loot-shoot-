@@ -6,8 +6,8 @@ Scale: 2.385 mm a photo pixel (997 mm, 39.25 in overall: 418 pixels from the but
 the muzzle). The breech face is at the barrel's joint with the receiver (photo x 218),
 the bore on the photo's row 191. Barrel 508 mm (20 in).
 
-Parts: the receiver (its top flat, the long ejection port on the right, the rear open
-for the bolt: an 1897's bolt runs back out of the receiver over the wrist), the exposed
+Parts: the receiver (its top round, in line with the barrel, the sides flat below; the long
+ejection port cut into the curve on the right; a hump at the back, open for the bolt: an 1897's bolt runs back out of the receiver over the wrist), the exposed
 hammer, the trigger and its guard; the barrel, the magazine band, the magazine tube
 under the barrel and its cap; the slide handle (the "corncob", grooved walnut) on the
 tube and its action bar back to the receiver (Forend: it slides back when you pump, with
@@ -34,7 +34,7 @@ from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m500_build import S, bevel, cyl, from_data, join, material, reset, ring_loft, smooth, superellipse, sweep  # noqa: E402
-from m1911_build import box, cut, prism_xz, prism_yz  # noqa: E402
+from m1911_build import box, cut, cyl_x, prism_xz, prism_yz  # noqa: E402
 from mp5_build import empty, pivot  # noqa: E402
 from thompson_build import flat  # noqa: E402
 
@@ -62,6 +62,7 @@ def poly(pts):
     return [(Py(x), Pz(y)) for x, y in pts]
 
 
+SIGHT_REAR_Z = Pz(184.0) + 2.2         # you look just over the receiver, so the bead stands clear of it
 TUBE_Z = -(BARREL_R + TUBE_R - 0.3)   # the tube right under the barrel, touching it (photo row ~200)
 
 
@@ -134,6 +135,31 @@ def interp(table, x):
     return table[-1][1]
 
 
+def rec_section(zt, zb, hw, rise, r=5.5, n=12):
+    """The receiver across: an arch of height `rise` over flat sides, rounded below."""
+    zs = zt - rise
+    pts = [(hw * math.cos(math.pi * i / n), zs + rise * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    for cx, a0 in ((-hw + r, math.pi), (hw - r, 1.5 * math.pi)):
+        pts += [(cx + r * math.cos(a0 + math.pi / 2 * i / 3), zb + r + r * math.sin(a0 + math.pi / 2 * i / 3)) for i in range(4)]
+    return pts
+
+
+def arch(hw, zb, zt, n=10):
+    """A flat-bottomed outline with a round top (the bolt, and the way it runs in)."""
+    rise = min(hw * 0.95, zt - zb - 1.0)
+    return [(-hw, zb), (hw, zb)] + [(hw * math.cos(math.pi * i / n), zt - rise + rise * math.sin(math.pi * i / n)) for i in range(n + 1)]
+
+
+def screw(name, side, x, y, z, r, mat, slot):
+    """A screw head a hair proud of the side, with its slot (none: a plain button)."""
+    a, b = sorted((side * (x - 1.5), side * (x + 0.45)))
+    obs = [cyl_x(name, r, a, b, y, z, mat)]
+    if slot:
+        a, b = sorted((side * (x + 0.1), side * (x + 0.5)))
+        obs.append(box(name + "Slot", a, b, y - r * 0.8, y + r * 0.8, z - 0.35, z + 0.35, slot))
+    return obs
+
+
 def build(trench=True):
     reset()
     blued = material("M97Blued", (0.075, 0.08, 0.09), rough=0.38, metal=0.8)
@@ -145,30 +171,56 @@ def build(trench=True):
     brass = material("M97Bead", (0.75, 0.62, 0.32), rough=0.3, metal=0.9)
     shield_m = material("M97Shield", (0.1, 0.105, 0.1), rough=0.55, metal=0.6)
 
-    # ---------------- the receiver: flat top, the rear sloping down to the tang, open at the back
-    rec = prism_yz("RecBody", poly([(224, 184), (182, 184), (178.5, 185.5), (174, 188.2), (168.5, 191.0), (164, 193.0),
-                                    (161.2, 195.0), (160.4, 198.0), (160.4, 206.5), (161.5, 209.8), (170, 210.6), (182, 209),
-                                    (219.5, 208.2), (219.5, 208.6), (224, 208.6)]), -REC_HW, REC_HW, case_c)
-    bevel(rec, 1.6, 2)
-    # The ejection port, long, on the right; the bolt runs out of the back through the rear.
-    cut(rec, box("PortCut", 8.0, REC_HW + 3.0, Py(186.0), Py(215.0), Pz(197.5), Pz(186.5), dark))
-    cut(rec, box("BoltWay", -9.5, 9.5, Py(158.0), Py(186.0), Pz(195.5), Pz(185.6), dark))
-    cut(rec, box("HammerSlot", -4.2, 4.2, Py(169.0), Py(180.0), Pz(198.0), Pz(183.0), dark))
-    inner = box("RecInner", -9.0, 9.0, Py(186.0), Py(214.0), Pz(196.0), Pz(186.6), dark)     # dark inside the port
+    # ---------------- the receiver: a round top as wide as the barrel's ring, flat sides
+    # below it, a hump rolling down to the wrist at the back (see rec_section)
+    top = [(161.0, 195.4), (164.5, 193.9), (168.0, 192.2), (171.0, 190.6), (174.0, 188.6), (176.5, 187.0), (179.0, 185.5),
+           (181.5, 184.5), (184.5, 184.0), (219.0, 184.0)]
+    bot = [(161.0, 210.6), (164.5, 210.9), (168.0, 210.7), (174.0, 209.9), (181.5, 208.8), (190.0, 208.2), (219.0, 207.8)]
+    rings = []
+    for x, row in top:
+        k = min(1.0, (x - 161.0) / 20.0)
+        rings.append([(sx, Py(x), sz) for sx, sz in rec_section(Pz(row), Pz(interp(bot, x)), 14.5 + (REC_HW - 14.5) * k, 9.0 + 5.7 * k)])
+    rec = ring_loft("RecBody", rings, case_c)
+    # The front ring (the takedown collar), a little proud of the body all round.
+    rings = [[(sx, Py(x), sz) for sx, sz in rec_section(Pz(184.0) + d, Pz(207.9) - d * 1.6, REC_HW + d, 14.7 + d, 8.5)]
+             for x, d in ((216.6, 0.0), (216.9, 0.55), (223.9, 0.55), (224.3, 0.0))]
+    collar = ring_loft("RecCollar", rings, case_c)
+    # Hollow inside: the bolt runs in the round top and out of the back over the hammer, the
+    # carrier lies under it. The port is cut high into the curve on the right, its back
+    # lower corner swept up, as in the photo.
+    cut(rec, prism_xz("BoltWay", arch(8.8, -4.6, 12.6), Py(150.0), Py(215.9), dark))
+    cut(rec, box("CarrierWell", -9.5, 9.5, Py(184.5), Py(215.9), -12.0, -4.0, dark))
+    port = prism_yz("PortCut", poly([(215.6, 186.4), (215.6, 195.5), (190.5, 195.5), (188.0, 194.9), (186.2, 193.6), (185.0, 191.6),
+                                     (184.5, 189.0), (184.5, 186.4)]), 4.0, REC_HW + 4.0, dark)
+    cut(rec, port)
+    cut(rec, box("HammerSlot", -4.2, 4.2, Py(165.5), Py(180.0), Pz(199.0), Pz(183.0), dark))
+    # The carrier's floor plate shows underneath.
+    cut(rec, box("CarrierSeam", -8.6, 8.6, Py(185.0), Py(214.5), Pz(208.6) - 3.0, Pz(207.6), dark))
+    carrier = box("Carrier", -9.3, 10.6, Py(184.8), Py(215.6), -11.8, -5.2, worn)
+    bevel(carrier, 1.2, 1)
+    floor = box("CarrierFloor", -8.0, 8.0, Py(185.5), Py(214.0), Pz(207.6) - 0.2, Pz(207.0) + 2.0, case_c)
+    # Screws and pins: the carrier's pivot and the trigger plate's on both sides, the
+    # ejector's on the left, the bolt release button on the right.
+    studs = []
+    for side in (-1, 1):
+        for k, (x, row, r) in enumerate(((168.0, 205.6, 2.3), (180.5, 200.5, 2.6), (212.0, 204.4, 2.0))):
+            studs += screw("Screw%d%d" % (side, k), side, REC_HW - 0.35, Py(x), Pz(row), r, worn, dark)
+    studs += screw("EjectorScrew", -1, REC_HW - 0.1, Py(203.0), Pz(193.5), 2.4, worn, dark)
+    studs += screw("Release", 1, REC_HW + 0.5, Py(174.5), Pz(202.5), 1.9, worn, None)
     # The lower tang: from the receiver back under the wrist, carrying the guard.
-    plate = prism_yz("TriggerPlate", poly([(156.5, 211.2), (159.5, 209.4), (182, 208.4), (182, 212.0), (159.5, 213.0), (156.5, 212.6)]),
+    plate = prism_yz("TriggerPlate", poly([(156.5, 211.2), (159.5, 209.4), (184, 207.6), (181, 210.4), (176, 211.9), (159.5, 213.0), (156.5, 212.6)]),
                      -7.5, 7.5, case_c)
     bevel(plate, 0.6, 1)
-    # The front ring of the receiver (the takedown collar), a little proud of the body.
-    collar = prism_yz("RecCollar", poly([(219.6, 183.6), (224.2, 183.6), (224.2, 208.9), (219.6, 208.9)]), -REC_HW - 0.6, REC_HW + 0.6, case_c)
-    bevel(collar, 0.7, 1)
-    receiver = flat(join([rec, inner, plate, collar], "Receiver"))
+    receiver = join([rec, collar, carrier, floor, plate] + studs, "Receiver")
+    smooth(receiver, 34.0)
 
-    # ---------------- the bolt: in the top of the receiver, its rear flush with the back
-    bolt = box("Bolt", -9.0, 9.0, Py(176.0), Py(215.0), Pz(195.0), Pz(186.2), worn)
-    bevel(bolt, 0.8, 1)
-    grip_ridges = [box("BoltRidge%d" % k, -9.2, 9.2, Py(177.5 + k * 1.4) - 0.6, Py(177.5 + k * 1.4) + 0.6, Pz(194.0), Pz(187.0), dark) for k in range(4)]
-    bolt = flat(join([bolt] + grip_ridges, "Bolt"))
+    # ---------------- the bolt: round-topped like the receiver, closed it fills the port
+    bolt = prism_xz("Bolt", arch(8.5, -4.4, 12.3), Py(177.5), Py(215.2), worn)
+    bevel(bolt, 0.5, 1)
+    claw = box("Extractor", 7.6, 9.1, Py(199.0), Py(215.0), 0.2, 3.6, case_c)          # the extractor's bar down the right
+    bevel(claw, 0.4, 1)
+    bolt = join([bolt, claw], "Bolt")
+    smooth(bolt, 34.0)
 
     # ---------------- the hammer: an exposed spur at the back, its origin on its pivot
     ham = prism_yz("Hammer", poly([(176.5, 198), (178, 191), (177, 185.5), (174.5, 181.5), (171, 180), (169.5, 181.5), (172, 184.5),
@@ -225,7 +277,7 @@ def build(trench=True):
     forend = flat(join([slide, bar], "Forend"))
 
     # ---------------- the stock: straight walnut, a swell under the wrist, the butt plate
-    top = [(161.6, 194.2), (156, 196), (150, 198), (144, 201), (138, 203), (132, 205), (126, 207), (120, 208), (114, 207),
+    top = [(161.6, 195.6), (156, 197), (150, 198.6), (144, 201), (138, 203), (132, 205), (126, 207), (120, 208), (114, 207),
            (108, 204.5), (102, 204), (96, 204.2), (78, 206), (60, 208), (48, 209.5), (30, 211.5), (18, 213), (14.5, 213)]
     bot = [(161.6, 211.5), (156, 214), (150, 216), (144, 218), (138, 220.5), (132, 225), (126, 231), (120, 235.5), (114, 234.5),
            (108, 231.5), (96, 235), (84, 240), (66, 247), (48, 254), (30, 260), (18, 264), (14.5, 265)]
@@ -288,7 +340,7 @@ def build(trench=True):
     barrel = flat(join([barrel] + statics, "Barrel"))
     parts[5] = barrel
     marks = [empty("Muzzle", (0.0, BARREL, 0.0)), empty("EjectionPort", (REC_HW + 1.0, Py(200.0), Pz(191.5))),
-             empty("SightFront", (0.0, Py(424.3), sight_top)), empty("SightRear", (0.0, Py(182.0), Pz(184.0)))]
+             empty("SightFront", (0.0, Py(424.3), sight_top)), empty("SightRear", (0.0, Py(182.0), SIGHT_REAR_Z))]
     name = "m1897_trench" if trench else "m1897_riot"
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts + marks:
@@ -301,7 +353,7 @@ def build(trench=True):
 
 
 def write_dims(sight_top):
-    sight_rear_z = Pz(184.0)
+    sight_rear_z = SIGHT_REAR_Z
     rear_y, front_y = Py(182.0), Py(424.3)
     eye_y = -320.0
     eye_z = sight_rear_z + (sight_top - sight_rear_z) * (eye_y - rear_y) / (front_y - rear_y)

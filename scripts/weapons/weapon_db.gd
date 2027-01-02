@@ -362,7 +362,7 @@ const WEAPONS := {
 			view = {
 				hip = Vector3(0.11, -0.11, -0.31), hip_rot = Vector3(1.5, 2.5, -5.0),
 				# The eye on the line from the top of the receiver to the bead (m1897_dims.json).
-				aim = Vector3(0.0, -0.0156, -0.32), sprint = Vector3(0.06, -0.15, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				aim = Vector3(0.0, -0.0187, -0.32), sprint = Vector3(0.06, -0.15, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 7.0,
 				arms = "res://assets/viewmodels/arms/arms_m1897.glb",
 			},
@@ -385,7 +385,7 @@ const WEAPONS := {
 			view = {
 				hip = Vector3(0.11, -0.11, -0.31), hip_rot = Vector3(1.5, 2.5, -5.0),
 				# The eye on the line from the top of the receiver to the bead (m1897_dims.json).
-				aim = Vector3(0.0, -0.0156, -0.32), sprint = Vector3(0.06, -0.15, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
+				aim = Vector3(0.0, -0.0187, -0.32), sprint = Vector3(0.06, -0.15, -0.30), sprint_rot = Vector3(-24.0, 40.0, 14.0),
 				reload_pos = Vector3(-0.02, 0.025, 0.0), reload_rot = Vector3(6.0, 4.0, -24.0), kick_pos = Vector3(0.0, 0.006, 0.05), kick_rot = 7.0,
 				arms = "res://assets/viewmodels/arms/arms_m1897.glb",
 			},
