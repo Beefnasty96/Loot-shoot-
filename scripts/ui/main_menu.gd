@@ -229,19 +229,26 @@ func _page_tests() -> Control:
 			MapTypes.test_nvg = 0
 		show_when.call())
 	show_when.call()
-	_button(box, "Range", func(): go.call(RANGE_SCENE, "the range"))
-	_button(box, "Random mission", func():
+	# Two to a row: one long column ran off the bottom of the screen.
+	var maps := GridContainer.new()
+	maps.name = "Maps"
+	maps.columns = 2
+	maps.add_theme_constant_override("h_separation", 14)
+	maps.add_theme_constant_override("v_separation", 14)
+	box.add_child(maps)
+	_button(maps, "Range", func(): go.call(RANGE_SCENE, "the range"))
+	_button(maps, "Random mission", func():
 		var t: Dictionary = MapTypes.pick()
 		go.call(t.scene, t.name.to_lower()))
-	_button(box, "Suburban house", func(): go.call(MapTypes.get_type("suburban_house").scene, "suburban house"))
-	_button(box, "School", func(): go.call(MapTypes.get_type("school").scene, "school"))
-	_button(box, "Bank", func(): go.call(MapTypes.get_type("bank").scene, "bank"))
-	_button(box, "Movie theater", func(): go.call(MapTypes.get_type("theater").scene, "movie theater"))
-	_button(box, "Mall", func(): go.call(MapTypes.get_type("mall").scene, "mall"))
-	_button(box, "Hospital", func(): go.call(MapTypes.get_type("hospital").scene, "hospital"))
-	_button(box, "Hotel", func(): go.call(MapTypes.get_type("hotel").scene, "hotel"))
-	_button(box, "Department store", func(): go.call(MapTypes.get_type("department_store").scene, "department store"))
-	_button(box, "1995 shoot house", func(): go.call(HOUSE_SCENE, "1995 shoot house"))
+	_button(maps, "Suburban house", func(): go.call(MapTypes.get_type("suburban_house").scene, "suburban house"))
+	_button(maps, "School", func(): go.call(MapTypes.get_type("school").scene, "school"))
+	_button(maps, "Bank", func(): go.call(MapTypes.get_type("bank").scene, "bank"))
+	_button(maps, "Movie theater", func(): go.call(MapTypes.get_type("theater").scene, "movie theater"))
+	_button(maps, "Mall", func(): go.call(MapTypes.get_type("mall").scene, "mall"))
+	_button(maps, "Hospital", func(): go.call(MapTypes.get_type("hospital").scene, "hospital"))
+	_button(maps, "Hotel", func(): go.call(MapTypes.get_type("hotel").scene, "hotel"))
+	_button(maps, "Department store", func(): go.call(MapTypes.get_type("department_store").scene, "department store"))
+	_button(maps, "1995 shoot house", func(): go.call(HOUSE_SCENE, "1995 shoot house"))
 	_button(box, "Back", func(): _show("main"))
 	return box.get_parent()
 
