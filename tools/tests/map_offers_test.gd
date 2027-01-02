@@ -30,8 +30,9 @@ func _initialize() -> void:
 			if MapTypes.get_type(id).is_empty() or not MapTypes.get_type(id).ready:
 				bad += 1
 	print("  boards: ", seen)
+	# (About 80 each with nine maps to share them; 45 is five deviations down.)
 	for t: Dictionary in MapTypes.available():
-		check(int(seen.get(t.id, 0)) > 60, "%s comes up (%d jobs in 200 boards)" % [t.name, int(seen.get(t.id, 0))])
+		check(int(seen.get(t.id, 0)) > 45, "%s comes up (%d jobs in 200 boards)" % [t.name, int(seen.get(t.id, 0))])
 	check(twice == 0, "no place twice on one board")
 	check(bad == 0 and not seen.has("shoot_house") and not seen.has("shooting_range") and not seen.has("strip_mall") and not seen.has("stash_house"),
 		"only mission maps: no test house, range, strip mall or cabin")
