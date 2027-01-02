@@ -143,7 +143,7 @@ Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_
 
 ### Duels (the laptop's second tab)
 
-The laptop has two tabs: **MISSION BOARD** and **DUELS**. A duel is one opponent in one of the ordinary places (any map, any layout, day or night), one life each: kill him, get back to where you came in, and the prize is yours. Die and you lose what you carried, as on any job.
+The laptop has three tabs: **MISSION BOARD**, **DUELS** and **CREW** (below). A duel is one opponent in one of the ordinary places (any map, any layout, day or night), one life each: kill him, get back to where you came in, and the prize is yours. Die and you lose what you carried, as on any job.
 
 | Difficulty | Opponent | Prize |
 |---|---|---|
@@ -157,6 +157,16 @@ A night duel pays 25% more, like a night job. The prize is the whole pay: nothin
 - **He knows it's one life each** (`Enemy.duelist`). He has no post to stand: he sweeps the place room by room, a floor at a time, and goes round again when he's been everywhere (the easy one works outward from where he starts, the hard one from the middle, the brutal one from where you came in). In a fight he shoots for two or three seconds and gets back behind cover, and always takes cover when hit. When he loses sight of you he holds the angle first (about 2 s easy, 4 s hard, 5 s brutal) and then comes on, creeping if he's hard or brutal. Out of your sight and bleeding, he dresses the wound (once easy, twice hard, three times brutal; the better ones stop arterial bleeds too). Hurt, he stays in cover longer. He doesn't panic and doesn't run.
 - **Nobody gets stuck** (`Enemy._unstick`, every hostile, not only duelists): walking and getting nowhere for 0.4 s, they step back and aside and plan again, shoulder past an open door's leaf, and step over a supply cache that's in the only way through.
 - **The rest:** the place keeps its supply cache, Case the Joint shows the gun he carries, and Double Down doesn't apply (there's no second wave to a duel).
+
+### 2v2, 3v3 and your crew (`scripts/save/crew.gd`)
+
+The duels tab has **1 v 1**, **2 v 2** and **3 v 3**, each at the three difficulties. Prizes are 1.75 times as big for 2v2 and 2.5 times for 3v3. An easy side is all regulars, a hard one all veterans, a brutal one a leader and veterans. Everyone has one life; if you die it's over, whoever's left.
+
+- **Hiring:** the CREW tab always has three people looking for work (a cheap one, a decent one and a good one, about $450 to $2,500), new ones after every job. You pay once and keep them: four at most. Press one to bring him or leave him at home: one comes to a 2v2, two to a 3v3. You can go in outnumbered.
+- **Upgrades:** everyone who walks out of a duel you won gets a point, another if he killed someone, and another if it was brutal. A point and some cash buys one step of Shooting (5), Fitness (5), Tactics (2: patience, and dressing his own wounds), Gun (M9, Uzi, MP5A4, AKM, M4A1, SCAR-L) or Armor (none to Level IV).
+- **Dead is dead:** whoever dies is off your crew for good. If you die, the ones still alive get home, without points.
+- **On the job:** they have their names over their heads. They stay a few steps behind you, crouch when you do, fight whoever they see and won't shoot through you. Look at one and press A to send him hunting by himself, or to call him back. Their kills are theirs: they don't count for or against your bonus.
+- **How sides work:** `Enemy.side`, `foes` and `mates` (`MissionLevel.make_teams`). With `foes` empty the player is the only target, as in every other mission.
 
 ### Bonus objectives (`scripts/levels/mission_bonus.gd`)
 
@@ -1021,6 +1031,7 @@ godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house
 godot --headless --fixed-fps 60 -s tools/tests/vehicles_test.gd   # parked cars: models, collision against what's drawn, how often each kind and colour turns up, cars in garages, a table in every dining room
 godot --headless --fixed-fps 60 -s tools/tests/house_furniture_test.gd # the houses' modelled furniture: every kind of piece has a look, 8 houses laid out exactly as without it, triangle budget
 godot --headless --fixed-fps 60 -s tools/tests/duel_test.gd        # duels: the laptop's second tab, three difficulties and prizes, one opponent at the right rank, how he plays it (hunts, cover, holds, patches up, no running), win and loss: 44 checks
+godot --headless --fixed-fps 60 -s tools/tests/duel_team_test.gd   # 2v2 and 3v3: hiring, upgrades, who's on whose side, orders, who lives and dies, and a 3v3 that plays itself out: 37 checks
 godot --headless --fixed-fps 60 -s tools/tests/duel_hunt_test.gd   # a duel's opponent keeps moving on layouts where he used to jam, and finds and shoots at a player who stands still
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/bonus_more_test.gd  # the 27 newer bonuses in a real house: what loses each on the spot, and what each makes of your kills

@@ -13,6 +13,7 @@ var p: Profile
 var state := "start"
 var wait := 0
 var money0 := 0
+var walked := 0.0
 
 
 func check(cond: bool, what: String) -> void:
@@ -73,13 +74,13 @@ func _process(_d: float) -> bool:
 			if _ready_scene("stash_house.gd"):
 				var lv = _scene()
 				# --- the offers
-				check(p.duels.size() == 3 and p.duels.map(func(o): return o.duel) == ["easy", "hard", "brutal"], "three duels: easy, hard, brutal")
+				check(p.duels.size() == 9 and p.duels.slice(0, 3).map(func(o): return o.duel) == ["easy", "hard", "brutal"] and p.duels.map(func(o): return o.size) == [1, 1, 1, 2, 2, 2, 3, 3, 3], "three duels at each size: easy, hard, brutal")
 				check(int(p.duels[0].reward) < int(p.duels[1].reward) and int(p.duels[1].reward) < int(p.duels[2].reward),
 					"the prize goes up with the difficulty ($%d, $%d, $%d)" % [p.duels[0].reward, p.duels[1].reward, p.duels[2].reward])
 				check(p.duels.all(func(o): return MissionBonus.DUEL.has(String(o.bonus))), "each has a bonus that makes sense against one man")
 				check(p.duels.all(func(o): return MapTypes.get_type(String(o.type)).has("scene")), "each is on one of the existing maps")
 				var types := {}
-				for o: Dictionary in p.duels:
+				for o: Dictionary in p.duels.slice(0, 3):
 					types[o.type] = true
 				check(types.size() == 3, "three different places")
 				for id: String in MissionBonus.DUEL:
@@ -91,7 +92,7 @@ func _process(_d: float) -> bool:
 				for i in 300:
 					seen[int(MissionBonus.ALL[MissionBonus.roll_duel(rr)].tier)] = true
 				check(seen.size() == 3, "duel bonuses come easy, hard and brutal")
-				check(P.load_profile(p.id).duels.size() == 3, "the duels are saved with the character")
+				check(P.load_profile(p.id).duels.size() == 9, "the duels are saved with the character")
 				# --- the laptop
 				var ls = lv.laptop_screen
 				ls.open(lv.player)
@@ -174,14 +175,18 @@ func _process(_d: float) -> bool:
 				e.last_known = Vector3.INF
 				e.can_see_target = false
 				e.set_meta("from", e.global_position)
+				e.stunned = 60.0                 # (walking, not shooting: he'd have you dead before the eight seconds are up)
 				wait = f + 60 * 8
 				state = "duel1_hud"
 		"duel1_hud":
+			if f % 30 == 0:
+				var d1 = _scene().duelist
+				walked += d1.global_position.distance_to(d1.get_meta("from"))
+				d1.set_meta("from", d1.global_position)
 			if f >= wait:
 				var lv = _scene()
 				check(String(lv._hud.objective_text).contains("DUEL") and String(lv._hud.objective_text).contains("one life each"), "HUD: '%s'" % String(lv._hud.objective_text).split("\n")[0])
-				var moved: float = lv.duelist.global_position.distance_to(lv.duelist.get_meta("from"))
-				check(moved > 1.5 and lv.duelist.state != lv.duelist.State.IDLE, "eight seconds on he's %.0f ft from where he started, %s" % [moved * 3.28084,
+				check(walked > 3.0 and lv.duelist.state != lv.duelist.State.IDLE, "in eight seconds he walks %.0f ft, %s" % [walked * 3.28084,
 					lv.duelist.State.keys()[lv.duelist.state].to_lower()])
 				lv.duelist.die()
 				wait = f + 10
@@ -209,7 +214,7 @@ func _process(_d: float) -> bool:
 					for c in n.find_children("*", "Label", true, false):
 						said += (c as Label).text
 				check(said.contains("You won the hard duel") and said.contains("Prize $2500"), "home: '%s'" % said.split("\n")[0])
-				check(saved.duels.size() == 3 and int(saved.duels[1].seed) != 1234, "three new duels on the laptop")
+				check(saved.duels.size() == 9 and int(saved.duels[1].seed) != 1234, "three new duels on the laptop")
 				# --- and one lost
 				var lv = _scene()
 				p.duels[2] = {type = "suburban_house", seed = 4321, reward = 6000, duel = "brutal", faction = Faction.MERCS, leader_gun = "", bonus = "", night = false}
@@ -229,7 +234,7 @@ func _process(_d: float) -> bool:
 			if f >= wait:
 				var saved: Profile = P.load_profile(p.id)
 				var eq := _equipment(saved)
-				check(saved.stats.deaths == 1 and saved.in_mission.is_empty() and int(saved.stats.get("duels", 0)) == 1, "one life: the loss is saved the moment it happens")
+				check(saved.stats.deaths == 1 and saved.in_mission.is_empty() and int(saved.stats.get("duels", 0)) == 1, "one life: the loss is saved the moment it happens (deaths %d, duels %d, in mission %s)" % [saved.stats.deaths, int(saved.stats.get("duels", 0)), saved.in_mission])
 				check(eq.get_weapon("primary") == null, "and what you carried is gone")
 				check(String(P.notice).contains("You lost the duel"), "'%s'" % String(P.notice).split("\n")[0])
 				print("FAILS: %d" % fails)
