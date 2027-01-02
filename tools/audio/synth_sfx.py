@@ -497,3 +497,18 @@ boom = lowpass(n, 300) * env(len(n), 0.001, 0.035) * 1.5
 tail = lowpass(noise(0.65), 1800) * env(len(n), 0.012, 0.18) * 0.65
 rattle = np.roll(pad(mix(burst(0.018, 1800, 0.0003, 0.005), ring(2900, 0.05, 0.01, 0.3)), 0.65), int(SR * 0.02))
 save("shot_46.wav", crack + blast + boom + tail + rattle[:len(n)] * 0.6, 0.92)
+
+# --- one of the dead (Zombies mode): a long, low, wet groan - a slack throat's buzz that
+#     sags in pitch and wavers, through two mouth resonances, with breath over it.
+sec = 1.7
+tt = t(sec)
+pitch = 92.0 * (1.0 - 0.22 * tt / sec) + 5.0 * np.sin(2 * np.pi * 5.3 * tt) + 9.0 * np.cumsum(rng.normal(0, 1, len(tt))) / np.sqrt(SR)
+phase = 2 * np.pi * np.cumsum(pitch) / SR
+buzz = np.zeros(len(tt))
+for h in range(1, 14):
+    buzz += np.sin(h * phase + rng.uniform(0, 6.28)) / h ** 1.1
+rough = 1.0 + 0.35 * lowpass(noise(sec), 40) * 6.0                 # the gargle in it
+throat = lowpass(buzz * rough, 620) * 1.0 + highpass(lowpass(buzz * rough, 1350), 900) * 0.8
+breath = highpass(lowpass(noise(sec), 2200), 500) * 0.12
+swell = np.clip(tt / 0.25, 0, 1) * np.clip((sec - tt) / 0.6, 0, 1) * (0.75 + 0.25 * np.sin(2 * np.pi * 0.9 * tt + 1.0))
+save("zombie_groan.wav", (throat + breath) * swell, 0.8)

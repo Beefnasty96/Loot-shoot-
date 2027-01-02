@@ -50,6 +50,18 @@ const DUEL_ORDER := ["easy", "hard", "brutal"]
 const DUEL_SIZES := [1, 2, 3]
 const DUEL_PRIZE := {1: 1.0, 2: 1.75, 3: 2.5}
 
+## Zombies (the laptop's third tab): rounds of the dead on any of the maps. You go in with
+## the Zombies kit (ZombieKit) and your own stays home, so there's nothing to lose: it
+## pays by the round survived, with a bonus for every fifth, and half of that if you
+## don't walk out (the exfil opens after every fifth round). XP for kills and rounds.
+const ZOMBIE_ROUND_CASH := 100
+const ZOMBIE_FIVE_BONUS := 250
+const ZOMBIE_DEATH_SHARE := 0.5
+const ZOMBIE_KILL_XP := 4
+const ZOMBIE_ROUND_XP := 40
+
+var zombie_seed := 0                ## Tests pin the next Zombies run's layout with this (0: a new one every run).
+
 const ESTATE := "estate.dat"
 
 
@@ -201,6 +213,10 @@ func play(p: Profile) -> void:
 	p.perks.apply_items()       # before anything they own is loaded
 	mission = {}
 	p.last_played = int(Time.get_unix_time_from_system())
+	if bool(p.in_mission.get("zombies", false)):
+		# A Zombies run the game closed on: your kit was never there, and the run's just void.
+		p.in_mission = {}
+		notice = "The game closed in the middle of a Zombies run.\nNothing of yours was in there: nothing lost, nothing paid."
 	if not p.in_mission.is_empty():
 		var where := _type_name(String(p.in_mission.get("type", "")))
 		_lose_kit(p)
@@ -378,6 +394,86 @@ func on_mission() -> bool:
 	return current != null and not mission.is_empty()
 
 
+# ------------------------------------------------------------------ zombies
+
+## In a Zombies run (a kind of mission: `mission.zombies`).
+func in_zombies() -> bool:
+	return current != null and bool(mission.get("zombies", false))
+
+
+## What `rounds` survived pays: walking out (the exfil), or not.
+static func zombies_pay(rounds: int, exfil: bool) -> int:
+	var pay := rounds * ZOMBIE_ROUND_CASH + (rounds / 5) * ZOMBIE_FIVE_BONUS
+	return pay if exfil else roundi(pay * ZOMBIE_DEATH_SHARE)
+
+
+## The best round on a map (0: never played there), and on any.
+static func zombies_best(p: Profile, type := "") -> int:
+	var best: Dictionary = p.zombies.get("best", {})
+	if type != "":
+		return int(best.get(type, 0))
+	var top := 0
+	for k: String in best:
+		top = maxi(top, int(best[k]))
+	return top
+
+
+## Leave home for a Zombies run on a map type. What you're wearing is saved and stays
+## behind: you arrive with the Zombies kit (Player, ZombieKit.start_kit).
+func start_zombies(type: String, player: Node) -> void:
+	var t := MapTypes.get_type(type)
+	if current == null or t.is_empty() or String(t.get("scene", "")) == "":
+		return
+	store_player(player)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	mission = {type = type, seed = zombie_seed if zombie_seed > 0 else rng.randi_range(1, 999999), zombies = true, reward = 0, faction = Faction.MERCS, night = false}
+	current.insured = false
+	current.in_mission = {type = type, seed = mission.seed, zombies = true}
+	current.zombies.runs = int(current.zombies.get("runs", 0)) + 1
+	save(current)
+	get_node("/root/Loader").go(t.scene, "zombies at the " + String(t.name).to_lower())
+
+
+## The run's over: you walked out at the exfil, or they got you. Either way you're paid
+## for the rounds you survived (half if you didn't walk out), nothing you own was at
+## risk, and an Ironman lives. Settled the moment it happens.
+func zombies_end(player: Node, exfil: bool) -> void:
+	if not in_zombies() or mission.get("settled", false):
+		return
+	mission.settled = true
+	var level := player.get_parent() if player else null
+	var zr = level.get("zombie_run") if level else null
+	var res: Dictionary = zr.result() if zr else {rounds = 0, kills = 0, headshots = 0, points = 0}
+	if zr:
+		zr.over = true
+	var rounds := int(res.rounds)
+	var pay := zombies_pay(rounds, exfil)
+	var type := String(mission.type)
+	var where := _type_name(type)
+	var record := rounds > zombies_best(current, type)
+	if record:
+		current.zombies.best[type] = rounds
+	current.zombies.kills = int(current.zombies.get("kills", 0)) + int(res.kills)
+	current.money += pay
+	current.in_mission = {}
+	mission.zombie_rounds = rounds
+	mission.zombie_pay = pay
+	if exfil:
+		notice = "You got out of the %s after round %d." % [where, rounds]
+	else:
+		notice = "The dead got you at the %s in round %d." % [where, rounds + 1]
+	notice += "\n%d kill%s (%d to the head), paid $%d%s. Your own kit never left the house." % [
+		int(res.kills), "" if int(res.kills) == 1 else "s", int(res.headshots), pay, "" if exfil or pay == 0 else " (half: you didn't walk out)"]
+	if record:
+		notice += "\nYour best at the %s: round %d." % [where, rounds]
+	notice += _bank_xp(int(res.kills) * ZOMBIE_KILL_XP + rounds * ZOMBIE_ROUND_XP, ":  kills %d,  rounds %d" % [int(res.kills) * ZOMBIE_KILL_XP, rounds * ZOMBIE_ROUND_XP])
+	save(current)
+	if exfil:
+		mission = {}
+		get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
+
+
 static func _kills(level: Node) -> int:
 	var n := 0
 	if level and "enemies" in level:
@@ -450,6 +546,9 @@ static func perk_pay(pay: int, pk: Perks, job: Dictionary, eq: Equipment) -> int
 func extract(player: Node) -> void:
 	if not on_mission():
 		return
+	if in_zombies():
+		zombies_end(player, true)
+		return
 	var level := player.get_parent()
 	var kills := _kills(level)
 	var pk := current.perks
@@ -513,6 +612,9 @@ func extract(player: Node) -> void:
 ## it). Standard: everything you carried is gone; you wake up at the stash house in
 ## plain clothes. Ironman: the character is deleted.
 func mission_death(player: Node) -> void:
+	if in_zombies():
+		zombies_end(player, false)
+		return
 	if not on_mission() or mission.get("settled", false):
 		return
 	mission.settled = true
@@ -572,6 +674,13 @@ func after_death() -> void:
 ## you carried (an Ironman character survives, but loses it too).
 func abandon_mission() -> void:
 	if not on_mission():
+		return
+	if in_zombies():
+		# Walking out on a Zombies run: nothing lost, nothing paid.
+		current.in_mission = {}
+		notice = "You left the Zombies run at the %s.\nNothing lost, nothing paid." % _type_name(String(mission.type))
+		mission = {}
+		save(current)
 		return
 	current.in_mission = {}
 	current.insured = false
@@ -647,6 +756,9 @@ func store_player(player: Node) -> void:
 		return
 	if player.vitals and player.vitals.dead:
 		return          # deaths are settled by the mission, not saved as-is
+	if in_zombies():
+		save(current)       # (what you carry in there isn't yours: the save keeps the kit you left at home)
+		return
 	if on_mission():
 		# Your kit isn't saved mid-mission (you keep it by extracting), but what you've
 		# trained is: the save still has the kit you left with, and the stats move on.

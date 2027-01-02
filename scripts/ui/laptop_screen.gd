@@ -4,6 +4,8 @@ extends CanvasLayer
 ## board: three jobs (a map type and a layout each). Pick one and you're sent in
 ## with what you're wearing. Clear the place, get back to where you came in and
 ## extract to keep what you carry; die and it's gone. B or Close shuts it.
+## Three more tabs: the duels, the crew you bring to them, and Zombies (pick a map:
+## rounds of the dead, with your own kit left at home).
 
 signal closed
 
@@ -11,9 +13,10 @@ var player: Player
 var _panel: PanelContainer
 var _body: VBoxContainer
 var perk_page: PerkPage           ## The perk trees, over the laptop.
-var tab := "jobs"                 ## Which tab is showing: "jobs" (the mission board), "duels" or "crew".
+var tab := "jobs"                 ## Which tab is showing: "jobs" (the mission board), "duels", "crew" or "zombies".
 var duel_size := 1                ## Which duels are listed: 1v1, 2v2 or 3v3.
 var crew_open := ""               ## Whose upgrades are showing on the crew tab (Crew id).
+const TABS := {jobs = "MISSION BOARD", duels = "DUELS", crew = "CREW", zombies = "ZOMBIES"}
 
 
 func _ready() -> void:
@@ -112,15 +115,15 @@ func _fill() -> void:
 			int(prof.stats.get("bonuses", 0)), int(prof.stats.get("duels", 0)), prof.stats.deaths, prof.stats.kills, prof.money], 22, Color(0.65, 0.78, 0.8))
 	else:
 		_label("No character (test level)", 26)
-	# Three tabs: the ordinary jobs, the duels, and who you bring to them.
+	# Four tabs: the ordinary jobs, the duels, who you bring to them, and Zombies.
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.add_theme_constant_override("separation", 12)
 	_body.add_child(tabs)
-	for id: String in ["jobs", "duels", "crew"]:
+	for id: String in TABS:
 		var tb := Button.new()
 		tb.name = "Tab_" + id
-		tb.text = {jobs = "MISSION BOARD", duels = "DUELS", crew = "CREW"}[id]
+		tb.text = TABS[id]
 		tb.toggle_mode = true
 		tb.button_pressed = tab == id
 		tb.custom_minimum_size = Vector2(300, 54)
@@ -162,6 +165,8 @@ func _fill() -> void:
 			var who := _label("With you: %s%s" % [", ".join(with_you) if not with_you.is_empty() else "nobody",
 				"   -   %d short: hire or pick people on the CREW tab, or go in outnumbered" % short if short > 0 else ""], 22, Color(0.95, 0.7, 0.4) if short > 0 else Color(0.6, 0.95, 0.6))
 			who.name = "WithYou"
+	elif tab == "zombies":
+		_label("Rounds of the dead, on any of the maps. You go in with a 1911, a knife, two grenades and 500 points: your own kit stays here.\nPoints buy guns off the walls, the mystery box and the machines. Every 5th round you can leave: $%d a round, $%d more for each fifth." % [pr.ZOMBIE_ROUND_CASH, pr.ZOMBIE_FIVE_BONUS] if pr else "Zombies", 22, Color(0.65, 0.78, 0.8))
 	else:
 		_label("Clear the place, get back to where you came in, extract. You go in with what you're wearing.\nEach job has a bonus: kit up for it if you want the extra pay. Skip it and you just don't get the bonus.", 22, Color(0.65, 0.78, 0.8))
 	if prof and tab != "crew":
@@ -177,7 +182,29 @@ func _fill() -> void:
 				added = true
 		if added:
 			pr.save(prof)
-		for o: Dictionary in (prof.duels.filter(func(d): return int(d.get("size", 1)) == duel_size) if tab == "duels" else prof.offers):
+		if tab == "zombies":
+			_label("Runs %d    Best round %d    Zombies killed %d" % [int(prof.zombies.get("runs", 0)), pr.zombies_best(prof), int(prof.zombies.get("kills", 0))], 22, Color(0.75, 0.9, 0.7))
+			# Two to a row: every map there is, and the list only gets longer.
+			var maps := GridContainer.new()
+			maps.name = "ZombieMaps"
+			maps.columns = 2
+			maps.add_theme_constant_override("h_separation", 12)
+			maps.add_theme_constant_override("v_separation", 10)
+			_body.add_child(maps)
+			for t: Dictionary in MapTypes.available():
+				var zb := Button.new()
+				zb.name = "Zombies_" + String(t.id)
+				var best: int = pr.zombies_best(prof, String(t.id))
+				zb.text = "%s   -   %s" % [t.name, ("best: round %d" % best) if best > 0 else "not tried yet"]
+				zb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				zb.custom_minimum_size = Vector2(612, 56)
+				zb.add_theme_font_size_override("font_size", 24)
+				zb.add_theme_color_override("font_color", Color(0.8, 0.95, 0.75))
+				zb.pressed.connect(func():
+					close()
+					pr.start_zombies(String(t.id), player))
+				maps.add_child(zb)
+		for o: Dictionary in ([] if tab == "zombies" else (prof.duels.filter(func(d): return int(d.get("size", 1)) == duel_size) if tab == "duels" else prof.offers)):
 			var t := MapTypes.get_type(String(o.type))
 			var duel := String(o.get("duel", ""))
 			var b := Button.new()
@@ -210,10 +237,12 @@ func _fill() -> void:
 				pr.start_mission(o, player))
 			_body.add_child(b)
 		var warn := "Ironman: if you die, this character is gone." if prof.ironman else "If you die, you lose everything you carry in. Your stash stays here."
+		if tab == "zombies":
+			warn = "Nothing you own is at risk in there%s. Go down and the run pays half." % (", Ironman or not" if prof.ironman else "")
 		_label(warn, 20, Color(0.95, 0.7, 0.4))
 	elif prof == null:
 		_label("Pick a character from the main menu to take missions.", 22)
-	if prof and player and tab != "crew" and prof.perks.has("insurance") and not prof.ironman:
+	if prof and player and tab != "crew" and tab != "zombies" and prof.perks.has("insurance") and not prof.ironman:
 		var cost: int = pr.premium(player)
 		var ins := Button.new()
 		ins.name = "Insurance"

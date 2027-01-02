@@ -83,6 +83,7 @@ var vitals: Vitals
 var skills: Skills = Skills.new()     ## Strength, stamina, agility, marksmanship (the character's, or a fresh set).
 var stamina := Stamina.new()
 var perks: Perks = Perks.new()        ## XP, level and the perks they own (the character's; in test levels, 50 points to try them with).
+var run_perks := {}                   ## Zombies mode: what the machines have given you this run (ZombieKit.PERKS id -> true).
 var moves: PerkMoves                  ## The perks you do: sliding, dashing, dragging, holding someone...
 var senses: PerkSenses                ## The perks that show you things.
 var spotted := false                  ## Someone has properly seen you here (Urban Legend).
@@ -141,7 +142,10 @@ func _build() -> void:
 		# Playing a saved character: their looks and everything they own on them.
 		character.appearance = profile.appearance
 		character.apply_appearance()
-		SaveCodec.equipment_from(profile.equipment, character.equipment)
+		if get_node("/root/Profiles").in_zombies():
+			ZombieKit.start_kit(character.equipment)     # Zombies: your own kit stays at home
+		else:
+			SaveCodec.equipment_from(profile.equipment, character.equipment)
 		skills = profile.skills      # trained here, saved with the character
 		perks = profile.perks
 	else:
@@ -486,6 +490,8 @@ func perks_changed() -> void:
 
 ## The Secure Pouch.
 func _perk_gear() -> void:
+	if has_node("/root/Profiles") and get_node("/root/Profiles").in_zombies():
+		return          # (nothing you carry in a Zombies run is yours to keep)
 	if perks.has("secure_pouch") and character.equipment.pouch == null:
 		character.equipment.pouch = InvGrid.new(1, 2, "Secure pouch")
 
@@ -1253,7 +1259,7 @@ func _exert(delta: float) -> void:
 	var running := sprinting and flat > walk_speed * 1.05
 	stamina.max_value = skills.stamina_max() * (1.0 + 0.01 * perks.scars)
 	stamina.winded_until = perks.pick("catch_your_breath", 0.5, 1.0) * Stamina.WINDED_UNTIL
-	stamina.drain_k = perks.pick("sprinter", 1.4, 1.0)
+	stamina.drain_k = perks.pick("sprinter", 1.4, 1.0) * (0.5 if run_perks.has("long_legs") else 1.0)
 	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult() * (2.0 if cover.active and perks.has("dug_in") else 1.0))
 	moves.second_wind()
 	if vitals.dead or flat < 0.5:

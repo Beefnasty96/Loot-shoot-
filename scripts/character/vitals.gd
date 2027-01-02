@@ -35,6 +35,8 @@ var cheated := false              ## Not Today, spent.
 var down_t := 0.0
 var close_call := false           ## Nearly died since you got here (Scar Tissue).
 var rush_t := 0.0                 ## Adrenaline Rush: seconds left without pain.
+var arcade := false               ## Zombies mode: nothing here costs the character anything (Lucky Charm isn't spent).
+var last_stand := false           ## Zombies mode: the Last Stand machine's paid for. The next thing that would kill you doesn't.
 
 
 func _ready() -> void:
@@ -180,9 +182,13 @@ func badly_hurt() -> bool:
 ## instead (not one to the head). They think you're dead for a few seconds.
 func _not_today(zone: String) -> bool:
 	var pk := player.perks
-	if cheated or zone == "head" or not pk.has("not_today"):
+	var line := "NOT TODAY."
+	if last_stand:
+		last_stand = false           # (Zombies: bought at the machine, and that's it used)
+		line = "LAST STAND."
+	elif cheated or zone == "head" or not pk.has("not_today"):
 		# Lucky Charm: once in a (one) lifetime, and the head counts.
-		if pk.charm_used or not pk.has("lucky_charm"):
+		if arcade or pk.charm_used or not pk.has("lucky_charm"):
 			return false
 		pk.charm_used = true
 	else:
@@ -192,7 +198,7 @@ func _not_today(zone: String) -> bool:
 	down_t = DOWN_TIME
 	_cancel_use()
 	player.go_down()
-	treated.emit("NOT TODAY.")
+	treated.emit(line)
 	return true
 
 

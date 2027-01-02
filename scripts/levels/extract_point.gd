@@ -94,10 +94,18 @@ var _hold := 0.0
 
 
 func can_stay(p: Node) -> bool:
+	if level and level.zombie_run:
+		return false
 	return ready_to_go() and p != null and p.perks.has("double_down") and not level.reinforced and String(level.get("duel")) == ""      # (a duel is one man: no second wave)
 
 
 func prompt() -> String:
+	if level and level.zombie_run:
+		var zr := level.zombie_run
+		if zr.exfil_open:
+			return "A: exfil - leave with $%d" % zr.pay_now(true)
+		var next := (zr.rounds_done / ZombieRun.EXFIL_EVERY + 1) * ZombieRun.EXFIL_EVERY
+		return "Exfil: opens when you've survived round %d" % next
 	if ready_to_go():
 		var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
 		if can_stay(p):

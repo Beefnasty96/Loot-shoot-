@@ -269,7 +269,10 @@ func _update_body() -> void:
 	_shock.color.a = clampf(v.shock() * 0.55 + (0.15 if v.bleeding() == "ARTERIAL BLEED" else 0.0), 0.0, 0.7)
 	if v.dead:
 		var pr := get_node_or_null("/root/Profiles")
-		if pr and not pr.mission.is_empty():
+		if pr and pr.mission.get("zombies", false):
+			_death.text = "THE DEAD GOT YOU\nSurvived %d round%s  -  paid $%d\n\nNothing of yours was in here.\nA: back to the stash house" % [
+				int(pr.mission.get("zombie_rounds", 0)), "" if int(pr.mission.get("zombie_rounds", 0)) == 1 else "s", int(pr.mission.get("zombie_pay", 0))]
+		elif pr and not pr.mission.is_empty():
 			if pr.mission.get("ironman_dead", false):
 				_death.text = "KILLED IN ACTION\n%s\n\nIronman: this character is gone.\nA: main menu" % v.cause
 			else:
@@ -326,10 +329,11 @@ func _build_pause_panel() -> void:
 			_reload()])
 	if pr and pr.on_mission():
 		# Leaving without extracting is missing in action: ask twice.
+		var sure := "Sure? No pay for this run" if pr.mission.get("zombies", false) else "Sure? You lose your kit"
 		specs.append(["Abandon mission", func():
 			var b: Button = pause_buttons[pause_buttons.size() - 1]
-			if b.text != "Sure? You lose your kit":
-				b.text = "Sure? You lose your kit"
+			if b.text != sure:
+				b.text = sure
 				return
 			_set_paused(false)
 			pr.abandon_mission()
