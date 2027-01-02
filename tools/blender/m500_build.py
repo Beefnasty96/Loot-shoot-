@@ -242,6 +242,26 @@ def stud_z(name, r, y, z0, z1, mat, n=8):
     return from_data(name, vs, [list(range(n))[::-1], list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], mat)
 
 
+# The barrel's chamber end: (y, radius, centre height). As big as the receiver where they
+# meet, level with its top, then tapering to the plain barrel; the bore stays on the axis.
+SWELL = [(19.0, 15.6, 5.0), (30.0, 15.4, 4.8), (50.0, 14.3, 3.7), (80.0, 12.7, 2.0), (120.0, 11.4, 0.7), (170.0, BARREL_R, 0.0)]
+
+
+def barrel_at(y):
+    """Radius and centre height of the barrel at y."""
+    for (ya, ra, ca), (yb, rb, cb) in zip(SWELL, SWELL[1:]):
+        if y <= yb:
+            t = max(0.0, (y - ya) / (yb - ya))
+            return ra + (rb - ra) * t, ca + (cb - ca) * t
+    return SWELL[-1][1:]
+
+
+def barrel_body(name, end, mat, n=20):
+    rings = [[(r * math.cos(2 * math.pi * i / n), y, c + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+             for y, r, c in SWELL + [(end, BARREL_R, 0.0)]]
+    return ring_loft(name, rings, mat)
+
+
 def build():
     anod = material("Anodized", (0.055, 0.057, 0.062), rough=0.5, metal=0.35)
     blued = material("Blued", (0.075, 0.08, 0.095), rough=0.32, metal=0.65)
@@ -298,7 +318,7 @@ def build():
     flat_faces(bolt)
 
     # ---------------- barrel with its bead, the ring clamping it to the tube.
-    barrel = cyl("Barrel", BARREL_R, REC_FRONT - 6.0, BARREL_END, blued)
+    barrel = barrel_body("Barrel", BARREL_END, blued)
     bore = disk("Bore", 9.25, BARREL_END + 0.3, dark, verts=12)     # the dark muzzle, a flat disc
     bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4,
                                                 location=(0, (BARREL_END - 8.0) * S, (BARREL_R + 1.2) * S))

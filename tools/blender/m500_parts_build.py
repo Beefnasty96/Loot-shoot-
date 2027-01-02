@@ -71,7 +71,7 @@ def barrel_20():
     reset()
     m = mats()
     end = 20.0 * IN                                   # 508 mm
-    barrel = cyl("Barrel20", BARREL_R, 25.0 - 6.0, end, m["blued"])
+    barrel = mbu.barrel_body("Barrel20", end, m["blued"])
     bore = disk("Bore", 9.25, end + 0.3, m["dark"], verts=12)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4, location=(0, (end - 8.0) * S, (BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
@@ -89,31 +89,36 @@ def barrel_20():
 def heat_shield():
     reset()
     m = mats()
-    r_o, r_i = BARREL_R + 4.3, BARREL_R + 3.1
+    # It follows the barrel: flush with the receiver at the back (as in the photo), then
+    # standing off the barrel further out.
+    def at(y):
+        r, c = mbu.barrel_at(y)
+        return max(BARREL_R + 4.3, r + 0.9), c
     a0, a1, n = 28.0, 152.0, 10
-    outer = [(r_o * math.cos(math.radians(a0 + (a1 - a0) * i / n)), r_o * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-    inner = [(r_i * math.cos(math.radians(a1 - (a1 - a0) * i / n)), r_i * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)]
-    sec = outer + inner
-    shield = loft("Shield", sec, [(34.0, 1.0), (296.0, 1.0)], m["shield"])
-    objs = [shield]
+    rings = []
+    for y in (22.0, 30.0, 50.0, 80.0, 120.0, 170.0, 296.0):
+        r_o, c = at(y)
+        rings.append([(r_o * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y, c + r_o * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+                     + [((r_o - 1.1) * math.cos(math.radians(a1 - (a1 - a0) * i / n)), y, c + (r_o - 1.1) * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)])
+    objs = [mbu.ring_loft("Shield", rings, m["shield"])]
     holes = []
     k = 0
     for a in (62.0, 90.0, 118.0):
         for j in range(13):
-            y = 50.0 + j * 19.0 + (9.5 if a == 90.0 else 0.0)
+            y = 42.0 + j * 19.0 + (9.5 if a == 90.0 else 0.0)
             if y > 282.0:
                 continue
-            r = r_o + 0.15
             pts = []
             for da, dy in ((-6.0, -5.5), (6.0, -5.5), (6.0, 5.5), (-6.0, 5.5)):
+                r_o, c = at(y + dy)
                 aa = math.radians(a + da)
-                pts.append((r * math.cos(aa), y + dy, r * math.sin(aa)))
+                pts.append(((r_o + 0.15) * math.cos(aa), y + dy, c + (r_o + 0.15) * math.sin(aa)))
             holes.append(from_data("Hole%d" % k, [pts[0], pts[3], pts[2], pts[1]], [[0, 1, 2, 3]], m["dark"]))
             k += 1
     objs.append(join(holes, "Holes"))
-    for y in (46.0, 284.0):
+    for y in (176.0, 284.0):
         objs.append(cyl("Clamp", BARREL_R + 1.1, y - 3.0, y + 3.0, m["shield"], verts=10))
-        objs.append(box("ClampPost", -2.5, 2.5, y - 3.0, y + 3.0, BARREL_R, r_i + 0.5, m["shield"]))
+        objs.append(box("ClampPost", -2.5, 2.5, y - 3.0, y + 3.0, BARREL_R, BARREL_R + 3.7, m["shield"]))
     export("heat_shield_m500", objs)
 
 
