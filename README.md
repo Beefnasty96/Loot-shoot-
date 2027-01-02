@@ -70,7 +70,7 @@ Code: `scripts/save/save_codec.gd` (items, gear, kit, looks <-> dictionaries), `
 
 Where a character lives between missions (`scripts/levels/stash_house.gd`, `scenes/stash_house.tscn`): a two-storey, 32 x 24 ft log cabin with a basement, in a clearing in the pines. Gravel drive and a covered porch out front, a small range out back.
 
-- **Ground floor:** a leather sofa and armchair on a lodge rug round a river-stone fireplace with a live fire, a green kitchen with a farmhouse sink in the corner, an oak trestle table under a pendant lamp, coats and boots by the door, and the **laptop** on a walnut desk beside the map board. A on the laptop opens FIELD OPS: your record (missions, extractions, duels won, deaths, kills, cash), the mission board and the duels (see *Missions*).
+- **Ground floor:** a leather sofa and armchair on a lodge rug round a river-stone fireplace with a live fire, a green kitchen with a farmhouse sink in the corner, an oak trestle table under a pendant lamp, coats and boots by the door, and the **laptop** on a walnut desk beside the map board. A on the laptop opens FIELD OPS: your record (missions, extractions, duels won, deaths, kills, cash), the mission board, the duels, your crew and Zombies (see *Missions*).
 - **Upstairs:** a loft with a couch, a TV and the **gear locker** (8 x 10), and a bedroom with a log bed, a dresser with a working mirror and a **footlocker** (10 x 4) with your character's name on the lid.
 - **Basement:** poured concrete under the joists, shop lights, the **gun safe** (8 x 10), **storage shelves** (14 x 8), a gunsmith's workbench with its pegboard, a table in the middle, a training corner and the washing machines.
 - **Porch:** two Adirondack chairs, a wood stack and lanterns.
@@ -143,7 +143,7 @@ Code: `Profiles.start_mission / extract / mission_death / after_death / abandon_
 
 ### Duels (the laptop's second tab)
 
-The laptop has three tabs: **MISSION BOARD**, **DUELS** and **CREW** (below). A duel is one opponent in one of the ordinary places (any map, any layout, day or night), one life each: kill him, get back to where you came in, and the prize is yours. Die and you lose what you carried, as on any job.
+The laptop has four tabs: **MISSION BOARD**, **DUELS**, **CREW** and **ZOMBIES** (all below). A duel is one opponent in one of the ordinary places (any map, any layout, day or night), one life each: kill him, get back to where you came in, and the prize is yours. Die and you lose what you carried, as on any job.
 
 | Difficulty | Opponent | Prize |
 |---|---|---|
@@ -167,6 +167,24 @@ The duels tab has **1 v 1**, **2 v 2** and **3 v 3**, each at the three difficul
 - **Dead is dead:** whoever dies is off your crew for good. If you die, the ones still alive get home, without points.
 - **On the job:** they have their names over their heads. They stay a few steps behind you, crouch when you do, fight whoever they see and won't shoot through you. Look at one and press A to send him hunting by himself, or to call him back. Their kills are theirs: they don't count for or against your bonus.
 - **How sides work:** `Enemy.side`, `foes` and `mates` (`MissionLevel.make_teams`). With `foes` empty the player is the only target, as in every other mission.
+
+### Zombies (the laptop's fourth tab, `scripts/zombies/`)
+
+Rounds of the dead, on any of the maps: pick one on the **ZOMBIES** tab, which also shows your best round on each, your runs and your kills. It isn't a job: your own kit stays at the cabin and nothing you own is at risk, Ironman or not.
+
+- **What you go in with:** plain clothes, a chest rig, a belt and a pack, a 1911 with four spare magazines, a Ka-Bar, two M67s and **500 points**. You start inside, in the room nearest where a job would have put you. Every new round makes your grenades up to two again.
+- **Rounds:** 6 of them in round 1, 24 by round 5, three more every round past 10, with at most 10 up at once. They shamble for two rounds, some jog from round 3 and some run from round 6. Each round their bodies take 18% more. **A round through the brain always drops one.** They don't bleed out, but bones still break: take one's legs and it crawls after you.
+- **How they get in:** the outside doorways and some ground-floor windows are boarded up (12 at most). They pull the boards off one at a time, climb in over a window's sill, and open the doors inside. Upstairs or deep in a big building, some come up out of the floor of a room you can't see. **A** at the boards puts one back for 10 points.
+- **Points:** 10 a hit, 60 a kill, 100 for a headshot kill, 130 with the knife.
+- **What points buy** (all within about 150 ft of where you start):
+  - **Guns on the walls** (7 of 15, the cheap ones nearest the start): 250 to 2,000 points. Standing at one you already hold buys its ammunition at half price.
+  - **The mystery box** (950): rolls for a couple of seconds and stops on one of 25 guns you don't hold. **A** again takes it.
+  - **Machines:** Thick Hide (2,500: their hits hurt half as much), Speed Reload (3,000), Last Stand (1,500: what would have killed you puts you on the floor instead, up to three times a run), Long Legs (2,000: sprint twice as long), Heavy Hitter (2,000: bullets hit a third harder).
+  - **The upgrade bench** (5,000, as far in as it goes): the gun in your hands hits 2.5 times as hard, is filled up, and goes gold.
+- **Power-ups** drop now and then (4 a round at most): Max Ammo, Insta-Kill and Double Points (30 s each), Nuke (+400), Carpenter (+200).
+- **Hurt:** their claws don't go for your head, and a few seconds after the last hit you start to mend by yourself.
+- **Getting out:** after every fifth round the exfil (the green marker where you started) opens for 40 seconds. Leave and you're paid **$100 a round survived plus $250 for every fifth**; stay and the next round starts. Go down and the run pays half. XP either way: 4 a kill, 40 a round. Abandoning, or the game closing, pays nothing and costs nothing.
+- **How it's built:** `MissionLevel.zombies` swaps the map's hostiles, caches and bonus for a `ZombieRun` (the rounds, points, spawning and HUD lines). `Zombie` is an `Enemy` with a different head on it. `Barricade`, `WallBuy`, `MysteryBox`, `ZombieMachine` and `PowerUp` are the things in the level; `ZombieKit` is the kit and the price lists. Everything is placed on ground the level's navmesh reaches from where you start (a suburban house's neighbours are off it, so nothing goes there). A zombie's collision body is slimmer than a hostile's (0.13 m against the navmesh's 0.15 m margin), and when it walks into something it takes a fresh route and follows it corner by corner for a moment (`Zombie._unstick`), so it doesn't catch on the end of a wall.
 
 ### Bonus objectives (`scripts/levels/mission_bonus.gd`)
 

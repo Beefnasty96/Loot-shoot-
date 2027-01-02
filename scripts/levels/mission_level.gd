@@ -30,6 +30,8 @@ var duel := ""                      ## A duel's difficulty (Profiles.DUEL: easy,
 var duelist: Enemy                  ## The one opponent of a duel (the first of them in a team duel).
 var duel_size := 1                  ## How many a side: 1v1, 2v2, 3v3.
 var crew: Array[Enemy] = []         ## The ones you brought (Crew).
+var zombies := false                ## A Zombies run (ZombieRun) instead of the map's own hostiles: the job says, or a test.
+var zombie_run: ZombieRun           ## Its director.
 ## What the navmesh is baked from (static colliders on layer 1 in here).
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
 ## Navmesh cell size (big levels use a coarser one so the bake stays quick).
@@ -63,6 +65,7 @@ func _ready() -> void:
 		night = bool(pr.mission.get("night", false))
 		duel = String(pr.mission.get("duel", ""))
 		duel_size = clampi(int(pr.mission.get("size", 1)), 1, 3)
+		zombies = zombies or bool(pr.mission.get("zombies", false))
 	elif MapTypes.test_night:
 		night = true
 	DisplayServer.screen_set_keep_on(true)
@@ -91,7 +94,14 @@ func _ready() -> void:
 	hud.player = player
 	add_child(hud)
 	_hud = hud
-	if spawn_enemies:
+	if zombies:
+		# Zombies: nobody's home. The dead come in rounds (ZombieRun), and you start inside.
+		zombie_run = ZombieRun.new()
+		zombie_run.name = "ZombieRun"
+		zombie_run.level = self
+		add_child(zombie_run)
+		await zombie_run.setup()
+	elif spawn_enemies:
 		_spawn_enemies()
 		if duel != "":
 			make_duel(duel, String(pr.mission.get("leader_gun", "")) if on_mission else "")
@@ -100,7 +110,7 @@ func _ready() -> void:
 		await _safe_start()
 		if duel != "" and duel_size > 1:
 			make_teams(pr.mission.get("crew", []) if on_mission else [])
-	if spawn_enemies:
+	if spawn_enemies and not zombies:
 		_place_caches()
 		if is_instance_valid(player):
 			_perk_extras(pr if on_mission else null)
@@ -113,7 +123,7 @@ func _ready() -> void:
 		clear_text = "CLEAR - get back to where you came in (green marker) to extract"
 		if duel != "":
 			clear_text = "YOU WON - get back to where you came in (green marker) to collect"
-		if MissionBonus.ALL.has(String(pr.mission.get("bonus", ""))):
+		if not zombies and MissionBonus.ALL.has(String(pr.mission.get("bonus", ""))):
 			bonus = MissionBonus.new(String(pr.mission.bonus), String(pr.mission.type))
 			add_child(bonus)
 		player.vitals.died.connect(func(_c): pr.mission_death(player))
@@ -615,6 +625,8 @@ func _fill_cache(c: LootContainer, rng: RandomNumberGenerator) -> void:
 
 ## Everyone's down (dead or can't fight back).
 func cleared() -> bool:
+	if zombie_run:
+		return zombie_run.exfil_open       # (the way out: open for a while after every fifth round)
 	return _cleared
 
 
@@ -635,8 +647,8 @@ func _on_mission() -> bool:
 
 
 func _process(delta: float) -> void:
-	if _hud == null:
-		return
+	if _hud == null or zombie_run:
+		return                     # (a Zombies run writes its own HUD lines)
 	if enemies.is_empty():
 		_hud.objective_text = ""
 		return

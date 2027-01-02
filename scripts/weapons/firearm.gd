@@ -924,6 +924,8 @@ func _handling() -> float:
 ## Reload times are divided by this: your Marksmanship, and a quirk or two.
 func _reload_k() -> float:
 	var k := _handling()
+	if player and player.run_perks.has("speed_reload"):
+		k *= 1.6                 # Zombies: the Speed Reload machine
 	if player and player.perks.has("butterfingers"):
 		k *= 1.3
 	if player and player.perks.has("cowboy") and gun and gun.def.weapon_id in ["python", "marlin1894"]:

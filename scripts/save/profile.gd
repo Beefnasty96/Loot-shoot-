@@ -25,6 +25,8 @@ var offers := []
 var duels := []
 var crew := []                    ## The people you've hired for team duels (Crew).
 var hires := []                   ## Who's looking for work right now (rolled with the board).
+## The laptop's Zombies tab: {best = {<map type> = rounds survived}, runs, kills}.
+var zombies := {best = {}, runs = 0, kills = 0}
 ## Set while out on a mission ({type, seed}). Still set when the game loads means
 ## the game was closed mid-mission: you didn't make it back (MIA).
 var in_mission := {}
@@ -42,7 +44,7 @@ func to_dict() -> Dictionary:
 	return {
 		version = VERSION, id = id, name = name, ironman = ironman, dead = dead, created = created,
 		last_played = last_played, appearance = SaveCodec.appearance_to(appearance), money = money,
-		equipment = equipment, stash = stash, stats = stats, offers = offers, duels = duels, crew = crew, hires = hires, in_mission = in_mission,
+		equipment = equipment, stash = stash, stats = stats, offers = offers, duels = duels, crew = crew, hires = hires, zombies = zombies, in_mission = in_mission,
 		shops = shops, skills = skills.to_dict(), perks = perks.to_dict(),
 		truck_bed = truck_bed, insure = insure, insured = insured, claims = claims, deliveries = deliveries,
 	}
@@ -64,6 +66,10 @@ static func from_dict(d: Dictionary) -> Profile:
 	p.duels = d.get("duels", [])
 	p.crew = d.get("crew", [])
 	p.hires = d.get("hires", [])
+	var zd: Dictionary = d.get("zombies", {})
+	p.zombies = {best = {}, runs = int(zd.get("runs", 0)), kills = int(zd.get("kills", 0))}
+	for k: String in (zd.get("best", {}) as Dictionary):
+		p.zombies.best[k] = int(zd.best[k])
 	p.in_mission = d.get("in_mission", {})
 	p.shops = d.get("shops", {})
 	p.skills = Skills.from_dict(d.get("skills", {}))
