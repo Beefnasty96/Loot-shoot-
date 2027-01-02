@@ -125,7 +125,7 @@ func randomize_person(rng: RandomNumberGenerator) -> void:
 						var sl := AmmoDB.all_for("12 gauge")
 						it = InvItem.rounds(sl[rng.randi() % sl.size()].id, rng.randi_range(3, 12))
 					_:
-						it = InvItem.create(l[0])
+						it = MedDB.vary(String(l[0]), rng)
 				model.equipment.store(it)
 				break
 	# A gun part, rolled on its own generator (seeded from the level's without drawing

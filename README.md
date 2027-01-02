@@ -126,6 +126,30 @@ A safe stop between missions, a drive from the cabin: no hostiles. A one-storey 
   - **Kill the pawnbroker and the shop is closed** until after your next mission.
 - **Units 102-105:** storefronts with their glass papered over, "COMING SOON" (the next shops go here).
 
+### Pine Creek Drug (unit 102) and the medicine cabinet
+
+The pharmacy sells everything medical (`scripts/inventory/med_db.gd`: `STOCK`), a new delivery after every mission, and only buys medical things. Kill the pharmacist and it's closed until your next mission. D-pad up uses the right thing for what's wrong; Y on something medical in the inventory uses that one (and won't if it'd do nothing).
+
+| Item | What it does | Seconds | Worth |
+| --- | --- | --- | --- |
+| Gauze bandage (5 to a square) | stops ordinary bleeding | 2.5 | $12 |
+| Tourniquet | stops everything in one arm or leg, arteries too | 2 | $40 |
+| Clotting gauze | stops any bleed on the outside | 3.5 | $85 |
+| Trauma kit (IFAK) | the same, slower | 5 | $120 |
+| Car first aid kit | ordinary bleeding, +15 HP | 4 | $60 |
+| Medic's bag (2x2, five uses) | any outside bleed, +25 HP | 4 | $90 a use |
+| Chest seal kit | a hit lung: you can breathe and sprint again | 4 | $75 |
+| Surgery kit | bleeding inside; no moving (half the time for a Field Surgeon) | 20 | $450 |
+| Splint | a broken arm or leg | 5 | $35 |
+| Bag of saline | half a liter of blood volume, up to 90% | 8 | $90 |
+| Ibuprofen | a bit under half the pain, 5 min | 1.5 | $12 |
+| Painkillers | three quarters of it, 2 min | 1.5 | $30 |
+| Morphine injector | all of it, 5 min; stamina comes back 30% slower | 1 | $160 |
+| Adrenaline injector (Y only) | full stamina, sprinting costs half for 45 s | 1 | $110 |
+| Caffeine pills (Y only) | stamina comes back 35% faster for 6 min | 1.5 | $10 |
+
+Shops charge 25% over worth. Bodies and caches have most of these now; hospitals' caches have extra. Surgery kits and medic's bags only come from the pharmacy and hospitals.
+
 ## Missions
 
 The laptop's mission board offers three jobs, each a map type and a layout (house $400, school $700, bank $900, plus $60 a kill). Pick one and you go in with what you're wearing and carrying.
@@ -967,7 +991,8 @@ godot --headless -s tools/tests/flight_gel_test.gd   # velocity/energy/drop at 2
 godot --headless -s tools/tests/barrier_test.gd      # every load vs every barrier, then gel behind
 godot --headless --fixed-fps 60 -s tools/tests/fire_test.gd  # firing, slide lock, reload, mag check, 25 yd zero
 godot --headless --fixed-fps 60 -s tools/tests/vault_test.gd  # vault over / climb up / nothing (wall, glass, curb), sprint hop
-godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock
+godot --headless --fixed-fps 60 -s tools/tests/strip_mall_test.gd  # the trucks, five storefronts, buying/selling at the pawn counter, the stock, the pharmacy
+godot --headless --fixed-fps 60 -s tools/tests/medicine_test.gd    # every medical item: what it fixes and what it doesn't, D-pad up's choice, Y in the inventory, the drugs, loot and the pharmacy's stock: 42 checks
 godot --headless --fixed-fps 60 -s tools/tests/layouts_test.gd       # the other plans of each map type (MAP=school, PLAN=ring, N=6 seeds each, FIRST=1): no overlaps; every room can be walked to; doorways clear and a body fits; furnished; occupants on walkable floor, out of sight; same seed same layout; each plan has what makes it that plan; the map's own roll gives them all
 godot --headless --fixed-fps 60 -s tools/tests/school_wings_test.gd  # school shapes over 40 schools: one block, L, T, U, three wings and courtyard all come up; no overlaps; every room can be walked to; wing halls join the main hall, go outside at the far end; the lot clears front wings
 godot --headless --fixed-fps 60 -s tools/tests/school_rooms_test.gd  # school variety over 18 schools: wood shop, home ec, robotics lab, TV studio, detention, kindergarten, weight room (gym only) with their pieces; two classrooms always stay; rows, pods and pair tables
@@ -1646,7 +1671,7 @@ Hostiles can spawn with any gun in the game. `Enemy.setup(rng, with, role)` take
 
 You have the same hitboxes, DamageModel, wounds and bleeding as everyone else (`Vitals`). Hurt legs slow you and stop you sprinting. Hurt arms, pain and blood loss widen your spread and shake your aim. Losing blood greys out your vision, and at 40% lost you die. The HUD shows a body diagram (bottom left) with your bleed status and blood level.
 
-D-pad up treats you with what you carry (with a night vision helmet on: tap; hold flips the goggles), taking a few seconds with no shooting meanwhile. The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
+D-pad up treats you with what you carry (with a night vision helmet on: tap; hold flips the goggles), taking a few seconds with no shooting meanwhile. (All of them: "Pine Creek Drug" under Strip mall.) The IFAK stops every bleed (arterial too), the car kit bandages light bleeds and gives +15 HP, and painkillers dull the pain for 2 minutes. You start with an IFAK in your pocket. When you die, your body ragdolls, the camera pulls back, and you can choose A to try again or Y for the main menu.
 
 ## Workbench, field swaps and parts loot
 

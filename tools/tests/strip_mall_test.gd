@@ -1,5 +1,5 @@
 extends SceneTree
-## The strip mall: five storefronts (Lucky Pawn open, four coming soon), the truck in
+## The strip mall: five storefronts (Lucky Pawn and the pharmacy open, three coming soon), the truck in
 ## the lot to drive home and the truck at the cabin to drive here, and trading at the
 ## pawn counter: buying something out of the stock costs its price, selling something
 ## into it pays a fraction of its worth, and you can't buy what you can't afford.
@@ -48,6 +48,8 @@ func _process(_d: float) -> bool:
 		_static_checks()
 	elif f == 12:
 		_trade_checks()
+	elif f == 13:
+		_pharmacy_checks()
 	elif f == 14:
 		_stock_checks()
 		_cabin_checks()
@@ -159,6 +161,72 @@ func _trade_checks() -> void:
 				bought = stack.count
 		check(bought == 3 and shop.test_money <= each * 3 - shop.buy_price(stack, 3) + 1, "bought 3 of %d rounds for $%d" % [n, each * 3 - shop.test_money])
 	inv.close()
+
+
+func _pharmacy_checks() -> void:
+	var p = sm.player
+	var shop = sm.drug_counter
+	check(sm.UNITS[1][2] == "PINE CREEK DRUG" and shop != null and shop.prompt() == "A: trade with the pharmacist", "the pharmacy's open next door: " + shop.prompt())
+	check(sm.pharmacist != null and not sm.pharmacist.dead and sm.pharmacist.model.equipment.get_slot("torso_outer") != null, "the pharmacist's in, in a white coat")
+	var cx: float = (sm.PAWN_X1 + sm.DRUG_X1) / 2.0
+	var space: PhysicsDirectSpaceState3D = sm.get_world_3d().direct_space_state
+	for h in [0.2, 0.45]:
+		check(space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(cx, h, 1.5), Vector3(cx, h, -1.3), 1)).is_empty(), "its doorway's clear at %.2f m" % h)
+	# Every aisle is wide enough to walk down, door to counter.
+	var body := CapsuleShape3D.new()
+	body.radius = 0.3
+	body.height = 1.7
+	var lanes := 0
+	var x: float = sm.PAWN_X1 + 0.5
+	var was := false
+	while x < sm.DRUG_X1 - 0.3:
+		var clear := true
+		for k in 16:
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = body
+			q.collision_mask = 1
+			q.transform = Transform3D(Basis(), Vector3(x, 1.06, -1.4 - k * 0.42))
+			clear = clear and space.intersect_shape(q, 1).is_empty()
+		if clear and not was:
+			lanes += 1
+		was = clear
+		x += 0.05
+	check(lanes == 4, "four aisles you can walk down (%d)" % lanes)
+	p.global_position = Vector3(shop.global_position.x, 0.2, sm.COUNTER_Z + 0.5)
+	p.look_toward(Vector3(shop.global_position.x, 1.05, sm.COUNTER_Z - 0.3))
+	check(p.interact_target() == shop, "A at its counter reaches it (%s)" % [p.interact_target()])
+	shop.use(p)
+	check(inv.is_open() and inv._shop() == shop and shop.grid.entries.size() >= 14, "%d things on the shelves" % shop.grid.entries.size())
+	# Buy a tourniquet.
+	var tq: InvItem = null
+	for e in shop.grid.entries:
+		if e.item.def.id == "tourniquet":
+			tq = e.item
+	shop.test_money = 1000
+	inv._cursor = _target(shop.grid, shop.grid.pos_of(tq))
+	inv._quick_move()
+	check(not inv._in_shop(tq) and shop.test_money == 950, "a tourniquet for $%d" % (1000 - shop.test_money))
+	# It buys medicine, and only medicine.
+	check(shop.wants(tq) and not shop.wants(InvItem.create("akm")) and sm.counter.wants(InvItem.create("akm")), "they don't want rifles; the pawn shop does")
+	var gun_slot := -1
+	for i in inv._targets.size():
+		var t: Dictionary = inv._targets[i]
+		if t.kind == "wslot" and p.character.equipment.get_weapon(t.slot) != null:
+			gun_slot = i
+	var n: int = p.character.equipment.weapons.size()
+	inv._cursor = gun_slot
+	inv._quick_move()
+	check(p.character.equipment.weapons.size() == n and shop.test_money == 950, "X on your gun in there doesn't sell it")
+	inv._cursor = -1
+	for i in inv._targets.size():
+		var t: Dictionary = inv._targets[i]
+		if t.kind == "cell" and inv._is_player_grid(t.grid) and t.grid.item_at(t.cell) == tq:
+			inv._cursor = i
+	inv._quick_move()
+	check(inv._in_shop(tq) and shop.test_money == 950 + shop.sell_price(tq), "the tourniquet they'll take back, for $%d" % shop.sell_price(tq))
+	inv.close()
+	sm.pharmacist.die()
+	check(shop.is_closed() and not sm.counter.is_closed(), "kill the pharmacist and the pharmacy's closed; the pawn shop isn't")
 
 
 func _stock_checks() -> void:

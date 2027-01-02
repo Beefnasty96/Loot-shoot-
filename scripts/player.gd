@@ -910,7 +910,7 @@ func _same_floor(node: Node3D) -> bool:
 
 
 func _move_input() -> Vector2:
-	if ui_locked or (keyhole and keyhole.active) or (vitals and (vitals.down_t > 0.0 or vitals.using == "surgery")):
+	if ui_locked or (keyhole and keyhole.active) or (vitals and (vitals.down_t > 0.0 or vitals.using in ["surgery", "surgical_kit"])):
 		return Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
@@ -1260,8 +1260,8 @@ func _exert(delta: float) -> void:
 	var running := sprinting and flat > walk_speed * 1.05
 	stamina.max_value = skills.stamina_max() * (1.0 + 0.01 * perks.scars)
 	stamina.winded_until = perks.pick("catch_your_breath", 0.5, 1.0) * Stamina.WINDED_UNTIL
-	stamina.drain_k = perks.pick("sprinter", 1.4, 1.0) * (0.5 if run_perks.has("long_legs") else 1.0)
-	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult() * (2.0 if cover.active and perks.has("dug_in") else 1.0))
+	stamina.drain_k = perks.pick("sprinter", 1.4, 1.0) * (0.5 if run_perks.has("long_legs") else 1.0) * (0.5 if vitals.epi_t > 0.0 else 1.0)
+	stamina.update(delta, running, flat > 0.5, skills.stamina_regen_mult() * vitals.regen_mult() * (2.0 if cover.active and perks.has("dug_in") else 1.0))
 	moves.second_wind()
 	if vitals.dead or flat < 0.5:
 		return

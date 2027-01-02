@@ -7,7 +7,7 @@ extends Control
 ##
 ## Controller:  D-pad / left stick move the cursor
 ##              A  pick up / put down (down on another item: swap, and hold that one)
-##              Y  rotate (or unload a magazine)
+##              Y  rotate (or unload a magazine; on something medical: use it)
 ##              X  quick-move to the other side (or equip / take off)
 ##              B or Select  close
 ## Touch/mouse: drag an item and let go where you want it; or tap to pick up, tap to drop.
@@ -540,7 +540,7 @@ func _draw() -> void:
 		if it2 and (_in_shop(it2) or (it2 == _held and _held_from_shop())):
 			tag = "Price: $%d   (you have $%d)" % [_shop().buy_price(it2), _shop().money()]
 		elif it2:
-			tag = "The shop would pay: $%d" % _shop().sell_price(it2)
+			tag = ("The shop would pay: $%d" % _shop().sell_price(it2)) if _shop().wants(it2) else "They don't buy these here"
 		if tag != "":
 			var parts := info.split("\n", true, 1)
 			info = parts[0] + "\n" + tag + ("\n" + parts[1] if parts.size() > 1 else "")
@@ -556,7 +556,7 @@ func _draw() -> void:
 	for i in mini(lines.size(), 6):
 		draw_string(_font, ib.position + Vector2(10, 24 + i * 22), lines[i], HORIZONTAL_ALIGNMENT_LEFT, ib.size.x - 20, 17 if i else 20,
 			ACCENT if i == 0 else Color(0.85, 0.87, 0.8))
-	var hints := "A pick up/put down    Y rotate / unload mag / open a gun    X quick move    B close    Rounds on a mag = load it    Mags & parts on a gun = fit them"
+	var hints := "A pick up/put down    Y rotate / unload mag / open a gun / use medicine    X quick move    B close    Rounds on a mag = load it    Mags & parts on a gun = fit them"
 	draw_string(_font, Vector2(COL_STORAGE, size.y - 24), hints, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.62, 0.57))
 	if _message_time > 0.0:
 		draw_string(_font, Vector2(COL_STORAGE, size.y - 60), _message, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.7, 0.4))
@@ -708,6 +708,16 @@ func _input(event: InputEvent) -> void:
 				_relayout()
 			elif it and it.def.is_plate() and player.perks.has("plate_doctor"):
 				_fix_plate(it)
+			elif it and MedDB.is_med(it.def.id):
+				# Y on something medical you have on you: use it, if it'd do any good.
+				var g := _grid_holding(it)
+				if g == null or not _is_player_grid(g):
+					_flash("Take it with you first.")
+				elif player.vitals.no_use_for(it.def.id) != "":
+					_flash(player.vitals.no_use_for(it.def.id) + ".")
+				else:
+					close()
+					player._med_note(player.vitals.use_item(it, g))
 			elif it and it.def.id == "c4_charge":
 				# Y on a C4 charge: its setting - clacker, or a 5 / 10 / 20 s timer.
 				var ts: Array = BreachCharge.settings(player.perks)
@@ -1230,9 +1240,19 @@ func _shop_buy_drop(shop: ShopCounter) -> void:
 	_relayout()
 
 
+## Does the shop buy this kind of thing? (Says so if it doesn't.)
+func _shop_wants(it: InvItem) -> bool:
+	if _shop() == null or _shop().wants(it):
+		return true
+	_flash("They only buy medical supplies here.")
+	return false
+
+
 ## Something of yours put down in the stock: sell it. Only into an empty spot or
 ## onto a stack of the same thing (no fitting parts to the shop's guns).
 func _shop_sell_drop(shop: ShopCounter, t: Dictionary) -> void:
+	if not _shop_wants(_held):
+		return
 	var grid: InvGrid = t.grid
 	var other := grid.item_at(t.cell)
 	var price := 0
@@ -1321,7 +1341,7 @@ func _quick_move() -> void:
 	if t.kind == "wslot":
 		var eq: Equipment = t.eq
 		var w := eq.get_weapon(t.slot)
-		if w == null:
+		if w == null or (eq == _equipment() and not _shop_wants(w)):
 			return
 		eq.disarm(t.slot)
 		var ok := false
@@ -1353,6 +1373,8 @@ func _quick_move() -> void:
 		if g == null:
 			return
 		var it := InvItem.from_gear(g)
+		if eq == _equipment() and not _shop_wants(it):
+			return
 		eq.unequip(t.slot)
 		var ok := false
 		if eq == _equipment():
@@ -1391,6 +1413,8 @@ func _quick_move() -> void:
 			_flash("Can't afford the %s: $%d (you have $%d)." % [it.def.display_name, price, shop.money()])
 			return
 	elif shop and from_player:
+		if not _shop_wants(it):
+			return
 		price = shop.sell_price(it)
 	var old_pos := grid.pos_of(it)
 	grid.remove(it)

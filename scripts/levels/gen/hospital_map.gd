@@ -48,6 +48,7 @@ var icu_floor := -1
 
 
 func build() -> void:
+	medical = true
 	storey_h = SH
 	batch_band = SH
 	if batch_cell == 5.0:
