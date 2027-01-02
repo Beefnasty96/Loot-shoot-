@@ -27,7 +27,9 @@ var night := false                 ## A night job (Night): the job says, or Test
 var night_lights := {}             ## Night.apply's count of lights left on / turned off.
 var bonus: MissionBonus             ## This job's bonus objective (on a mission that has one).
 var duel := ""                      ## A duel's difficulty (Profiles.DUEL: easy, hard, brutal), or "" for an ordinary job.
-var duelist: Enemy                  ## The one opponent of a duel.
+var duelist: Enemy                  ## The one opponent of a duel (the first of them in a team duel).
+var duel_size := 1                  ## How many a side: 1v1, 2v2, 3v3.
+var crew: Array[Enemy] = []         ## The ones you brought (Crew).
 ## What the navmesh is baked from (static colliders on layer 1 in here).
 var nav_aabb := AABB(Vector3(-22, -1, -16), Vector3(42, 5, 32))
 ## Navmesh cell size (big levels use a coarser one so the bake stays quick).
@@ -60,6 +62,7 @@ func _ready() -> void:
 	if on_mission:
 		night = bool(pr.mission.get("night", false))
 		duel = String(pr.mission.get("duel", ""))
+		duel_size = clampi(int(pr.mission.get("size", 1)), 1, 3)
 	elif MapTypes.test_night:
 		night = true
 	DisplayServer.screen_set_keep_on(true)
@@ -95,6 +98,8 @@ func _ready() -> void:
 		else:
 			_crown_leaders()
 		await _safe_start()
+		if duel != "" and duel_size > 1:
+			make_teams(pr.mission.get("crew", []) if on_mission else [])
 	if spawn_enemies:
 		_place_caches()
 		if is_instance_valid(player):
@@ -261,12 +266,15 @@ func make_duel(tier: String, gun := "") -> Enemy:
 	if pool.is_empty():
 		pool = enemies.duplicate()
 	pool.sort_custom(func(a, b): return (a as Node3D).position.distance_squared_to(player_start) > (b as Node3D).position.distance_squared_to(player_start))
-	duelist = pool[0]
+	if pool.size() < duel_size:            # (a small place with few guns in it: the rest get one below)
+		pool.append_array(enemies.filter(func(e): return not pool.has(e)))
+	var picked: Array = pool.slice(0, duel_size)
+	duelist = picked[0]
 	for e in enemies:
-		if e != duelist:
+		if not picked.has(e):
 			remove_child(e)
 			e.queue_free()
-	enemies.assign([duelist])
+	enemies.assign(picked)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(layout_seed) + "duel" + tier)
 	duelist.patrol.clear()
@@ -279,7 +287,42 @@ func make_duel(tier: String, gun := "") -> Enemy:
 	duelist.duelist = true
 	duelist.duel_tier = (load("res://scripts/save/profiles.gd").DUEL_ORDER as Array).find(tier)
 	duelist._hold = [1.5, 3.0, 4.5][clampi(duelist.duel_tier, 0, 2)] + rng.randf_range(0.0, 1.5)
+	# The rest of his side: the same rank, except that a brutal side has one leader and veterans.
+	for i in range(1, picked.size()):
+		var e: Enemy = picked[i]
+		e.patrol.clear()
+		e.role = "pusher"
+		e.promote("veteran" if tier == "brutal" else String(table[tier].rank), rng)
+		e.rearm(Faction.roll_gun(faction, rng, false), rng)
+		e.duelist = true
+		e.duel_tier = duelist.duel_tier
+		e.hunt_i = i
+		e._hold = [1.5, 3.0, 4.5][clampi(e.duel_tier, 0, 2)] + rng.randf_range(0.0, 1.5)
 	return duelist
+
+
+## 2v2 and 3v3: put your people down beside you and tell both sides who's who.
+func make_teams(bring: Array) -> void:
+	var map := get_world_3d().navigation_map
+	var right := player.global_transform.basis.x
+	var back := player.global_transform.basis.z
+	for i in mini(bring.size(), duel_size - 1):
+		var want: Vector3 = player.global_position + right * (1.3 if i == 0 else -1.3) + back * 0.6
+		var at := NavigationServer3D.map_get_closest_point(map, want)
+		if at.distance_to(want) > 2.5:
+			at = player.global_position + back * (1.0 + i)
+		var c := Crew.spawn(bring[i], self, at + Vector3(0, 0.05, 0), player.rotation.y)
+		c.boss = player
+		c.hunt_i = i + 1
+		crew.append(c)
+	var us: Array = [player]
+	us.append_array(crew)
+	for e in enemies:
+		e.foes = us
+		e.mates = enemies
+	for c in crew:
+		c.foes = enemies
+		c.mates = us
 
 
 var caches: Array[LootContainer] = []     ## Supply caches the hostiles are sitting on.
@@ -618,6 +661,9 @@ func _process(delta: float) -> void:
 	_hud.objective_text = ("%s%s  -  %s" % [clear_text, extra, t]) if _cleared else (("%s: %d    %s" % [Faction.info(faction).count, left, t]) if counting else ("Clear the building    %s" % t))
 	if duel != "" and not _cleared:
 		_hud.objective_text = "DUEL - one life each. He's in here, hunting you.    %s" % t
+		if duel_size > 1:
+			var up: Array = crew.filter(func(c): return is_instance_valid(c) and not c.dead).map(func(c): return c.title)
+			_hud.objective_text = "%dV%d - one life each.   Them: %d   With you: %s    %s" % [duel_size, duel_size, left, ", ".join(up) if not up.is_empty() else "nobody", t]
 	if bonus:
 		_hud.objective_text += "\n" + bonus.hud_text()
 

@@ -21,8 +21,10 @@ var perks := Perks.new()          ## XP, level and perks: kept through a standar
 ## The mission board on the laptop: [{type, seed, reward, leader_gun, bonus (MissionBonus id)}], rolled again after
 ## each mission.
 var offers := []
-## The laptop's duels: one job per difficulty ([{... as offers, duel = "easy" | "hard" | "brutal"}]), rolled with the board.
+## The laptop's duels: one job per size (1v1, 2v2, 3v3) and difficulty ([{... as offers, duel = "easy" | "hard" | "brutal", size}]), rolled with the board.
 var duels := []
+var crew := []                    ## The people you've hired for team duels (Crew).
+var hires := []                   ## Who's looking for work right now (rolled with the board).
 ## Set while out on a mission ({type, seed}). Still set when the game loads means
 ## the game was closed mid-mission: you didn't make it back (MIA).
 var in_mission := {}
@@ -40,7 +42,7 @@ func to_dict() -> Dictionary:
 	return {
 		version = VERSION, id = id, name = name, ironman = ironman, dead = dead, created = created,
 		last_played = last_played, appearance = SaveCodec.appearance_to(appearance), money = money,
-		equipment = equipment, stash = stash, stats = stats, offers = offers, duels = duels, in_mission = in_mission,
+		equipment = equipment, stash = stash, stats = stats, offers = offers, duels = duels, crew = crew, hires = hires, in_mission = in_mission,
 		shops = shops, skills = skills.to_dict(), perks = perks.to_dict(),
 		truck_bed = truck_bed, insure = insure, insured = insured, claims = claims, deliveries = deliveries,
 	}
@@ -60,6 +62,8 @@ static func from_dict(d: Dictionary) -> Profile:
 	p.stash = d.get("stash", [])
 	p.offers = d.get("offers", [])
 	p.duels = d.get("duels", [])
+	p.crew = d.get("crew", [])
+	p.hires = d.get("hires", [])
 	p.in_mission = d.get("in_mission", {})
 	p.shops = d.get("shops", {})
 	p.skills = Skills.from_dict(d.get("skills", {}))

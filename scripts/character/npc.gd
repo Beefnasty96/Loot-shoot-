@@ -71,7 +71,7 @@ var _sit_target := 0.0
 const ENERGY_PUSH := 0.02
 
 
-const RADIUS := 0.3
+const RADIUS := 0.22               ## The body that bumps into walls (hits use the hitboxes). Narrow enough not to catch on a 27 in doorway.
 const HEIGHT := 1.75
 
 

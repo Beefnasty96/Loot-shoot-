@@ -46,6 +46,9 @@ const DUEL := {
 	brutal = {name = "BRUTAL", rank = "leader", prize = 6000},
 }
 const DUEL_ORDER := ["easy", "hard", "brutal"]
+## Team duels: how many a side, and what that does to the prize (Crew: who you bring).
+const DUEL_SIZES := [1, 2, 3]
+const DUEL_PRIZE := {1: 1.0, 2: 1.75, 3: 2.5}
 
 const ESTATE := "estate.dat"
 
@@ -208,7 +211,7 @@ func play(p: Profile) -> void:
 		notice = "You never made it back from the %s (the game closed mid-mission).\nEverything you carried is lost." % where
 	if p.offers.is_empty():
 		roll_offers(p)
-	if p.duels.size() != DUEL_ORDER.size():
+	if p.duels.size() != DUEL_ORDER.size() * DUEL_SIZES.size():
 		roll_duels(p)
 	save(p)
 	get_node("/root/Loader").go(HOME_SCENE, HOME_NAME)
@@ -248,12 +251,17 @@ func roll_offers(p: Profile) -> void:
 	roll_duels(p)
 
 
-## The duels: one for each difficulty, each somewhere different against someone different.
+## The duels: one for each size and difficulty, each somewhere different against someone different.
 ## The job is an ordinary one (a place, a layout, maybe at night, a bonus) with `duel` set.
 func roll_duels(p: Profile) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	p.duels = []
+	p.hires = []
+	var taken: Array = p.crew.map(func(m): return m.name)
+	for i in Crew.FOR_HIRE:
+		p.hires.append(Crew.roll(rng, i, taken))
+		taken.append(p.hires[-1].name)
 	var types := MapTypes.available()
 	var who := Faction.ALL.duplicate()
 	for list: Array in [types, who]:
@@ -262,12 +270,14 @@ func roll_duels(p: Profile) -> void:
 			var tmp = list[k]
 			list[k] = list[j]
 			list[j] = tmp
-	for i in DUEL_ORDER.size():
-		var tier: String = DUEL_ORDER[i]
+	for i in DUEL_ORDER.size() * DUEL_SIZES.size():
+		var tier: String = DUEL_ORDER[i % DUEL_ORDER.size()]
+		var size: int = DUEL_SIZES[i / DUEL_ORDER.size()]
 		var faction: String = who[i % who.size()]
 		var o := _offer(String(types[i % types.size()].id), rng, faction)
 		o.duel = tier
-		o.reward = int(DUEL[tier].prize)
+		o.size = size
+		o.reward = int(DUEL[tier].prize * DUEL_PRIZE[size])
 		if o.night:
 			o.reward = roundi(o.reward * Night.PAY / 10.0) * 10
 		o.leader_gun = Faction.roll_gun(faction, rng, tier == "brutal")      # what he carries (the board says)
@@ -354,6 +364,8 @@ func start_mission(offer: Dictionary, player: Node) -> void:
 	MissionBonus.ensure(offer)
 	mission = offer.duplicate()
 	mission.kit_value = kit_value(player.character.equipment)
+	if int(mission.get("size", 1)) > 1:
+		mission.crew = Crew.going(current, int(mission.size)).duplicate(true)
 	_pay_premium(player)
 	current.in_mission = {type = offer.type, seed = offer.seed}
 	current.stats.missions += 1
@@ -481,7 +493,10 @@ func extract(player: Node) -> void:
 	if duel != "":
 		current.stats.duels = int(current.stats.get("duels", 0)) + 1
 		notice = "You won the %s duel at the %s.\nPrize $%d. Everything you brought out is yours, his kit included." % [
-			String(DUEL.get(duel, DUEL.easy).name).to_lower(), _type_name(String(mission.type)), pay]
+			String(DUEL.get(duel, DUEL.easy).name).to_lower() + (" %dv%d" % [mission.size, mission.size] if int(mission.get("size", 1)) > 1 else ""), _type_name(String(mission.type)), pay]
+		if int(mission.get("size", 1)) > 1:
+			notice = notice.replace("his kit", "their kit")
+		notice += Crew.settle(current, level, true, duel)
 	notice += bonus_line
 	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d%s" % [xp.kills, xp.clear, xp.out, xp.loot,
 		("  bonus %d" % MissionBonus.pay(tracker.id, String(mission.type)).xp) if tracker and bonus_line.begins_with("\nBONUS") else ""])
@@ -527,7 +542,8 @@ func mission_death(player: Node) -> void:
 	_lose_kit(current)
 	notice = "You were killed in the %s.\nEverything you carried is lost. Your stash is still here." % where
 	if mission.get("duel", "") != "":
-		notice = "You lost the duel at the %s: one life, and he took it.\nEverything you carried is lost. Your stash is still here." % where
+		notice = "You lost the duel at the %s: one life, and %s took it.\nEverything you carried is lost. Your stash is still here." % [where, "they" if int(mission.get("size", 1)) > 1 else "he"]
+		notice += Crew.settle(current, level, false, String(mission.duel))
 	if not current.claims.is_empty():
 		notice += "\nYou were insured: half of it comes back after your next mission."
 	if current.perks.has("rainy_day_kit"):
@@ -566,6 +582,8 @@ func abandon_mission() -> void:
 		_keep_pouch(pl)
 	_lose_kit(current)
 	notice = "You left the %s without extracting.\nEverything you carried is lost." % _type_name(String(mission.type))
+	if pl:
+		notice += Crew.settle(current, pl.get_parent(), false, "")
 	mission = {}
 	roll_offers(current)
 	save(current)

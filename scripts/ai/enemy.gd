@@ -97,6 +97,19 @@ var patched := 0                   ## Times he's stopped to dress his wounds.
 var _peek := 2.5                   ## Seconds he'll stand and trade shots before he moves back to cover.
 var _hold := 2.0                   ## Seconds he waits on an angle once he's lost sight of you.
 var _body_t := 0.0
+# Team duels (2v2, 3v3: MissionLevel.make_teams). `foes` is everyone on the other side and
+# `mates` everyone on his own (the player is one or the other); both are empty in every
+# other fight, and then the player is the only target there is.
+var side := 0                      ## 0 hostile, 1 hired by you.
+var foes: Array = []
+var mates: Array = []
+var boss: Node3D                   ## Who he takes his orders from (the player), when he's yours.
+var following := true              ## Yours: staying with you, or off hunting by himself (use him to change it).
+var crew_id := ""                  ## Which of your crew he is (Crew).
+var hunt_i := 0                    ## Which of his side he is: they don't all sweep the same way.
+var duel_kills := 0
+var _last_hit: Node3D              ## Who hit him last, in a team duel.
+var _foe_t := 0.0
 
 # Grenades. They run from any live one they see land near (or hear clunk close by), to a
 # spot out of its line of sight, and they throw their own - sparingly: only at someone
@@ -344,7 +357,12 @@ func _physics_process(delta: float) -> void:
 	fleeing_t = maxf(0.0, fleeing_t - delta)
 	if held:
 		return                           # where they go isn't up to them
-	if target == null or not is_instance_valid(target):
+	if side == 1 or not foes.is_empty():
+		_foe_t -= delta
+		if _foe_t <= 0.0:
+			_foe_t = 0.25
+			_pick_foe()
+	elif target == null or not is_instance_valid(target):
 		target = get_tree().get_first_node_in_group("player") as Node3D
 	_state_t += delta
 	_flinch = maxf(0.0, _flinch - delta)
@@ -452,7 +470,83 @@ func _target_points() -> Array[Vector3]:
 	return [p + Vector3(0, 1.55 * crouch, 0), p + Vector3(0, 1.15 * crouch, 0), p + Vector3(0, 0.6, 0)]
 
 
+## Where to aim at him (_target_points): head, chest, hips, wherever they are right now.
+func target_heights() -> Array:
+	var h := _eye_pos().y - global_position.y
+	return [h, maxf(h - 0.4, 0.2), maxf(h * 0.45, 0.15)]
+
+
+## Out of the fight for good.
+static func out_of_it(n: Node3D) -> bool:
+	if n == null or not is_instance_valid(n):
+		return true
+	if n is Enemy:
+		return (n as Enemy).dead or (n as Enemy).incapacitated()
+	return "vitals" in n and n.vitals and (n.vitals.dead or n.vitals.down_t > 0.0)
+
+
+## Whoever of the other side is nearest and in view (the one he's on counts as 3 m
+## nearer, so he doesn't swap at every step). Nobody in view: stay on the one he had, or
+## the nearest still standing.
+func _pick_foe() -> void:
+	var eye := _eye_pos()
+	var fwd := -global_transform.basis.z
+	var cone := VIEW_COS_ALERT if awareness > 0.5 else VIEW_COS_RELAXED
+	var seen: Node3D = null
+	var seen_d := INF
+	var near: Node3D = null
+	var near_d := INF
+	for f: Variant in foes:
+		if not is_instance_valid(f) or out_of_it(f as Node3D):
+			continue
+		var n := f as Node3D
+		var to := n.global_position + Vector3(0, 1.2, 0) - eye
+		var d := to.length() - (3.0 if n == target else 0.0)
+		if d < near_d:
+			near_d = d
+			near = n
+		if d < seen_d and d < VIEW_RANGE and fwd.dot(to.normalized()) > cone and _clear(eye, n.global_position + Vector3(0, 1.2, 0)):
+			seen_d = d
+			seen = n
+	var was := target
+	if seen != null:
+		target = seen
+	elif target == null or not is_instance_valid(target) or out_of_it(target):
+		target = near
+	if target != was:
+		can_see_target = false
+		_burst = 0
+		if was != null:
+			_react = maxf(_react, _rng.randf_range(0.2, 0.45))      # a moment to swing onto the next man
+
+
+## One of his own between the muzzle and where he's aiming: hold it.
+func _mate_in_line(aim_at: Vector3) -> bool:
+	var from := aim.global_position
+	var line := aim_at - from
+	for m: Variant in mates:
+		if not is_instance_valid(m) or m == self or out_of_it(m as Node3D):
+			continue
+		var at := (m as Node3D).global_position + Vector3(0, 1.1, 0)
+		var t := clampf((at - from).dot(line) / maxf(line.length_squared(), 0.01), 0.0, 1.0)
+		if t > 0.0 and t < 1.0:
+			var gap := from + line * t - at
+			if Vector2(gap.x, gap.z).length() < 0.5 and absf(gap.y) < 1.1:
+				return true
+	return false
+
+
+static func _whose(list: Array, shooter: Variant) -> Node3D:
+	if shooter is RID:
+		for n: Variant in list:
+			if is_instance_valid(n) and (n as CollisionObject3D).get_rid() == shooter:
+				return n as Node3D
+	return null
+
+
 func _target_dead() -> bool:
+	if target is Enemy:
+		return out_of_it(target)
 	return target == null or ("vitals" in target and target.vitals and (target.vitals.dead or target.vitals.down_t > 0.0))
 
 
@@ -490,7 +584,7 @@ func _perceive(dt: float) -> void:
 				can_see_target = true
 				break
 	if can_see_target:
-		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * hide * float(EnemyRank.info(rank).notice)
+		var rate := clampf(7.0 / maxf(dist, 0.5), 0.35, 4.0) * lerpf(0.4, 1.0, seen) * hide * float(EnemyRank.info(rank).notice) * (1.6 if duelist else 1.0)      # (a duelist is looking for exactly one thing)
 		if "crouching" in target and target.crouching:
 			rate *= 0.35 if "perks" in target and target.perks.has("low_profile") else 0.6
 		if awareness > 0.3:
@@ -617,12 +711,18 @@ func freeze_up(seconds: float) -> void:
 
 
 func prompt() -> String:
+	if side == 1 and not dead:
+		return "A: tell %s to %s" % [title, "go and hunt" if following else "stay with you"]
 	return "A: grab him" if not dead else super.prompt()
 
 
 func use(p: Player) -> void:
 	if dead:
 		super.use(p)
+	elif side == 1:
+		following = not following
+		if state == State.SEARCH:
+			_plan_hunt()
 	else:
 		p.moves.grab(self)
 
@@ -655,7 +755,7 @@ func hear_noise(where: Vector3, reach: float) -> void:
 
 
 func _on_gunshot(origin: Vector3, shooter: RID, loudness := 1.0) -> void:
-	if dead or shooter == get_rid():
+	if dead or shooter == get_rid() or _whose(mates, shooter) != null:
 		return
 	# A suppressed shot carries a fraction as far (and through fewer walls).
 	var d := origin.distance_to(global_position) / maxf(loudness, 0.05)
@@ -670,7 +770,7 @@ func _on_gunshot(origin: Vector3, shooter: RID, loudness := 1.0) -> void:
 
 
 func _on_impact(info: Dictionary) -> void:
-	if dead or info.collider is Hitbox and (info.collider as Hitbox).receiver == self:
+	if dead or info.collider is Hitbox and (info.collider as Hitbox).receiver == self or _whose(mates, info.get("shooter")) != null:
 		return
 	# A round cracking past or smacking the wall next to them: get down.
 	if (info.position as Vector3).distance_to(global_position + Vector3(0, 1.0, 0)) < 1.6:
@@ -686,6 +786,13 @@ func _by_target(info: Dictionary) -> bool:
 
 
 func take_hit(info: Dictionary) -> void:
+	if not foes.is_empty():
+		var who := _whose(foes, info.get("shooter"))
+		if who:
+			target = who                       # that's the one to worry about
+			_last_hit = who
+			if who is Enemy and has_meta("bonus_by"):
+				remove_meta("bonus_by")        # (MissionBonus: the last hit wasn't yours)
 	var yours := _by_target(info)
 	if yours and not dead and info.has("damage"):
 		info.damage = float(info.damage) * float(target.moves.hit_mult(info, self))      # Ambush, Point Blank, Last Round
@@ -759,6 +866,8 @@ func _set_state(s: State) -> void:
 ## where he stands, the hard one from the middle, the brutal one from where you came in.
 func _plan_hunt() -> void:
 	_search_points.clear()
+	if side == 1 and following:
+		return                                 # he goes where you go
 	var from := last_known
 	if from != Vector3.INF:
 		_search_points.append(from)
@@ -767,7 +876,7 @@ func _plan_hunt() -> void:
 		return
 	if from == Vector3.INF:
 		var door: Vector3 = level.player_start if "player_start" in level else global_position
-		from = [global_position, (global_position + door) / 2.0, door][clampi(duel_tier, 0, 2)]
+		from = [global_position, (global_position + door) / 2.0, door][(clampi(duel_tier, 0, 2) + hunt_i) % 3]
 	# One room after another, always the nearest he hasn't been to (stairs count for a
 	# lot, so he finishes a floor before he leaves it).
 	var left: Array = level.rooms.values()
@@ -812,6 +921,12 @@ func _decide_duel() -> bool:
 				return true
 		State.SEARCH:
 			if awareness < 1.0:
+				if can_see_target or side == 1 and following:
+					return true                # was that him? (_move: stop and look) / staying with you
+				if awareness > 0.6 and _unseen < 6.0 and last_known != Vector3.INF and not _arrived(last_known, 2.0):
+					if _search_points.is_empty() or _search_points[0].distance_to(last_known) > 1.0:
+						_search_points.push_front(last_known)      # caught a glimpse: that way first
+					return true
 				if _search_points.is_empty():
 					_plan_hunt()               # been everywhere: go round again
 					_state_t = 0.0
@@ -909,6 +1024,9 @@ func _shoot_logic(delta: float) -> void:
 		return
 	if not loaded():
 		_start_reload()
+		return
+	if not mates.is_empty() and _mate_in_line(aim_at):
+		_shot_t = 0.15
 		return
 	_fire(aim_at)
 	_burst += 1
@@ -1160,11 +1278,31 @@ func _move(delta: float) -> void:
 				speed = RUN
 		State.SEARCH:
 			speed = SNEAK if _sneaking() else MOVE
-			if not _search_points.is_empty() and _arrived(_search_points[0], 1.0) and (not duelist or absf(_search_points[0].y - global_position.y) < 1.8):
+			var busy := true
+			if duelist and can_see_target:
+				moving = false
+				_face(target.global_position)
+			elif side == 1 and following and is_instance_valid(boss):
+				# With you: a few steps behind, at your pace, looking the way you're looking.
+				var gap := global_position.distance_to(boss.global_position)
+				moving = gap > (2.6 if _trailing else 4.0)
+				_trailing = moving
+				if moving:
+					_go(boss.global_position, 0.8)
+					speed = RUN if gap > 8.0 else (MOVE if gap > 4.5 or not _sneaking() else SNEAK)
+				else:
+					_yaw_target = boss.rotation.y + (0.6 if hunt_i % 2 == 0 else -0.6)
+			else:
+				busy = false
+			if busy:
+				pass
+			elif not _search_points.is_empty() and _arrived(_search_points[0], 1.0) and (not duelist or absf(_search_points[0].y - global_position.y) < 1.8):
 				_search_points.pop_front()
 			elif duelist and not _search_points.is_empty() and _search_points[0].distance_to(_goal) < 0.3 and agent.is_navigation_finished() and Time.get_ticks_msec() - _goal_ms > 1500 and _state_t > 2.0:
 				_search_points.pop_front()          # as near as the way goes: on to the next
-			if not _search_points.is_empty():
+			if busy:
+				pass
+			elif not _search_points.is_empty():
 				_go(_search_points[0])
 			else:
 				moving = false
@@ -1232,6 +1370,10 @@ func _unstick(want: Vector3, speed: float, delta: float) -> Vector3:
 			_prog_t = 0.0
 			_prog_at = global_position
 		return _nudge * maxf(speed, WALK)
+	if state == State.COMBAT and target and is_instance_valid(target) and global_position.distance_to(target.global_position) < 2.0:
+		_prog_t = 0.0                      # up against the man himself: that's where he wants to be
+		_prog_at = global_position
+		return want
 	_prog_t += delta
 	if _prog_t < 0.4:
 		return want
@@ -1286,6 +1428,8 @@ func _unstick(want: Vector3, speed: float, delta: float) -> Vector3:
 
 ## Creeping up on a lost contact: close to where it was last seen, or searching in the dark.
 func _sneaking() -> bool:
+	if side == 1 and following and is_instance_valid(boss):
+		return "crouching" in boss and boss.crouching
 	if state != State.INVESTIGATE and state != State.SEARCH:
 		return false
 	if last_known == Vector3.INF:
@@ -1314,6 +1458,7 @@ var _cant_move := false
 var _door_t := 0.0
 var _goal_ms := 0
 var _still := 0
+var _trailing := false
 var _prog_t := 0.0              ## _unstick: time since the last look at how far they've got,
 var _prog_at := Vector3.ZERO    ##   and where that was.
 var _stuck_n := 0               ## Times in a row they've been found going nowhere,
@@ -1611,7 +1756,9 @@ func die(impulse := Vector3.ZERO, at := Vector3.ZERO, bone := "") -> void:
 	super.die(impulse, at, bone)
 	held = false
 	_drop_weapon()
-	if is_inside_tree():
+	if _last_hit is Enemy and is_instance_valid(_last_hit) and not has_meta("bonus_by"):
+		(_last_hit as Enemy).duel_kills += 1       # one for your man, not you
+	elif is_inside_tree() and side == 0:
 		get_tree().call_group("player", "on_kill", self)
 
 
