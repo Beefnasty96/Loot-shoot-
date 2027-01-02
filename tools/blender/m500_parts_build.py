@@ -71,14 +71,14 @@ def barrel_20():
     reset()
     m = mats()
     end = 20.0 * IN                                   # 508 mm
-    barrel = cyl("Barrel20", BARREL_R, 25.0 - 6.0, end, m["blued"])
-    bore = disk("Bore", 9.25, end + 0.3, m["dark"], verts=12)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4, location=(0, (end - 8.0) * S, (BARREL_R + 1.2) * S))
+    barrel = mbu.barrel_body("Barrel20", end, m["blued"])
+    bore = disk("Bore", 9.25, end + 0.3, m["dark"], z=mbu.BORE_Z, verts=12)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4, location=(0, (end - 8.0) * S, (mbu.BORE_Z + BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
     bead.name = "BeadSphere"
     bead.data.materials.append(m["brass"])
     # The ring that clamps the barrel to the magazine tube's cap stays where the cap is.
-    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, m["blued"], verts=10)
+    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, m["blued"], z=mbu.BORE_Z, verts=10)
     ring_t = cyl("RingT", TUBE_R + 2.2, 398.0, 412.0, m["blued"], z=TUBE_Z, verts=10)
     web = box("RingWeb", -6.0, 6.0, 398.0, 412.0, TUBE_Z, -4.0, m["blued"])
     export("barrel_m500_20", [join([barrel, bore, bead, ring_b, ring_t, web], "Barrel20")])
@@ -89,31 +89,36 @@ def barrel_20():
 def heat_shield():
     reset()
     m = mats()
-    r_o, r_i = BARREL_R + 4.3, BARREL_R + 3.1
+    # It follows the barrel: flush with the receiver at the back (as in the photo), then
+    # standing off the barrel further out.
+    def at(y):
+        r, c = mbu.barrel_at(y)
+        return max(BARREL_R + 2.9, r + 0.7), c
     a0, a1, n = 28.0, 152.0, 10
-    outer = [(r_o * math.cos(math.radians(a0 + (a1 - a0) * i / n)), r_o * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-    inner = [(r_i * math.cos(math.radians(a1 - (a1 - a0) * i / n)), r_i * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)]
-    sec = outer + inner
-    shield = loft("Shield", sec, [(34.0, 1.0), (296.0, 1.0)], m["shield"])
-    objs = [shield]
+    rings = []
+    for y in (22.0, 30.0, 50.0, 80.0, 120.0, 170.0, 296.0):
+        r_o, c = at(y)
+        rings.append([(r_o * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y, c + r_o * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+                     + [((r_o - 1.1) * math.cos(math.radians(a1 - (a1 - a0) * i / n)), y, c + (r_o - 1.1) * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)])
+    objs = [mbu.ring_loft("Shield", rings, m["shield"])]
     holes = []
     k = 0
     for a in (62.0, 90.0, 118.0):
         for j in range(13):
-            y = 50.0 + j * 19.0 + (9.5 if a == 90.0 else 0.0)
+            y = 42.0 + j * 19.0 + (9.5 if a == 90.0 else 0.0)
             if y > 282.0:
                 continue
-            r = r_o + 0.15
             pts = []
             for da, dy in ((-6.0, -5.5), (6.0, -5.5), (6.0, 5.5), (-6.0, 5.5)):
+                r_o, c = at(y + dy)
                 aa = math.radians(a + da)
-                pts.append((r * math.cos(aa), y + dy, r * math.sin(aa)))
+                pts.append(((r_o + 0.15) * math.cos(aa), y + dy, c + (r_o + 0.15) * math.sin(aa)))
             holes.append(from_data("Hole%d" % k, [pts[0], pts[3], pts[2], pts[1]], [[0, 1, 2, 3]], m["dark"]))
             k += 1
     objs.append(join(holes, "Holes"))
-    for y in (46.0, 284.0):
-        objs.append(cyl("Clamp", BARREL_R + 1.1, y - 3.0, y + 3.0, m["shield"], verts=10))
-        objs.append(box("ClampPost", -2.5, 2.5, y - 3.0, y + 3.0, BARREL_R, r_i + 0.5, m["shield"]))
+    for y in (176.0, 284.0):
+        objs.append(cyl("Clamp", BARREL_R + 1.1, y - 3.0, y + 3.0, m["shield"], z=mbu.BORE_Z, verts=10))
+        objs.append(box("ClampPost", -2.5, 2.5, y - 3.0, y + 3.0, mbu.BORE_Z + BARREL_R, mbu.BORE_Z + BARREL_R + 2.2, m["shield"]))
     export("heat_shield_m500", objs)
 
 
@@ -142,13 +147,18 @@ def stock_pg():
     grip = tapered_prism("Grip", [f0, (f1[0] - gn[0] * 1.0, f1[1] - gn[1] * 1.0), base_f, base_b, b1, mid_b, b0], lambda y: 14.5, m["poly"])
     bevel(grip, 2.5, 1)
     butt = -509.0
-    body_pts = [(REC_REAR, REC_TOP - 10.0), (REC_REAR - 30.0, REC_TOP - 13.0), (butt, 0.0), (butt, -136.0),
-                (-262.0, -64.0), (-214.0, -46.0), (REC_REAR - 4.0, REC_BOT), (REC_REAR, REC_BOT)]
+    # Rounded like the standard stock, its front just inside the receiver's rear (which
+    # curves down to z 5 at y -191).
+    top = [(-187.0, 3.4), (-200.0, 3.2), (-240.0, 2.6), (butt, 0.0)]
+    bot = [(-187.0, -41.5), (-200.0, -43.5), (-214.0, -46.0), (-262.0, -64.0), (butt, -136.0)]
 
     def hw(y):
-        return 15.0 if y > -200.0 else min(20.5, 15.0 + (-200.0 - y) * 0.03)
-    body = tapered_prism("StockBody", body_pts, hw, m["poly"])
-    bevel(body, 3.0, 1)
+        return 14.6 if y > -200.0 else min(20.5, 14.6 + (-200.0 - y) * 0.03)
+    rings = []
+    for y in (-187.0, -200.0, -214.0, -240.0, -262.0, -340.0, -420.0, butt):
+        zt, zb = mbu.interp(top, y), mbu.interp(bot, y)
+        rings.append([(x, y, z) for x, z in superellipse(hw(y), (zt - zb) / 2.0, (zt + zb) / 2.0, p=3.4, n=18)])
+    body = mbu.ring_loft("StockBody", rings, m["poly"])
     pad = tapered_prism("PadPG", [(butt + 0.5, 0.0), (butt - 24.0, -1.5), (butt - 24.0, -134.0), (butt + 0.5, -136.0)], lambda y: 20.5, m["rubber"])
     bevel(pad, 3.0, 1)
     export("stock_m500_pg", [grip, body, pad])
@@ -235,8 +245,6 @@ def saddle():
 
 
 if __name__ == "__main__":
-    barrel_20()
-    heat_shield()
-    stock_pg()
-    forend_light()
-    saddle()
+    makers = {"barrel": barrel_20, "heat_shield": heat_shield, "stock_pg": stock_pg, "forend_light": forend_light, "saddle": saddle}
+    for key in sys.argv[2:] or makers:        # name some to build only those
+        makers[key]()

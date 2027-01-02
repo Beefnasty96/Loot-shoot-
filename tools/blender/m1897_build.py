@@ -68,11 +68,11 @@ TUBE_Z = -(BARREL_R + TUBE_R - 0.3)   # the tube right under the barrel, touchin
 
 def barrel_r(y):
     """The barrel's radius: thick over the chamber, tapering to the muzzle size by 150 mm."""
-    if y <= 40.0:
+    if y <= 62.0:
         return BREECH_R
     if y >= 150.0:
         return BARREL_R
-    return BREECH_R + (BARREL_R - BREECH_R) * (y - 40.0) / 110.0
+    return BREECH_R + (BARREL_R - BREECH_R) * (y - 62.0) / 88.0
 
 
 def loop_band(name, cy, cz, ry, rz, width, thick, mat, n=28):
@@ -238,9 +238,10 @@ def build(trench=True):
 
     # ---------------- barrel, the magazine band, tube and cap
     rings = []
-    for y in (-1.0, 40.0, 70.0, 100.0, 150.0, BARREL):
-        r = barrel_r(max(0.0, y))
-        rings.append([(r * math.cos(2 * math.pi * i / 24), y, r * math.sin(2 * math.pi * i / 24)) for i in range(24)])
+    # As big as the receiver where they meet and tapering evenly all round, slimmer by the shield.
+    for y, r, c in ((-1.0, 15.4, 0.0), (18.0, 15.4, 0.0), (30.0, 14.7, 0.0), (44.0, 13.6, 0.0), (62.0, BREECH_R, 0.0), (100.0, barrel_r(100.0), 0.0),
+                    (150.0, BARREL_R, 0.0), (BARREL, BARREL_R, 0.0)):
+        rings.append([(r * math.cos(2 * math.pi * i / 24), y, c + r * math.sin(2 * math.pi * i / 24)) for i in range(24)])
     barrel = ring_loft("Barrel", rings, blued)
     bore = cyl_at("Bore", 9.3, BARREL - 4.0, BARREL + 0.05, 0.0, dark, verts=20)
     band_sec = superellipse(15.0, (12.5 - (TUBE_Z - TUBE_R - 1.5)) / 2.0, (12.5 + TUBE_Z - TUBE_R - 1.5) / 2.0, 2.4, 24)

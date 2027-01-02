@@ -15,7 +15,7 @@ Conventions as in m1911_build.py: millimetres -> metres, +Y = muzzle, +Z = up,
 +X = right, bore on the Y axis, bolt face at Y = 0. glTF export turns this into
 Godot's -Z forward.
 
-Budget: ~2,600 triangles (16-sided barrel and tube, 12-sided forend, 14-sided stock sections only at the traced points).
+Budget: ~3,700 triangles, 1,300 of them the traced receiver, guard and trigger (16-sided barrel and tube, 12-sided forend, 14-sided stock sections only at the traced points).
 
 Game nodes: Receiver, Barrel, MagTube, Forend (with the action bars; slides back
 `travel` m when pumped), Bolt (seen through the ejection port, rides with the forend),
@@ -32,7 +32,7 @@ import bmesh
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from m1911_build import S, box, from_data, link, material, prism_yz, reset  # noqa: E402
+from m1911_build import S, box, from_data, link, material, prism_xz, prism_yz, reset  # noqa: E402
 
 ASSET_DIR = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 IN = 25.4
@@ -217,6 +217,53 @@ def ring_loft(name, rings, mat):
     return ob
 
 
+def rec_section(zt, zb, hw, rise, p=2.5, n=12, r=3.0):
+    """The receiver across: a broad crown with rounded shoulders, flat sides, rounded below."""
+    zs = zt - rise
+    pts = []
+    for i in range(n + 1):
+        c, s_ = math.cos(math.pi * i / n), math.sin(math.pi * i / n)
+        pts.append((hw * math.copysign(abs(c) ** (2 / p), c), zs + rise * max(0.0, s_) ** (2 / p)))
+    for cx, a0 in ((-hw + r, math.pi), (hw - r, 1.5 * math.pi)):
+        pts += [(cx + r * math.cos(a0 + math.pi / 4 * i), zb + r + r * math.sin(a0 + math.pi / 4 * i)) for i in range(3)]
+    return pts
+
+
+def flat_faces(ob):
+    for p in ob.data.polygons:
+        p.use_smooth = False
+    return ob
+
+
+def stud_z(name, r, y, z0, z1, mat, n=8):
+    """A short upright cylinder (a screw head on top)."""
+    ring = [(r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    vs = [(a, b, z0) for a, b in ring] + [(a, b, z1) for a, b in ring]
+    return from_data(name, vs, [list(range(n))[::-1], list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], mat)
+
+
+# The barrel's chamber end: (y, radius, centre height). As big as the receiver where they
+# meet and level with its top, then tapering the same above and below to the plain barrel:
+# the whole barrel lies BORE_Z above the axis the gun is measured from, as in the photo.
+BORE_Z = 4.5
+SWELL = [(19.0, 15.9, BORE_Z), (30.0, 15.7, BORE_Z), (50.0, 14.5, BORE_Z), (80.0, 12.8, BORE_Z), (120.0, 11.4, BORE_Z), (170.0, BARREL_R, BORE_Z)]
+
+
+def barrel_at(y):
+    """Radius and centre height of the barrel at y."""
+    for (ya, ra, ca), (yb, rb, cb) in zip(SWELL, SWELL[1:]):
+        if y <= yb:
+            t = max(0.0, (y - ya) / (yb - ya))
+            return ra + (rb - ra) * t, ca + (cb - ca) * t
+    return SWELL[-1][1:]
+
+
+def barrel_body(name, end, mat, n=20):
+    rings = [[(r * math.cos(2 * math.pi * i / n), y, c + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+             for y, r, c in SWELL + [(end, BARREL_R, BORE_Z)]]
+    return ring_loft(name, rings, mat)
+
+
 def build():
     anod = material("Anodized", (0.055, 0.057, 0.062), rough=0.5, metal=0.35)
     blued = material("Blued", (0.075, 0.08, 0.095), rough=0.32, metal=0.65)
@@ -226,35 +273,61 @@ def build():
     rubber = material("Rubber", (0.03, 0.03, 0.032), rough=0.95, metal=0.0)
     dark = material("Inside", (0.02, 0.02, 0.022), rough=0.7, metal=0.2)
 
-    # ---------------- receiver: a milled aluminium box, ejection port right, loading port under.
-    rec = prism_yz("Receiver", [(REC_FRONT, REC_BOT), (REC_FRONT, REC_TOP - 3), (REC_FRONT - 5, REC_TOP),
-                                (REC_REAR + 32, REC_TOP), (REC_REAR, REC_TOP - 10), (REC_REAR, REC_BOT)],
-                   -REC_HW, REC_HW, anod)
-    bevel(rec, 2.5)
-    cut(rec, box("cutter", 6.0, 30.0, -80.0, -6.0, -9.0, 13.0, dark))         # ejection port
-    cut(rec, box("cutter", -11.5, 11.5, -100.0, -2.0, -60.0, -30.0, dark))    # loading port
-    # Groove down the top (the sighting plane).
-    groove = box("Groove", -3.0, 3.0, REC_REAR + 34, REC_FRONT - 6, REC_TOP - 0.6, REC_TOP - 0.05, dark)
-    rec = join([rec, groove], "Receiver")
-    # Elevator (lifter) seen through the loading port.
-    elev = box("Elevator", -11.8, 11.8, -92.0, -10.0, -33.0, -31.0, steel)   # wall to wall in the port
-    rec = join([rec, elev], "Receiver")
+    # ---------------- receiver, traced: rounded shoulders along the whole top, the back
+    # curving down to the wrist in one long sweep, the lower body a little narrower than the
+    # upper with a seam between them.
+    top = [(317.0, 115.2), (321.0, 113.2), (326.0, 111.2), (332.0, 109.2), (338.0, 107.4), (344.0, 105.9), (351.0, 104.4),
+           (359.0, 103.2), (368.0, 102.4), (379.0, 102.0), (492.0, 102.0), (493.6, 102.7)]
+    rings = []
+    for k, (x, row) in enumerate(top):
+        y, zt = photo(x, row)
+        hw_r = REC_HW - 0.9 * max(0.0, (345.0 - x) / 28.0) - (0.7 if k == len(top) - 1 else 0.0)
+        rings.append([(sx, y, sz) for sx, sz in rec_section(zt, photo(x, 148.4)[1], hw_r, 11.0)])
+    rec = ring_loft("RecBody", rings, anod)
+    lower = prism_yz("RecLower", [photo(*q) for q in ((408, 146), (493.2, 146), (493.2, 152.6), (491.5, 154), (477, 154), (475.5, 153.4),
+                                                      (413, 153.4), (408, 152.4))], -REC_HW + 1.5, REC_HW - 1.5, anod)
+    bevel(lower, 1.6, 1)
+    # The ejection port, round-cornered, its top in the curve of the shoulder; the loading port.
+    port = prism_yz("cutter", [photo(*q) for q in ((411.6, 112), (412.6, 108.8), (414.8, 106.4), (418, 105.2), (471.5, 105.2), (474.4, 106.2),
+                                                   (476, 108.8), (476, 121.5), (475, 124), (472.5, 125.2), (417.5, 125.2), (414, 123.2), (411.6, 120))],
+                    -9.0, 30.0, dark)
+    cut(rec, port)
+    for ob in (rec, lower):
+        cut(ob, box("cutter", -11.5, 11.5, -78.0, -2.0, -60.0, -31.0, dark))
+    elev = box("Elevator", -11.8, 11.8, -76.0, -4.0, -34.0, -32.0, steel)     # the lifter, wall to wall in the loading port
+    lug = prism_yz("BarrelLug", [photo(*q) for q in ((459.5, 106.2), (469, 106.2), (469, 108.6), (459.5, 108.6))], 2.0, 9.5, steel)
+    bits = [lower, elev, lug]
+    # The cross pins (both sides), and the plug screws along the top for a sight base.
+    for k, (x, row, r, m) in enumerate(((352.0, 121.0, 2.9, steel), (341.0, 137.0, 2.0, dark), (424.0, 139.0, 2.1, steel))):
+        y, z = photo(x, row)
+        for side in (-1, 1):
+            a, b = sorted((side * (REC_HW - 2.0), side * (REC_HW + 0.25)))
+            bits.append(flat_faces(prism_yz("Pin%d%d" % (k, side), [(y + r * math.cos(math.pi * i / 5), z + r * math.sin(math.pi * i / 5))
+                                                                     for i in range(10)], a, b, m)))
+    for k, y in enumerate((-104.0, -88.0, -24.0, -8.0)):
+        bits.append(stud_z("Plug%d" % k, 2.3, y, REC_TOP - 1.0, REC_TOP + 0.12, dark))
+    rec = join([rec] + bits, "Receiver")
+    smooth(rec, 34.0)
 
-    # ---------------- bolt (rides with the forend; visible through the port).
-    bolt = box("Bolt", -10.5, 10.5, -64.0, 0.0, -9.5, 11.5, steel)
-    bevel(bolt, 1.0, 1)
-    ext = box("Extractor", 10.0, 11.5, -20.0, -2.0, 2.0, 7.0, steel)
-    bolt = join([bolt, ext], "Bolt")
+    # ---------------- bolt (rides with the forend): bright, it fills the port below a dark gap.
+    zb0, zb1 = photo(0, 126)[1], photo(0, 110)[1]
+    sec_b = [(-12.5, zb0), (12.5, zb0), (12.5, zb1 - 5.0), (11.0, zb1 - 1.5), (7.5, zb1), (-7.5, zb1), (-11.0, zb1 - 1.5), (-12.5, zb1 - 5.0)]
+    bolt = prism_xz("Bolt", sec_b, photo(411, 0)[0], -0.3, steel)
+    slot = prism_yz("ExtractorSlot", [photo(*q) for q in ((458, 114.8), (475.5, 114.8), (475.5, 116.6), (458, 116.6))], 11.5, 12.62, dark)
+    y, z = photo(443, 110.6)
+    notch = prism_yz("BoltPin", [(y + 2.0 * math.cos(math.pi * i / 4), z + 2.0 * math.sin(math.pi * i / 4)) for i in range(8)], 6.0, 12.1, dark)
+    bolt = join([bolt, slot, notch], "Bolt")
+    flat_faces(bolt)
 
     # ---------------- barrel with its bead, the ring clamping it to the tube.
-    barrel = cyl("Barrel", BARREL_R, REC_FRONT - 6.0, BARREL_END, blued)
-    bore = disk("Bore", 9.25, BARREL_END + 0.3, dark, verts=12)     # the dark muzzle, a flat disc
+    barrel = barrel_body("Barrel", BARREL_END, blued)
+    bore = disk("Bore", 9.25, BARREL_END + 0.3, dark, z=BORE_Z, verts=12)     # the dark muzzle, a flat disc
     bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4,
-                                                location=(0, (BARREL_END - 8.0) * S, (BARREL_R + 1.2) * S))
+                                                location=(0, (BARREL_END - 8.0) * S, (BORE_Z + BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
     bead.name = "BeadSphere"
     bead.data.materials.append(brass)
-    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, blued, verts=10)
+    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, blued, z=BORE_Z, verts=10)
     ring_t = cyl("RingT", TUBE_R + 2.2, 398.0, 412.0, blued, z=TUBE_Z, verts=10)
     web = box("RingWeb", -6.0, 6.0, 398.0, 412.0, TUBE_Z, -4.0, blued)
     barrel = join([barrel, bore, bead, ring_b, ring_t, web], "Barrel")
@@ -282,30 +355,33 @@ def build():
             for i, s in enumerate((-1, 1))]
     forend = join([forend] + bars, "Forend")
 
-    # ---------------- trigger group: the housing under the rear of the receiver and a moulded
-    # guard, traced from the photo: the rear drops nearly straight into a round corner, a flat
-    # bottom 1.4 in below the receiver, and the front slants back down to a tighter corner.
-    yr = photo(346, 0)[0] + 2.5                 # centreline of the rear,
-    zb = photo(0, 180.5)[1] + 2.5               # the bottom,
-    yf = photo(392, 0)[0] - 2.5                 # and the front at the top
-    path = [(yr, REC_BOT - 1.0), (yr, zb + 10.0)] + arc_pts((yr + 10.0, zb + 10.0), 10.0, 180.0, 270.0) + \
-           arc_pts((-118.0, zb + 6.0), 6.0, 270.0, 341.0) + [(yf, REC_BOT - 1.0)]
-    gy0 = path[0][0]
-    housing = box("Housing", -8.5, 8.5, REC_REAR + 2.0, photo(400, 0)[0], REC_BOT - 4.0, REC_BOT + 1.0, poly)
-    bevel(housing, 2.0, 1)
-    loop = sweep("GuardLoop", path, 7.0, 5.0, poly)
+    # ---------------- trigger group, traced: the moulded housing under the rear of the
+    # receiver, tapering into the loading port, and the oval guard flaring into its front.
+    gy0 = photo(346, 0)[0] + 2.5                 # the guard's rear (the hands are placed from it)
+    housing = prism_yz("Housing", [photo(*q) for q in ((318, 147), (412.5, 147), (412.5, 151.2), (406, 153.6), (400, 155), (318, 155))], -13.5, 13.5, poly)
+    bevel(housing, 2.2, 2)
+    loop = prism_yz("GuardLoop", [photo(*q) for q in (
+        (337, 153), (341.2, 157), (343, 162), (342.9, 168), (344, 172.5), (346.6, 176.6), (350, 179.6), (354, 181.3), (358, 181.8),
+        (378, 181.8), (382, 180.8), (386, 177.8), (389, 173.4), (390.7, 168), (392, 164), (395, 160), (400, 156.2), (406, 153))], -4.6, 4.6, poly)
+    cut(loop, prism_yz("cutter", [photo(*q) for q in (
+        (351.5, 150), (351.5, 155.2), (347.8, 159.6), (345.9, 164.5), (346.1, 169), (348.6, 174), (352.6, 177.5), (357, 178.9),
+        (379, 178.9), (383.8, 177), (387.3, 173), (388.9, 168), (388.5, 163), (386.2, 158.2), (382.5, 155.2), (382.5, 150))], -20.0, 20.0, poly))
+    bevel(loop, 0.9, 1)
     guard = join([housing, loop], "TriggerGuard")
-    blade = []
-    for i in range(6):
-        a = math.radians(-35 + i * 16)
-        zc = -46.0 - i * 3.6
-        yc = TRIGGER_Y + 3.0 + math.sin(a) * 5.0
-        blade.append(box("Blade%d" % i, -2.8, 2.8, yc - 2.2, yc + 2.2, zc - 2.2, zc + 2.2, steel))
-    trigger = join(blade, "Trigger")
-    # Tang safety on top at the rear, action release lever behind the guard (left).
-    safety = box("Safety", -5.0, 5.0, REC_REAR + 18.0, REC_REAR + 30.0, REC_TOP - 1.0, REC_TOP + 3.0, poly)
-    bevel(safety, 1.0, 1)
-    release = box("Release", -10.5, -7.0, gy0 - 10.0, gy0 - 2.0, -50.0, -43.0, steel)
+    smooth(guard, 34.0)
+    # The trigger: one curved blade.
+    trigger = prism_yz("Trigger", [photo(*q) for q in (
+        (361, 153.5), (357, 157), (354.2, 161.5), (353.2, 166.5), (354.2, 171.5), (356.4, 174.8), (358.6, 176.5), (356.6, 177),
+        (353, 173.6), (350.8, 169), (350.3, 164), (351.2, 158.5), (353, 153.5))], -3.2, 3.2, blued)
+    bevel(trigger, 0.7, 1)
+    smooth(trigger, 34.0)
+    # The tang safety: a ribbed thumb slide lying on the curve at the back. The action
+    # release lever behind the guard (left).
+    safety = prism_yz("Safety", [photo(*q) for q in ((318.5, 115.5), (320, 112.4), (326, 108.6), (332, 106.3), (337, 105.8), (341, 106.3), (341.5, 109))],
+                      -5.5, 5.5, poly)
+    bevel(safety, 0.9, 1)
+    release = prism_yz("Release", [photo(*q) for q in ((335, 153), (342, 153), (342, 157), (339, 158.6), (336.5, 157.8))], -10.0, -5.5, steel)
+    bevel(release, 0.7, 1)
     rec = join([rec, release], "Receiver")
 
     # ---------------- stock: the standard synthetic one, its outline traced point by point from
@@ -315,11 +391,11 @@ def build():
     # hook, comes up into a shallow notch, then a long straight line down to the toe. A
     # thick rubber pad. Built as rounded sections, slim at the wrist.
     pad_y = BUTT_Y + 24.0
-    top = [(gy0 - 2.0, REC_TOP - 10), (REC_REAR - 2.0, REC_TOP - 10)] + [photo(x, y) for x, y in (
-        (320, 111), (310, 118), (300, 122), (290, 127), (280, 132), (270, 138), (260, 142), (250, 141),
+    top = [photo(x, y) for x, y in (
+        (323, 115.6), (316.4, 116.6), (310, 118.8), (300, 122.4), (290, 127), (280, 132), (270, 138), (260, 142), (250, 141),
         (240, 137), (230, 137), (220, 138), (200, 140), (160, 143), (120, 145), (80, 149))] + [(pad_y, photo(52, 151)[1])]
-    bot = [(gy0 - 2.0, REC_BOT - 1.0)] + [photo(x, y) for x, y in (
-        (320, 155), (310, 158), (300, 162), (290, 169), (285, 174), (280, 180), (275, 190), (270, 203),
+    bot = [photo(x, y) for x, y in (
+        (323, 154.4), (316.4, 155.3), (310, 158), (300, 162), (290, 169), (285, 174), (280, 180), (275, 190), (270, 203),
         (265, 207), (260, 206), (250, 204), (240, 202), (230, 198), (220, 197), (210, 201), (200, 205),
         (180, 213), (160, 221), (140, 229), (120, 237), (100, 245), (80, 253), (60, 262))] + [(pad_y, photo(52, 264)[1])]
 
@@ -348,9 +424,9 @@ def build():
         pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=14)])
     pad = ring_loft("Pad", pr, rubber)
 
-    empty("Muzzle", (0, BARREL_END + 1.0, 0))
+    empty("Muzzle", (0, BARREL_END + 1.0, BORE_Z))
     empty("EjectionPort", (REC_HW + 2.0, -42.0, 3.0))
-    empty("SightFront", (0, BARREL_END - 8.0, BARREL_R + 3.0))
+    empty("SightFront", (0, BARREL_END - 8.0, BORE_Z + BARREL_R + 3.0))
     empty("SightRear", (0, REC_REAR + 34.0, REC_TOP))
 
     # Wrist (grip) frame for the arms: front strap from its top behind the guard, down and back.
@@ -360,7 +436,7 @@ def build():
         "overall_length_in": (BARREL_END + 1.0 - BUTT_Y) / IN,
         "length_of_pull_in": (TRIGGER_Y - BUTT_Y) / IN,
         "receiver_width_in": 2 * REC_HW / IN,
-        "sight_front": [0.0, (BARREL_END - 8.0) * S, (BARREL_R + 3.0) * S],
+        "sight_front": [0.0, (BARREL_END - 8.0) * S, (BORE_Z + BARREL_R + 3.0) * S],
         "sight_rear": [0.0, (REC_REAR + 34.0) * S, REC_TOP * S],
         "wrist_front_top": [(gy0 - 6.0) * S, -45.0 * S],
         "wrist_angle_deg": ang,
