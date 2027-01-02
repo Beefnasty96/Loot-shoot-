@@ -526,7 +526,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	var now := _clock
-	bloom = maxf(0.0, bloom - delta * 2.5)
+	bloom = maxf(0.0, bloom - delta * 2.5 * player.perks.pick("settle_down", 1.5, 1.0))
 	if mag_check_time > 0.0:
 		mag_check_time -= delta
 
@@ -553,7 +553,7 @@ func _process(delta: float) -> void:
 			while now >= _next_shot and Input.is_action_pressed("fire") and (mode == "auto" or _shots_in_burst < int(rig.get("burst", 3))):
 				if not _try_fire(now, true):
 					break
-				_next_shot += 60.0 / maxf(1.0, float(WeaponDB.weapon(gun.def.weapon_id).get("rpm", 600)))
+				_next_shot += shot_interval()
 				if now - _next_shot > 0.2:
 					_next_shot = now
 		else:
@@ -614,6 +614,11 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ firing
 
+## Seconds between rounds while the trigger's held (Greased Bolt: 15% quicker).
+func shot_interval() -> float:
+	return 60.0 / maxf(1.0, float(WeaponDB.weapon(gun.def.weapon_id).get("rpm", 600)) * player.perks.pick("greased_bolt", 1.15, 1.0))
+
+
 ## Returns true if a round went off.
 func _try_fire(now: float, auto := false) -> bool:
 	if reloading or _charge < 1.0 or _pump < 1.0 or (not auto and now - _last_shot < MIN_SHOT_INTERVAL):
@@ -646,6 +651,8 @@ func _try_fire(now: float, auto := false) -> bool:
 	_count_shot(now, auto)
 	_shots_in_burst += 1
 	dust_open = true
+	if auto and _shots_in_burst % PerkMoves.ROCK_ROUNDS == 0 and float(stats.get("loudness", 1.0)) >= 1.0:
+		player.moves.rock_and_roll()
 	var ammo := chambered
 	_last_hull = ammo.hull_color
 	_shoot(ammo)
@@ -706,6 +713,10 @@ func _perk_kick() -> float:
 		k *= 0.75
 	if pk.has("wood_and_steel") and gun and gun.def.weapon_id in PerkDB.WOOD_GUNS:
 		k *= 0.9
+	if pk.has("bullet_hose") and gun and String(WeaponDB.weapon(gun.def.weapon_id).get("kind", "")) == "smg":
+		k *= 0.85
+	if pk.has("lean_into_it") and mode == "auto" and _shots_in_burst > 5:
+		k *= 0.6
 	return k
 
 
@@ -817,7 +828,7 @@ func _shoot(ammo: AmmoType) -> void:
 		var vf := velocity_factor(ammo)
 		if ammo.vel_sd_fps > 0.0:
 			vf *= 1.0 + randfn(0.0, ammo.vel_sd_fps) / ammo.muzzle_fps
-		var pd := pellet_dir(dir, ammo.pattern_moa) if ammo.pellets > 1 else dir
+		var pd := pellet_dir(dir, ammo.pattern_moa * player.perks.pick("choked_up", 0.75, 1.0)) if ammo.pellets > 1 else dir
 		var b := Ballistics.fire(origin, pd, ammo, player.get_rid(), vf, player.hitbox_rids(), loudness, i == 0)
 		# Last Call: the last three out of a magazine burn.
 		b.tracer = player.perks.has("last_call") and not pump_gun and not revolver and mag_count <= 2
@@ -901,6 +912,9 @@ func spread_degrees() -> float:
 			s *= 0.5
 		if player.moves.engaged == 1 and pk.has("showdown"):
 			s *= 0.7
+		if player.moves.last_man():
+			s *= 0.8
+	s *= pk.pick("hothead", 1.1, 1.0)
 	if player.vitals:
 		s += player.vitals.shake() * 2.5     # hurt arms, pain, blood loss
 		if player.perks.has("nerves_of_steel"):
@@ -926,6 +940,10 @@ func _reload_k() -> float:
 	var k := _handling()
 	if player and player.run_perks.has("speed_reload"):
 		k *= 1.6                 # Zombies: the Speed Reload machine
+	if player and player.moves.coming_t > 0.0:
+		k *= 1.4                 # Keep It Coming
+	if player and player.perks.has("pack_rat"):
+		k *= 0.9
 	if player and player.perks.has("butterfingers"):
 		k *= 1.3
 	if player and player.perks.has("cowboy") and gun and gun.def.weapon_id in ["python", "marlin1894"]:
@@ -1306,6 +1324,8 @@ func _start_reload() -> void:
 	if _dumped:
 		_reload_len *= player.perks.pick("mag_dump", 0.7, 1.0)
 	_dumped = false
+	if incoming.def.mag_capacity >= 30:
+		_reload_len *= player.perks.pick("big_mags", 0.8, 1.0)
 	if serves == "pistol":
 		_reload_len *= player.perks.pick("quick_hands", 0.75, 1.0)
 	if enbloc:

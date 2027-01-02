@@ -99,8 +99,8 @@ func _list() -> void:
 	for id: String in PerkDB.PERKS:
 		var t := String(PerkDB.PERKS[id].tree)
 		by[t] = int(by.get(t, 0)) + 1
-	check(PerkDB.PERKS.size() == 165 and by.enforcer == 15 and by.tactician == 15 and by.gunslinger == 15 and by.quirks == 16 and by.ironman == 8,
-		"165 perks: 15 each for the Enforcer, the Tactician and the Gunslinger, 16 quirks, 8 for Ironman")
+	check(PerkDB.PERKS.size() == 216 and by.enforcer == 15 and by.tactician == 15 and by.gunslinger == 15 and by.quirks == 20 and by.ironman == 10,
+		"216 perks: 15 each for the Enforcer, the Tactician and the Gunslinger, 20 quirks, 10 for Ironman")
 	var pk := Perks.new()
 	pk.xp = Perks.xp_for(50)
 	for id in ["walking_fire", "hip_shooter", "pin_down"]:
@@ -117,7 +117,7 @@ func _list() -> void:
 	for t in ["enforcer", "tactician", "gunslinger", "quirks", "ironman"]:
 		page.show_tree(t)
 		counts.append(page.buttons.size())
-	check(counts == [15, 15, 15, 16, 8] and page._tabs.size() == 12, "the perk screen has twelve tabs, and lists them all %s" % [counts])
+	check(counts == [15, 15, 15, 20, 10] and page._tabs.size() == 15, "the perk screen has fifteen tabs, and lists them all %s" % [counts])
 	page.close()
 	page.queue_free()
 

@@ -75,6 +75,10 @@ func _ready() -> void:
 	Interact.zone(self, Vector3(1.3, 1.1, 0.6), Vector3(0, 0.55, 0.3))
 
 
+func _cost() -> int:
+	return run.box_cost() if run else ZombieKit.BOX_COST
+
+
 func interact_point() -> Vector3:
 	return global_position + Vector3(0, 0.5, 0)
 
@@ -82,7 +86,7 @@ func interact_point() -> Vector3:
 func _show_label() -> void:
 	match state:
 		"shut":
-			_label.text = "?   MYSTERY BOX   %d" % ZombieKit.BOX_COST
+			_label.text = "?   MYSTERY BOX   %d" % _cost()
 		"ready":
 			_label.text = ZombieKit.name_of(offer)
 
@@ -93,8 +97,8 @@ func prompt() -> String:
 			return "..."
 		"ready":
 			return "A: take the %s" % ZombieKit.name_of(offer)
-	var text := "A: mystery box - %d points" % ZombieKit.BOX_COST
-	if run and run.points < ZombieKit.BOX_COST:
+	var text := "A: mystery box - %d points" % _cost()
+	if run and run.points < _cost():
 		text += "   (you have %d)" % run.points
 	return text
 

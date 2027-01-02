@@ -68,8 +68,8 @@ func _ready() -> void:
 	for t: String in PerkDB.TREES:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE        # the D-pad stays on the perks; L1 / R1 or a tap changes tree
-		b.custom_minimum_size = Vector2(126, 60)             # twelve of them across: the name, and how many you own under it
-		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size = Vector2(100, 60)             # fifteen of them across: the name, and how many you own under it
+		b.add_theme_font_size_override("font_size", 16)
 		b.pressed.connect(show_tree.bind(t))
 		tabs.add_child(b)
 		_tabs[t] = b
@@ -152,12 +152,12 @@ func show_tree(t: String) -> void:
 		_body.remove_child(c)
 		c.queue_free()
 	buttons.clear()
-	# Tiers side by side; quirks and Ironman perks have none, so they fill columns of four.
+	# Tiers side by side; quirks and Ironman perks have none, so they fill columns of five.
 	var columns: Array = []
 	if PerkDB.in_tree(t, 1).is_empty():
 		var all := PerkDB.in_tree(t)
-		for i in range(0, all.size(), 4):
-			columns.append([PerkDB.TREE_NOTES[t] if i == 0 else " ", all.slice(i, i + 4)])
+		for i in range(0, all.size(), 5):
+			columns.append([PerkDB.TREE_NOTES[t] if i == 0 else " ", all.slice(i, i + 5)])
 		if t == "ironman":
 			columns[0][0] += "\n%d points each" % Perks.IRON_COST
 			columns[1][0] = " \n "

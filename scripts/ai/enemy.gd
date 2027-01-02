@@ -141,7 +141,13 @@ var _climb := {}
 var _search_points: Array[Vector3] = []
 var _melee_t := 0.0
 var _melee_windup := -1.0
+const CALM_MS := 400
 var _suppressed := 0.0
+var _pinned := false               ## ... and it was you, with Curtain of Lead: he aims worse still.
+var _rattled := false              ## Rattled: you've hit him once.
+var _calm := 1.0                   ## How aware he was just before your last shot went off: the bang gets to him before the bullet does.
+var _calm_ms := -9999
+var patch_more := 0                ## First Aid Class: how many more times he dresses his own wounds.
 var _audio: AudioStreamPlayer3D
 var _flash: OmniLight3D
 var _rng := RandomNumberGenerator.new()
@@ -763,6 +769,9 @@ func _on_gunshot(origin: Vector3, shooter: RID, loudness := 1.0) -> void:
 		return
 	var player_shot := target != null and is_instance_valid(target) and shooter == (target as CollisionObject3D).get_rid()
 	var where := origin if player_shot else origin
+	if player_shot and Time.get_ticks_msec() - _calm_ms > CALM_MS:
+		_calm = awareness
+		_calm_ms = Time.get_ticks_msec()
 	# Close shots: they know roughly where; far/through walls: just which way.
 	_notice(where, 0.9 if d < 12.0 else 0.6)
 	if player_shot and d < 12.0:
@@ -775,8 +784,21 @@ func _on_impact(info: Dictionary) -> void:
 	# A round cracking past or smacking the wall next to them: get down.
 	if (info.position as Vector3).distance_to(global_position + Vector3(0, 1.0, 0)) < 1.6:
 		_suppressed = 5.0 if _by_target(info) and target.perks.has("pin_down") else 2.5
+		_pinned = _by_target(info) and target.perks.has("curtain_of_lead")
 		if state == State.COMBAT and weapon != "knife" and _rng.randf() < 0.5:
 			_set_state(State.COVER)
+
+
+## He hadn't noticed you when you pulled the trigger (or put the knife in).
+func unaware() -> bool:
+	return awareness < 0.5 or (_calm < 0.5 and Time.get_ticks_msec() - _calm_ms <= CALM_MS)
+
+
+## Rock and Roll: somebody's hosing the place down. Head down, and into cover.
+func pin() -> void:
+	_suppressed = maxf(_suppressed, 3.0)
+	if state == State.COMBAT and weapon != "knife":
+		_set_state(State.COVER)
 
 
 ## One of the player's own rounds (not a blade, not somebody else's)?
@@ -794,6 +816,8 @@ func take_hit(info: Dictionary) -> void:
 			if who is Enemy and has_meta("bonus_by"):
 				remove_meta("bonus_by")        # (MissionBonus: the last hit wasn't yours)
 	var yours := _by_target(info)
+	if (yours or info.get("weapon", "") == "blade") and not has_meta("cold"):
+		set_meta("cold", unaware())      # (MissionBonus: he hadn't noticed you when you first hit him)
 	if yours and not dead and info.has("damage"):
 		info.damage = float(info.damage) * float(target.moves.hit_mult(info, self))      # Ambush, Point Blank, Last Round
 	super.take_hit(info)
@@ -805,6 +829,8 @@ func take_hit(info: Dictionary) -> void:
 	if yours and String(info.get("zone", "")).begins_with("leg") and info.get("result", "") != "plate" and target.perks.has("kneecapper"):
 		var away: Vector3 = info.get("direction", Vector3.FORWARD)
 		knock_down(Vector3(away.x, 0.0, away.z).normalized())
+	if yours:
+		_perk_hits(info)
 	var from: Vector3 = global_position - (info.get("direction", Vector3.FORWARD) as Vector3) * 5.0
 	last_known = target.global_position if target and is_instance_valid(target) else from
 	awareness = 1.0
@@ -813,6 +839,21 @@ func take_hit(info: Dictionary) -> void:
 		_set_state(State.COVER)
 	elif state != State.COMBAT:
 		_set_state(State.COMBAT)
+
+
+## What the player's hits do besides the damage: Plate Ringer, Rattled, Knock 'Em Back.
+func _perk_hits(info: Dictionary) -> void:
+	var pk: Perks = target.perks
+	if pk.has("plate_ringer") and info.get("result", "") == "plate":
+		stunned = maxf(stunned, 1.0)
+	if duelist and not _rattled and pk.has("rattled"):
+		_rattled = true
+		stunned = maxf(stunned, 1.5)
+	var a := info.get("ammo") as AmmoType
+	if pk.has("knock_em_back") and a and a.pellets > 1 and float(info.get("distance", 99.0)) < 15.0 * 0.3048 \
+			and String(info.get("zone", "")) in ["thorax", "stomach"] and knocked_t <= 0.0:
+		var away: Vector3 = info.get("direction", Vector3.FORWARD)
+		knock_down(Vector3(away.x, 0.0, away.z).normalized())
 
 
 ## Caught in a blast: hurt as anyone (Npc), then stunned - deafened and dazed for a few
@@ -911,7 +952,7 @@ func _decide_duel() -> bool:
 				return true
 		State.COVER:
 			# Out of your sight and bleeding: dress it, while there's the chance.
-			if _unseen > [6.0, 4.0, 3.0][clampi(duel_tier, 0, 2)] and patched <= duel_tier and damage.external_bleed_rate() > 0.0:
+			if _unseen > ([6.0, 4.0, 3.0][clampi(duel_tier, 0, 2)] if patch_more == 0 else 2.0) and patched <= duel_tier + patch_more and damage.external_bleed_rate() > 0.0:
 				if damage.treat(duel_tier >= 1) > 0:
 					patched += 1
 					_state_t = 0.0
@@ -1057,7 +1098,7 @@ func aim_error_deg() -> float:
 	if _burst == 0:
 		e *= 1.4
 	if _suppressed > 0.0:
-		e *= 1.6
+		e *= 2.4 if _pinned else 1.6
 	if panicked:
 		e *= 1.6
 	if "perks" in target and target.perks.has("hard_target") and (target.sprinting or target.moves.slide_t > 0.0):

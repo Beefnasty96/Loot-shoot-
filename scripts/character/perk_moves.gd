@@ -53,6 +53,14 @@ var hot := {}                     ## Bullets of yours that hit harder (Last Roun
 var hit_from := Vector3.ZERO      ## Which way the last hit on you was travelling (Head on a Swivel),
 var hit_t := 0.0                  ## and how long its mark has left to show.
 const HIT_MARK := 1.6
+const COMING_TIME := 5.0          ## Keep It Coming.
+const HOT_TIME := 5.0             ## Hothead.
+const ROOM_BROOM := 30.0 * 0.3048
+const ROCK_ROUNDS := 10           ## Rock and Roll: this many in one burst,
+const ROCK_REACH := 60.0 * 0.3048 ## and everyone this near ducks.
+var coming_t := 0.0               ## Keep It Coming: seconds of quicker reloads left.
+var hot_head_t := 0.0             ## Hothead: seconds of hitting harder left.
+var rites_used := false           ## Last Rites (Zombies): that was the once.
 
 
 func _exit_tree() -> void:
@@ -94,6 +102,8 @@ func _process(delta: float) -> void:
 	roll_t = maxf(0.0, roll_t - delta)
 	unstoppable_t = maxf(0.0, unstoppable_t - delta)
 	hit_t = maxf(0.0, hit_t - delta)
+	coming_t = maxf(0.0, coming_t - delta)
+	hot_head_t = maxf(0.0, hot_head_t - delta)
 	_watch_t -= delta
 	if _watch_t <= 0.0:
 		_watch_t = 0.2
@@ -159,13 +169,73 @@ func kill_xp(e: Node) -> float:
 ## Ambush, Point Blank, Last Round.
 func hit_mult(info: Dictionary, e: Enemy) -> float:
 	var k := 1.0
-	if has("ambush") and e.awareness < 0.5:
+	if has("ambush") and e.unaware():
 		k *= 1.5
 	if has("point_blank") and float(info.get("distance", 99.0)) < POINT_BLANK:
 		k *= 1.25
 	if hot.has(info.get("bullet", 0)):
 		k *= 1.3
+	var fa := player.firearm
+	if has("room_broom") and fa and fa.gun and float(info.get("distance", 99.0)) < ROOM_BROOM \
+			and String(WeaponDB.weapon(fa.gun.def.weapon_id).get("kind", "")) == "smg":
+		k *= 1.2
+	if has("big_bore") and info.get("ammo") is AmmoType and (info.ammo as AmmoType).caliber in PerkDB.BIG_BORES:
+		k *= 1.15
+	if hot_head_t > 0.0:
+		k *= 1.3
+	if has("grudge_match") and crew_lost():
+		k *= 1.25
 	return k
+
+
+## The level you're in, if it's a duel (null: it isn't).
+func duel_level() -> Node:
+	var lv := player.get_parent()
+	return lv if lv and String(lv.get("duel") if "duel" in lv else "") != "" else null
+
+
+## One of the people you brought has gone down (Grudge Match).
+func crew_lost() -> bool:
+	var lv := duel_level()
+	return lv != null and (lv.get("crew") as Array).any(func(c): return is_instance_valid(c) and c.dead)
+
+
+## Last Man Standing: a duel, and nobody on your side but you.
+func last_man() -> bool:
+	if not has("last_man"):
+		return false
+	var lv := duel_level()
+	return lv != null and not (lv.get("crew") as Array).any(func(c): return is_instance_valid(c) and not c.dead)
+
+
+## Rock and Roll: that many in one burst, and everyone near gets down.
+func rock_and_roll() -> void:
+	if not has("rock_and_roll") or not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e and not e.dead and e.global_position.distance_to(player.global_position) <= ROCK_REACH:
+			e.pin()
+
+
+## One for the Road: a spare magazine for the long gun you've come with (loose rounds for
+## one without), of what's in it. Returns what you got (null: nothing to feed, or no room).
+func spare_mag() -> InvItem:
+	var eq := player.character.equipment
+	var gun: InvItem = eq.weapons.get("primary")
+	if not has("one_for_the_road") or gun == null:
+		return null
+	var mag := gun.wpn_mag
+	var ammo: AmmoType = gun.wpn_chamber if gun.wpn_chamber else (mag.mag_ammo if mag else null)
+	if ammo == null or mag == null:
+		return null
+	var it: InvItem
+	if mag.def.mag_tube:
+		it = InvItem.create(ammo.id, mini(maxi(mag.def.mag_capacity, 5), maxi(1, ItemDB.get_def(ammo.id).max_stack)))
+	else:
+		var id := String(WeaponDB.weapon(gun.def.weapon_id).get("enemy_spares", mag.def.id))
+		it = InvItem.magazine(ammo, ItemDB.get_def(id).mag_capacity, id)
+	return it if eq.store(it) else null
 
 
 ## Last Round: this bullet's the last out of the pistol.
@@ -178,6 +248,8 @@ func mark_hot(b: Object) -> void:
 ## You've been hit: which way it came from (Head on a Swivel).
 func took_hit(info: Dictionary) -> void:
 	var d: Vector3 = info.get("direction", Vector3.ZERO)
+	if has("hothead"):
+		hot_head_t = HOT_TIME
 	if d.length() > 0.01 and has("head_on_a_swivel"):
 		hit_from = d
 		hit_t = HIT_MARK
@@ -205,6 +277,8 @@ func on_kill(e: Node) -> void:
 		return
 	if has("on_a_roll"):
 		roll_t = ROLL_TIME
+	if has("keep_it_coming"):
+		coming_t = COMING_TIME
 	if has("unstoppable"):
 		unstoppable_t = UNSTOPPABLE_TIME
 	if has("adrenaline_rush"):

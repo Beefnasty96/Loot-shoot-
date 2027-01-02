@@ -285,7 +285,7 @@ Dying still pays for the kills. Missing in action pays nothing. A character save
 
 **Basics:** a new character starts without six things everyone used to have: **Sprint**, the hip **Crosshair**, the **Ammo Counter** (holding X to check the magazine still works), the **Stamina Meter**, the **Body Check** diagram and the **Head Count** on the objective line ("Clear the building" until then). They're on their own Basics tab, 1 point each, no tier rules: one a level early on. Shoulder Check, Baseball Slide, Linebacker and Run and Gun need Sprint first. Characters made before the Basics came in, test levels and tests know them all already (`Perks.fresh` is false for them).
 
-**Perks:** 165 of them. The six Basics, nine trees of 15 (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger, and the newer Enforcer, Tactician and Gunslinger), plus 16 quirks and 8 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
+**Perks:** 216 of them. The six Basics, twelve trees of 15 (Marksman, Breacher, Ghost, Survivor, Scrapper, Scavenger, Enforcer, Tactician, Gunslinger, and the newest: Gunner for automatics and shotguns, Duelist for duels and your crew, Undertaker for Zombies), plus 20 quirks and 10 for Ironman characters. In a tree, tier 1 costs a point each, tier 2 two (once you own 3 in that tree), tier 3 three (own 6), and the capstone five (own 10). All of them work.
 
 - **The perk screen:** pause > Character > Perks, or Perks on the laptop. L1 / R1 changes tree, A picks a perk and A again buys it. There are no refunds, and no buying on a mission.
 - **Enforcer** (standing your ground): Walking Fire, Hip Shooter, Pin Down, Brace for It, Stopping Power; Stand Your Ground, Kneecapper, Hard Target, Mag Dump, Dug In; Point Blank, Iron Shoulders, Cut the Head Off, Adrenaline Rush; capstone Unstoppable.
@@ -1031,6 +1031,7 @@ godot --headless --fixed-fps 60 -s tools/tests/perk_moves_test.gd  # Ghost and S
 godot --headless --fixed-fps 60 -s tools/tests/perk_body_test.gd   # Survivor past tier 1, the other quirks, inventory perks, quirk and Ironman rules
 godot --headless --fixed-fps 60 -s tools/tests/perk_jobs_test.gd   # Scavenger past tier 1, Fuse Box, Blood Bank, Ironman perks, through whole missions
 godot --headless --fixed-fps 60 -s tools/tests/perk_more_test.gd   # the 51 newer perks (Enforcer, Tactician, Gunslinger, four quirks, two Ironman), each tried in a yard: 121 checks
+godot --headless --fixed-fps 60 -s tools/tests/perk_third_test.gd  # the third batch of 51 (Gunner, Duelist, Undertaker, four quirks, two Ironman): in a yard, a real 3v3 and a real Zombies run: 86 checks
 godot --headless --fixed-fps 60 -s tools/tests/faction_test.gd    # factions: 69 pieces of gear, everyone in uniform with one of the faction's guns and spares, ninjas suppressed, plates in their own armour, leaders, football teams and numbers, gold-plated guns, a house of each (same places), the mission board
 godot --headless --fixed-fps 60 -s tools/tests/enemy_rank_test.gd  # enemy ranks: the mix, stats per rank, one leader per level (gun, III+/IV plates), aim/speed/melee/stamina by rank, rank on the searched body
 godot --headless --fixed-fps 60 -s tools/tests/model_viewer_test.gd  # model viewer: every gun, part and magazine loads; sight view at the aiming eye (1.5x); action opens; hands; back to the menu
@@ -1053,6 +1054,7 @@ godot --headless --fixed-fps 60 -s tools/tests/duel_team_test.gd   # 2v2 and 3v3
 godot --headless --fixed-fps 60 -s tools/tests/duel_hunt_test.gd   # a duel's opponent keeps moving on layouts where he used to jam, and finds and shoots at a player who stands still
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/bonus_more_test.gd  # the 27 newer bonuses in a real house: what loses each on the spot, and what each makes of your kills
+godot --headless --fixed-fps 60 -s tools/tests/bonus_third_test.gd # the third batch of 27 bonuses in real houses, each tried missed and done: 46 checks
 godot --headless --fixed-fps 60 -s tools/tests/missions_test.gd    # missions end to end: laptop job, offered layout, no mid-mission saves, extract (loot + pay), death, Ironman death, MIA
 godot --headless --fixed-fps 60 -s tools/tests/optics_test.gd     # M4 flat-top: carry handle vs optic + BUIS, eye on each sight, reticle glass, 4x zoom + overlay, picture-in-picture
 godot --headless --fixed-fps 60 -s tools/tests/rifle_556_test.gd  # M4 + 5.56: barrel velocity, fragmentation, icepick, walls, steel, tracers, auto, selector, sights, reload

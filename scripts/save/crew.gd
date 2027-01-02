@@ -47,6 +47,31 @@ static func fee(c: Dictionary) -> int:
 	return 250 + 200 * _lv(c, "shoot") + 100 * _lv(c, "fit") + 200 * _lv(c, "tactics") + 250 * _lv(c, "gun") + 250 * _lv(c, "armour")
 
 
+## What he asks you for (Good Terms: a quarter less).
+static func price(p: Profile, c: Dictionary) -> int:
+	return roundi(fee(c) * p.perks.pick("good_terms", 0.75, 1.0) / 10.0) * 10
+
+
+## What an upgrade costs you (Fast Learners: a quarter less). -1: he's as good as he gets.
+static func upgrade_price(p: Profile, c: Dictionary, k: String) -> int:
+	var n := cost(c, k)
+	return n if n < 0 else roundi(n * p.perks.pick("fast_learners", 0.75, 1.0) / 10.0) * 10
+
+
+## How many you can keep (Deep Bench: six).
+static func room(p: Profile) -> int:
+	return 6 if p.perks.has("deep_bench") else MAX
+
+
+## Talent Scout: make this one a real pro.
+static func make_pro(c: Dictionary) -> void:
+	c.shoot = maxi(int(c.shoot), 4)
+	c.fit = maxi(int(c.fit), 4)
+	c.tactics = 2
+	c.gun = maxi(int(c.gun), 4)
+	c.armour = maxi(int(c.armour), 2)
+
+
 ## What the next level of `k` costs in cash (-1: he's as good as he gets).
 static func cost(c: Dictionary, k: String) -> int:
 	var n := _lv(c, k)
@@ -64,7 +89,7 @@ static func line(c: Dictionary) -> String:
 
 ## Spend a point and the cash on him. False if he can't (or you can't afford it).
 static func upgrade(p: Profile, c: Dictionary, k: String) -> bool:
-	var price := cost(c, k)
+	var price := upgrade_price(p, c, k)
 	if price < 0 or int(c.get("points", 0)) < 1 or p.money < price:
 		return false
 	p.money -= price
@@ -74,9 +99,9 @@ static func upgrade(p: Profile, c: Dictionary, k: String) -> bool:
 
 
 static func hire(p: Profile, c: Dictionary) -> bool:
-	if p.crew.size() >= MAX or p.money < fee(c) or not p.hires.has(c):
+	if p.crew.size() >= room(p) or p.money < price(p, c) or not p.hires.has(c):
 		return false
-	p.money -= fee(c)
+	p.money -= price(p, c)
 	p.hires.erase(c)
 	c.going = p.crew.filter(func(m): return m.going).size() < 2
 	p.crew.append(c)
@@ -142,6 +167,7 @@ static func spawn(c: Dictionary, level: Node3D, at: Vector3, yaw: float) -> Enem
 ## Returns the line for the notice.
 static func settle(p: Profile, level: Node, won: bool, tier: String) -> String:
 	var text := ""
+	var saved := not (won and p.perks.has("no_man_left"))       # (No Man Left Behind: one of them)
 	if level == null or not "crew" in level:
 		return text
 	for e: Variant in level.crew:
@@ -154,11 +180,14 @@ static func settle(p: Profile, level: Node, won: bool, tier: String) -> String:
 		if c.is_empty():
 			continue
 		c.kills = int(c.kills) + e.duel_kills
-		if e.dead:
+		if e.dead and not saved:
+			saved = true
+			text += "\n%s was down, but he pulled through." % c.name
+		elif e.dead:
 			p.crew.erase(c)
 			text += "\n%s didn't make it." % c.name
 		elif won:
-			var pts := 1 + (1 if e.duel_kills > 0 else 0) + (1 if tier == "brutal" else 0)
+			var pts := 1 + (1 if e.duel_kills > 0 else 0) + (1 if tier == "brutal" else 0) + (1 if p.perks.has("good_teacher") else 0)
 			c.points = int(c.points) + pts
 			c.wins = int(c.wins) + 1
 			text += "\n%s made it: %d upgrade point%s (the laptop's CREW tab)." % [c.name, pts, "" if pts == 1 else "s"]

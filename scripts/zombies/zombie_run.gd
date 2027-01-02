@@ -35,6 +35,10 @@ const MACHINE_LAYER := 128            ## Physics layer 8: the box and the machin
 const COUNTS := [6, 8, 13, 18, 24, 27, 28, 28, 29, 33]
 const HIT := 10
 const KILL := {head = 100, knife = 130, body = 60, blast = 60}
+const BOUNTY := 150                    ## A headshot kill with the Bounty perk.
+const BOX_CHEAP := 650                 ## The box for a High Roller.
+const VOLATILE_CHANCE := 1.0 / 6.0
+const VOLATILE_REACH := 8.0 * 0.3048
 const BUY_RADIUS := 40.0               ## Rooms this near the start get things to buy (a mall's a long walk).
 const SPOT_GAP := 1.9                  ## No two things to buy nearer each other than this.
 const SPOT_GAP_TIGHT := 1.35           ## ... unless the place is too small for all of them otherwise.
@@ -89,7 +93,7 @@ var _groan_ms := 0
 func setup() -> void:
 	player = level.player
 	rng.seed = hash(str(level.layout_seed) + "zombies")
-	points = ZombieKit.START_POINTS
+	points = int(player.perks.pick("pocket_change", 1000, ZombieKit.START_POINTS))
 	perks = player.run_perks
 	# (Two physics frames, so the level's colliders are there to cast rays at.)
 	await get_tree().physics_frame
@@ -118,6 +122,14 @@ func setup() -> void:
 	player.collision_mask |= MACHINE_LAYER
 	player.vitals.arcade = true
 	player.vitals.hurt.connect(func(_i): _hurt_t = 0.0)
+	player.vitals.treated.connect(func(t: String):
+		if t == "LAST RITES.":
+			nuke.call_deferred())
+	if player.perks.has("trunk_gun"):
+		ZombieKit.give_gun(player, "m500")
+	if player.perks.has("spare_coffin"):
+		perks["last_stand"] = true
+		player.vitals.last_stand = true
 	_groan_audio = AudioStreamPlayer3D.new()
 	_groan_audio.unit_size = 9.0
 	_groan_audio.max_distance = 45.0
@@ -656,7 +668,7 @@ func boards_near(z: Zombie) -> Barricade:
 
 
 func claw_mult() -> float:
-	return 0.5 if perks.has("thick_hide") else 1.0
+	return (0.5 if perks.has("thick_hide") else 1.0) * player.perks.pick("leather_jacket", 0.8, 1.0)
 
 
 func insta_kill() -> bool:
@@ -672,6 +684,8 @@ func damage_mult(info: Dictionary, z: Zombie) -> float:
 		if player.firearm and ZombieKit.upgraded(player.firearm.gun):
 			k *= ZombieKit.UPGRADE_DAMAGE
 		k *= float(player.moves.hit_mult(info, z))
+	else:
+		k *= player.perks.pick("bayonet_drill", 3.0, 1.0)
 	return k
 
 
@@ -695,12 +709,48 @@ func zombie_died(z: Zombie) -> void:
 		headshots += 1
 	if _nuking:
 		return
-	var n := award(int(KILL.get(z.killed_by, KILL.body)))
+	var worth := int(KILL.get(z.killed_by, KILL.body))
+	if z.killed_by == "head" and player.perks.has("bounty"):
+		worth = BOUNTY
+	var n := award(worth)
+	if z.killed_by == "head" and player.perks.has("volatile") and rng.randf() < VOLATILE_CHANCE:
+		burst(z)
 	if level._hud:
 		level._hud.show_xp("+%d%s" % [n, "   headshot" if z.killed_by == "head" else ("   knife" if z.killed_by == "knife" else "")])
-	if _drops < DROPS_PER_ROUND and rng.randf() < DROP_CHANCE:
+	if _drops < int(player.perks.pick("grave_robber", 6, DROPS_PER_ROUND)) and rng.randf() < DROP_CHANCE * player.perks.pick("grave_robber", 1.5, 1.0):
 		_drops += 1
 		drop(z.global_position, _roll_drop())
+
+
+## Volatile: this one goes off, and takes the ones round it along.
+func burst(z: Zombie) -> void:
+	var at := z.global_position
+	for o: Zombie in zombies.duplicate():
+		if is_instance_valid(o) and not o.dead and o.global_position.distance_to(at) <= VOLATILE_REACH:
+			var d := o.global_position - at
+			o.take_blast(400.0, Vector3(d.x, 0.0, d.z).normalized())
+	var path := "res://assets/audio/impact_flesh.wav"
+	if ResourceLoader.exists(path):
+		var ap := AudioStreamPlayer3D.new()
+		ap.stream = load(path)
+		ap.unit_size = 12.0
+		ap.volume_db = 6.0
+		ap.pitch_scale = 0.45
+		level.add_child(ap)
+		ap.global_position = at + Vector3(0, 1.0, 0)
+		ap.finished.connect(ap.queue_free)
+		ap.play()
+
+
+## Every one that's up drops dead (the Nuke, Last Rites).
+func nuke() -> void:
+	_nuking = true
+	for z: Zombie in zombies.duplicate():
+		if is_instance_valid(z) and not z.dead:
+			z.killed_by = "blast"
+			z.damage._kill("blast")
+			z.die(Vector3.UP * 60.0, z.global_position + Vector3(0, 1.0, 0), "")
+	_nuking = false
 
 
 func groan(z: Zombie) -> void:
@@ -745,7 +795,22 @@ func can_rebuy_last_stand() -> bool:
 
 
 func repaired(_b: Barricade) -> void:
-	award(Barricade.REPAIR_POINTS)
+	award(repair_points())
+
+
+## What putting a board back pays (Good Carpenter: double).
+func repair_points() -> int:
+	return Barricade.REPAIR_POINTS * (2 if player and player.perks.has("good_carpenter") else 1)
+
+
+func box_cost() -> int:
+	return BOX_CHEAP if player and player.perks.has("high_roller") else ZombieKit.BOX_COST
+
+
+## What a machine ("upgrade": the bench) costs you (Regular Customer: a fifth less).
+func machine_cost(kind: String) -> int:
+	var n: int = ZombieKit.UPGRADE_COST if kind == "upgrade" else int(ZombieKit.PERKS[kind].cost)
+	return roundi(n * (0.8 if player and player.perks.has("regular_customer") else 1.0) / 10.0) * 10
 
 
 func buy_wall(wb: WallBuy, p: Player) -> bool:
@@ -776,7 +841,7 @@ func buy_perk(id: String, p: Player) -> bool:
 	elif perks.has(id):
 		note("You have %s" % ZombieKit.PERKS[id].name)
 		return false
-	if not spend(int(ZombieKit.PERKS[id].cost)):
+	if not spend(machine_cost(id)):
 		return false
 	perks[id] = true
 	if id == "last_stand":
@@ -794,7 +859,7 @@ func buy_upgrade(p: Player) -> bool:
 	if ZombieKit.upgraded(gun):
 		note("That one's been upgraded")
 		return false
-	if not spend(ZombieKit.UPGRADE_COST):
+	if not spend(machine_cost("upgrade")):
 		return false
 	ZombieKit.upgrade(p, gun)
 	note("%s: upgraded" % gun.def.display_name)
@@ -820,7 +885,7 @@ func roll_box(p: Player) -> String:
 
 
 func buy_box(b: MysteryBox, p: Player) -> bool:
-	if b.state != "shut" or not spend(ZombieKit.BOX_COST):
+	if b.state != "shut" or not spend(box_cost()):
 		return false
 	b.roll(roll_box(p))
 	return true
@@ -861,17 +926,11 @@ func collect(kind: String) -> void:
 			ZombieKit.refill(player)
 			ZombieKit.top_up_grenades(player)
 		"insta_kill":
-			insta_t = POWER_TIME
+			insta_t = player.perks.pick("long_party", 45.0, POWER_TIME)
 		"double_points":
-			double_t = POWER_TIME
+			double_t = player.perks.pick("long_party", 45.0, POWER_TIME)
 		"nuke":
-			_nuking = true
-			for z: Zombie in zombies.duplicate():
-				if is_instance_valid(z) and not z.dead:
-					z.killed_by = "blast"
-					z.damage._kill("blast")
-					z.die(Vector3.UP * 60.0, z.global_position + Vector3(0, 1.0, 0), "")
-			_nuking = false
+			nuke()
 			award(400)
 		"carpenter":
 			for b: Barricade in barricades:
@@ -884,7 +943,7 @@ func collect(kind: String) -> void:
 ## Left alone for a few seconds, you mend: bleeds stop, health and blood come back.
 func _regen(delta: float) -> void:
 	_hurt_t += delta
-	if _hurt_t < REGEN_DELAY:
+	if _hurt_t < player.perks.pick("quick_mend", 3.0, REGEN_DELAY):
 		return
 	var dm: DamageModel = player.vitals.damage
 	if dm.dead:
@@ -966,7 +1025,7 @@ func objective() -> String:
 
 ## What leaving now (or dying now) pays.
 func pay_now(exfil: bool) -> int:
-	return load("res://scripts/save/profiles.gd").zombies_pay(rounds_done, exfil)
+	return load("res://scripts/save/profiles.gd").zombies_pay(rounds_done, exfil or player.perks.has("paid_in_full"))
 
 
 func _hud_tick(delta: float) -> void:

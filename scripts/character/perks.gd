@@ -89,7 +89,17 @@ func points_spent() -> int:
 
 ## What XP is multiplied by for this character.
 func xp_mult() -> float:
-	return pick("trust_fund", 0.75, 1.0) * pick("old_school", 1.3, 1.0) * (1.0 + (0.05 * mini(streak, 10) if has("war_stories") else 0.0))
+	return pick("trust_fund", 0.75, 1.0) * pick("old_school", 1.3, 1.0) * pick("mercenary", 0.85, 1.0) * pick("bookworm", 1.2, 1.0) * (1.0 + (0.05 * mini(streak, 10) if has("war_stories") else 0.0))
+
+
+## What a hit's damage to you is multiplied by (Hard to Kill).
+func toughness() -> float:
+	return 1.0 - 0.01 * mini(extracts, 20) if has("hard_to_kill") else 1.0
+
+
+## What a bonus objective's pay is multiplied by: Double or Nothing (duels), Legend.
+func bonus_mult(duel: bool) -> float:
+	return (2.0 if duel and has("double_or_nothing") else 1.0) * pick("legend", 1.5, 1.0)
 
 
 ## Thugs have heard of you.
