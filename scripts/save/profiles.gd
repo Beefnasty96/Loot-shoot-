@@ -285,6 +285,8 @@ func roll_duels(p: Profile) -> void:
 	var taken: Array = p.crew.map(func(m): return m.name)
 	for i in Crew.FOR_HIRE:
 		p.hires.append(Crew.roll(rng, i, taken))
+		if i == Crew.FOR_HIRE - 1 and p.perks.has("talent_scout"):
+			Crew.make_pro(p.hires[-1])
 		taken.append(p.hires[-1].name)
 	var types := MapTypes.available()
 	var who := Faction.ALL.duplicate()
@@ -311,7 +313,7 @@ func roll_duels(p: Profile) -> void:
 func _offer(type: String, rng: RandomNumberGenerator, faction := Faction.MERCS) -> Dictionary:
 	var o := {type = type, seed = rng.randi_range(1, 999999), reward = int(REWARD.get(type, 500)), faction = faction,
 		leader_gun = Faction.roll_gun(faction, rng, true),
-		bonus = MissionBonus.roll(rng)}
+		bonus = MissionBonus.roll(rng, type)}
 	o.night = rng.randf() < Night.CHANCE
 	if o.night:
 		o.reward = roundi(o.reward * Night.PAY / 10.0) * 10
@@ -454,7 +456,8 @@ func zombies_end(player: Node, exfil: bool) -> void:
 	if zr:
 		zr.over = true
 	var rounds := int(res.rounds)
-	var pay := zombies_pay(rounds, exfil)
+	var full := exfil or current.perks.has("paid_in_full")
+	var pay := zombies_pay(rounds, full)
 	var type := String(mission.type)
 	var where := _type_name(type)
 	var record := rounds > zombies_best(current, type)
@@ -470,7 +473,7 @@ func zombies_end(player: Node, exfil: bool) -> void:
 	else:
 		notice = "The dead got you at the %s in round %d." % [where, rounds + 1]
 	notice += "\n%d kill%s (%d to the head), paid $%d%s. Your own kit never left the house." % [
-		int(res.kills), "" if int(res.kills) == 1 else "s", int(res.headshots), pay, "" if exfil or pay == 0 else " (half: you didn't walk out)"]
+		int(res.kills), "" if int(res.kills) == 1 else "s", int(res.headshots), pay, "" if full or pay == 0 else " (half: you didn't walk out)"]
 	if record:
 		notice += "\nYour best at the %s: round %d." % [where, rounds]
 	notice += _bank_xp(int(res.kills) * ZOMBIE_KILL_XP + rounds * ZOMBIE_ROUND_XP, ":  kills %d,  rounds %d" % [int(res.kills) * ZOMBIE_KILL_XP, rounds * ZOMBIE_ROUND_XP])
@@ -537,7 +540,8 @@ func _bank_xp(earned: int, how: String) -> String:
 	return text
 
 
-## What perks and quirks make of a job's pay: Sunday Best, Graveyard Shift, Hazard Pay.
+## What perks and quirks make of a job's pay: Sunday Best, Graveyard Shift, Hazard Pay,
+## Showman (duels), Mercenary, Bookworm.
 static func perk_pay(pay: int, pk: Perks, job: Dictionary, eq: Equipment) -> int:
 	if pk.has("sunday_best") and in_sunday_best(eq):
 		pay = roundi(pay * 1.15)
@@ -545,6 +549,12 @@ static func perk_pay(pay: int, pk: Perks, job: Dictionary, eq: Equipment) -> int
 		pay = roundi(pay * (1.3 if job.get("night", false) else 0.9))
 	if pk.has("hazard_pay"):
 		pay = roundi(pay * 1.2)
+	if pk.has("showman") and String(job.get("duel", "")) != "":
+		pay = roundi(pay * 1.15)
+	if pk.has("mercenary"):
+		pay = roundi(pay * 1.25)
+	if pk.has("bookworm"):
+		pay = roundi(pay * 0.8)
 	return pay
 
 
@@ -575,10 +585,14 @@ func extract(player: Node) -> void:
 		pk.scars += 1
 	var xp := mission_xp(player)
 	var bonus_line := ""
+	var bonus_xp := 0
 	var tracker: MissionBonus = level.get_node_or_null("MissionBonus") as MissionBonus
 	if tracker:
 		var r := tracker.result()
 		var bp := MissionBonus.pay(tracker.id, String(mission.type))
+		var bk := pk.bonus_mult(duel != "")
+		bp = {cash = roundi(int(bp.cash) * bk), xp = roundi(int(bp.xp) * bk)}
+		bonus_xp = int(bp.xp)
 		var bname := String(MissionBonus.info(tracker.id).name)
 		if r.done:
 			pay += int(bp.cash)
@@ -604,7 +618,7 @@ func extract(player: Node) -> void:
 		notice += Crew.settle(current, level, true, duel)
 	notice += bonus_line
 	notice += _bank_xp(xp.total, ":  kills %d,  cleared %d,  got out %d,  loot %d%s" % [xp.kills, xp.clear, xp.out, xp.loot,
-		("  bonus %d" % MissionBonus.pay(tracker.id, String(mission.type)).xp) if tracker and bonus_line.begins_with("\nBONUS") else ""])
+		("  bonus %d" % bonus_xp) if tracker and bonus_line.begins_with("\nBONUS") else ""])
 	pk.streak += 1
 	if paid_out:
 		notice += "\nThe insurance paid out: look in your stash."

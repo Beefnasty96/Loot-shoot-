@@ -321,7 +321,7 @@ func _fill_crew(pr: Node, prof: Profile) -> void:
 		pr.roll_duels(prof)
 		pr.save(prof)
 	_label("People to bring to a 2v2 (one) or a 3v3 (two). They have one life too: whoever dies is gone for good.\nWin and live, and he gets upgrade points. Look at him on the job and press A: stay with you, or go and hunt.", 22, Color(0.65, 0.78, 0.8))
-	_label("YOUR CREW   %d of %d" % [prof.crew.size(), Crew.MAX], 26, Color(0.55, 0.9, 1.0))
+	_label("YOUR CREW   %d of %d" % [prof.crew.size(), Crew.room(prof)], 26, Color(0.55, 0.9, 1.0))
 	if prof.crew.is_empty():
 		_label("Nobody yet.", 22)
 	if not prof.crew.any(func(m): return String(m.id) == crew_open):
@@ -351,7 +351,7 @@ func _fill_crew(pr: Node, prof: Profile) -> void:
 		if crew_open != String(c.id):
 			continue
 		for k: String in Crew.UPGRADES:
-			var price := Crew.cost(c, k)
+			var price := Crew.upgrade_price(prof, c, k)
 			var what := String(Crew.INFO[k].text)
 			if k == "gun":
 				what = "%s -> %s" % [Crew.gun_name(c), Crew.gun_name(c, 1)]
@@ -368,14 +368,17 @@ func _fill_crew(pr: Node, prof: Profile) -> void:
 	if crew_open != "":
 		return
 	_label("LOOKING FOR WORK", 26, Color(0.55, 0.9, 1.0))
+	if prof.crew.size() >= Crew.room(prof):
+		_label("Your crew's full: %d people waiting if you make room." % prof.hires.size() if not prof.hires.is_empty() else "Your crew's full.", 22)
+		return                                     # (and there's no room on the screen either)
 	if prof.hires.is_empty():
 		_label("Nobody else right now. New faces after your next job.", 22)
 	for c: Dictionary in prof.hires:
-		var hb := _row_button(_body, "Hire_" + String(c.id), "Hire %s   -   $%d" % [Crew.line(c), Crew.fee(c)], 900)
-		hb.disabled = prof.crew.size() >= Crew.MAX or prof.money < Crew.fee(c)
-		if prof.crew.size() >= Crew.MAX:
+		var hb := _row_button(_body, "Hire_" + String(c.id), "Hire %s   -   $%d" % [Crew.line(c), Crew.price(prof, c)], 900)
+		hb.disabled = prof.crew.size() >= Crew.room(prof) or prof.money < Crew.price(prof, c)
+		if prof.crew.size() >= Crew.room(prof):
 			hb.text += "   (crew's full)"
-		elif prof.money < Crew.fee(c):
+		elif prof.money < Crew.price(prof, c):
 			hb.text += "   (you can't afford him)"
 		hb.pressed.connect(func():
 			if Crew.hire(prof, c):

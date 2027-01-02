@@ -321,8 +321,12 @@ func make_teams(bring: Array) -> void:
 		var at := NavigationServer3D.map_get_closest_point(map, want)
 		if at.distance_to(want) > 2.5:
 			at = player.global_position + back * (1.0 + i)
-		var c := Crew.spawn(bring[i], self, at + Vector3(0, 0.05, 0), player.rotation.y)
+		var who: Dictionary = (bring[i] as Dictionary).duplicate()
+		if player.perks.has("company_vests"):
+			who.armour = maxi(1, int(who.get("armour", 0)))
+		var c := Crew.spawn(who, self, at + Vector3(0, 0.05, 0), player.rotation.y)
 		c.boss = player
+		c.patch_more = 2 if player.perks.has("first_aid_class") else 0
 		c.hunt_i = i + 1
 		crew.append(c)
 	var us: Array = [player]
@@ -347,6 +351,8 @@ func _perk_extras(pr: Node) -> void:
 	var pk: Perks = player.perks
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed * 104729 + 7
+	if pr != null:
+		player.moves.spare_mag()
 	if pk.has("headhunter"):
 		for e in enemies:
 			if is_instance_valid(e) and e.rank == "leader":

@@ -555,7 +555,7 @@ func felt_weight() -> float:
 
 ## Weight that doesn't count (Pack Mule: 10 lb).
 func free_kg() -> float:
-	var free := perks.pick("pack_mule", 10.0 * Perks.POUND, 0.0)
+	var free := perks.pick("pack_mule", 10.0 * Perks.POUND, 0.0) + perks.pick("pack_rat", 20.0 * Perks.POUND, 0.0)
 	if perks.has("iron_shoulders"):
 		var plates := Armor.plates_of(character.equipment)
 		for side: String in ["front", "back"]:
@@ -610,6 +610,7 @@ func take_hit(info: Dictionary) -> void:
 	var unstoppable := moves.unstoppable_t > 0.0
 	if unstoppable:
 		info.damage = float(info.damage) * 0.67
+	info.damage = float(info.damage) * perks.toughness() * (0.7 if moves.last_man() else 1.0)      # Hard to Kill, Last Man Standing
 	vitals.take_hit(info)
 	moves.took_hit(info)
 	if unstoppable or (info.get("result", "") == "plate" and perks.has("shake_it_off")):

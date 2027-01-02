@@ -186,6 +186,9 @@ func _not_today(zone: String) -> bool:
 	if last_stand:
 		last_stand = false           # (Zombies: bought at the machine, and that's it used)
 		line = "LAST STAND."
+	elif arcade and pk.has("last_rites") and not player.moves.rites_used:
+		player.moves.rites_used = true      # (ZombieRun hears the line, and they all drop)
+		line = "LAST RITES."
 	elif cheated or zone == "head" or not pk.has("not_today"):
 		# Lucky Charm: once in a (one) lifetime, and the head counts.
 		if arcade or pk.charm_used or not pk.has("lucky_charm"):

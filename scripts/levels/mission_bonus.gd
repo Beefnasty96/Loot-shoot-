@@ -22,6 +22,14 @@ const ALL := {
 	loot_all = {name = "Finders keepers", tier = 1, text = "Open every supply cache in the place."},
 	semi_only = {name = "Trigger discipline", tier = 1, text = "Never fire on full auto or burst."},
 	one_gun = {name = "Old faithful", tier = 1, text = "Every kill with the same weapon."},
+	in_face = {name = "In their face", tier = 1, text = "Kill somebody from within 6 feet."},
+	reach = {name = "Reach out", tier = 1, text = "Kill somebody from at least 50 feet."},
+	never_dry = {name = "Never dry", tier = 1, text = "Never run a gun empty: reload before the last round's gone."},
+	low = {name = "Low and slow", tier = 1, text = "Make at least 2 of your kills crouched."},
+	no_jump = {name = "Feet on the floor", tier = 1, text = "Never jump, and never climb over anything."},
+	both_guns = {name = "Long and short", tier = 1, text = "Get a kill with a long gun and a kill with a pistol."},
+	knock = {name = "Knock knock", tier = 1, text = "Break down at least 2 doors."},
+	open_ground = {name = "Out in the open", tier = 1, text = "Never lock into cover."},
 	sidearm = {name = "Sidearm only", tier = 2, text = "Every kill with a pistol.", kinds = ["pistol"]},
 	smg = {name = "Bullet hose", tier = 2, text = "Every kill with a submachine gun.", kinds = ["smg"]},
 	scattergun = {name = "Scattergun", tier = 2, text = "Every kill with a shotgun.", kinds = ["shotgun"]},
@@ -44,6 +52,25 @@ const ALL := {
 	mixed = {name = "Variety pack", tier = 2, text = "Kills with three different kinds of weapon (the knife and explosives count)."},
 	light = {name = "Featherweight", tier = 2, text = "Carry no more than 30 lb, the whole way."},
 	clean = {name = "Clean work", tier = 2, text = "Make at least half of your kills headshots."},
+	unaware = {name = "Never knew", tier = 2, text = "Kill at least 3 hostiles who hadn't noticed you when you first hit them."},
+	long_arm = {name = "Keep your distance", tier = 2, text = "Every kill from at least 30 feet. Blasts don't count."},
+	lights = {name = "Lights out", tier = 2, text = "Shoot out at least 5 lights."},
+	borrowed = {name = "Borrowed iron", tier = 2, text = "Make at least 2 kills with guns you picked up in there."},
+	spree = {name = "Killing spree", tier = 2, text = "Kill four hostiles within 12 seconds."},
+	clockwork = {name = "Keep it moving", tier = 2, text = "Once the first one's down, never go a minute without another."},
+	two_hits = {name = "Barely a scratch", tier = 2, text = "Get hit no more than twice."},
+	butcher = {name = "Butcher's bill", tier = 2, text = "Make at least 3 kills with the knife."},
+	first_word = {name = "First word", tier = 2, text = "Fire before any of them does."},
+	big_iron = {name = "Big iron", tier = 2, text = "Every kill with the Desert Eagle, the Model 29 or the Python.", guns = ["deagle", "m29", "python"]},
+	action_movie = {name = "Straight to video", tier = 2, text = "Every kill with a Uzi, MAC-10, TEC-9, SPAS-12, M60, FAMAS, Desert Eagle or sawed-off.", guns = ACTION_GUNS},
+	pump_only = {name = "Pump it up", tier = 2, text = "Every kill with a pump shotgun: Mossberg, 1897 or SPAS-12.", guns = ["m500", "m1897", "m1897_riot", "spas12"]},
+	no_reload = {name = "One load", tier = 3, text = "Never reload. Swap guns all you want."},
+	personal = {name = "Personal", tier = 3, text = "Kill their leader with the knife."},
+	hitman = {name = "Hitman", tier = 3, text = "Every kill with a pistol, every shot through a suppressor.", kinds = ["pistol"]},
+	dead_quiet = {name = "Not one shot", tier = 3, text = "Don't let any of them fire. Not one round."},
+	double_trouble = {name = "Double trouble", tier = 3, text = "Every kill with the sawed-off.", guns = ["sawedoff"]},
+	flawless = {name = "Flawless", tier = 3, text = "Don't get hit, and put three quarters of your shots into a hostile."},
+	whirlwind = {name = "Whirlwind", tier = 3, text = "Kill five hostiles within 10 seconds.", least = 5},
 	untouched = {name = "Untouchable", tier = 3, text = "Don't get hit. Not once."},
 	blade = {name = "Blade work", tier = 3, text = "Every kill with a knife (thrown counts).", kinds = ["knife"]},
 	ghost = {name = "Ghost", tier = 3, text = "Never be spotted: kill them all before anyone sees you."},
@@ -57,14 +84,25 @@ const ALL := {
 }
 ## Guns from 1945 or before (Period piece, and the Old Iron perk).
 const PERIOD_GUNS := ["m1911", "m1911_ww1", "garand", "k98k", "thompson", "mp40", "ppsh41", "stg44", "m1897", "m1897_riot", "marlin1894"]
+## Guns off a video shop shelf (Straight to video).
+const ACTION_GUNS := ["uzi", "mac10", "tec9", "spas12", "m60", "famas", "deagle", "sawedoff"]
+const NEVER_HIT := ["untouched", "flawless"]
+const QUIET := ["quiet", "hitman"]
+const NEEDS_KILL := ["one_gun", "close", "headhunter", "surgeon", "long_arm"]     ## Worth nothing if you never killed anybody.
+const IN_FACE := 6.0 * 0.3048
+const REACH := 50.0 * 0.3048
+const LONG_ARM := 30.0 * 0.3048
+const ENOUGH := {low = 2, knock = 2, unaware = 3, lights = 5, borrowed = 2, butcher = 3}      ## how many of them it takes
+const GAP := 60.0                   ## Keep it moving: the longest between two of them going down, s
+const MAX_HITS := 2
 const NO_ARMOUR := ["travel_light", "bare", "iron_will"]
 const NO_MEDS := ["no_meds", "iron_will"]
 const TIMED := {quick = 1.0, blitz = 0.6}            ## the share of In and out's time you get
-const ON_TARGET := {sharp = 0.5, deadeye = 0.75}
+const ON_TARGET := {sharp = 0.5, deadeye = 0.75, flawless = 0.75}
 const CLOSE := 25.0 * 0.3048        ## Up close: this far, m
 const LIGHT := 30.0 * 0.45359237    ## Featherweight: this much, kg
 const BOOMS := 3
-const STREAK := {double = [2, 3.0], triple = [3, 5.0]}      ## how many kills within how many seconds
+const STREAK := {double = [2, 3.0], triple = [3, 5.0], spree = [4, 12.0], whirlwind = [5, 10.0]}      ## how many kills within how many seconds
 const TIER_NAMES := {1: "EASY", 2: "HARD", 3: "BRUTAL"}
 const TIER_CASH := {1: 300, 2: 600, 3: 1200}
 const TIER_XP := {1: 150, 2: 300, 3: 600}
@@ -85,6 +123,14 @@ var _died := {}                     ## hostile -> [which death it was (0 = the f
 var player: Node
 var level: Node
 var _armour_t := 0.0
+var hits := 0                       ## Times you've been hit (a shell's pellets are one).
+var lights := 0                     ## Lights you've shot out.
+var _hit_frame := -1
+var _brought := {}                  ## The guns you came in with (InvItem instance ids).
+var _doors: Array = []              ## Every door that was whole when you got here.
+var _fired: InvItem                 ## The gun your last round came out of.
+var _last_down := 0.0               ## When the last of them went down (the clock).
+var _lit := {}                      ## Lights already counted.
 
 
 ## The bonus for a job (rolled with the job; the same for a layout every time).
@@ -92,6 +138,8 @@ var _armour_t := 0.0
 ## leader, or the place's size for a clock.
 const DUEL := ["rifleman", "travel_light", "sharp", "no_sprint", "semi_only",
 	"sidearm", "smg", "scattergun", "irons", "quiet", "thrifty", "no_meds", "deadeye", "close", "period", "wheelgun", "bolt", "hipfire", "light",
+	"in_face", "reach", "never_dry", "no_jump", "open_ground", "knock", "long_arm", "two_hits", "first_word", "big_iron", "action_movie", "pump_only",
+	"no_reload", "hitman", "double_trouble", "flawless", "dead_quiet",
 	"untouched", "blade", "ghost", "bare", "headhunter", "surgeon", "one_shot", "iron_will", "demolition"]
 
 
@@ -103,10 +151,12 @@ static func roll_duel(rng: RandomNumberGenerator) -> String:
 	return ids[rng.randi() % ids.size()]
 
 
-static func roll(rng: RandomNumberGenerator) -> String:
+## For a job on `map_type` ("": anywhere): nothing that wants more hostiles than it has.
+static func roll(rng: RandomNumberGenerator, map_type := "") -> String:
+	var few: int = int((load("res://scripts/save/profiles.gd").HOSTILES.get(map_type, [99, 99]) as Array)[0])
 	var r := rng.randf()
 	var tier := 1 if r < TIER_ODDS[0] else (2 if r < TIER_ODDS[1] else 3)
-	var ids: Array = ALL.keys().filter(func(k): return int(ALL[k].tier) == tier)
+	var ids: Array = ALL.keys().filter(func(k): return int(ALL[k].tier) == tier and int(ALL[k].get("least", 0)) <= few)
 	return ids[rng.randi() % ids.size()]
 
 
@@ -116,7 +166,7 @@ static func ensure(offer: Dictionary) -> void:
 	if not offer.has("bonus"):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("bonus%d" % int(offer.get("seed", 0)))
-		offer.bonus = roll(rng)
+		offer.bonus = roll(rng, String(offer.get("type", "")))
 
 
 static func info(bonus_id: String) -> Dictionary:
@@ -174,12 +224,38 @@ func _ready() -> void:
 		bal.melee_impact.connect(_on_melee)
 	if is_instance_valid(player):
 		player.vitals.hurt.connect(func(_i):
-			if id == "untouched":
-				lose("you got hit"))
+			_been_hit())
+		for w: InvItem in _guns(player.character.equipment):
+			_brought[w.get_instance_id()] = true
 		player.vitals.treated.connect(func(t: String):
 			if id in NO_MEDS and t != "NOT TODAY.":
 				lose("you patched yourself up"))
+	_doors = get_tree().get_nodes_in_group("door").filter(func(d): return level.is_ancestor_of(d))
 	_check_armour()
+
+
+func _been_hit() -> void:
+	var f := Engine.get_physics_frames()
+	if f != _hit_frame:
+		hits += 1
+	_hit_frame = f
+	if id in NEVER_HIT:
+		lose("you got hit")
+	if id == "two_hits" and hits > MAX_HITS:
+		lose("hit %d times" % hits)
+
+
+## Every gun somebody has on them, in their hands or in a bag.
+static func _guns(eq: Equipment) -> Array[InvItem]:
+	var out: Array[InvItem] = []
+	for w: InvItem in eq.weapons.values():
+		if w:
+			out.append(w)
+	for g: InvGrid in eq.grids(true):
+		for e: Dictionary in g.entries:
+			if (e.item as InvItem).def.is_firearm():
+				out.append(e.item)
+	return out
 
 
 func lose(reason: String) -> void:
@@ -202,6 +278,25 @@ func _process(delta: float) -> void:
 	if id == "no_sprint" and player.sprinting:
 		lose("you sprinted")
 	_note_deaths()
+	match id:
+		"no_jump":
+			if player.vault.active:
+				lose("you climbed over something")
+			elif player.velocity.y > 1.5 and not player.is_on_floor() and player.ladder == null and player.vitals.down_t <= 0.0:
+				lose("you jumped")
+		"open_ground":
+			if player.cover.active:
+				lose("you took cover")
+		"no_reload":
+			if player.firearm and player.firearm.reloading:
+				lose("you reloaded")
+		"never_dry":
+			var fa = player.firearm
+			if fa and fa.gun and fa.gun == _fired and not fa.reloading and not fa.has_rounds():
+				lose("you ran dry")
+		"clockwork":
+			if deaths > 0 and clock - _last_down > GAP and _anyone_left():
+				lose("a minute without one")
 	_armour_t -= delta
 	if _armour_t <= 0.0:
 		_armour_t = 0.5
@@ -224,6 +319,7 @@ func _note_deaths() -> void:
 		if not is_instance_valid(e) or not e.dead or _died.has(e):
 			continue
 		_died[e] = [deaths, clock]
+		_last_down = clock
 		deaths += 1
 		var lead: bool = e.rank == "leader"
 		match id:
@@ -278,6 +374,7 @@ func _gun_tag() -> Dictionary:
 		return {kind = "other", id = "", optic = false, quiet = false}
 	var gun: InvItem = fa.gun
 	return {kind = String(WeaponDB.weapon(gun.def.weapon_id).get("kind", "other")), id = gun.def.weapon_id,
+		found = not _brought.has(gun.get_instance_id()),
 		optic = String(WeaponDB.sight(gun).kind) == "optic", quiet = float(WeaponDB.stats(gun).loudness) < 1.0}
 
 
@@ -287,10 +384,13 @@ func _is_mine(shooter) -> bool:
 
 func _on_gunshot(_origin: Vector3, shooter: RID, loudness: float) -> void:
 	if not _is_mine(shooter):
+		if id in ["first_word", "dead_quiet"] and not failed and (id == "dead_quiet" or shots == 0) and _is_hostile(shooter):
+			lose("one of them fired" if id == "dead_quiet" else "one of them fired first")
 		return
 	shots += 1
+	_fired = player.firearm.gun if player.firearm else null
 	var tag := _gun_tag()
-	if id == "quiet" and loudness >= 1.0:
+	if id in QUIET and loudness >= 1.0:
 		lose("an unsuppressed shot")
 	if id == "irons" and tag.optic:
 		lose("you fired with an optic")
@@ -300,6 +400,14 @@ func _on_gunshot(_origin: Vector3, shooter: RID, loudness: float) -> void:
 		lose("you fired down the sights")
 
 
+## One of them (not somebody you brought)?
+func _is_hostile(shooter: RID) -> bool:
+	for e in level.get("enemies"):
+		if is_instance_valid(e) and (e as CollisionObject3D).get_rid() == shooter:
+			return true
+	return false
+
+
 ## Whoever you hit remembers what with: the last thing to hit them is what killed them
 ## (bleeding out included).
 func _tag(collider: Object, tag: Dictionary) -> void:
@@ -307,6 +415,7 @@ func _tag(collider: Object, tag: Dictionary) -> void:
 	if hb == null or hb.receiver == null or not (hb.receiver as Node).is_in_group("enemy"):
 		return
 	if is_instance_valid(player) and hb.receiver is Node3D:
+		tag.low = bool(player.crouching)
 		tag.dist = player.global_position.distance_to((hb.receiver as Node3D).global_position)
 	hb.receiver.set_meta("bonus_by", tag)
 
@@ -315,6 +424,10 @@ func _on_impact(i: Dictionary) -> void:
 	if not _is_mine(i.get("shooter")):
 		return
 	_tag(i.get("collider"), _gun_tag())
+	var lamp = i.get("collider")
+	if lamp is Object and is_instance_valid(lamp) and (lamp as Object).has_meta("light_fixture") and not _lit.has(lamp):
+		_lit[lamp] = true
+		lights += 1
 	# On target: each bullet once (it can go through an arm and into the chest), a pellet
 	# for its share of the shell.
 	var hb := i.get("collider") as Hitbox
@@ -377,6 +490,29 @@ func caches_open() -> Array:
 	return [all.filter(func(c): return is_instance_valid(c) and c.searched).size(), all.size()]
 
 
+## How many doors have been broken down since you got here.
+func doors_down() -> int:
+	return _doors.filter(func(d): return not is_instance_valid(d) or d.broken).size()
+
+
+## How far along one of the "at least so many" bonuses is.
+func count_of(bonus_id: String) -> int:
+	match bonus_id:
+		"low":
+			return kills().filter(func(e): return bool(_by(e).get("low", false))).size()
+		"knock":
+			return doors_down()
+		"unaware":
+			return kills().filter(func(e): return bool(e.get_meta("cold", false))).size()
+		"lights":
+			return lights
+		"borrowed":
+			return kills().filter(func(e): return bool(_by(e).get("found", false))).size()
+		"butcher":
+			return kills().filter(func(e): return String(_by(e).get("kind", "")) == "knife").size()
+	return 0
+
+
 static func _plural(n: int, word: String) -> String:
 	return "%d %s%s" % [n, word, "" if n == 1 else "s"]
 
@@ -388,7 +524,7 @@ func result() -> Dictionary:
 	var mine := kills()
 	var b := info(id)
 	_note_deaths()
-	if b.has("kinds") or b.has("guns") or id in ["one_gun", "close", "headhunter", "surgeon"]:
+	if b.has("kinds") or b.has("guns") or id in NEEDS_KILL:
 		if mine.is_empty():
 			return {done = false, why = "no kills of yours"}
 	if b.has("kinds"):
@@ -420,7 +556,7 @@ func result() -> Dictionary:
 		"one_shot":
 			if shots > hostiles:
 				return {done = false, why = "%d rounds for %d hostiles" % [shots, hostiles]}
-		"sharp", "deadeye":
+		"sharp", "deadeye", "flawless":
 			if shots == 0:
 				return {done = false, why = "you never fired"}
 			if accuracy() + 0.0001 < float(ON_TARGET[id]):
@@ -431,7 +567,29 @@ func result() -> Dictionary:
 		"ghost":
 			if is_instance_valid(player) and player.spotted:
 				return {done = false, why = "you were seen"}
-		"double", "triple":
+		"low", "knock", "unaware", "lights", "borrowed", "butcher":
+			if count_of(id) < int(ENOUGH[id]):
+				return {done = false, why = "%d of %d" % [count_of(id), int(ENOUGH[id])]}
+		"in_face":
+			if not mine.any(func(e): return float(_by(e).get("dist", INF)) <= IN_FACE):
+				return {done = false, why = "nobody from within 6 feet"}
+		"reach":
+			if not mine.any(func(e): return float(_by(e).get("dist", 0.0)) >= REACH):
+				return {done = false, why = "nobody from 50 feet or more"}
+		"long_arm":
+			for e in mine:
+				if float(_by(e).get("dist", 0.0)) < LONG_ARM:
+					return {done = false, why = "a kill from too close"}
+		"both_guns":
+			var kinds := _kinds(mine)
+			if not kinds.has("pistol"):
+				return {done = false, why = "no kill with a pistol"}
+			if not (kinds.has("rifle") or kinds.has("smg") or kinds.has("shotgun")):
+				return {done = false, why = "no kill with a long gun"}
+		"first_word":
+			if shots == 0:
+				return {done = false, why = "you never fired"}
+		"double", "triple", "spree", "whirlwind":
 			var want: Array = STREAK[id]
 			if best_streak(float(want[1])) < int(want[0]):
 				return {done = false, why = "never %d within %d seconds" % [want[0], want[1]]}
@@ -452,12 +610,14 @@ func result() -> Dictionary:
 			for e in mine:
 				if float(_by(e).get("dist", INF)) > CLOSE:
 					return {done = false, why = "a kill from too far off"}
-		"leader_first", "leader_last", "leader_head":
+		"leader_first", "leader_last", "leader_head", "personal":
 			var lead := _leader()
 			if lead == null or not lead.dead:
 				return {done = false, why = "their leader's still alive"}
 			if id == "leader_head" and (lead.killed_zone != "head" or not lead.has_meta("bonus_by")):
 				return {done = false, why = "it wasn't a headshot"}
+			if id == "personal" and (not lead.has_meta("bonus_by") or String(_by(lead).get("kind", "")) != "knife"):
+				return {done = false, why = "it wasn't the knife"}
 		"boom":
 			var booms := mine.filter(func(e): return String(_by(e).get("kind", "")) == "explosive").size()
 			if booms < BOOMS:
@@ -505,7 +665,7 @@ func hud_text() -> String:
 			t += "  (%d / %d)" % [mini(_heads(kills()), HEADSHOTS), HEADSHOTS]
 		"clean", "headhunter", "surgeon":
 			t += "  (%d of %s)" % [_heads(kills()), _plural(kills().size(), "kill")]
-		"sharp", "deadeye":
+		"sharp", "deadeye", "flawless":
 			t += "  (%d%% on target, needs %d%%)" % [roundi(accuracy() * 100.0), roundi(float(ON_TARGET[id]) * 100.0)] if shots > 0 else ""
 		"loot_all":
 			var c := caches_open()
@@ -514,7 +674,15 @@ func hud_text() -> String:
 			t += "  (%d / %d)" % [mini(kills().filter(func(e): return String(_by(e).get("kind", "")) == "explosive").size(), BOOMS), BOOMS]
 		"mixed":
 			t += "  (%d / 3)" % mini(_kinds(kills()).size(), 3)
-		"double", "triple":
+		"low", "knock", "unaware", "lights", "borrowed", "butcher":
+			t += "  (%d / %d)" % [mini(count_of(id), int(ENOUGH[id])), int(ENOUGH[id])]
+		"two_hits":
+			t += "  (hit %d of %d)" % [hits, MAX_HITS]
+		"clockwork":
+			t += "  (%d s left)" % ceili(maxf(0.0, GAP - (clock - _last_down))) if deaths > 0 and _anyone_left() else ""
+		"in_face", "reach", "both_guns", "first_word", "personal":
+			t += "  - done" if result().done else ""
+		"double", "triple", "spree", "whirlwind":
 			var want: Array = STREAK[id]
 			if best_streak(float(want[1])) >= int(want[0]):
 				t += "  - done"

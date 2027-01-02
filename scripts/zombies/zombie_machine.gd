@@ -74,7 +74,7 @@ func title() -> String:
 
 
 func cost() -> int:
-	return ZombieKit.UPGRADE_COST if kind == "upgrade" else int(ZombieKit.PERKS[kind].cost)
+	return run.machine_cost(kind) if run else (ZombieKit.UPGRADE_COST if kind == "upgrade" else int(ZombieKit.PERKS[kind].cost))
 
 
 func prompt() -> String:

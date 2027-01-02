@@ -134,7 +134,7 @@ func _statics() -> void:
 		ok = ok and String(b.name) != "" and String(b.text).length() > 10
 		for g: String in b.get("guns", []):
 			ok = ok and not WeaponDB.weapon(g).is_empty()
-	check(ok and MissionBonus.ALL.size() == 42, "%d bonuses: %d easy, %d hard, %d brutal, every gun they name a real one" % [MissionBonus.ALL.size(), tiers[1], tiers[2], tiers[3]])
+	check(ok and MissionBonus.ALL.size() == 69, "%d bonuses: %d easy, %d hard, %d brutal, every gun they name a real one" % [MissionBonus.ALL.size(), tiers[1], tiers[2], tiers[3]])
 	var names := {}
 	for id: String in MissionBonus.ALL:
 		names[MissionBonus.ALL[id].name] = true

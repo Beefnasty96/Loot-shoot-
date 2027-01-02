@@ -75,12 +75,12 @@ func interact_point() -> Vector3:
 func prompt() -> String:
 	if boards >= max_boards:
 		return ""
-	return "A: put a board back (+%d points)   %d of %d" % [REPAIR_POINTS, boards, max_boards]
+	return "A: put a board back (+%d points)   %d of %d" % [run.repair_points() if run else REPAIR_POINTS, boards, max_boards]
 
 
-func use(_p: Player) -> void:
+func use(p: Player) -> void:
 	var now := Time.get_ticks_msec()
-	if boards >= max_boards or now - _repair_ms < REPAIR_GAP_MS:
+	if boards >= max_boards or now - _repair_ms < REPAIR_GAP_MS * (0.5 if p and p.perks.has("good_carpenter") else 1.0):
 		return
 	_repair_ms = now
 	_show(boards, true)

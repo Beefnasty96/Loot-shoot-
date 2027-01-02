@@ -18,6 +18,7 @@ const SPOT_TIME := 8.0             ## and how long he stays marked.
 const ROOM_REACH := 25.0 * 0.3048  ## Read the Room: this far from the door, m,
 const ROOM_TIME := 3.0
 const PLAN_TIME := 12.0            ## The Plan.
+const SIXTH_REACH := 40.0 * 0.3048 ## Sixth Sense: an opponent nearer than this, m.
 const GRENADE_REACH := 12.0        ## Fire in the Hole: a grenade nearer than this, m.
 
 var player: Player
@@ -204,6 +205,7 @@ func _plan() -> void:
 ## Fire in the Hole: the nearest live grenade, and how far.
 func _warn() -> void:
 	alert = ""
+	_duel_senses()
 	if not player.perks.has("fire_in_the_hole") or player.vitals.dead:
 		return
 	var best := GRENADE_REACH
@@ -214,6 +216,24 @@ func _warn() -> void:
 		best = minf(best, g.global_position.distance_to(player.global_position))
 	if best < GRENADE_REACH:
 		alert = "GRENADE  %d ft" % roundi(best / 0.3048)
+
+
+## In a duel. Sixth Sense: someone's near. Overwatch: whoever your crew can see is marked.
+func _duel_senses() -> void:
+	var lv := player.moves.duel_level()
+	if lv == null or player.vitals.dead:
+		return
+	if player.perks.has("sixth_sense"):
+		var best := SIXTH_REACH
+		for e in lv.enemies:
+			if is_instance_valid(e) and not e.dead:
+				best = minf(best, e.global_position.distance_to(player.global_position))
+		if best < SIXTH_REACH:
+			alert = "SOMEONE'S CLOSE  %d ft" % roundi(best / 0.3048)
+	if player.perks.has("overwatch"):
+		for c in lv.crew:
+			if is_instance_valid(c) and not c.dead and c.can_see_target and is_instance_valid(c.target) and not c.target.dead:
+				marks[c.target] = maxf(float(marks.get(c.target, 0.0)), 1.5)
 
 
 func _draw_bounce(r: Dictionary) -> void:
