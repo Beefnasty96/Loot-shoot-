@@ -180,7 +180,16 @@ func _walkable(p: Vector3) -> bool:
 	if not _on_map(p):
 		return false
 	var map := level.get_world_3d().navigation_map
-	var path := NavigationServer3D.map_get_path(map, p, start_at, true)
+	# (As far a search as the dead themselves make: the default one gives up partway across
+	# a four-floor store.)
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = map
+	q.start_position = p
+	q.target_position = start_at
+	q.path_search_max_polygons = 16384
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	var path := res.path
 	if path.is_empty():
 		return false
 	var end := path[path.size() - 1]

@@ -38,7 +38,7 @@ func _go() -> void:
 	P.current = P.create("Hunted", Appearance.new(), false)
 	var only := OS.get_environment("ONLY")
 	if only != "fight":
-		for job in [["suburban_house", 13, "easy"], ["suburban_house", 55, "hard"], ["bank", 55, "easy"], ["hotel", 13, "hard"]]:
+		for job in [["suburban_house", 13, "easy"], ["suburban_house", 55, "hard"], ["bank", 55, "easy"], ["hotel", 13, "hard"], ["department_store", 3, "hard"]]:
 			var lv = await level(job[0], job[1], job[2])
 			var e = lv.duelist
 			var last: Vector3 = e.global_position

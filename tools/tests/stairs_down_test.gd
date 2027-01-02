@@ -8,7 +8,7 @@ extends SceneTree
 
 const SH := 3.6
 const LANE := 1.4
-const JOBS := [["school", 2, true], ["theater", 3, true], ["bank", 1, false], ["hospital", 1, false], ["hotel", 5, false]]
+const JOBS := [["school", 2, true], ["theater", 3, true], ["bank", 1, false], ["hospital", 1, false], ["hotel", 5, false], ["department_store", 3, false]]
 
 var fails := 0
 var rs

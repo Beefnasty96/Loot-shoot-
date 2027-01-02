@@ -111,7 +111,8 @@ func fade_light(l: Light3D) -> void:
 		reach = (l as SpotLight3D).spot_range
 	var low := lighting == "low"
 	l.distance_fade_enabled = true
-	l.distance_fade_begin = maxf(12.0, reach * 1.2) if low else maxf(25.0, reach * 2.0)
+	var far: float = l.get_meta("far", 0.0)          # (a big open floor asks for more)
+	l.distance_fade_begin = maxf(maxf(12.0, reach * 1.2), far * 0.5) if low else maxf(maxf(25.0, reach * 2.0), far)
 	l.distance_fade_shadow = l.distance_fade_begin
 	l.distance_fade_length = 4.0 if low else 6.0
 

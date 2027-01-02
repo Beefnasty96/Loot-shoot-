@@ -29,6 +29,7 @@ const TIPS := [
 	"Every level gives you a perk point. Spend them at the laptop or on the Character page.",
 	"L1 at a wall or a counter takes cover; L2 peeks round or over it.",
 	"A hotel's room walls are studs and drywall: bullets go through them.",
+	"A department store's stockrooms join up: there's a way round behind the sales floor.",
 ]
 
 
