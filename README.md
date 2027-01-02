@@ -124,7 +124,8 @@ A safe stop between missions, a drive from the cabin: no hostiles. A one-storey 
   - You can't buy what you can't afford. With a stack of rounds you buy as many as you can afford.
   - **Stock:** 2-3 handguns, 2-3 long guns (sold unloaded), 3-5 empty magazines, 4-6 boxes of rounds, 3-5 gun parts, 1-2 optics and some gear. It's rolled per character and changes after every mission. What you sell stays in it until then. It's saved with the character when you close the inventory, drive off or the app closes.
   - **Kill the pawnbroker and the shop is closed** until after your next mission.
-- **Units 102-105:** storefronts with their glass papered over, "COMING SOON" (the next shops go here).
+- **Pine Creek Drug (unit 102):** see below.
+- **Units 103-105:** storefronts with their glass papered over, "COMING SOON" (the next shops go here).
 
 ### Pine Creek Drug (unit 102) and the medicine cabinet
 
