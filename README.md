@@ -147,9 +147,9 @@ The laptop has three tabs: **MISSION BOARD**, **DUELS** and **CREW** (below). A 
 
 | Difficulty | Opponent | Prize |
 |---|---|---|
-| EASY | a regular | $1,000 |
-| HARD | a veteran | $2,500 |
-| BRUTAL | a leader, in good plates | $6,000 |
+| EASY | a regular | $400 |
+| HARD | a veteran | $800 |
+| BRUTAL | a leader, in good plates | $1,500 |
 
 A night duel pays 25% more, like a night job. The prize is the whole pay: nothing by the head. You keep his kit if you carry it out. Three new duels are rolled whenever the board is (each somewhere different, against someone from a different crowd), and the record shows "Duels won".
 
@@ -160,7 +160,7 @@ A night duel pays 25% more, like a night job. The prize is the whole pay: nothin
 
 ### 2v2, 3v3 and your crew (`scripts/save/crew.gd`)
 
-The duels tab has **1 v 1**, **2 v 2** and **3 v 3**, each at the three difficulties. Prizes are 1.75 times as big for 2v2 and 2.5 times for 3v3. An easy side is all regulars, a hard one all veterans, a brutal one a leader and veterans. Everyone has one life; if you die it's over, whoever's left.
+The duels tab has **1 v 1**, **2 v 2** and **3 v 3**, each at the three difficulties. Prizes are half as big again for 2v2 and double for 3v3: $3,000 for a brutal 3v3. An easy side is all regulars, a hard one all veterans, a brutal one a leader and veterans. Everyone has one life; if you die it's over, whoever's left.
 
 - **Hiring:** the CREW tab always has three people looking for work (a cheap one, a decent one and a good one, about $450 to $2,500), new ones after every job. You pay once and keep them: four at most. Press one to bring him or leave him at home: one comes to a 2v2, two to a 3v3. You can go in outnumbered.
 - **Upgrades:** everyone who walks out of a duel you won gets a point, another if he killed someone, and another if it was brutal. A point and some cash buys one step of Shooting (5), Fitness (5), Tactics (2: patience, and dressing his own wounds), Gun (M9, Uzi, MP5A4, AKM, M4A1, SCAR-L) or Armor (none to Level IV).
@@ -1031,7 +1031,7 @@ godot --headless --fixed-fps 60 -s tools/tests/stash_house_test.gd # stash house
 godot --headless --fixed-fps 60 -s tools/tests/vehicles_test.gd   # parked cars: models, collision against what's drawn, how often each kind and colour turns up, cars in garages, a table in every dining room
 godot --headless --fixed-fps 60 -s tools/tests/house_furniture_test.gd # the houses' modelled furniture: every kind of piece has a look, 8 houses laid out exactly as without it, triangle budget
 godot --headless --fixed-fps 60 -s tools/tests/duel_test.gd        # duels: the laptop's second tab, three difficulties and prizes, one opponent at the right rank, how he plays it (hunts, cover, holds, patches up, no running), win and loss: 44 checks
-godot --headless --fixed-fps 60 -s tools/tests/duel_team_test.gd   # 2v2 and 3v3: hiring, upgrades, who's on whose side, orders, who lives and dies, and a 3v3 that plays itself out: 37 checks
+godot --headless --fixed-fps 60 -s tools/tests/duel_team_test.gd   # 2v2 and 3v3: hiring, upgrades, who is on whose side, orders, who lives and dies, and a 3v3 that plays itself out: 38 checks
 godot --headless --fixed-fps 60 -s tools/tests/duel_hunt_test.gd   # a duel's opponent keeps moving on layouts where he used to jam, and finds and shoots at a player who stands still
 godot --headless --fixed-fps 60 -s tools/tests/bonus_test.gd       # bonus objectives: on every job and the laptop, easy/hard/brutal odds and pay, HUD line, each rule lost the moment it breaks, kills by what hit last, paid when done, nothing lost when missed
 godot --headless --fixed-fps 60 -s tools/tests/bonus_more_test.gd  # the 27 newer bonuses in a real house: what loses each on the spot, and what each makes of your kills

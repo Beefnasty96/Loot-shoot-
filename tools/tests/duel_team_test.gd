@@ -65,7 +65,9 @@ func rules() -> void:
 	# --- money and people
 	check(p.hires.size() == 3 and p.crew.is_empty(), "three people looking for work, none of them yours")
 	check(CrewT.fee(p.hires[0]) < CrewT.fee(p.hires[2]), "better people cost more ($%d to $%d)" % [CrewT.fee(p.hires[0]), CrewT.fee(p.hires[2])])
-	check(int(p.duels[4].reward) > int(p.duels[1].reward) * 1.3 and int(P.DUEL_PRIZE[3]) >= 2, "a bigger fight has a bigger prize")
+	check(P.duel_prize({duel = "brutal", size = 3}) == 3000 and P.duel_prize({duel = "brutal", size = 1}) == 1500 and P.duel_prize({duel = "easy", size = 1}) == 400,
+		"prizes: $400 for the easiest, $3,000 for a brutal 3v3")
+	check(p.duels.all(func(o): return int(o.reward) == P.duel_prize(o)), "and that's what the laptop offers")
 	# --- the laptop
 	var ls = load("res://scripts/ui/laptop_screen.gd").new()
 	root.add_child(ls)
