@@ -72,13 +72,13 @@ def barrel_20():
     m = mats()
     end = 20.0 * IN                                   # 508 mm
     barrel = mbu.barrel_body("Barrel20", end, m["blued"])
-    bore = disk("Bore", 9.25, end + 0.3, m["dark"], verts=12)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4, location=(0, (end - 8.0) * S, (BARREL_R + 1.2) * S))
+    bore = disk("Bore", 9.25, end + 0.3, m["dark"], z=mbu.BORE_Z, verts=12)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4, location=(0, (end - 8.0) * S, (mbu.BORE_Z + BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
     bead.name = "BeadSphere"
     bead.data.materials.append(m["brass"])
     # The ring that clamps the barrel to the magazine tube's cap stays where the cap is.
-    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, m["blued"], verts=10)
+    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, m["blued"], z=mbu.BORE_Z, verts=10)
     ring_t = cyl("RingT", TUBE_R + 2.2, 398.0, 412.0, m["blued"], z=TUBE_Z, verts=10)
     web = box("RingWeb", -6.0, 6.0, 398.0, 412.0, TUBE_Z, -4.0, m["blued"])
     export("barrel_m500_20", [join([barrel, bore, bead, ring_b, ring_t, web], "Barrel20")])
@@ -93,7 +93,7 @@ def heat_shield():
     # standing off the barrel further out.
     def at(y):
         r, c = mbu.barrel_at(y)
-        return max(BARREL_R + 4.3, r + 0.9), c
+        return max(BARREL_R + 2.9, r + 0.7), c
     a0, a1, n = 28.0, 152.0, 10
     rings = []
     for y in (22.0, 30.0, 50.0, 80.0, 120.0, 170.0, 296.0):
@@ -117,8 +117,8 @@ def heat_shield():
             k += 1
     objs.append(join(holes, "Holes"))
     for y in (176.0, 284.0):
-        objs.append(cyl("Clamp", BARREL_R + 1.1, y - 3.0, y + 3.0, m["shield"], verts=10))
-        objs.append(box("ClampPost", -2.5, 2.5, y - 3.0, y + 3.0, BARREL_R, BARREL_R + 3.7, m["shield"]))
+        objs.append(cyl("Clamp", BARREL_R + 1.1, y - 3.0, y + 3.0, m["shield"], z=mbu.BORE_Z, verts=10))
+        objs.append(box("ClampPost", -2.5, 2.5, y - 3.0, y + 3.0, mbu.BORE_Z + BARREL_R, mbu.BORE_Z + BARREL_R + 2.2, m["shield"]))
     export("heat_shield_m500", objs)
 
 

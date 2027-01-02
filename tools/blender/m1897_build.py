@@ -238,8 +238,8 @@ def build(trench=True):
 
     # ---------------- barrel, the magazine band, tube and cap
     rings = []
-    # As big as the receiver where they meet and level with its top, slimmer by the shield.
-    for y, r, c in ((-1.0, 15.0, 1.5), (18.0, 15.0, 1.5), (30.0, 14.4, 1.1), (44.0, 13.4, 0.5), (62.0, BREECH_R, 0.0), (100.0, barrel_r(100.0), 0.0),
+    # As big as the receiver where they meet and tapering evenly all round, slimmer by the shield.
+    for y, r, c in ((-1.0, 15.4, 0.0), (18.0, 15.4, 0.0), (30.0, 14.7, 0.0), (44.0, 13.6, 0.0), (62.0, BREECH_R, 0.0), (100.0, barrel_r(100.0), 0.0),
                     (150.0, BARREL_R, 0.0), (BARREL, BARREL_R, 0.0)):
         rings.append([(r * math.cos(2 * math.pi * i / 24), y, c + r * math.sin(2 * math.pi * i / 24)) for i in range(24)])
     barrel = ring_loft("Barrel", rings, blued)

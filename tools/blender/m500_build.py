@@ -243,8 +243,10 @@ def stud_z(name, r, y, z0, z1, mat, n=8):
 
 
 # The barrel's chamber end: (y, radius, centre height). As big as the receiver where they
-# meet, level with its top, then tapering to the plain barrel; the bore stays on the axis.
-SWELL = [(19.0, 15.6, 5.0), (30.0, 15.4, 4.8), (50.0, 14.3, 3.7), (80.0, 12.7, 2.0), (120.0, 11.4, 0.7), (170.0, BARREL_R, 0.0)]
+# meet and level with its top, then tapering the same above and below to the plain barrel:
+# the whole barrel lies BORE_Z above the axis the gun is measured from, as in the photo.
+BORE_Z = 4.5
+SWELL = [(19.0, 15.9, BORE_Z), (30.0, 15.7, BORE_Z), (50.0, 14.5, BORE_Z), (80.0, 12.8, BORE_Z), (120.0, 11.4, BORE_Z), (170.0, BARREL_R, BORE_Z)]
 
 
 def barrel_at(y):
@@ -258,7 +260,7 @@ def barrel_at(y):
 
 def barrel_body(name, end, mat, n=20):
     rings = [[(r * math.cos(2 * math.pi * i / n), y, c + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
-             for y, r, c in SWELL + [(end, BARREL_R, 0.0)]]
+             for y, r, c in SWELL + [(end, BARREL_R, BORE_Z)]]
     return ring_loft(name, rings, mat)
 
 
@@ -319,13 +321,13 @@ def build():
 
     # ---------------- barrel with its bead, the ring clamping it to the tube.
     barrel = barrel_body("Barrel", BARREL_END, blued)
-    bore = disk("Bore", 9.25, BARREL_END + 0.3, dark, verts=12)     # the dark muzzle, a flat disc
+    bore = disk("Bore", 9.25, BARREL_END + 0.3, dark, z=BORE_Z, verts=12)     # the dark muzzle, a flat disc
     bead = bpy.ops.mesh.primitive_uv_sphere_add(radius=1.8 * S, segments=6, ring_count=4,
-                                                location=(0, (BARREL_END - 8.0) * S, (BARREL_R + 1.2) * S))
+                                                location=(0, (BARREL_END - 8.0) * S, (BORE_Z + BARREL_R + 1.2) * S))
     bead = bpy.context.active_object
     bead.name = "BeadSphere"
     bead.data.materials.append(brass)
-    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, blued, verts=10)
+    ring_b = cyl("RingB", BARREL_R + 2.2, 398.0, 412.0, blued, z=BORE_Z, verts=10)
     ring_t = cyl("RingT", TUBE_R + 2.2, 398.0, 412.0, blued, z=TUBE_Z, verts=10)
     web = box("RingWeb", -6.0, 6.0, 398.0, 412.0, TUBE_Z, -4.0, blued)
     barrel = join([barrel, bore, bead, ring_b, ring_t, web], "Barrel")
@@ -422,9 +424,9 @@ def build():
         pr.append([(x, y, z) for x, z in superellipse(21.5 - shrink, (zt - zb) / 2.0 - shrink, (zt + zb) / 2.0, p=3.2, n=14)])
     pad = ring_loft("Pad", pr, rubber)
 
-    empty("Muzzle", (0, BARREL_END + 1.0, 0))
+    empty("Muzzle", (0, BARREL_END + 1.0, BORE_Z))
     empty("EjectionPort", (REC_HW + 2.0, -42.0, 3.0))
-    empty("SightFront", (0, BARREL_END - 8.0, BARREL_R + 3.0))
+    empty("SightFront", (0, BARREL_END - 8.0, BORE_Z + BARREL_R + 3.0))
     empty("SightRear", (0, REC_REAR + 34.0, REC_TOP))
 
     # Wrist (grip) frame for the arms: front strap from its top behind the guard, down and back.
@@ -434,7 +436,7 @@ def build():
         "overall_length_in": (BARREL_END + 1.0 - BUTT_Y) / IN,
         "length_of_pull_in": (TRIGGER_Y - BUTT_Y) / IN,
         "receiver_width_in": 2 * REC_HW / IN,
-        "sight_front": [0.0, (BARREL_END - 8.0) * S, (BARREL_R + 3.0) * S],
+        "sight_front": [0.0, (BARREL_END - 8.0) * S, (BORE_Z + BARREL_R + 3.0) * S],
         "sight_rear": [0.0, (REC_REAR + 34.0) * S, REC_TOP * S],
         "wrist_front_top": [(gy0 - 6.0) * S, -45.0 * S],
         "wrist_angle_deg": ang,
