@@ -88,6 +88,9 @@ func _process(_d: float) -> bool:
 		return false
 	if phase == "again":
 		check(_plan_text(rs) == first_plan, "the same seed rebuilds the same store")
+		# (Nobody about: they used to shoot you on the way.)
+		for e in rs.enemies:
+			e.process_mode = Node.PROCESS_MODE_DISABLED
 		phase = "ride"
 		leg = 0
 		_start_leg()
